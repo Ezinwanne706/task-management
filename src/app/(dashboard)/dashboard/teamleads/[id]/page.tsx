@@ -1,5 +1,5 @@
 import React from "react";
-import LeadsDetails from "@/components/teamleads/LeadsDetails";
+import LeadsDetails from "@/components/teamleads/LeadsDetails/LeadsDetails";
 
 function Page() {
   return <LeadsDetails />;
