@@ -2,6 +2,10 @@
 
 import React from 'react';
 
+
+type ViewType = 'details' | 'profile' | 'team' | 'performance' | 'workspaces' | 'tasks';
+type SetCurrentView = React.Dispatch<React.SetStateAction<ViewType>>;
+
 interface Lead {
   id: number;
   name: string;
@@ -20,7 +24,7 @@ interface Lead {
 interface TeamMembersProps {
   lead: Lead;
   onClose: () => void;
-  setCurrentView: (view: string) => void;
+  setCurrentView: SetCurrentView;  // Updated from (view: string) => void to match LeadsDetails
 }
 
 const TeamMembers: React.FC<TeamMembersProps> = ({ lead, onClose, setCurrentView }) => {

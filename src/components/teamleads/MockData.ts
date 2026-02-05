@@ -1,26 +1,29 @@
 export interface Task {
   id: number;
   task: string;
-  status: 'to-do' | 'in-progress' | 'completed';
-  priority: 'low' | 'mid' | 'high';
+  status: 'To-do' | 'In Progress' | 'Completed';
+  priority: 'Low' | 'Mid' | 'High';
   deadline: string;
-  type: 'personal' | 'project';  
+  type: 'Personal' | 'Project';  
 }
 
 export interface Project {
   id: number;
   name: string;
+  description: string; // Added description field
   people: string[];
   tasks: Task[];
   progress: number;
   startDate: string;
   deadline: string;
+  priority: 'Low' | 'Mid' | 'High'; // Added priority field for project
 }
 
 export interface Lead {
   id: number;
   name: string;
   role: string;
+  department: string; 
   members: number;
   activeProjects: number;
   projectsOverdue: number;
@@ -34,6 +37,7 @@ export interface Lead {
   efficiencyRate: string;
   projects: Project[];
   image: string;
+  points: number; // Added points field for teamleads, calculated based on number of completed tasks (50 points each)
 }
 
 export const mockLeads: Lead[] = [
@@ -41,12 +45,13 @@ export const mockLeads: Lead[] = [
     id: 1, 
     name: 'Chinedum Odii', 
     role: 'Lead, IT Innovation', 
+    department: 'Development',  
     members: 5, 
     activeProjects: 3, 
     projectsOverdue: 1, 
     completionRate: '85%', 
     email: 'chinedum.odii@redtechlimited.com', 
-    phone: '08094527345', 
+    phone: '0809452734', 
     state: 'Lagos', 
     country: 'Nigeria',
     onTimeDelivery: '90%',
@@ -62,32 +67,56 @@ export const mockLeads: Lead[] = [
       {
         id: 1,
         name: 'E-commerce Platform',
-        people: ['Chinedum Odii', 'Peter Cheche', 'Onyekachi Nwogobia', 'Chigozim Mogbolu'],
+        description: 'A comprehensive online shopping platform for RedTech Limited to enhance customer experience and sales.',
+        people: ['Chinedum Odii', 'Busola Alao', 'David Akindele', 'Abigail Odutayo'],
         tasks: [
-          { id: 1, task: 'Set up project repository', status: 'completed', priority: 'high', deadline: '2023-09-05', type: 'project' },
-          { id: 2, task: 'Design database schema', status: 'completed', priority: 'high', deadline: '2023-09-10', type: 'project' },
-          { id: 3, task: 'Implement user authentication', status: 'in-progress', priority: 'mid', deadline: '2023-09-20', type: 'project' },
-          { id: 4, task: 'Create product listing page', status: 'to-do', priority: 'mid', deadline: '2023-09-25', type: 'project' },
-          { id: 5, task: 'Integrate payment gateway', status: 'to-do', priority: 'low', deadline: '2023-10-01', type: 'project' },
-          { id: 6, task: 'Review personal code standards', status: 'to-do', priority: 'low', deadline: '2023-09-15', type: 'personal' }  // Example personal task
+          { id: 1, task: 'Set up project repository', status: 'Completed', priority: 'High', deadline: '2026-02-05', type:'Project' },
+          { id: 2, task: 'Design database schema', status: 'Completed', priority: 'High', deadline: '2026-09-10', type:'Project' },
+          { id: 3, task: 'Implement user authentication', status: 'In Progress', priority: 'Mid', deadline: '2026-02-05', type:'Project' },
+          { id: 4, task: 'Create product listing page', status: 'To-do', priority: 'Mid', deadline: '2026-02-06', type:'Project' },
+          { id: 5, task: 'Integrate payment gateway', status: 'To-do', priority: 'Low', deadline: '2026-10-01', type:'Project' },
+          { id: 6, task: 'Review Personal code standards', status: 'To-do', priority: 'Low', deadline: '2026-09-15', type: 'Personal' },  
+          { id: 7, task: 'Build ProTrack', status: 'In Progress', priority: 'Low', deadline: '2026-09-15', type: 'Personal' }  
         ],
         progress: 70,
         startDate: '2026-09-01',
-        deadline: '2026-10-15'
+        deadline: '2026-10-15',
+        priority: 'High' // Added priority based on progress and task priorities
+      },
+       {
+        id: 14,
+        name: 'E-commerce Platformsss',
+        description: 'An extended version of the e-commerce platform with additional features for scalability.',
+        people: ['Chinedum Odii', 'Busola Alao', 'David Akindele', 'Abigail Odutayo'],
+        tasks: [
+          { id: 11, task: 'Set up project repository', status: 'Completed', priority: 'High', deadline: '2026-02-05', type:'Project' },
+          { id: 21, task: 'Design database schema', status: 'Completed', priority: 'High', deadline: '2026-09-10', type:'Project' },
+          { id: 31, task: 'Implement user authentication', status: 'In Progress', priority: 'Mid', deadline: '2026-02-05', type:'Project' },
+          { id: 41, task: 'Create product listing page', status: 'To-do', priority: 'Mid', deadline: '2026-02-06', type:'Project' },
+          { id: 51, task: 'Integrate payment gateway', status: 'To-do', priority: 'Low', deadline: '2026-10-01', type:'Project' },
+          { id: 61, task: 'Review Personal code standards', status: 'To-do', priority: 'Low', deadline: '2026-09-15', type: 'Personal' },  
+          { id: 71, task: 'Build ProTrack', status: 'In Progress', priority: 'Low', deadline: '2026-09-15', type: 'Personal' }  
+        ],
+        progress: 70,
+        startDate: '2026-09-01',
+        deadline: '2026-10-15',
+        priority: 'High' // Added priority based on progress and task priorities
       }
     ],
-    image: '/Profile-3.svg'
+    image: '/Profile-3.svg',
+    points: 200 // Calculated: 4 completed tasks * 50 points each
   },
   { 
     id: 2, 
     name: 'Busola Alao', 
     role: 'Lead, Human Resources', 
+    department: 'Human Resources',  // Derived from role
     members: 4, 
     activeProjects: 2, 
     projectsOverdue: 0, 
     completionRate: '68%', 
     email: 'busola.alao@redtechlimited.com', 
-    phone: '08012345678', 
+    phone: '0801234567', 
     state: 'Lagos', 
     country: 'Nigeria',
     onTimeDelivery: '95%',
@@ -102,30 +131,34 @@ export const mockLeads: Lead[] = [
       {
         id: 1,
         name: 'Brand Redesign',
+        description: 'Revamping the company brand to improve visual identity and market positioning.',
         people: ['Busola Alao', 'Oluwatofunmi Bimpe', 'Henry Ekett'],
         tasks: [
-          { id: 1, task: 'Research brand guidelines', status: 'completed', priority: 'high', deadline: '2026-09-08', type:'personal' },
-          { id: 2, task: 'Create mood boards', status: 'completed', priority: 'mid', deadline: '2026-09-12',type:'project' },
-          { id: 3, task: 'Design logo variations', status: 'in-progress', priority: 'high', deadline: '2026-09-22', type:'personal' },
-          { id: 4, task: 'Prepare presentation', status: 'to-do', priority: 'low', deadline: '2026-09-28',type:'project' }
+          { id: 1, task: 'Research brand guidelines', status: 'Completed', priority: 'High', deadline: '2026-09-08', type:'Personal' },
+          { id: 2, task: 'Create mood boards', status: 'Completed', priority: 'Mid', deadline: '2026-09-12',type:'Project' },
+          { id: 3, task: 'Design logo variations', status: 'In Progress', priority: 'High', deadline: '2026-09-22', type:'Personal' },
+          { id: 4, task: 'Prepare presentation', status: 'To-do', priority: 'Low', deadline: '2026-09-28',type:'Project' }
         ],
         progress: 65,
         startDate: '2026-09-01',
-        deadline: '2026-10-01'
+        deadline: '2026-10-01',
+        priority: 'Mid' // Added priority based on progress and task priorities
       }
     ],
-    image: '/Profile.svg'
+    image: '/Profile.svg',
+    points: 100 // Calculated: 2 completed tasks * 50 points each
   },
   { 
     id: 3, 
     name: 'David Akindele', 
     role: 'Lead, Project Management', 
+    department: 'Operations',  // Derived from role
     members: 6, 
     activeProjects: 4, 
     projectsOverdue: 2, 
     completionRate: '46%', 
     email: 'david.akindele@redtechlimited.com', 
-    phone: '09045678910', 
+    phone: '0904567891', 
     state: 'Port-Harcourt', 
     country: 'Nigeria',
     onTimeDelivery: '80%',
@@ -142,31 +175,35 @@ export const mockLeads: Lead[] = [
       {
         id: 1,
         name: 'Social Media Campaign',
+        description: 'Launching a targeted social media campaign to increase brand awareness and engagement.',
         people: ['David Akindele', 'Vesna Okereke', 'Divine Oba', 'Kennedy Ade'],
         tasks: [
-          { id: 1, task: 'Define campaign objectives', status: 'completed', priority: 'high', deadline: '2026-09-03',type:'project' },
-          { id: 2, task: 'Create content calendar', status: 'completed', priority: 'mid', deadline: '2026-09-07', type:'personal' },
-          { id: 3, task: 'Design graphics', status: 'in-progress', priority: 'mid', deadline: '2026-09-18',type:'project' },
-          { id: 4, task: 'Schedule posts', status: 'to-do', priority: 'low', deadline: '2026-09-25' , type:'personal'},
-          { id: 5, task: 'Monitor engagement', status: 'to-do', priority: 'low', deadline: '2026-10-05',type:'project' }
+          { id: 1, task: 'Define campaign objectives', status: 'Completed', priority: 'High', deadline: '2026-09-03',type:'Project' },
+          { id: 2, task: 'Create content calendar', status: 'Completed', priority: 'Mid', deadline: '2026-09-07', type:'Personal' },
+          { id: 3, task: 'Design graphics', status: 'In Progress', priority: 'Mid', deadline: '2026-09-18',type:'Project' },
+          { id: 4, task: 'Schedule posts', status: 'To-do', priority: 'Low', deadline: '2026-09-25' , type:'Personal'},
+          { id: 5, task: 'Monitor engagement', status: 'To-do', priority: 'Low', deadline: '2026-10-05',type:'Project' }
         ],
         progress: 50,
         startDate: '2026-09-01',
-        deadline: '2026-10-10'
+        deadline: '2026-10-10',
+        priority: 'Mid' // Added priority based on progress and task priorities
       }
     ],
-    image: '/Profile-3.svg'
+    image: '/Profile-3.svg',
+    points: 100 // Calculated: 2 completed tasks * 50 points each
   },
   { 
     id: 4, 
     name: 'Abigail Odutayo', 
     role: 'Lead, Customer Success', 
+    department: 'Operations',  // Derived from role
     members: 3, 
     activeProjects: 1, 
     projectsOverdue: 0, 
     completionRate: '95%', 
     email: 'abigail.odutayo@redtechlimited.com', 
-    phone: '07054321789', 
+    phone: '0705432178', 
     state: 'Lagos', 
     country: 'Nigeria',
     onTimeDelivery: '98%',
@@ -180,18 +217,194 @@ export const mockLeads: Lead[] = [
       {
         id: 1,
         name: 'Process Optimization',
+        description: 'Streamlining internal processes to improve efficiency and reduce operational costs.',
         people: ['Abigail Odutayo', 'Peter Okoro', 'Tunde Lawal'],
         tasks: [
-          { id: 1, task: 'Audit current processes', status: 'completed', priority: 'high', deadline: '2026-09-06',type:'project' },
-          { id: 2, task: 'Identify bottlenecks', status: 'completed', priority: 'mid', deadline: '2026-09-11',type:'project'  },
-          { id: 3, task: 'Propose improvements', status: 'in-progress', priority: 'high', deadline: '2026-09-21', type:'personal' },
-          { id: 4, task: 'Implement changes', status: 'to-do', priority: 'mid', deadline: '2026-09-30', type:'personal' }
+          { id: 1, task: 'Audit current processes', status: 'Completed', priority: 'High', deadline: '2026-09-06',type:'Project' },
+          { id: 2, task: 'Identify bottlenecks', status: 'Completed', priority: 'Mid', deadline: '2026-09-11',type:'Project'  },
+          { id: 3, task: 'Propose improvements', status: 'In Progress', priority: 'High', deadline: '2026-09-21', type:'Personal' },
+          { id: 4, task: 'Implement changes', status: 'To-do', priority: 'Mid', deadline: '2026-09-30', type:'Personal' }
         ],
         progress: 80,
         startDate: '2026-09-01',
-        deadline: '2026-10-05'
+        deadline: '2026-10-05',
+        priority: 'High' // Added priority based on progress and task priorities
       }
     ],
-    image: '/Profile.svg'
+    image: '/Profile.svg',
+    points: 100 // Calculated: 2 completed tasks * 50 points each
+  },
+{ 
+    id: 5, 
+    name: 'Chinedum Odii', 
+    role: 'Lead, IT Innovation', 
+    department: 'Development',  // Derived from role
+    members: 5, 
+    activeProjects: 3, 
+    projectsOverdue: 1, 
+    completionRate: '85%', 
+    email: 'chinedum.odii@redtechlimited.com', 
+    phone: '0809452734', 
+    state: 'Lagos', 
+    country: 'Nigeria',
+    onTimeDelivery: '90%',
+    efficiencyRate: '88%',
+    teamMembers: [
+      { name: 'Peter Cheche', role: 'Senior Developer' },
+      { name: 'Onyekachi Nwogobia', role: 'Frontend Developer' },
+      { name: 'Chigozim Mogbolu', role: 'Backend Developer' },
+      { name: 'Emmanuel Sam', role: 'UI/UX Designer' },
+      { name: 'Fatima Bala', role: 'QA Tester' }
+    ],
+    projects: [
+      {
+        id: 1,
+        name: 'E-commerce Platform',
+        description: 'A comprehensive online shopping platform for RedTech Limited to enhance customer experience and sales.',
+        people: ['Chinedum Odii', 'Peter Cheche', 'Onyekachi Nwogobia', 'Chigozim Mogbolu'],
+        tasks: [
+          { id: 1, task: 'Set up project repository', status: 'Completed', priority: 'High', deadline: '2026-09-05', type:'Project' },
+          { id: 2, task: 'Design database schema', status: 'Completed', priority: 'High', deadline: '2026-09-10', type:'Project' },
+          { id: 3, task: 'Implement user authentication', status: 'In Progress', priority: 'Mid', deadline: '2026-09-20', type:'Project' },
+          { id: 4, task: 'Create product listing page', status: 'To-do', priority: 'Mid', deadline: '2026-09-25', type:'Project' },
+          { id: 5, task: 'Integrate payment gateway', status: 'To-do', priority: 'Low', deadline: '2026-10-01', type:'Project' },
+          { id: 6, task: 'Review Personal code standards', status: 'To-do', priority: 'Low', deadline: '2026-09-15', type: 'Personal' }  // Example Personal task
+        ],
+        progress: 70,
+        startDate: '2026-09-01',
+        deadline: '2026-10-15',
+        priority: 'High' // Added priority based on progress and task priorities
+      }
+    ],
+    image: '/Profile-3.svg',
+    points: 100 // Calculated: 2 completed tasks * 50 points each
+  },
+  { 
+    id: 6, 
+    name: 'Busola Alao', 
+    role: 'Lead, Human Resources', 
+    department: 'Human Resources',  // Derived from role
+    members: 4, 
+    activeProjects: 2, 
+    projectsOverdue: 0, 
+    completionRate: '68%', 
+    email: 'busola.alao@redtechlimited.com', 
+    phone: '0801234567', 
+    state: 'Lagos', 
+    country: 'Nigeria',
+    onTimeDelivery: '95%',
+    efficiencyRate: '90%',
+    teamMembers: [
+      { name: 'Oluwatofunmi Bimpe', role: 'Admin' },
+      { name: 'Henry Ekett', role: 'Assistnat Admin' },
+      { name: 'Oluchi Badamosi', role: 'Liason' },
+      { name: 'Tunde Bidemi', role: 'Intern' }
+    ],
+    projects: [
+      {
+        id: 1,
+        name: 'Brand Redesign',
+        description: 'Revamping the company brand to improve visual identity and market positioning.',
+        people: ['Busola Alao', 'Oluwatofunmi Bimpe', 'Henry Ekett'],
+        tasks: [
+          { id: 1, task: 'Research brand guidelines', status: 'Completed', priority: 'High', deadline: '2026-09-08', type:'Personal' },
+          { id: 2, task: 'Create mood boards', status: 'Completed', priority: 'Mid', deadline: '2026-09-12',type:'Project' },
+          { id: 3, task: 'Design logo variations', status: 'In Progress', priority: 'High', deadline: '2026-09-22', type:'Personal' },
+          { id: 4, task: 'Prepare presentation', status: 'To-do', priority: 'Low', deadline: '2026-09-28',type:'Project' }
+        ],
+        progress: 65,
+        startDate: '2026-09-01',
+        deadline: '2026-10-01',
+        priority: 'Mid' // Added priority based on progress and task priorities
+      }
+    ],
+    image: '/Profile.svg',
+    points: 100 // Calculated: 2 completed tasks * 50 points each
+  },
+  { 
+    id: 7, 
+    name: 'David Akindele', 
+    role: 'Lead, Project Management', 
+    department: 'Operations',  // Derived from role  // Derived from role
+    members: 6, 
+    activeProjects: 4, 
+    projectsOverdue: 2, 
+    completionRate: '46%', 
+    email: 'david.akindele@redtechlimited.com', 
+    phone: '0904567891', 
+    state: 'Port-Harcourt', 
+    country: 'Nigeria',
+    onTimeDelivery: '80%',
+    efficiencyRate: '82%',
+    teamMembers: [
+      { name: 'Vesna Okereke', role: 'Project Management Manager' },
+      { name: 'Divine Oba', role: 'Content Writer' },
+      { name: 'Efezino Nwa', role: 'SEO Specialist' },
+      { name: 'Kennedy Ade', role: 'Social Media Coordinator' },
+      { name: 'Quadri Bola', role: 'Brand Strategist' },
+      { name: 'Funmi Lola', role: 'Campaign Analyst' }
+    ],
+    projects: [
+      {
+        id: 7,
+        name: 'Social Media Campaign',
+        description: 'Launching a targeted social media campaign to increase brand awareness and engagement.',
+        people: ['David Akindele', 'Vesna Okereke', 'Divine Oba', 'Kennedy Ade'],
+        tasks: [
+          { id: 1, task: 'Define campaign objectives', status: 'Completed', priority: 'High', deadline: '2026-09-03',type:'Project' },
+          { id: 2, task: 'Create content calendar', status: 'Completed', priority: 'Mid', deadline: '2026-09-07', type:'Personal' },
+          { id: 3, task: 'Design graphics', status: 'In Progress', priority: 'Mid', deadline: '2026-09-18',type:'Project' },
+          { id: 4, task: 'Schedule posts', status: 'To-do', priority: 'Low', deadline: '2026-09-25' , type:'Personal'},
+          { id: 5, task: 'Monitor engagement', status: 'To-do', priority: 'Low', deadline: '2026-10-05',type:'Project' }
+        ],
+        progress: 50,
+        startDate: '2026-09-01',
+        deadline: '2026-10-10',
+        priority: 'Mid'
+      }
+    ],
+    image: '/Profile-3.svg',
+    points: 100
+  },
+  { 
+    id: 8, 
+    name: 'Abigail Odutayo', 
+    role: 'Lead, Customer Success', 
+    department: 'Operations',  // Derived from role
+    members: 3, 
+    activeProjects: 1, 
+    projectsOverdue: 0, 
+    completionRate: '95%', 
+    email: 'abigail.odutayo@redtechlimited.com', 
+    phone: '0705432178', 
+    state: 'Lagos', 
+    country: 'Nigeria',
+    onTimeDelivery: '98%',
+    efficiencyRate: '93%',
+    teamMembers: [
+      { name: 'Peter Okoro', role: 'Operations Lead' },
+      { name: 'Obianuju Eke', role: 'Logistics Coordinator' },
+      { name: 'Tunde Lawal', role: 'Process Analyst' }
+    ],
+    projects: [
+      {
+        id: 1,
+        name: 'Process Optimization',
+        description: 'Launching a targeted social media campaign to increase brand awareness and engagement.',
+        people: ['Abigail Odutayo', 'Peter Okoro', 'Tunde Lawal'],
+        tasks: [
+          { id: 1, task: 'Audit current processes', status: 'Completed', priority: 'High', deadline: '2026-09-06',type:'Project' },
+          { id: 2, task: 'Identify bottlenecks', status: 'Completed', priority: 'Mid', deadline: '2026-09-11',type:'Project'  },
+          { id: 3, task: 'Propose improvements', status: 'In Progress', priority: 'High', deadline: '2026-09-21', type:'Personal' },
+          { id: 4, task: 'Implement changes', status: 'To-do', priority: 'Mid', deadline: '2026-09-30', type:'Personal' }
+        ],
+        progress: 80,
+        startDate: '2026-09-01',
+        deadline: '2026-10-05',
+        priority: 'Mid'
+      }
+    ],
+    image: '/Profile.svg',
+    points: 100
   },
 ];
