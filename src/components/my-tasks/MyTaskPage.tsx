@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { Plus, ChevronDown, Filter } from 'lucide-react'; 
 import toast, {Toaster} from 'react-hot-toast';
-import CreateTaskModal from '@/components/dashboard/create-task/CreateTaskModal';
+import CreateTaskModal from '@/components/my-tasks/CreateTaskModal';
 import TaskSidebar from '@/components/my-tasks/TaskSideBar'; 
 import TaskTable from '@/components/my-tasks/TaskTable'; 
 
