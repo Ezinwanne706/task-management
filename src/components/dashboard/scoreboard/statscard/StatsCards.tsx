@@ -79,7 +79,7 @@ export default function StatsCards({ variant = 'populated' }: StatsCardsProps) {
 				return (
 					<div
 						key={stat.label}
-						className='bg-white rounded-2xl border border-gray-200 p-5 hover:shadow-sm transition-shadow'
+						className='bg-blue rounded-2xl border border-gray-200 p-5 hover:shadow-sm transition-shadow'
 						style={{
 							width: variant === 'empty' ? '168px' : 'auto',
 							height: variant === 'empty' ? '213px' : 'auto',
