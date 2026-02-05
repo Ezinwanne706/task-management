@@ -17,52 +17,51 @@ import { routeConfigs } from '@/lib/routes';
 import { useState, useEffect } from 'react';
 
 /* ---------------- Breadcrumbs ---------------- */
-const DynamicBreadcrumbs = ({
-  breadcrumbs,
-}: {
-  breadcrumbs?: { label: string; href?: string }[];
-}) => {
-  if (!breadcrumbs || breadcrumbs.length === 0) {
-    return (
-      <div className='flex items-center space-x-1 md:space-x-2 text-xs md:text-sm'>
-        <span className='text-gray-400 truncate max-w-[60px] md:max-w-none'>Home</span>
-        <span className='text-gray-300'>/</span>
-        <span className='font-medium text-gray-800 truncate max-w-[80px] md:max-w-none'>Dashboard</span>
-      </div>
-    );
-  }
+// const DynamicBreadcrumbs = ({
+//   breadcrumbs,
+// }: {
+//   breadcrumbs?: { label: string; href?: string }[];
+// }) => {
+//   if (!breadcrumbs || breadcrumbs.length === 0) {
+//     // return (
+//     //   <div className='flex items-center space-x-1 md:space-x-2 text-xs md:text-sm'>
+//     //     <span className='text-gray-400 truncate max-w-[60px] md:max-w-none'>Home</span>
+//     //     <span className='text-gray-300'>/</span>
+//     //     <span className='font-medium text-gray-800 truncate max-w-[80px] md:max-w-none'>Dashboard</span>
+//     //   </div>
+//     // );
+//   }
 
-  return (
-    <div className='flex items-center space-x-1 md:space-x-2 text-xs md:text-sm'>
-      {breadcrumbs.map((crumb, index) => (
-        <div
-          key={index}
-          className='flex items-center space-x-1 md:space-x-2'
-        >
-          {crumb.href ? (
-            <Link
-              href={crumb.href}
-              className='text-gray-400 hover:text-gray-600 transition-colors truncate max-w-[80px] md:max-w-[120px] lg:max-w-none'
-              title={crumb.label}
-            >
-              {crumb.label}
-            </Link>
-          ) : (
-            <span 
-              className='font-medium text-gray-800 truncate max-w-[100px] md:max-w-[150px] lg:max-w-none'
-              title={crumb.label}
-            >
-              {crumb.label}
-            </span>
-          )}
-          {index < breadcrumbs.length - 1 && (
-            <span className='text-gray-300'>/</span>
-          )}
-        </div>
-      ))}
-    </div>
-  );
-};
+//   return (
+//     <div className='flex items-center space-x-1 md:space-x-2 text-xs md:text-sm'>
+//       {breadcrumbs.map((crumb, index) => (
+//         <div
+//           key={index}
+//           className='flex items-center space-x-1 md:space-x-2'
+//         >
+//           {crumb.href ? (
+//             <Link
+//               href={crumb.href}
+//               className='text-gray-400 hover:text-gray-600 transition-colors truncate max-w-[80px] md:max-w-[120px] lg:max-w-none'
+//               title={crumb.label}
+//             >
+//               {crumb.label}
+//             </Link>
+//           ) : (
+//             <span 
+//               className='font-medium text-gray-800 truncate max-w-[100px] md:max-w-[150px] lg:max-w-none'
+//               title={crumb.label}
+//             >
+//               {crumb.label}
+//             </span>
+//           )}
+//           {index < breadcrumbs.length - 1 && (
+//             <span className='text-gray-300'>/</span>
+//           )}
+//         </div>
+//       ))}
+//     </div>
+//   );
 
 // 2. Search Input - Responsive version
 const SearchInput = () => {
@@ -168,7 +167,7 @@ const ProfileMenu = () => (
     <button className='flex items-center space-x-2 md:space-x-3 cursor-pointer group p-1.5 rounded-lg hover:bg-gray-50 transition-colors'>
       <div className='relative w-6 h-6 md:w-8 md:h-8'>
         <Image
-          src='/AvatarEdu.svg'
+          src='/Avatar (3).svg'
           alt='User Avatar'
           fill
           className='rounded-full object-cover'
@@ -179,7 +178,7 @@ const ProfileMenu = () => (
         <p className='text-sm font-semibold text-gray-800 leading-none'>
           Emmanuel Ojo
         </p>
-        <p className='text-xs text-gray-500 leading-none mt-0.5 truncate max-w-[120px]'>
+        <p className='text-xs text-gray-500 leading-none mt-0.5 truncate max-w-30'>
           CEO
         </p>
       </div>
@@ -221,7 +220,7 @@ export default function Header() {
   const routeConfig = routeConfigs[pathname] || {
     title: 'Dashboard',
     showSearch: true,
-    breadcrumbs: [{ label: 'Home', href: '/' }, { label: 'Dashboard' }],
+    // breadcrumbs: [{ label: 'Home', href: '/' }, { label: 'Dashboard' }],
   };
 
   // Responsive width calculations
@@ -233,19 +232,19 @@ export default function Header() {
   return (
     <>
       <header
-        className='bg-white fixed top-0 z-30 w-full lg:w-[calc(100%-var(--sidebar-width))] lg:left-[var(--sidebar-width)] border-b border-gray-200'
+        className='bg-white fixed top-0 z-30 w-full lg:w-[calc(100%-var(--sidebar-width))] lg:left-(--sidebar-width) border-b border-gray-200'
         style={{
           '--sidebar-width': `${getSidebarWidth()}px`,
         } as React.CSSProperties}
       >
-        <div className='flex items-center justify-between h-16 lg:h-[72px] px-4 md:px-6 lg:px-8'>
+        <div className='flex items-center justify-between h-16 lg:h-18 px-4 md:px-6 lg:px-8'>
           {/* Left: Mobile Menu + Navigation + Breadcrumbs */}
           <div className='flex items-center gap-3 md:gap-6 flex-1 min-w-0'>
             {/* Mobile Menu Button */}
             <MobileMenuButton toggleSidebar={toggleSidebar} />
 
             {/* Navigation Arrows - Hidden on mobile, visible on tablet+ */}
-            <div className='hidden md:flex items-center gap-1'>
+            {/* <div className='hidden md:flex items-center gap-1'>
               <button
                 onClick={() => window.history.back()}
                 className='p-1.5 rounded-lg hover:bg-gray-100 transition-colors'
@@ -260,12 +259,12 @@ export default function Header() {
               >
                 <ChevronRight className='w-5 h-5 text-gray-500' />
               </button>
-            </div>
+            </div> */}
 
             {/* Dynamic Breadcrumbs */}
-            <div className="flex-1 min-w-0">
+            {/* <div className="flex-1 min-w-0">
               <DynamicBreadcrumbs breadcrumbs={routeConfig.breadcrumbs} />
-            </div>
+            </div> */}
           </div>
 
           {/* Center: Search Input - FLEXIBLE POSITION */}
