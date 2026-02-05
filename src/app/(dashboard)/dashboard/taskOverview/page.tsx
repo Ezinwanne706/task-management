@@ -1,9 +1,14 @@
-import React from 'react'
+import MyTask from "@/components/my-tasks/my-tasks";
+//import TasksTable from '@/components/my-tasks/TasksTable';
 
-const Overview = () => {
+
+function page() {
   return (
-    <div>Overview</div>
-  )
+    <div>
+      <MyTask/>
+      
+    </div>
+  );
 }
 
-export default Overview
+export default page

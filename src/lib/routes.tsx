@@ -59,16 +59,6 @@ export const routeConfigs: Record<string, RouteConfig> = {
       { label: 'Staff Management' }
     ]
   },
-  '/dashboard/taskOverview': {
-    title: 'Task Overview',
-    path: '/dashboard/taskOverview',
-    showSearch: true,
-    breadcrumbs: [
-      { label: 'Home', href: '/' },
-      { label: 'Dashboard', href: '/dashboard' },
-      { label: 'Task Overview' }
-    ]
-  },
   '/dashboard/settings': {
     title: 'Settings',
     path: '/dashboard/settings',

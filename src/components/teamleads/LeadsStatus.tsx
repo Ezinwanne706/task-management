@@ -154,15 +154,17 @@ const LeadsStatus: React.FC = () => {
               <span className="absolute border top-2 right-2 text-xs text-gray-500 px-2 py-1 rounded font-medium  border-gray-300">
                 {lead.department}
               </span>
-              <div className="flex items-center gap-3 mb-2">
+              <div className="flex items-start gap-3 mb-2">
                 <img 
                   src={lead.image} 
                   alt={`${lead.name} avatar`} 
                   className="w-12 h-12 rounded-full object-cover flex-shrink-0" 
                 />
-                <h3 className="text-lg font-semibold text-gray-800">{lead.name}</h3>
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-800">{lead.name}</h3>
+                  <p className="text-gray-600">{lead.role}</p>
+                </div>
               </div>
-              <p className="text-gray-600 mb-2">{lead.role}</p>
               
               <div className="flex flex-wrap items-center gap-2 text-gray-600 mb-2 text-sm">
                 <span className="inline-flex items-center flex-shrink-0">
@@ -204,12 +206,12 @@ const LeadsStatus: React.FC = () => {
                     {lead.completionRate}
                   </span>
                 </div>
-                <div className="w-full bg-gray-200 rounded-full h-6 relative">
+                <div className="w-full bg-gray-200 rounded-full h-4 relative">
                   {(() => {
                     const rate = parseInt(lead.completionRate);
                     return (
                       <div
-                        className={`${rate < 50 ? 'bg-red-600' : 'bg-blue-600'} h-6 rounded-full`}
+                        className={`${rate < 50 ? 'bg-red-600' : 'bg-blue-600'} h-4 rounded-full`}
                         style={{
                           width: `${rate}%`,
                           backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(255,255,255,0.3) 5px, rgba(255,255,255,0.3) 10px)'
@@ -221,7 +223,7 @@ const LeadsStatus: React.FC = () => {
               </div>
               <button
                 onClick={() => setSelectedLeadId(lead.id)}
-                className="w-full sm:w-auto px-4 py-2 text-blue-500 rounded-lg  focus:outline-none focus:ring-2 inline-flex items-center flex-shrink-0"
+                className="w-full sm:w-auto px-4 py-2 text-blue-500 rounded-lg font-semibold text-md focus:outline-none focus:ring-2 inline-flex items-center flex-shrink-0"
               >
                 View More
                 <img src="/oui_arrow-right.svg" className="w-4 h-4 md:w-5 md:h-5 mr-1" alt="ViewMore" />

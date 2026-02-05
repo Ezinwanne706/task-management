@@ -23,8 +23,13 @@ const WorkspaceTable: React.FC<WorkspaceTableProps> = ({ tasks }) => {
   const statusDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    console.log('Dropdown state changed:', isStatusDropdownOpen);
+  }, [isStatusDropdownOpen]);
+
+  useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (statusDropdownRef.current && !statusDropdownRef.current.contains(event.target as Node)) {
+        console.log('Click outside detected, closing dropdown');
         setIsStatusDropdownOpen(false);
       }
     };
@@ -35,7 +40,8 @@ const WorkspaceTable: React.FC<WorkspaceTableProps> = ({ tasks }) => {
     };
   }, []);
 
-  const filteredTasks = statusFilter === 'all' ? tasks : tasks.filter(task => task.status === statusFilter);
+  // Ensure tasks is an array to prevent runtime errors
+  const filteredTasks = Array.isArray(tasks) ? (statusFilter === 'all' ? tasks : tasks.filter(task => task.status === statusFilter)) : [];
 
   const statusFilterOptions = [
     { value: 'all', label: 'All' },
@@ -98,41 +104,49 @@ const WorkspaceTable: React.FC<WorkspaceTableProps> = ({ tasks }) => {
     const isOverdue = deadline < now && task.status !== 'Completed';
     
     if (isOverdue) {
-      return 'text-red-600 bg-red-100 border border-red-500'; 
+      return 'text-red-600 bg-red-100 border border-red-500 whitespace-nowrap'; 
     }
     
     switch (task.status) {
       case 'To-do':
-        return 'text-gray-600 bg-gray-100';
+        return 'text-gray-600 bg-gray-100 whitespace-nowrap';
       case 'In Progress':
-        return 'text-blue-600 bg-blue-100';
+        return 'text-blue-600 bg-blue-100 whitespace-nowrap';
       case 'Completed':
-        return 'text-green-600 bg-green-100';
+        return 'text-green-600 bg-green-100 whitespace-nowrap';
       default:
-        return '';
+        return 'whitespace-nowrap';
     }
   };
 
   return (
-    <table className="w-full border-collapse shadow-lg bg-white rounded-lg overflow-hidden">
-      <thead>
-        <tr className="border-b border-gray-100">
-          <th className="p-2 text-sm">Task</th>
-          <th className="p-2 text-sm relative">
-            Status
-            <div className="inline-block ml-2 relative" ref={statusDropdownRef}>
+    <div className="relative overflow-hidden rounded-lg">
+      <table className="w-full border-collapse shadow-lg bg-white">
+        <thead>
+          <tr className="border-b border-gray-100">
+            <th className="p-2 text-sm">Task</th>
+            <th className="p-2 text-sm relative">
               <button 
-                onClick={() => setIsStatusDropdownOpen(!isStatusDropdownOpen)} 
-                className="flex items-center px-2 py-1 border border-gray-200 rounded-md bg-white text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                onClick={(e) => {
+                  e.stopPropagation(); // Prevent event bubbling to parent
+                  console.log('Status button clicked');
+                  setIsStatusDropdownOpen(!isStatusDropdownOpen);
+                }} 
+                className="flex items-center px-2 py-1 rounded-md bg-white text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
-                <ChevronDown className="w-3 h-3" />
+                Status
+                <ChevronDown className="w-3 h-3 ml-1" />
               </button>
               {isStatusDropdownOpen && (
-                <div className="absolute left-0 mt-1 w-32 bg-white border border-gray-200 rounded-md shadow-lg z-10">
+                <div 
+                  ref={statusDropdownRef}
+                  className="absolute top-full left-0 mt-1 w-32 bg-white bg-opacity-80 rounded-md shadow-lg z-10"
+                >
                   {statusFilterOptions.map(option => (
                     <button
                       key={option.value}
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.stopPropagation(); // Prevent event bubbling to parent
                         setStatusFilter(option.value as 'all' | 'To-do' | 'In Progress' | 'Completed');
                         setIsStatusDropdownOpen(false);
                       }}
@@ -143,29 +157,37 @@ const WorkspaceTable: React.FC<WorkspaceTableProps> = ({ tasks }) => {
                   ))}
                 </div>
               )}
-            </div>
-          </th>
-          <th className="p-2 text-sm">Type</th>
-          <th className="p-2 text-sm">Priority</th>
-          <th className="p-2 text-sm">Deadline</th>
-        </tr>
-      </thead>
-      <tbody>
-        {filteredTasks.map((task, index) => (
-          <tr key={task.id} className={`border-b border-gray-100 ${index === filteredTasks.length - 1 ? 'border-b-0' : ''}`}>
-            <td className="border-r border-gray-100 p-2">{task.task}</td>
-            <td className="border-r border-gray-100 p-2">
-              <span className={`px-2 py-1 rounded-full border ${getStatusClass(task)}`}>
-                {getDisplayStatus(task)}
-              </span>
-            </td>
-            <td className="border-r border-gray-100 p-2">{task.type}</td>
-            <td className="border-r border-gray-100 p-2">{getPriorityFlag(task.priority)}{task.priority}</td>
-            <td className="p-2">{formatDate(task)}</td>
+            </th>
+            <th className="p-2 text-sm">Type</th>
+            <th className="p-2 text-sm">Priority</th>
+            <th className="p-2 text-sm">Deadline</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {filteredTasks.length > 0 ? (
+            filteredTasks.map((task, index) => (
+              <tr key={task.id} className={`border-b border-gray-100 ${index === filteredTasks.length - 1 ? 'border-b-0' : ''}`}>
+                <td className="border-r border-gray-100 p-2">{task.task}</td>
+                <td className="border-r border-gray-100 p-2">
+                  <span className={`px-2 py-1 rounded-full border ${getStatusClass(task)}`}>
+                    {getDisplayStatus(task)}
+                  </span>
+                </td>
+                <td className="border-r border-gray-100 p-2">{task.type}</td>
+                <td className="border-r border-gray-100 p-2">{getPriorityFlag(task.priority)}{task.priority}</td>
+                <td className="p-2">{formatDate(task)}</td>
+              </tr>
+            ))
+          ) : (
+            <tr>
+              <td colSpan={5} className="text-center p-4 text-gray-500">
+                No tasks available.
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
   );
 };
 

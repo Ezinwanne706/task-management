@@ -139,7 +139,7 @@ export default function Table({
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-black tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-black tracking-wider hidden sm:table-cell">
                     <input
                       type="checkbox"
                       checked={allCompleted}
@@ -153,13 +153,13 @@ export default function Table({
                   <th className="w-32 px-6 py-3 text-left text-xs font-medium text-black tracking-wider">
                     Status
                   </th>
-                  <th className=" w-32 px-6 py-3 text-left text-xs font-medium text-black tracking-wider">
+                  <th className="w-32 px-6 py-3 text-left text-xs font-medium text-black tracking-wider hidden sm:table-cell">
                     Type
                   </th>
-                  <th className="w-32 px-6 py-3 text-left text-xs font-medium text-black tracking-wider">
+                  <th className="w-32 px-6 py-3 text-left text-xs font-medium text-black tracking-wider hidden sm:table-cell">
                     Priority
                   </th>
-                  <th className=" w-32 px-6 py-3 text-left text-xs font-medium text-black tracking-wider">
+                  <th className="w-32 px-6 py-3 text-left text-xs font-medium text-black tracking-wider">
                     Deadline
                   </th>
                   <th className="w-20 px-6 py-3 text-left text-xs font-medium text-black tracking-wider">
@@ -170,7 +170,7 @@ export default function Table({
               <tbody className="bg-white divide-y divide-gray-200">
                 {tasks.map((task) => (
                   <tr key={task.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm border-r border-gray-200">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm border-r border-gray-200 hidden sm:table-cell">
                       <input
                         type="checkbox"
                         checked={task.completed} 
@@ -186,10 +186,10 @@ export default function Table({
                         {task.status}
                       </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 border-r border-gray-200">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 border-r border-gray-200 hidden sm:table-cell">
                       {task.type}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm border-r border-gray-200">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm border-r border-gray-200 hidden sm:table-cell">
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getPriorityClasses(task.priority)}`}>
                         <Flag size={12} className="mr-1" style={{ color: getPriorityColor(task.priority) }} />
                         {task.priority}
@@ -202,7 +202,21 @@ export default function Table({
                       <button
                         onClick={(e) => {
                           const rect = e.currentTarget.getBoundingClientRect();
-                          setDropdownPosition({ top: rect.top, left: rect.right + 10 });
+                          const dropdownWidth = 160; 
+                          const dropdownHeight = 80; 
+                          let left = rect.right + 10;
+                          let top = rect.top;
+
+                          
+                          if (left + dropdownWidth > window.innerWidth) {
+                            left = rect.left - dropdownWidth - 10; 
+                          }
+
+                          if (top + dropdownHeight > window.innerHeight) {
+                            top = rect.bottom - dropdownHeight; 
+                          }
+
+                          setDropdownPosition({ top, left });
                           onToggleMenu(task.id);
                         }}
                         className="text-gray-600 hover:text-gray-900 p-1"
@@ -231,7 +245,7 @@ export default function Table({
             left: dropdownPosition.left,
             zIndex: 1000,
           }}
-          className="w-32 bg-white border border-gray-200 rounded-md shadow-lg"
+          className="w-40 bg-white border border-gray-200 rounded-md shadow-lg"
         >
           <button
             onClick={() => {
@@ -239,7 +253,7 @@ export default function Table({
               if (task) onEditTask(task);
               setDropdownPosition(null);
             }}
-            className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+            className="block w-full text-left px-6 py-3 text-sm text-gray-700 hover:bg-gray-100"
           >
             Edit
           </button>
@@ -248,7 +262,7 @@ export default function Table({
               onDeleteTask(openMenuId);
               setDropdownPosition(null);
             }}
-            className="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+            className="block w-full text-left px-6 py-3 text-sm text-red-600 hover:bg-red-50"
           >
             Delete
           </button>

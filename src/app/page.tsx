@@ -5,12 +5,11 @@ import { useState, useEffect } from "react";
 import { SidebarProvider } from "@/providers/sidebar-provider";
 import Sidebar from "@/components/sidebar/Sidebar";
 import Header from "@/components/dashboard/header/Header";
-import Dashboard from "@/components/dashboard/Dashboard"; // Commented out since we're using LeadsStatus
+import Dashboard from "@/components/dashboard/Dashboard"; 
 import { useSidebar } from "@/providers/sidebar-provider";
-import LeadsStatus from "@/components/teamleads/LeadsStatus"; // Import LeadsStatus from src/components/
+import LeadsStatus from "@/components/teamleads/LeadsStatus"; 
 import { redirect } from 'next/navigation';
 
-// Separate component that uses the hook
 function DashboardContent() {
   const { collapsed } = useSidebar();
   const [isPopulated, setIsPopulated] = useState(false);
@@ -24,10 +23,8 @@ function DashboardContent() {
 
   return (
     <div className="min-h-screen bg-gray-50 flex">
-      {/* Sidebar */}
       <Sidebar />
 
-      {/* Main Content Area */}
       <div
         className="flex-1 transition-all duration-300 ease-in-out"
         style={{
@@ -36,13 +33,10 @@ function DashboardContent() {
             : `${EXPANDED_WIDTH}px`,
         }}
       >
-        {/* Header */}
         <Header />
-
-        {/* Dashboard Content - Now using LeadsStatus */}
         <div className="min-h-[calc(100vh-72px)]">
-          <LeadsStatus /> {/* Added LeadsStatus here */}
-          {/* If you want to keep Dashboard, uncomment below and add it alongside */}
+          <LeadsStatus /> 
+          
           <Dashboard
             variant={isPopulated ? "populated" : "empty"}
             onPopulate={handlePopulate}

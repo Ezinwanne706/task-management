@@ -19,7 +19,7 @@ const WorkspaceProgressBar: React.FC<WorkspaceProgressBarProps> = ({ progress, l
   };
 
   return (
-    <div className="mb-4 border border-gray-200 rounded-lg p-2 bg-white">
+    <div className={`mb-4 ${isPersonal ? '' : 'border border-gray-200'} rounded-lg p-2 bg-white`}>
      
       {isPersonal || showPercentageAbove ? (
         <div className="flex items-center justify-between mb-2">
@@ -34,10 +34,14 @@ const WorkspaceProgressBar: React.FC<WorkspaceProgressBarProps> = ({ progress, l
         <div className="bg-blue-600 h-4 rounded-full" style={{ width: `${progress}%` }}></div>
       </div>
      
-      <p className="text-sm text-gray-600">
-        {isPersonal || showPercentageAbove ? `${completed} of ${total} tasks completed` : `${completed} of ${total} tasks completed (${progress.toFixed(0)}%)`}
-      </p>
-      {additionalText && <p className="text-sm text-gray-600 mt-2">{additionalText}</p>}
+      {/* For overall progress bar (showPercentageAbove), only show additionalText if provided */}
+      {showPercentageAbove ? (
+        additionalText && <p className="text-sm text-gray-600">{additionalText}</p>
+      ) : (
+        <p className="text-sm text-gray-600">
+          {isPersonal ? `${completed} of ${total} tasks completed` : `${completed} of ${total} tasks completed (${progress.toFixed(0)}%)`}
+        </p>
+      )}
     </div>
   );
 };

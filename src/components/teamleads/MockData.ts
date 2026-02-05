@@ -132,7 +132,7 @@ export const mockLeads: Lead[] = [
         id: 1,
         name: 'Brand Redesign',
         description: 'Revamping the company brand to improve visual identity and market positioning.',
-        people: ['Busola Alao', 'Oluwatofunmi Bimpe', 'Henry Ekett'],
+        people: ['Busola Alao', 'Busola Alao', 'David Akindele', 'Abigail Odutayo'],
         tasks: [
           { id: 1, task: 'Research brand guidelines', status: 'Completed', priority: 'High', deadline: '2026-09-08', type:'Personal' },
           { id: 2, task: 'Create mood boards', status: 'Completed', priority: 'Mid', deadline: '2026-09-12',type:'Project' },
@@ -176,7 +176,7 @@ export const mockLeads: Lead[] = [
         id: 1,
         name: 'Social Media Campaign',
         description: 'Launching a targeted social media campaign to increase brand awareness and engagement.',
-        people: ['David Akindele', 'Vesna Okereke', 'Divine Oba', 'Kennedy Ade'],
+        people: ['David Akindele', 'Busola Alao', 'Chinedum Odii', 'Abigail Odutayo'],
         tasks: [
           { id: 1, task: 'Define campaign objectives', status: 'Completed', priority: 'High', deadline: '2026-09-03',type:'Project' },
           { id: 2, task: 'Create content calendar', status: 'Completed', priority: 'Mid', deadline: '2026-09-07', type:'Personal' },
@@ -218,7 +218,7 @@ export const mockLeads: Lead[] = [
         id: 1,
         name: 'Process Optimization',
         description: 'Streamlining internal processes to improve efficiency and reduce operational costs.',
-        people: ['Abigail Odutayo', 'Peter Okoro', 'Tunde Lawal'],
+        people: ['Abigail Odutayo', 'Busola Alao', 'David Akindele', 'Chinedum Odii'],
         tasks: [
           { id: 1, task: 'Audit current processes', status: 'Completed', priority: 'High', deadline: '2026-09-06',type:'Project' },
           { id: 2, task: 'Identify bottlenecks', status: 'Completed', priority: 'Mid', deadline: '2026-09-11',type:'Project'  },
@@ -261,7 +261,7 @@ export const mockLeads: Lead[] = [
         id: 1,
         name: 'E-commerce Platform',
         description: 'A comprehensive online shopping platform for RedTech Limited to enhance customer experience and sales.',
-        people: ['Chinedum Odii', 'Peter Cheche', 'Onyekachi Nwogobia', 'Chigozim Mogbolu'],
+        people: ['Chinedum Odii', 'Busola Alao', 'David Akindele', 'Abigail Odutayo'],
         tasks: [
           { id: 1, task: 'Set up project repository', status: 'Completed', priority: 'High', deadline: '2026-09-05', type:'Project' },
           { id: 2, task: 'Design database schema', status: 'Completed', priority: 'High', deadline: '2026-09-10', type:'Project' },
@@ -305,7 +305,7 @@ export const mockLeads: Lead[] = [
         id: 1,
         name: 'Brand Redesign',
         description: 'Revamping the company brand to improve visual identity and market positioning.',
-        people: ['Busola Alao', 'Oluwatofunmi Bimpe', 'Henry Ekett'],
+        people: ['Busola Alao', 'Busola Alao', 'David Akindele', 'Abigail Odutayo'],
         tasks: [
           { id: 1, task: 'Research brand guidelines', status: 'Completed', priority: 'High', deadline: '2026-09-08', type:'Personal' },
           { id: 2, task: 'Create mood boards', status: 'Completed', priority: 'Mid', deadline: '2026-09-12',type:'Project' },
@@ -349,7 +349,7 @@ export const mockLeads: Lead[] = [
         id: 7,
         name: 'Social Media Campaign',
         description: 'Launching a targeted social media campaign to increase brand awareness and engagement.',
-        people: ['David Akindele', 'Vesna Okereke', 'Divine Oba', 'Kennedy Ade'],
+        people: ['David Akindele', 'Busola Alao', 'David Akindele', 'Abigail Odutayo'],
         tasks: [
           { id: 1, task: 'Define campaign objectives', status: 'Completed', priority: 'High', deadline: '2026-09-03',type:'Project' },
           { id: 2, task: 'Create content calendar', status: 'Completed', priority: 'Mid', deadline: '2026-09-07', type:'Personal' },
@@ -391,7 +391,7 @@ export const mockLeads: Lead[] = [
         id: 1,
         name: 'Process Optimization',
         description: 'Launching a targeted social media campaign to increase brand awareness and engagement.',
-        people: ['Abigail Odutayo', 'Peter Okoro', 'Tunde Lawal'],
+        people: ['Abigail Odutayo', 'Busola Alao', 'David Akindele', 'Abigail Odutayo'],
         tasks: [
           { id: 1, task: 'Audit current processes', status: 'Completed', priority: 'High', deadline: '2026-09-06',type:'Project' },
           { id: 2, task: 'Identify bottlenecks', status: 'Completed', priority: 'Mid', deadline: '2026-09-11',type:'Project'  },
