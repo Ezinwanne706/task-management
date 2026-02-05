@@ -1,3 +1,7 @@
+/* 1. Use the full specific URL for DM Sans */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
+
+@import "tailwindcss";
 @import 'tailwindcss';
 
 /* ───────────────────────────────────────────────
@@ -34,6 +38,16 @@
 
 /* Base styles */
 :root {
+  --background: #ffffff;
+  --foreground: #000000;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  /* 2. Map the Tailwind variable to the font name */
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono);
 	--background: #ffffff;
 	--foreground: #171717;
 }
@@ -85,4 +99,16 @@ body {
     --background: #0a0a0a;
     --foreground: #ededed;
   }
+}
+
+/* 3. Apply the Tailwind variable to the body */
+@layer base {
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    @apply text-black;
+  }
+}
 }

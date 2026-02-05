@@ -52,7 +52,7 @@ export default function Sidebar() {
     setMobileOpen(!mobileOpen);
   };
 
-  // Use exact Figma dimensions
+  // Use exact Figma dimensions for desktop
   const EXPANDED_WIDTH = 272; // From Figma: sidebar width
   const COLLAPSED_WIDTH = 88; // Keep this for collapsed state
 
@@ -251,7 +251,6 @@ export default function Sidebar() {
         </div>
       </aside>
 
-      {/* Mobile Sidebar Overlay */}
       {mobileOpen && (
         <div
           className='fixed inset-0 bg-black/30 backdrop-blur-sm z-40 md:hidden'
@@ -259,15 +258,13 @@ export default function Sidebar() {
         />
       )}
 
-      {/* Mobile Sidebar */}
       <aside
         className={cn(
           'fixed top-0 left-0 h-screen bg-white shadow-xl z-50',
           'transition-transform duration-300 ease-in-out md:hidden',
           mobileOpen ? 'translate-x-0' : '-translate-x-full',
-          `w-[${EXPANDED_WIDTH}px]`
+          'w-full' 
         )}
-        style={{ width: `${EXPANDED_WIDTH}px` }}
       >
         <div className='h-[72px] flex items-center justify-between px-6 border-b border-gray-100'>
           <div className='flex items-center gap-3'>
@@ -372,18 +369,6 @@ export default function Sidebar() {
           })}
         </div>
       </aside>
-
-      {/* Spacer for desktop sidebar - matches exact width */}
-      <div
-        className={cn(
-          'hidden md:block flex-shrink-0',
-          'transition-all duration-300 ease-in-out',
-          collapsed ? `w-[${COLLAPSED_WIDTH}px]` : `w-[${EXPANDED_WIDTH}px]`
-        )}
-        style={{
-          width: collapsed ? `${COLLAPSED_WIDTH}px` : `${EXPANDED_WIDTH}px`,
-        }}
-      />
     </>
   );
 }
