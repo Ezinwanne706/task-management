@@ -25,10 +25,8 @@ function DashboardContent() {
 
 	return (
 		<div className='min-h-screen bg-gray-50 flex'>
-			{/* Sidebar */}
 			<Sidebar />
 
-			{/* Main Content */}
 			<div
 				className='flex-1 transition-all duration-300 ease-in-out'
 				style={{
@@ -37,10 +35,7 @@ function DashboardContent() {
 						: `${EXPANDED_WIDTH}px`,
 				}}
 			>
-				{/* Header */}
 				<Header />
-
-				{/* Page Content */}
 				<div className='min-h-[calc(100vh-72px)]'>
 					<LeadsStatus />
 
@@ -50,8 +45,6 @@ function DashboardContent() {
 		</div>
 	);
 }
-
-/* ---------------- Home Page ---------------- */
 
 export default function HomePage() {
 	useEffect(() => {
