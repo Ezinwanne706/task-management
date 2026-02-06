@@ -1,6 +1,6 @@
 // src/app/layout.tsx
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { DM_Sans, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { SidebarProvider } from '@/providers/sidebar-provider'; // Import the provider
 
@@ -8,13 +8,6 @@ const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
 });
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-import type { Metadata } from 'next';
-import { DM_Sans } from 'next/font/google';
-import './globals.css';
 
 // Load DM Sans with the weights we actually use
 const dmSans = DM_Sans({
