@@ -2,98 +2,34 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
 
 @import "tailwindcss";
-@import 'tailwindcss';
 
 /* ───────────────────────────────────────────────
-   Theme customizations (fonts, sizes, spacing, etc.)
+   Theme customizations
    ─────────────────────────────────────────────── */
 @theme {
-	/* Fonts ── using the variable from layout.tsx */
-	--font-sans: var(--font-dm-sans), system-ui, sans-serif;
+  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
 
-	/* Typography sizes & letter-spacing from Figma */
-	--font-size-title: 24px;
-	--font-size-subtitle: 16px;
-	--letter-spacing-title: -0.02em; /* -2% */
-	--letter-spacing-subtitle: -0.03em; /* -3% */
+  --font-size-title: 24px;
+  --font-size-subtitle: 16px;
+  --letter-spacing-title: -0.02em;
+  --letter-spacing-subtitle: -0.03em;
 
-	/* Dashboard-specific radii & shadows */
-	--radius-2xl: 16px; /* your card border-radius */
-	--shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.1);
+  --radius-2xl: 16px;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.1);
 
-	/* Optional: custom colors (expand as needed) */
-	--color-success: oklch(0.68 0.14 160); /* green-ish */
-	--color-warning: oklch(0.72 0.18 60); /* yellow/orange */
-	--color-alert: oklch(0.65 0.22 25); /* red-ish */
-	--color-info: oklch(0.7 0.15 240); /* blue-ish */
+  --color-success: oklch(0.68 0.14 160);
+  --color-warning: oklch(0.72 0.18 60);
+  --color-alert: oklch(0.65 0.22 25);
+  --color-info: oklch(0.7 0.15 240);
 }
 
-/* Dark mode adjustments (prefers-color-scheme) */
-@media (prefers-color-scheme: dark) {
-	:root {
-		--background: #0a0a0a;
-		--foreground: #ededed;
-	}
-}
-
-/* Base styles */
+/* Base CSS variables */
 :root {
   --background: #ffffff;
-  --foreground: #000000;
+  --foreground: #171717;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  /* 2. Map the Tailwind variable to the font name */
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono);
-	--background: #ffffff;
-	--foreground: #171717;
-}
-
-body {
-	background: var(--background);
-	color: var(--foreground);
-	font-family: var(--font-sans);
-	@apply antialiased min-h-screen;
-}
-
-/* Optional: reset or global utility overrides if needed */
-@layer base {
-	h1,
-	h2,
-	h3 {
-		@apply tracking-tight;
-	}
-}
-@keyframes move-stripes {
-	from {
-		background-position: 0 0;
-	}
-	to {
-		background-position: 32px 0; /* Matches double the backgroundSize for smooth looping */
-	}
-}
-
-.animate-stripes {
-	animation: move-stripes 2s linear infinite;
-}
-
-@layer utilities {
-	@keyframes progress-stripe {
-		from {
-			background-position: 1rem 0;
-		}
-		to {
-			background-position: 0 0;
-		}
-	}
-
-	.animate-progress-stripe {
-		animation: progress-stripe 1s linear infinite;
-	}
-}
+/* Dark mode */
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #0a0a0a;
@@ -101,14 +37,56 @@ body {
   }
 }
 
-/* 3. Apply the Tailwind variable to the body */
+/* Inline theme mapping */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono);
+}
+
+/* Base styles */
 @layer base {
   body {
     background: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
     font-size: 12px;
-    @apply text-black;
+    @apply antialiased min-h-screen;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply tracking-tight;
   }
 }
+
+/* Animations */
+@keyframes move-stripes {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 32px 0;
+  }
+}
+
+.animate-stripes {
+  animation: move-stripes 2s linear infinite;
+}
+
+@layer utilities {
+  @keyframes progress-stripe {
+    from {
+      background-position: 1rem 0;
+    }
+    to {
+      background-position: 0 0;
+    }
+  }
+
+  .animate-progress-stripe {
+    animation: progress-stripe 1s linear infinite;
+  }
 }
