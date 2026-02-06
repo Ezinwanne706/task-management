@@ -44,7 +44,7 @@ function DashboardContent() {
 			</div>
 		</div>
 	);
-}
+};
 
 export default function HomePage() {
 	useEffect(() => {
