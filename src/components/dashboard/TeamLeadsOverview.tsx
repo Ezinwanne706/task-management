@@ -48,11 +48,11 @@ export default function TeamLeadsOverview() {
 			<div className='flex justify-between items-center mb-10'>
 				<div className='flex items-center gap-3'>
 					{/* Blue icon square container */}
-					<div className='bg-[#1D58D8] w-8 h-8 rounded-lg flex items-center justify-center shrink-0'>
+					<div className='rounded-lg flex items-center justify-center shrink-0'>
 						<Image
-							src='/Calendar-blue.svg'
-							width={18}
-							height={18}
+							src='/Calendar13.svg'
+							width={24}
+							height={24}
 							alt='Calendar'
 							// If the icon is invisible, remove 'brightness-0 invert' temporarily
 							// to see if it appears in blue first.
