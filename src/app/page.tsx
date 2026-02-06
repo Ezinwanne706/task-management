@@ -1,4 +1,4 @@
-// src/app/page.tsx - UPDATED WITH PROVIDER AND REDIRECT
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -46,7 +46,7 @@ function DashboardContent() {
       </div>
     </div>
   );
-}
+};
 	
 export default function HomePage() {
 	// Add redirect logic here
