@@ -1,8 +1,9 @@
-// src/components/project/project.tsx
+
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { ChevronDown, AlignCenter } from 'lucide-react';
 
 export default function Project() {
@@ -53,7 +54,7 @@ export default function Project() {
 						</p>
 					</div>
 
-					{/* RIGHT SECTION - Filters */}
+					{/* RIGHT SECTION - Filters and Create Project Button */}
 					<div className='flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center'>
 						{/* STATUS FILTER */}
 						<div ref={statusRef} className='relative w-full sm:w-auto'>
@@ -118,13 +119,17 @@ export default function Project() {
 								</div>
 							)}
 						</div>
+
+						<Link href='/dashboard/project/create-project'>
+							<button className='flex w-full items-center justify-center gap-2 rounded-lg bg-black px-3 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-gray-800 sm:w-auto sm:px-4 sm:text-sm md:px-4 md:py-3 md:text-base'>
+								+ Create Project
+							</button>
+						</Link>
 					</div>
 				</div>
 
-				{/* EMPTY STATE - Responsive empty state */}
 				{!hasProjects && (
 					<div className='mt-8 flex min-h-[50vh] flex-col items-center justify-center text-center sm:mt-12 md:mt-16 lg:min-h-[60vh]'>
-						{/* Responsive image container */}
 						<div className='relative mb-6 h-[120px] w-[150px] sm:h-[140px] sm:w-[180px] md:h-[160px] md:w-[200px] lg:h-[180px] lg:w-[220px]'>
 							<Image
 								src='/Emptyproject.svg'
