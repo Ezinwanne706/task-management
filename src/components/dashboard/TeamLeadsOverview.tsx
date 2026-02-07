@@ -54,8 +54,6 @@ export default function TeamLeadsOverview() {
 							width={24}
 							height={24}
 							alt='Calendar'
-							// If the icon is invisible, remove 'brightness-0 invert' temporarily
-							// to see if it appears in blue first.
 							className='object-contain'
 						/>
 					</div>

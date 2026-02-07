@@ -48,7 +48,7 @@ export default function TeamActivityFeed() {
 			action: 'added a new task',
 			task: 'Design System v2.0',
 			time: '12 mins ago',
-			avatar:'/Avatar (4).svg',
+			avatar: '/Avatar (4).svg',
 		},
 	];
 
@@ -71,6 +71,7 @@ export default function TeamActivityFeed() {
 							className='object-contain'
 						/>
 					</div>
+
 					<h2 className='font-bold text-xl text-[#101828]'>
 						Team Activity Feed
 					</h2>
