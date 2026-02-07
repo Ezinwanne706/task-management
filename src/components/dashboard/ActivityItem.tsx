@@ -37,13 +37,13 @@ export default function ActivityItem({ name, action, task, time, avatar }: Activ
       </Avatar>
 
       <div className="flex-1 space-y-1">
-        <p className="text-[13px] leading-relaxed text-[#344054]">
+        <p className="text-[15px] leading-relaxed text-[#344054]">
           <span className="font-bold text-[#101828] group-hover:text-[#1D58D8] transition-colors">
-            {name}
-          </span>
-          {' '}{action} <span className="font-semibold italic">“{task}”</span>
+            {name} 
+          </span> 
+          {' '}{action} <br /> <span className="font-semibold italic">“{task}”</span> 
         </p>
-        <p className="text-[11px] text-[#98A2B3] font-medium">{time}</p>
+        <p className="text-[12px] text-[#98A2B3] font-medium">{time}</p>
       </div>
     </div>
   );

@@ -48,7 +48,7 @@ export default function TeamActivityFeed() {
 			action: 'added a new task',
 			task: 'Design System v2.0',
 			time: '12 mins ago',
-			avatar:'/Avatar (4).svg',
+			avatar: '/Avatar (4).svg',
 		},
 	];
 
@@ -64,13 +64,14 @@ export default function TeamActivityFeed() {
 				<div className='flex items-center gap-2'>
 					<div className='p-1.5 rounded'>
 						<Image
-							src='/Calendar-blue.svg'
-							width={16}
-							height={16}
-							alt=''
-							className=' '
+							src='/Calendar13.svg'
+							width={24}
+							height={24}
+							alt='Bell'
+							className='object-contain'
 						/>
 					</div>
+
 					<h2 className='font-bold text-xl text-[#101828]'>
 						Team Activity Feed
 					</h2>

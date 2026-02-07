@@ -70,7 +70,7 @@ export default function DepartmentMetrics() {
 						</div>
 
 						{idx !== departments.length - 1 && (
-							<div className='w-full h-[1px] bg-[#F2F4F7] mt-4' />
+							<div className='w-full h-[1px] bg-[#F2F4F7] mt-1 -mb-9' />
 						)}
 					</div>
 				))}
@@ -91,17 +91,17 @@ function MetricBar({
 	const isWarning = status === 'warning';
 
 	return (
-		<div className='flex flex-col gap-3 w-full'>
+		<div className='flex flex-col w-full'>
 			<span className='text-[14px] text-[#475467] font-medium'>{label}</span>
 			<div className='w-full bg-[#F2F4F7] rounded-full h-[12px] overflow-hidden'>
 				<div
-					className='h-full rounded-full transition-all duration-1000 ease-out'
+					className='h-full rounded-full animate-progress-stripe transition-all duration-1000 ease-out'
 					style={{
 						width: `${value}%`,
 						backgroundColor: isWarning ? '#F04438' : '#4482F6',
 						backgroundImage:
 							'linear-gradient(45deg, rgba(255,255,255,0.2) 25%, transparent 25%, transparent 50%, rgba(255,255,255,0.2) 50%, rgba(255,255,255,0.2) 75%, transparent 75%, transparent)',
-						backgroundSize: '16px 16px',
+						backgroundSize: '25px 25px',
 					}}
 				/>
 			</div>

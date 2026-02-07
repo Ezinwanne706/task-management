@@ -43,7 +43,7 @@ export default function OverviewSection() {
 				<Calendar
 					variant='button'
 					label='This week'
-					onDateSelect={setSelectedDate}
+					onChange={setSelectedDate}
 				/>
 			</div>
 
@@ -68,7 +68,7 @@ export default function OverviewSection() {
 					title='Tasks In Progress'
 					value={metrics.inProgress.toString()}
 					subtitle='Across 14 ongoing Projects'
-					iconSrc='/Calendar-blue.svg'
+					iconSrc='/Calendar13.svg'
 					borderColor='border-[#1D58D8]'
 					showViewAll
 				/>
@@ -76,7 +76,7 @@ export default function OverviewSection() {
 					title='Tasks Completion'
 					value={`${metrics.completion}%`}
 					subtitle='This month across teams'
-					iconSrc='/Calendar Mark.svg'
+					iconSrc='/Calendar Mark-3.svg'
 					borderColor='border-[#22C556]'
 				/>
 			</div>
@@ -87,7 +87,7 @@ export default function OverviewSection() {
 					title='Team Leads'
 					value='21'
 					subtitle='Across all departments'
-					iconSrc='/Calendar-blue.svg'
+					iconSrc='/Calendar13.svg'
 					borderColor='border-[#1D58D8]'
 					showViewAll
 				/>
@@ -103,7 +103,7 @@ export default function OverviewSection() {
 					title='Active Projects'
 					value='32'
 					subtitle='Cross departmental'
-					iconSrc='/Calendar Mark.svg'
+					iconSrc='/Calendar Mark-3.svg'
 					borderColor='border-[#22C556]'
 					showViewAll
 				/>

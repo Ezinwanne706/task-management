@@ -52,7 +52,7 @@ export default function TeamLeadCard({
 			<div className='flex items-center gap-4 text-[13px] text-[#667085] mb-5'>
 				<div className='flex items-center gap-2'>
 					<Image
-						src='/Users.svg'
+						src='/TeamM.svg'
 						width={14}
 						height={14}
 						alt=''
@@ -62,7 +62,7 @@ export default function TeamLeadCard({
 				<span className='text-gray-200'>|</span>
 				<div className='flex items-center gap-2 text-[#22C556] font-medium'>
 					<Image
-						src='/Calendar Mark.svg'
+						src='/ActivePro.svg'
 						width={14}
 						height={14}
 						alt=''
@@ -89,7 +89,7 @@ export default function TeamLeadCard({
 				<div className='flex justify-between items-center text-[13px]'>
 					<div className='flex items-center gap-2 text-[#667085]'>
 						<Image
-							src='/Zap.svg'
+							src='/Bolt.svg'
 							width={14}
 							height={14}
 							alt=''
@@ -112,7 +112,7 @@ export default function TeamLeadCard({
 							backgroundColor: isOverdue ? '#DC2626' : '#3B82F6',
 							backgroundImage:
 								'linear-gradient(45deg, rgba(255,255,255,0.2) 25%, transparent 25%, transparent 50%, rgba(255,255,255,0.2) 50%, rgba(255,255,255,0.2) 75%, transparent 75%, transparent)',
-							backgroundSize: '1rem 1rem',
+							backgroundSize: '25px 25px',
 						}}
 					/>
 				</div>
