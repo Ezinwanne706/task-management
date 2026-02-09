@@ -2,6 +2,7 @@
 
 import { ChevronDown, ListFilter, Users } from 'lucide-react';
 import ProjectCard from './projectCard';
+import Link from 'next/link';
 
 const projects = [
 	{
@@ -73,6 +74,11 @@ export default function ProjectDashboard() {
 						/>{' '}
 						Role <ChevronDown size={16} />
 					</button>
+					<Link href='/dashboard/project/create-project'>
+							<button className='flex w-full items-center justify-center gap-2 rounded-lg bg-black px-3 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-gray-800 sm:w-auto sm:px-4 sm:text-sm md:px-4 md:py-3 md:text-base'>
+								+ Create Project
+							</button>
+						</Link>
 				</div>
 			</div>
 
