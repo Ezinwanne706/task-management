@@ -27,13 +27,13 @@ export default function Calendar({
 	if (variant === 'header') {
 		return (
 			<div className='flex items-center gap-3'>
-				<div className='bg-[#1D58D8] w-8 h-8 rounded-lg flex items-center justify-center shrink-0'>
+				<div className='rounded-lg flex items-center justify-center shrink-0'>
 					<Image
-						src='/Calendar-blue.svg'
-						width={18}
-						height={18}
+						src='/Calendar13.svg'
+						width={24}
+						height={24}
 						alt=''
-						className='brightness-0 invert'
+						className='object-contain'
 					/>
 				</div>
 				<h2 className='font-semibold text-[24px] text-[#101828]'>{label}</h2>

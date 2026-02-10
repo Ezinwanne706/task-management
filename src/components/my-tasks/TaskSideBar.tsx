@@ -2,84 +2,51 @@ import React from 'react';
 import Image from 'next/image';
 
 interface SidebarProps {
-  tasksCreated: number;
-  overdueTasks: number;
-  completedTasks: number;
-  progressPercentage: number;
-  onViewAnalytics: () => void;
+  tasksCreated: number; overdueTasks: number; completedTasks: number;
+  progressPercentage: number; onViewAnalytics: () => void;
 }
 
-export default function Sidebar({
-  tasksCreated,
-  overdueTasks,
-  completedTasks,
-  progressPercentage,
-  onViewAnalytics,
-}: SidebarProps) {
+export default function Sidebar({ tasksCreated, overdueTasks, completedTasks, progressPercentage, onViewAnalytics }: SidebarProps) {
   return (
-    <aside className="min-h-full bg-white p-6 rounded-lg shadow-sm border border-gray-200 z-10">
-      <h2 className="text-xl font-bold mb-6 text-gray-900">Progress Summmary</h2>
-      <div className="space-y-4">
-        <div className="grid grid-cols-2 gap-4 text-sm">
-          <p className="font-medium flex items-center gap-2 whitespace-nowrap">
-            <Image
-              src="/Document Text.svg"
-              alt="document"
-              width={12}
-              height={12}
-              priority
-            />
-            Tasks Created:
-            </p>
-          <p className="text-green-600 font-semibold pl-8">{tasksCreated}</p> 
-          <p className="font-medium flex items-center gap-2 whitespace-nowrap">
-             <Image
-              src="/Check Square.svg"
-              alt="document"
-              width={12}
-              height={12}
-              priority
-            />
-            Tasks Completed:</p>
-          <p className="text-blue-600 font-semibold pl-8">{completedTasks}</p> 
-          <p className="font-medium flex items-center gap-2 whitespace-nowrap">
-             <Image
-              src="/Alarm.svg"
-              alt="document"
-              width={12}
-              height={12}
-              priority
-            />
-            Tasks Overdue:</p>
-          <p className="text-red-600 font-semibold pl-8">{overdueTasks}</p> 
+    <aside className="h-full bg-white p-8 lg:border-l border-gray-100">
+      <h2 className="text-xl font-bold mb-10 text-gray-900">Progress</h2>
+      
+      <div className="space-y-8">
+        <div className="space-y-5">
+          <StatRow icon="/Document Text.svg" label="Tasks Created" value={tasksCreated} color="text-gray-900" />
+          <StatRow icon="/Check Square.svg" label="Tasks Completed" value={completedTasks} color="text-blue-600" />
+          <StatRow icon="/Alarm.svg" label="Task Overdue" value={overdueTasks} color="text-red-500" />
         </div>
-        <div className="mt-6">
-          <div className="w-full bg-gray-200 rounded-full h-3">
-            <div
-              className="bg-blue-600 h-3 rounded-full transition-all duration-300"
-              style={{ width: `${progressPercentage}%` }}
-            ></div>
+
+        <div className="pt-6 border-t border-gray-50">
+          <div className="flex justify-between items-end mb-3">
+            <span className="text-sm font-bold text-gray-900">Overall Progress</span>
+            <span className="text-sm font-extrabold text-blue-600">{progressPercentage}%</span>
           </div>
-          <p className="text-sm text-gray-600 mt-2 text-center">
-            {progressPercentage}% Complete
-          </p>
+          <div className="w-full bg-gray-100 rounded-full h-2.5">
+            <div className="bg-blue-600 h-2.5 rounded-full transition-all duration-700" style={{ width: `${progressPercentage}%` }} />
+          </div>
         </div>
-        <div className="mt-6">
-          <button
-            onClick={onViewAnalytics}
-            className="w-full bg-gray-100 text-black px-4 py-2 rounded-lg transition-colors border-stone-400 flex items-center justify-between"
-          >
-            View Detailed Analytics
-            <Image
-              src="/Vector-2.svg"
-              alt="options"
-              width={24}
-              height={24}
-              priority
-            />
-          </button>
-        </div>
+
+        <button onClick={onViewAnalytics} className="w-full flex items-center justify-between bg-gray-50 hover:bg-blue-50 hover:text-blue-700 p-4 rounded-2xl transition-all group font-bold text-sm">
+          Analytics Dashboard
+          <Image src="/Vector-2.svg" alt="go" width={14} height={14} className="group-hover:translate-x-1 transition-transform" />
+        </button>
       </div>
     </aside>
+  );
+}
+
+function StatRow({ icon, label, value, color }: { icon: string; label: string; value: number; color: string }) {
+  return (
+    <div className="flex items-center justify-between group cursor-default">
+      <div className="flex items-center gap-3">
+        <div className="p-2 bg-gray-50 rounded-lg group-hover:bg-blue-50 transition-colors">
+          <Image src={icon} alt="stat" width={18} height={18} />
+        </div>
+        <span className="text-sm font-bold text-gray-500">{label}</span>
+      </div>
+      <span className={`text-lg font-black ${color}`}>{value}</span>
+    </div>
   );
 }

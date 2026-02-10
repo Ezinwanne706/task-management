@@ -16,53 +16,6 @@ import { useSidebar } from '@/providers/sidebar-provider';
 import { routeConfigs } from '@/lib/routes';
 import { useState, useEffect } from 'react';
 
-/* ---------------- Breadcrumbs ---------------- */
-// const DynamicBreadcrumbs = ({
-//   breadcrumbs,
-// }: {
-//   breadcrumbs?: { label: string; href?: string }[];
-// }) => {
-//   if (!breadcrumbs || breadcrumbs.length === 0) {
-//     // return (
-//     //   <div className='flex items-center space-x-1 md:space-x-2 text-xs md:text-sm'>
-//     //     <span className='text-gray-400 truncate max-w-[60px] md:max-w-none'>Home</span>
-//     //     <span className='text-gray-300'>/</span>
-//     //     <span className='font-medium text-gray-800 truncate max-w-[80px] md:max-w-none'>Dashboard</span>
-//     //   </div>
-//     // );
-//   }
-
-//   return (
-//     <div className='flex items-center space-x-1 md:space-x-2 text-xs md:text-sm'>
-//       {breadcrumbs.map((crumb, index) => (
-//         <div
-//           key={index}
-//           className='flex items-center space-x-1 md:space-x-2'
-//         >
-//           {crumb.href ? (
-//             <Link
-//               href={crumb.href}
-//               className='text-gray-400 hover:text-gray-600 transition-colors truncate max-w-[80px] md:max-w-[120px] lg:max-w-none'
-//               title={crumb.label}
-//             >
-//               {crumb.label}
-//             </Link>
-//           ) : (
-//             <span 
-//               className='font-medium text-gray-800 truncate max-w-[100px] md:max-w-[150px] lg:max-w-none'
-//               title={crumb.label}
-//             >
-//               {crumb.label}
-//             </span>
-//           )}
-//           {index < breadcrumbs.length - 1 && (
-//             <span className='text-gray-300'>/</span>
-//           )}
-//         </div>
-//       ))}
-//     </div>
-//   );
-
 // 2. Search Input - Responsive version
 const SearchInput = () => {
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
@@ -174,7 +127,7 @@ const ProfileMenu = () => (
         />
       </div>
 
-      <div className='hidden md:block text-left'>
+      <div className=' md:block text-left'>
         <p className='text-sm font-semibold text-gray-800 leading-none'>
           Emmanuel Ojo
         </p>
