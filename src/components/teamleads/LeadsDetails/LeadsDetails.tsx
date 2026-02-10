@@ -8,7 +8,6 @@ import Performance from "./Performance";
 import LeadsWorkspace from "./LeadsWorkspace/LeadsWorkspace";
 import Tasks from "./Tasks";
 import { Lead, mockLeads } from "../MockData";
-// name
 
 type ViewType =
   | "details"
@@ -17,7 +16,6 @@ type ViewType =
   | "performance"
   | "workspaces"
   | "tasks";
-type SetCurrentView = React.Dispatch<React.SetStateAction<ViewType>>;
 
 interface LeadsDetailsProps {
   leadId: number;
@@ -30,19 +28,14 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose }) => {
   const [lead, setLead] = useState<Lead | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [currentView, setCurrentView] = useState<
-    "details" | "profile" | "team" | "performance" | "workspaces" | "tasks"
-  >("profile"); // Added 'tasks'
+  const [currentView, setCurrentView] = useState<ViewType>("profile");
 
   useEffect(() => {
-    console.log("LeadsDetails useEffect triggered with leadId:", leadId);
     if (!leadId) {
-      console.log("No leadId provided");
       setLoading(false);
       return;
     }
     if (USE_API) {
-      console.log("Using API mode");
       const fetchLead = async () => {
         try {
           const response = await fetch(`/api/leads/${leadId}`);
@@ -57,130 +50,87 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose }) => {
       };
       fetchLead();
     } else {
-      console.log("Using mock data mode");
-      console.log("mockLeads length:", mockLeads.length);
       const foundLead = mockLeads.find((l) => l.id === leadId);
-      console.log("Found lead:", foundLead);
       setLead(foundLead || null);
       setLoading(false);
     }
   }, [leadId]);
 
-  if (loading) {
-    console.log("Still loading...");
-    return <div>Loading lead details...</div>;
-  }
-  if (error) return <div>Error: {error}</div>;
-  if (!lead) {
-    console.log("No lead found for id:", leadId);
-    return <div>Lead not found</div>;
-  }
+  if (loading) return <div className="p-4 text-center text-sm">Loading...</div>;
+  if (error) return <div className="p-4 text-center text-red-500">{error}</div>;
+  if (!lead) return <div className="p-4 text-center">Lead not found</div>;
+
+  const NavButton = ({ view, label, mobileLabel }: { view: ViewType; label: string; mobileLabel?: string }) => (
+    <button
+      onClick={() => setCurrentView(view)}
+      className={`px-3 py-2 transition-colors text-xs md:text-sm font-semibold border-b-2 whitespace-nowrap ${
+        currentView === view
+          ? "text-blue-600 border-blue-600"
+          : "text-gray-500 border-transparent hover:text-blue-600"
+      }`}
+    >
+      {/* Shows mobileLabel on small screens, full label on md+ */}
+      <span className="md:hidden">{mobileLabel || label}</span>
+      <span className="hidden md:inline">{label}</span>
+    </button>
+  );
 
   return (
-    <div className="w-full">
-      <button
-        onClick={onClose}
-        className="mb-4 ml-auto flex px-4 py-2 text-grey-400 items-center"
-      >
-        <X className="h-4 w-4" />
-      </button>
+    <div className="w-full bg-white">
+      {/* Header Section */}
+      <div className="pt-2 px-4 md:px-6">
+        {/* Close Button Row */}
+        <div className="flex justify-end">
+          <button 
+            onClick={onClose} 
+            className="p-1 text-gray-400 hover:bg-gray-100 rounded-full transition-colors"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
 
-      <div className="mb-6 border-b border-gray-300 p-4">
-        <div className="mb-4 flex items-start gap-4">
+        {/* Centralized Information Container */}
+        <div className="flex flex-col items-center text-center md:flex-row md:items-start md:text-left gap-4 mb-4">
           <img
             src={lead.image}
-            alt={`${lead.name} avatar`}
-            className="w-16 h-16 rounded-full object-cover flex-shrink-0"
+            alt={lead.name}
+            className="w-20 h-20 md:w-16 md:h-16 rounded-full object-cover border-2 border-gray-100 shadow-sm"
           />
-
-          <div className="flex flex-col">
-            <h3 className="text-lg font-semibold text-gray-800 mb-1">
+          <div className="flex flex-col items-center md:items-start">
+            <h3 className="text-xl md:text-xl font-bold text-gray-900 leading-tight">
               {lead.name}
             </h3>
-            <div className="flex items-center gap-4 text-gray-600 text-sm">
+            <div className="flex flex-wrap justify-center md:justify-start items-center gap-x-2 text-gray-500 text-xs md:text-sm mt-1">
               <span>{lead.role}</span>
-              <span>
-                • {lead.department} •{" "}
-                <img
-                  src="/Group 598.svg"
-                  alt="points icon"
-                  className="inline w-4 h-4 mr-1"
-                />
-                <span className="font-bold">{lead.points}</span> points
-              </span>
+              <span className="text-gray-300">•</span>
+              <span>{lead.department}</span>
+              <span className="text-gray-300">•</span>
+              <div className="flex items-center">
+                <img src="/Group 598.svg" alt="pts" className="w-3 h-3 mr-1" />
+                <span className="font-bold text-gray-500">{lead.points} points</span>
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          <button
-            onClick={() => setCurrentView("profile")}
-            className={`px-4 py-2 border-0 ${currentView === "profile" ? "text-blue-600 underline decoration-blue-600 underline-offset-8 decoration-2" : "text-gray-500"} hover:text-blue-600 hover:underline hover:decoration-blue-600 hover:underline-offset-8 hover:decoration-2`}
-          >
-            Profile Overview
-          </button>
-          <button
-            onClick={() => setCurrentView("tasks")}
-            className={`px-4 py-2 border-0 ${currentView === "tasks" ? "text-blue-600 underline decoration-blue-600 underline-offset-8 decoration-2" : "text-gray-500"} hover:text-blue-600 hover:underline hover:decoration-blue-600 hover:underline-offset-8 hover:decoration-2`}
-          >
-            Tasks
-          </button>
-          <button
-            onClick={() => setCurrentView("workspaces")}
-            className={`px-4 py-2 border-0 ${currentView === "workspaces" ? "text-blue-600 underline decoration-blue-600 underline-offset-8 decoration-2" : "text-gray-500"} hover:text-blue-600 hover:underline hover:decoration-blue-600 hover:underline-offset-8 hover:decoration-2`}
-          >
-            Workspaces
-          </button>
-          <button
-            onClick={() => setCurrentView("team")}
-            className={`px-4 py-2 border-0 ${currentView === "team" ? "text-blue-600 underline decoration-blue-600 underline-offset-8 decoration-2" : "text-gray-500"} hover:text-blue-600 hover:underline hover:decoration-blue-600 hover:underline-offset-8 hover:decoration-2`}
-          >
-            Team
-          </button>
-          <button
-            onClick={() => setCurrentView("performance")}
-            className={`px-4 py-2 border-0 ${currentView === "performance" ? "text-blue-600 underline decoration-blue-600 underline-offset-8 decoration-2" : "text-gray-500"} hover:text-blue-600 hover:underline hover:decoration-blue-600 hover:underline-offset-8 hover:decoration-2`}
-          >
-            Performance
-          </button>
+        {/* Navigation - Centralized on mobile */}
+        <div className="flex flex-wrap justify-center md:justify-start gap-x-1 border-b border-gray-200">
+          <NavButton view="profile" label="Profile Overview" mobileLabel="Profile" />
+          <NavButton view="tasks" label="Tasks" />
+          <NavButton view="workspaces" label="Workspaces" />
+          <NavButton view="team" label="Team" />
+          <NavButton view="performance" label="Performance" />
         </div>
       </div>
 
-      {currentView === "profile" && (
-        <ProfileOverview
-          lead={lead}
-          onClose={() => setCurrentView("details")}
-          setCurrentView={setCurrentView}
-        />
-      )}
-      {currentView === "team" && (
-        <TeamMembers
-          lead={lead}
-          onClose={() => setCurrentView("details")}
-          setCurrentView={setCurrentView}
-        />
-      )}
-      {currentView === "performance" && (
-        <Performance
-          lead={lead}
-          onClose={() => setCurrentView("details")}
-          setCurrentView={setCurrentView}
-        />
-      )}
-      {currentView === "workspaces" && (
-        <LeadsWorkspace
-          lead={lead}
-          onClose={() => setCurrentView("details")}
-          setCurrentView={setCurrentView}
-        />
-      )}
-      {currentView === "tasks" && ( // New view
-        <Tasks
-          lead={lead}
-          onClose={() => setCurrentView("details")}
-          setCurrentView={setCurrentView}
-        />
-      )}
+      {/* Content Area */}
+      <div className="p-4 md:p-6">
+        {currentView === "profile" && <ProfileOverview lead={lead} onClose={() => {}} setCurrentView={setCurrentView} />}
+        {currentView === "team" && <TeamMembers lead={lead} onClose={() => {}} setCurrentView={setCurrentView} />}
+        {currentView === "performance" && <Performance lead={lead} onClose={() => {}} setCurrentView={setCurrentView} />}
+        {currentView === "workspaces" && <LeadsWorkspace lead={lead} onClose={() => {}} setCurrentView={setCurrentView} />}
+        {currentView === "tasks" && <Tasks lead={lead} onClose={() => {}} setCurrentView={setCurrentView} />}
+      </div>
     </div>
   );
 };

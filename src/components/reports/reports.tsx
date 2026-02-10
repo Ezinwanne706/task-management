@@ -1,29 +1,31 @@
 "use client";
 import { CompletionRateCard } from "./CompletionRateCard";
-//import { ConsistencyScoreCard } from "./consistencyScoreCard";<ConsistencyScoreCard />
-
 import { ProjectInsightsCard } from "./ProjectInsightsCard";
 import { TaskTrendsChart } from "./TaskTrendsChart";
 import { ProjectTrends } from "./ProjectTrends";
 
 const ReportsPage = () => {
   return (
-    <div className="p-6 space-y-6">
-      {/* Top summary cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div className="p-4 md:p-8 space-y-6 max-w-full overflow-hidden mx-auto bg-gray-50/50">
+      
+      <div className="mb-2 px-1">
+        <h1 className="text-xl md:text-2xl font-bold text-gray-900">Reports</h1>
+      </div>
+
+      {/* Grid with a small gap (gap-4) and items-stretch for equal height */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 items-stretch">
         <CompletionRateCard />
-       
         <ProjectInsightsCard />
       </div>
 
-      {/* Task Trends Chart */}
-      <div className="bg-white rounded-xl p-6 shadow">
-        <TaskTrendsChart />
-      </div>
-
-      {/* Project Trends Chart */}
-      <div className="bg-white rounded-xl p-6 shadow">
-        <ProjectTrends />
+      {/* Charts Section */}
+      <div className="space-y-6">
+        <div className="bg-white rounded-2xl p-4 md:p-6 shadow-sm border border-gray-100">
+          <TaskTrendsChart />
+        </div>
+        <div className="bg-white rounded-2xl p-4 md:p-6 shadow-sm border border-gray-100">
+          <ProjectTrends />
+        </div>
       </div>
     </div>
   );
