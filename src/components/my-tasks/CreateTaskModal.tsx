@@ -84,7 +84,7 @@ export default function CreateTaskModal({
       dueDate,
       status,
       type: 'Personal',  
-      completed: initialTask?.completed ?? false,  
+      completed: status === 'Completed' ? true : false,  // Sync completed with status
     });
     
     onCloseAction();
@@ -92,12 +92,12 @@ export default function CreateTaskModal({
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 border-gray-400">
-      <div className="bg-white rounded-2xl w-full max-w-md border-4">
+      <div className="bg-white rounded-2xl w-full max-w-md border-4 border-gray-400 ">
         {/* Header */}
         <div className="px-6 py-4 border-b flex items-center justify-between ">
             <div className=' flex items-center gap-x-3'>
           <h2 className="text-lg font-semibold text-gray-900">{isEditing ? 'Edit Task' : 'New Task'}</h2>
-          <span className="px-2 py-2.5 bg-white border border-#DBE6FE border-radius text-blue-600 rounded-md font-small text-sm">
+          <span className="px-0.5 py-0.5 bg-white border border-#DBE6FE border-radius text-blue-600 rounded-lg font-small text-sm">
               Personal
             </span> 
             </div>
