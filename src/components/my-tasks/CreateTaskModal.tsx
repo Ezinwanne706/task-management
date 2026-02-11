@@ -1,4 +1,3 @@
-// components/dashboard/create-task/CreateTaskModal.tsx
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -84,27 +83,37 @@ export default function CreateTaskModal({
       dueDate,
       status,
       type: 'Personal',  
-      completed: status === 'Completed' ? true : false,  // Sync completed with status
+      completed: status === 'Completed' ? true : false,
     });
     
     onCloseAction();
+  };
+
+  /**
+   * Helper to format date without timezone shifts
+   */
+  const formatDateDisplay = (dateString: string) => {
+    if (!dateString) return 'Select a date';
+    // Split the YYYY-MM-DD and create a local date object
+    const [year, month, day] = dateString.split('-').map(Number);
+    const date = new Date(year, month - 1, day);
+    return date.toLocaleDateString();
   };
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 border-gray-400">
       <div className="bg-white rounded-2xl w-full max-w-md border-4 border-gray-400 ">
         {/* Header */}
-        <div className="px-6 py-4 border-b flex items-center justify-between ">
+        <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between ">
             <div className=' flex items-center gap-x-3'>
           <h2 className="text-lg font-semibold text-gray-900">{isEditing ? 'Edit Task' : 'New Task'}</h2>
-          <span className="px-0.5 py-0.5 bg-white border border-#DBE6FE border-radius text-blue-600 rounded-lg font-small text-sm">
+          <span className="px-1 py-1 bg-white border border-blue-100 border-radius text-blue-600 rounded-md font-small text-sm">
               Personal
             </span> 
             </div>
           <button onClick={onCloseAction} className="p-1 hover:bg-gray-100 rounded-lg">
             <X className="w-5 h-5 text-gray-500" />
           </button>
-         
         </div>
 
         {/* Form */}
@@ -132,7 +141,6 @@ export default function CreateTaskModal({
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Add a note"
               className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              
             />
           </div>
 
@@ -147,17 +155,27 @@ export default function CreateTaskModal({
                 onClick={() => setShowCalendar(!showCalendar)}
               >
                 <span className={dueDate ? 'text-gray-900' : 'text-gray-500'}>
-                  {dueDate ? new Date(dueDate).toLocaleDateString() : 'Select a date'}
+                  {formatDateDisplay(dueDate)}
                 </span>
                 <Calendar className="w-5 h-5 text-gray-500" />
               </div>
+              
               {showCalendar && (
-                <div className="absolute top-full left-0 z-10 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg">
+                <div className="absolute top-full left-0 z-50 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg">
                   <DayPicker
                     mode="single"
-                    selected={dueDate ? new Date(dueDate) : undefined}
+                    // Correctly parse the string back to a Date object for the picker UI
+                    selected={dueDate ? new Date(dueDate.replace(/-/g, '/')) : undefined}
                     onSelect={(date) => {
-                      setDueDate(date ? date.toISOString().split('T')[0] : '');
+                      if (date) {
+                        // FIXED: Manually build the YYYY-MM-DD string using Local methods
+                        const y = date.getFullYear();
+                        const m = String(date.getMonth() + 1).padStart(2, '0');
+                        const d = String(date.getDate()).padStart(2, '0');
+                        setDueDate(`${y}-${m}-${d}`);
+                      } else {
+                        setDueDate('');
+                      }
                       setShowCalendar(false);
                     }}
                     className="p-2"
@@ -170,7 +188,6 @@ export default function CreateTaskModal({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                
                 Priority
               </label>
               <select
@@ -187,7 +204,6 @@ export default function CreateTaskModal({
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">
-            
                 Status
               </label>
               <select
@@ -214,7 +230,6 @@ export default function CreateTaskModal({
             </button>
             
             <button
-            
               type="submit"
               className="flex-1 px-4 py-2.5 bg-black text-white rounded-lg hover:bg-black transition-colors font-medium"
             >
