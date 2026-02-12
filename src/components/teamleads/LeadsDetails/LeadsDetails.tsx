@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { X } from "lucide-react";
 import ProfileOverview from "./ProfileOverview";
-import TeamMembers from "./TeamMembers";
+import TeamMembers from "./LeadsWorkspace/TeamMembers";
 import Performance from "./Performance";
 import LeadsWorkspace from "./LeadsWorkspace/LeadsWorkspace";
 import Tasks from "./Tasks";

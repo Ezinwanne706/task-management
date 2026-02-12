@@ -115,7 +115,7 @@ export default function MyTasksPage() {
       />
 
       <div className="flex-1 flex flex-col min-w-0 overflow-y-auto h-screen">
-        <header className="bg-white px-4 sm:px-8 py-6 shadow-sm sm:shadow-none">
+        <header className=" px-4 sm:px-8 py-6 shadow-sm sm:shadow-none">
           <div className="max-w-7xl mx-auto space-y-6">
             <div className="flex items-center gap-3">
               <Image src="/Group.svg" alt="Logo" width={32} height={32} />
@@ -187,7 +187,7 @@ export default function MyTasksPage() {
             <div className="flex-1 flex flex-col items-center justify-center text-center py-20">
               <div className="mb-6">
                 <Image 
-                  src="/Group 1000004278.svg" 
+                  src="/not-found.svg" 
                   alt="No tasks" 
                   width={280} 
                   height={280} 
