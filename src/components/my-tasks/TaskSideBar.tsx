@@ -8,8 +8,8 @@ interface SidebarProps {
 
 export default function Sidebar({ tasksCreated, overdueTasks, completedTasks, progressPercentage, onViewAnalytics }: SidebarProps) {
   return (
-    <aside className="h-full bg-white p-8 lg:border-l border-gray-100">
-      <h2 className="text-xl font-bold mb-10 text-gray-900">Progress</h2>
+    <aside className="h-full bg-gray-50 p-8 lg:border-l border-gray-100">
+      <h2 className="text-xl font-bold mb-10 text-gray-900">Progress Summary</h2>
       
       <div className="space-y-8">
         <div className="space-y-5">
@@ -28,8 +28,8 @@ export default function Sidebar({ tasksCreated, overdueTasks, completedTasks, pr
           </div>
         </div>
 
-        <button onClick={onViewAnalytics} className="w-full flex items-center justify-between bg-gray-50 hover:bg-blue-50 hover:text-blue-700 p-4 rounded-2xl transition-all group font-bold text-sm">
-          Analytics Dashboard
+        <button onClick={onViewAnalytics} className="w-full flex items-center justify-between bg-gray-200 p-4 rounded-2xl transition-all group font-bold text-sm">
+          View Detailed Analytics
           <Image src="/Vector-2.svg" alt="go" width={14} height={14} className="group-hover:translate-x-1 transition-transform" />
         </button>
       </div>
