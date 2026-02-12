@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { DM_Sans, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { SidebarProvider } from '@/providers/sidebar-provider'; // Import the provider
+import HydrationProvider from "@/providers/HydrationProvider";
 
 const geistSans = Geist({
 	variable: '--font-geist-sans',
@@ -43,7 +44,9 @@ export default function RootLayout({
           text-gray-900
         `}
 			>
-				<SidebarProvider>{children}</SidebarProvider>
+				<HydrationProvider>
+					<SidebarProvider>{children}</SidebarProvider>
+				</HydrationProvider>
 			</body>
 		</html>
 	);

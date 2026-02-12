@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -30,9 +29,9 @@ export default function Project() {
 	return (
 		<div className='min-h-screen bg-gray-50 py-6 sm:px-6 md:px-8 lg:px-10'>
 			<div className='mx-auto max-w-7xl'>
-				{/* HEADER - Mobile first, responsive to desktop */}
+				{/* HEADER */}
 				<div className='flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between'>
-					{/* LEFT SECTION - Title and description */}
+					{/* LEFT SECTION */}
 					<div className='flex-1'>
 						<div className='mb-2 flex items-center gap-2 sm:gap-3'>
 							<div className='relative h-8 w-8 sm:h-9 sm:w-9 md:h-10 md:w-10'>
@@ -59,6 +58,7 @@ export default function Project() {
 						{/* STATUS FILTER */}
 						<div ref={statusRef} className='relative w-full sm:w-auto'>
 							<button
+								suppressHydrationWarning // Fixed here
 								onClick={() => setStatusOpen(prev => !prev)}
 								className='flex w-full items-center justify-between gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 sm:px-4 sm:text-sm md:px-4 md:py-3 md:text-base'
 							>
@@ -77,6 +77,7 @@ export default function Project() {
 								<div className='absolute left-0 z-20 mt-2 w-full min-w-[180px] rounded-lg border border-gray-200 bg-white py-1 shadow-lg sm:left-auto sm:right-0 sm:w-48 md:w-52'>
 									{['Active', 'Pending', 'Completed'].map(status => (
 										<button
+											suppressHydrationWarning // Fixed here
 											key={status}
 											onClick={() => setStatusOpen(false)}
 											className='w-full px-4 py-3 text-left text-sm hover:bg-gray-50 sm:py-2.5 sm:text-sm md:py-3 md:text-base'
@@ -91,6 +92,7 @@ export default function Project() {
 						{/* ROLE FILTER */}
 						<div ref={roleRef} className='relative w-full sm:w-auto'>
 							<button
+								suppressHydrationWarning // Fixed here
 								onClick={() => setRoleOpen(prev => !prev)}
 								className='flex w-full items-center justify-between gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 sm:px-4 sm:text-sm md:px-4 md:py-3 md:text-base'
 							>
@@ -109,6 +111,7 @@ export default function Project() {
 								<div className='absolute left-0 z-20 mt-2 w-full min-w-[180px] rounded-lg border border-gray-200 bg-white py-1 shadow-lg sm:left-auto sm:right-0 sm:w-48 md:w-52'>
 									{['Admin', 'Member', 'Viewer'].map(role => (
 										<button
+											suppressHydrationWarning // Fixed here
 											key={role}
 											onClick={() => setRoleOpen(false)}
 											className='w-full px-4 py-3 text-left text-sm hover:bg-gray-50 sm:py-2.5 sm:text-sm md:py-3 md:text-base'
@@ -121,7 +124,10 @@ export default function Project() {
 						</div>
 
 						<Link href='/dashboard/project/create-project'>
-							<button className='flex w-full items-center justify-center gap-2 rounded-lg bg-black px-3 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-gray-800 sm:w-auto sm:px-4 sm:text-sm md:px-4 md:py-3 md:text-base'>
+							<button 
+								suppressHydrationWarning // Fixed here
+								className='flex w-full items-center justify-center gap-2 rounded-lg bg-black px-3 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-gray-800 sm:w-auto sm:px-4 sm:text-sm md:px-4 md:py-3 md:text-base'
+							>
 								+ Create Project
 							</button>
 						</Link>

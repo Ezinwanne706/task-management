@@ -177,7 +177,7 @@ export default function NewTaskModal({
           {/* Deadline */}
           <div>
             <label className="block text-[13px] font-bold text-gray-700 mb-2">
-              Deadline
+              DeadlineProject Details
             </label>
             <DatePicker
               value={formData.deadline}

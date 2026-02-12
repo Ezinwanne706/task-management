@@ -44,6 +44,7 @@ export default function Calendar({
 	return (
 		<div className='relative'>
 			<button
+				suppressHydrationWarning
 				onClick={() => setIsOpen(!isOpen)}
 				className='flex items-center gap-2 px-3 py-2 border border-[#EAECF0] rounded-lg bg-white text-[13px] font-medium text-[#344054] hover:bg-gray-50 shadow-sm transition-all'
 			>
@@ -82,8 +83,8 @@ export default function Calendar({
 								{monthName}
 							</span>
 							<div className='flex gap-2'>
-								<button className='p-1 hover:bg-gray-100 rounded'>{'<'}</button>
-								<button className='p-1 hover:bg-gray-100 rounded'>{'>'}</button>
+								<button suppressHydrationWarning className='p-1 hover:bg-gray-100 rounded'>{'<'}</button>
+								<button suppressHydrationWarning className='p-1 hover:bg-gray-100 rounded'>{'>'}</button>
 							</div>
 						</div>
 
@@ -103,6 +104,7 @@ export default function Calendar({
 						<div className='grid grid-cols-7 gap-1'>
 							{days.map((day) => (
 								<button
+									suppressHydrationWarning
 									key={day}
 									onClick={() => {
 										const selectedDate = new Date(2026, 1, day);

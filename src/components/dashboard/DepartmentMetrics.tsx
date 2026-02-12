@@ -89,19 +89,29 @@ function MetricBar({
 	status: string;
 }) {
 	const isWarning = status === 'warning';
+	const [width, setWidth] = React.useState(0);
+
+	React.useEffect(() => {
+		// Animate from 0 to value on mount
+		const timer = setTimeout(() => {
+			setWidth(value);
+		}, 100);
+		return () => clearTimeout(timer);
+	}, [value]);
 
 	return (
 		<div className='flex flex-col w-full'>
 			<span className='text-[14px] text-[#475467] font-medium'>{label}</span>
 			<div className='w-full bg-[#F2F4F7] rounded-full h-[12px] overflow-hidden'>
 				<div
-					className='h-full rounded-full animate-progress-stripe transition-all duration-1000 ease-out'
+					className='h-full rounded-full transition-all duration-1000 ease-out'
 					style={{
-						width: `${value}%`,
+						width: `${width}%`,
 						backgroundColor: isWarning ? '#F04438' : '#4482F6',
 						backgroundImage:
 							'linear-gradient(45deg, rgba(255,255,255,0.2) 25%, transparent 25%, transparent 50%, rgba(255,255,255,0.2) 50%, rgba(255,255,255,0.2) 75%, transparent 75%, transparent)',
 						backgroundSize: '25px 25px',
+						animation: 'progress-stripe 1s linear infinite',
 					}}
 				/>
 			</div>
