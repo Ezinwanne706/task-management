@@ -1,13 +1,12 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
-import { Plus, ChevronDown, Filter } from 'lucide-react'; 
+import { Plus, Filter, Search, X } from 'lucide-react'; 
 import toast, { Toaster } from 'react-hot-toast';
 import CreateTaskModal from '@/components/my-tasks/CreateTaskModal';
 import TaskSidebar from '@/components/my-tasks/TaskSideBar'; 
 import TaskTable from '@/components/my-tasks/TaskTable'; 
 
-// Updated Interface to include 'completed' as required by your Modal
 interface Task {
   id: string;
   title: string;
@@ -20,23 +19,38 @@ interface Task {
 }
 
 export default function MyTasksPage() {
+  // Modal & Task States
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  
+  // Navigation & Search States
   const [taskType, setTaskType] = useState<'all' | 'personal' | 'project'>('all');
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  // Table Expansion States
   const [thisWeeksExpanded, setThisWeeksExpanded] = useState(true);
   const [otherTasksExpanded, setOtherTasksExpanded] = useState(true);
 
+  // Initialize Tasks
   useEffect(() => {
     const stored = JSON.parse(localStorage.getItem('tasks') || '[]');
-    // Ensure legacy tasks from localStorage get a 'completed' property if missing
     const migratedTasks = stored.map((t: any) => ({
       ...t,
       completed: t.completed ?? t.status === 'Completed'
     }));
     setTasks(migratedTasks);
   }, []);
+
+  // Auto-focus search input when opened
+  useEffect(() => {
+    if (isSearchOpen) {
+      searchInputRef.current?.focus();
+    }
+  }, [isSearchOpen]);
 
   const saveAndSetTasks = (newTasks: Task[]) => {
     setTasks(newTasks);
@@ -71,10 +85,16 @@ export default function MyTasksPage() {
     toast.success('Status updated');
   };
 
+  // --- FILTERING LOGIC ---
   const processedTasks = tasks.map(t => ({ ...t, status: getDerivedStatus(t) }));
   
-  // LOGIC: 'personal' and 'project' act as a "Zero State" view
-  const filtered = taskType === 'all' ? processedTasks : [];
+  const filtered = processedTasks.filter(t => {
+    // Check if category matches (unless "all" is selected)
+    const matchesType = taskType === 'all' || t.type.toLowerCase() === taskType;
+    // Check if title matches search query
+    const matchesSearch = t.title.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesType && matchesSearch;
+  });
 
   const thisWeeksTasks = filtered.filter(t => {
     const d = new Date(t.dueDate);
@@ -86,6 +106,7 @@ export default function MyTasksPage() {
 
   const otherTasks = filtered.filter(t => !thisWeeksTasks.find(tw => tw.id === t.id));
 
+  // Analytics for Sidebar
   const tasksCreated = tasks.length;
   const completedCount = tasks.filter(t => t.status === 'Completed').length;
   const overdueCount = processedTasks.filter(t => t.status === 'Overdue').length;
@@ -138,10 +159,36 @@ export default function MyTasksPage() {
                   </button>
                 ))}
               </nav>
-              <div className="flex gap-3 w-full sm:w-auto">
-                <button className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-white px-4 py-2 rounded-xl text-sm font-bold text-gray-700 shadow-sm hover:bg-gray-50 transition-colors">
-                  <Filter size={16}/> Filter
-                </button>
+
+              <div className="flex gap-3 w-full sm:w-auto items-center">
+                {/* Conditional Search Bar / Filter Button Rendering */}
+                {isSearchOpen ? (
+                  <div className="relative flex-1 sm:w-64 animate-in fade-in zoom-in-95 duration-200">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+                    <input
+                      ref={searchInputRef}
+                      type="text"
+                      placeholder="Search tasks..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-full pl-10 pr-10 py-2 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+                    />
+                    <button 
+                      onClick={() => { setIsSearchOpen(false); setSearchQuery(''); }}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                ) : (
+                  <button 
+                    onClick={() => setIsSearchOpen(true)}
+                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-white px-4 py-2 rounded-xl text-sm font-bold text-gray-700 shadow-sm hover:bg-gray-50 transition-colors border border-gray-100"
+                  >
+                    <Filter size={16}/> Filter
+                  </button>
+                )}
+
                 <button 
                   onClick={() => { setEditingTask(null); setIsModalOpen(true); }} 
                   className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-black text-white px-4 py-2 rounded-xl text-sm font-bold shadow-md transition-all active:scale-95"
@@ -194,22 +241,28 @@ export default function MyTasksPage() {
                   priority
                 />
               </div>
-              <h2 className="text-xl font-bold text-gray-800 mb-2">No tasks yet</h2>
+              <h2 className="text-xl font-bold text-gray-800 mb-2">
+                {searchQuery ? "No results found" : "No tasks yet"}
+              </h2>
               <p className="text-gray-500 mb-8 max-w-xs">
-                You haven't created any tasks yet. Start by clicking the button below!
+                {searchQuery 
+                  ? `We couldn't find any tasks matching "${searchQuery}"` 
+                  : "You haven't created any tasks yet. Start by clicking the button below!"}
               </p>
-              <button 
-                onClick={() => setIsModalOpen(true)}
-                className="inline-flex items-center gap-2 bg-black text-white px-6 py-3 rounded-xl font-bold shadow-lg hover:bg-gray-800 transition-all"
-              >
-                <Plus size={20}/> Create Your First Task
-              </button>
+              {!searchQuery && (
+                <button 
+                  onClick={() => setIsModalOpen(true)}
+                  className="inline-flex items-center gap-2 bg-black text-white px-6 py-3 rounded-xl font-bold shadow-lg hover:bg-gray-800 transition-all"
+                >
+                  <Plus size={20}/> Create Your First Task
+                </button>
+              )}
             </div>
           )}
         </main>
       </div>
 
-      <div className="w-full lg:w-80 shrink-0 bg-white shadow-2xl lg:shadow-none">
+      <div className="w-full lg:w-80 shrink-0 bg-white shadow-2xl lg:shadow-none border-l border-gray-100">
         <TaskSidebar
           tasksCreated={tasksCreated}
           overdueTasks={overdueCount}
