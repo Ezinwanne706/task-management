@@ -27,18 +27,13 @@ const TeamMembers: React.FC<TeamMembersProps> = ({ lead, onClose, setCurrentView
 
       <div className="border border-gray-200 rounded-xl p-6 bg-white shadow-sm">
         {lead.teamMembers.length > 0 ? (
-          /* grid-cols-1: Mobile (stacks for readability)
-             md:grid-cols-3: Tablets and Desktop (exactly 3 per line)
-          */
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6">
             {lead.teamMembers.map((member, index) => (
               <div 
                 key={index} 
                 className="p-5 border border-gray-100 rounded-xl bg-gray-50/50 flex flex-col justify-center min-h-[100px] min-w-0"
               >
-                {/* break-words: Handles long names without spaces
-                   leading-tight: Keeps the name compact if it wraps to 2 lines
-                */}
+          
                 <p className="font-bold text-gray-800 text-base break-words leading-tight">
                   {member.name}
                 </p>
