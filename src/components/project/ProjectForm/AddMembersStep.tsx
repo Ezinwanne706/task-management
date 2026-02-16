@@ -1,3 +1,4 @@
+'use client';
 import { X } from 'lucide-react';
 import { mockLeads } from '../../teamleads/MockData';
 
@@ -38,7 +39,7 @@ export default function AddMembersStep({
         placeholder='Search team leads...'
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
-        className='block w-full rounded-md border-2 border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm py-3'
+        className='block w-full rounded-md border-2 border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm py-3 px-4'
       />
 
       {/* Selected Leads Chips */}
@@ -50,7 +51,7 @@ export default function AddMembersStep({
               <img src={lead?.image} className='w-5 h-5 rounded-full mr-2' alt="" />
               <span className='text-gray-700'>{lead?.name}</span>
               <button type='button' onClick={() => handleRemoveTeamLead(email)} className='ml-2'>
-                <X className='w-4 h-4' />
+                <X className='w-4 h-4 text-gray-500 hover:text-red-500' />
               </button>
             </div>
           );
@@ -61,21 +62,28 @@ export default function AddMembersStep({
       <div className='mt-4'>
         <div className='space-y-2'>
           {filteredLeads.map((lead) => (
-            <div key={lead.id} className='flex items-center justify-between rounded-md bg-gray-50 px-3 py-2'>
+            <div 
+              key={lead.id} 
+              className='flex flex-col sm:flex-row sm:items-center justify-between rounded-md bg-gray-50 px-3 py-3 sm:py-2 gap-3 sm:gap-0'
+            >
               <div className='flex items-center'>
                 <input
                   type='checkbox'
                   checked={formData.teamLeads.includes(lead.email)}
                   onChange={() => handleToggleTeamLead(lead.email)}
-                  className='mr-2'
+                  className='mr-3 h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500'
                 />
-                <img src={lead.image} alt={lead.name} className='w-8 h-8 rounded-full mr-2' />
-                <div>
-                  <p className='text-sm font-medium text-gray-900'>{lead.name}</p>
-                  <p className='text-sm text-gray-500'>{lead.email}</p>
+                <img src={lead.image} alt={lead.name} className='w-10 h-10 sm:w-8 sm:h-8 rounded-full mr-3' />
+                <div className='min-w-0'>
+                  <p className='text-sm font-semibold text-gray-900 truncate'>{lead.name}</p>
+                  <p className='text-xs sm:text-sm text-gray-500 truncate'>{lead.email}</p>
                 </div>
               </div>
-              <span className='text-sm text-gray-700'>{lead.department}</span>
+              <div className='flex sm:block pl-10 sm:pl-0'>
+                <span className='inline-flex items-center rounded bg-blue-50 px-2 py-0.5 text-xs font-medium sm:bg-transparent sm:p-0 sm:text-sm sm:text-gray-700 sm:font-normal'>
+                  {lead.department}
+                </span>
+              </div>
             </div>
           ))}
         </div>

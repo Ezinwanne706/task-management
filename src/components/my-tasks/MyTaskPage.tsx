@@ -1,7 +1,7 @@
 'use client';
 import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
-import { Plus, Filter, Search, X } from 'lucide-react'; 
+import { Plus, ListFilter, Search, X, ChevronDown } from 'lucide-react';
 import toast, { Toaster } from 'react-hot-toast';
 import CreateTaskModal from '@/components/my-tasks/CreateTaskModal';
 import TaskSidebar from '@/components/my-tasks/TaskSideBar'; 
@@ -45,7 +45,6 @@ export default function MyTasksPage() {
     setTasks(migratedTasks);
   }, []);
 
-  // Auto-focus search input when opened
   useEffect(() => {
     if (isSearchOpen) {
       searchInputRef.current?.focus();
@@ -185,7 +184,9 @@ export default function MyTasksPage() {
                     onClick={() => setIsSearchOpen(true)}
                     className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-white px-4 py-2 rounded-xl text-sm font-bold text-gray-700 shadow-sm hover:bg-gray-50 transition-colors border border-gray-100"
                   >
-                    <Filter size={16}/> Filter
+                    <ListFilter size={20} className="text-gray-500" /> 
+                    <span className="text-gray-700">Filter</span>
+                    <ChevronDown size={18} className="text-gray-500 ml-0.5" />
                   </button>
                 )}
 

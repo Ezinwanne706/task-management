@@ -4,16 +4,15 @@ import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import { ChevronDown, ChevronRight, Flag } from 'lucide-react';
 
-// This interface MUST match MyTasksPage.tsx exactly to pass the build
 interface Task {
   id: string; 
   title: string; 
-  description: string; // Added to match
+  description: string; 
   status: 'To-Do' | 'In Progress' | 'Completed' | 'Overdue'; 
   type: string; 
   priority: string; 
   dueDate: string;
-  completed: boolean; // Added to match
+  completed: boolean; 
 }
 
 interface TableProps {
