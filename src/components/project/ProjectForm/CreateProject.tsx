@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ChevronRight, Check, CheckCircle, Loader2 } from 'lucide-react';
+import toast, { Toaster } from 'react-hot-toast'; // Added toast import
 import ProjectDetailsStep from './ProjectDetailsStep';
 import AddMembersStep from './AddMembersStep';
 import ReviewStep from './ReviewStep';
@@ -12,7 +13,6 @@ export default function CreateProject() {
     const [currentStep, setCurrentStep] = useState(1);
     const [searchQuery, setSearchQuery] = useState('');
     
-    // New states for submission handling
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
 
@@ -32,13 +32,15 @@ export default function CreateProject() {
 
     const handleNext = () => {
         if (currentStep === 1) {
+            // Replaced alert with toast.error
             if (!formData.projectName || !formData.deadline || !formData.priority) {
-                alert('Please fill in all required fields: Project Name, Deadline, and Priority.');
+                toast.error('Please fill in all required fields: Project Name, Deadline, and Priority.');
                 return;
             }
         } else if (currentStep === 2) {
+            // Replaced alert with toast.error
             if (formData.teamLeads.length === 0) {
-                alert('Please select at least one team lead.');
+                toast.error('Please select at least one team lead.');
                 return;
             }
         }
@@ -64,20 +66,26 @@ export default function CreateProject() {
                 : [...prev.teamLeads, email],
         }));
     };
+
     const handleSubmit = async () => {
         setIsSubmitting(true);
         console.log('Form submitted:', formData);
+        
+        
         setTimeout(() => {
             setIsSubmitting(false);
             setIsSuccess(true);
+            toast.success('Project created successfully!'); 
             setTimeout(() => {
                 router.push('/dashboard/project/project');
             }, 1500);
         }, 1000);
     };
+
     if (isSuccess) {
         return (
             <div className='min-h-screen bg-gray-50 flex items-center justify-center'>
+                <Toaster position="top-center" /> {/* Keep toaster on success screen */}
                 <div className='bg-white p-8 rounded-lg shadow-lg text-center max-w-md w-full'>
                     <div className='mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-green-100 mb-4'>
                         <CheckCircle className='h-10 w-10 text-green-600' />
@@ -91,6 +99,9 @@ export default function CreateProject() {
 
     return (
         <div className='min-h-screen bg-gray-50'>
+            {/* Added Toaster component here */}
+            <Toaster position="top-right" reverseOrder={false} /> 
+            
             <div className='flex flex-col lg:flex-row h-full'>
                 {/* Sidebar Navigation */}
                 <div className='lg:w-1/4 p-6'>
@@ -130,7 +141,12 @@ export default function CreateProject() {
                 {/* Form Content */}
                 <div className='flex-1 p-6'>
                     <div className='space-y-6'>
-                        {currentStep === 1 && <ProjectDetailsStep formData={formData} handleInputChange={handleInputChange} />}
+                        {currentStep === 1 && (
+                            <ProjectDetailsStep 
+                                formData={formData} 
+                                handleInputChange={handleInputChange} 
+                            />
+                        )}
                         {currentStep === 2 && (
                             <AddMembersStep
                                 formData={formData}
