@@ -164,11 +164,9 @@ export default function CreateTaskModal({
                 <div className="absolute top-full left-0 z-50 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg">
                   <DayPicker
                     mode="single"
-                    // Correctly parse the string back to a Date object for the picker UI
                     selected={dueDate ? new Date(dueDate.replace(/-/g, '/')) : undefined}
                     onSelect={(date) => {
                       if (date) {
-                        // FIXED: Manually build the YYYY-MM-DD string using Local methods
                         const y = date.getFullYear();
                         const m = String(date.getMonth() + 1).padStart(2, '0');
                         const d = String(date.getDate()).padStart(2, '0');

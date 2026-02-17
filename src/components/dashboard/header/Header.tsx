@@ -6,7 +6,7 @@ import {
 	ChevronRight,
 	Search,
 	ChevronDown,
-	AlignCenter,
+	ListFilter,
 	Menu,
 } from 'lucide-react';
 import Image from 'next/image';
@@ -58,7 +58,7 @@ const SearchInput = () => {
             transition-colors 
           '
 				/>
-				<AlignCenter className='absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 cursor-pointer hover:text-gray-600' />
+				<ListFilter className='absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 cursor-pointer hover:text-gray-600' />
 			</div>
 
 			{/* Mobile Expanded Search */}
