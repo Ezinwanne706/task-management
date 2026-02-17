@@ -2,7 +2,7 @@
 import type { Metadata } from "next";
 import { DM_Sans, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { SidebarProvider } from '@/providers/sidebar-provider'; // Import the provider
+import { SidebarProvider } from '@/providers/sidebar-provider'; 
 import HydrationProvider from "@/providers/HydrationProvider";
 
 const geistSans = Geist({
@@ -10,18 +10,18 @@ const geistSans = Geist({
 	subsets: ['latin'],
 });
 
-// Load DM Sans with the weights we actually use
+
 const dmSans = DM_Sans({
 	subsets: ['latin'],
 	weight: ['500', '600'],
 	variable: '--font-dm-sans',
-	display: 'swap', // prevents invisible text during font loading
+	display: 'swap', 
 });
 
 export const metadata: Metadata = {
 	title: 'ProTask Management – Executive Dashboard',
 	description: 'Organization-wide overview and team performance metrics',
-	// You can expand this later: icons, open graph, twitter cards, etc.
+	
 };
 
 export default function RootLayout({

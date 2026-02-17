@@ -22,10 +22,9 @@ const InviteLead: React.FC<InviteLeadProps> = ({ isOpen, onClose }) => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('Form submitted:', formData); // Debugging: Confirm submission
     setShowSuccess(true);
-    setFormData({ name: '', email: '', role: '', department: '' }); // Reset form data
-    onClose(); // Close the modal immediately
+    setFormData({ name: '', email: '', role: '', department: '' }); 
+    onClose();
     setTimeout(() => {
       setShowSuccess(false);
     }, 3000);

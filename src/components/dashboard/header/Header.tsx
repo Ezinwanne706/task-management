@@ -1,9 +1,7 @@
-// components/dashboard/header/Header.tsx
+
 'use client';
 
 import {
-	ChevronLeft,
-	ChevronRight,
 	Search,
 	ChevronDown,
 	ListFilter,
@@ -16,7 +14,6 @@ import { useSidebar } from '@/providers/sidebar-provider';
 import { routeConfigs } from '@/lib/routes';
 import { useState, useEffect } from 'react';
 
-// 2. Search Input - Responsive version
 const SearchInput = () => {
 	const [isSearchExpanded, setIsSearchExpanded] = useState(false);
 
@@ -93,7 +90,7 @@ const SearchInput = () => {
 							onClick={() => setIsSearchExpanded(false)}
 							className='absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600'
 						>
-							<AlignCenter className='h-4 w-4' />
+							<ListFilter className='h-4 w-4' />
 						</button>
 					</div>
 				</div>
@@ -184,9 +181,8 @@ export default function Header() {
 		showSearch: true,
 	};
 
-	// Responsive width calculations
 	const getSidebarWidth = () => {
-		if (isMobile) return 0; // On mobile, sidebar is overlay
+		if (isMobile) return 0;
 		return collapsed ? 88 : 272;
 	};
 
@@ -201,19 +197,16 @@ export default function Header() {
 				}
 			>
 				<div className='flex items-center justify-between h-16 lg:h-18 px-4 md:px-6 lg:px-8'>
-					{/* Left: Mobile Menu + Navigation + Breadcrumbs */}
 					<div className='flex items-center gap-3 md:gap-6 flex-1 min-w-0'>
 						<MobileMenuButton toggleSidebar={toggleSidebar} />
 					</div>
 
-					{/* Center: Search Input - FLEXIBLE POSITION */}
 					{routeConfig.showSearch && (
 						<div className='hidden lg:flex items-center flex-1 max-w-md mx-8'>
 							<SearchInput />
 						</div>
 					)}
 
-					{/* Right: Search Toggle (mobile/tablet) + Profile Menu */}
 					<div className='flex items-center gap-2 md:gap-4 flex-shrink-0'>
 						{routeConfig.showSearch && (
 							<div className='lg:hidden'>
@@ -226,7 +219,6 @@ export default function Header() {
 				</div>
 			</header>
 
-			{/* Spacer to prevent content from going under fixed header */}
 			<div className='h-16 lg:h-[72px]' />
 		</>
 	);
