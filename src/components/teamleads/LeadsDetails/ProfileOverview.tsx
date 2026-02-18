@@ -59,7 +59,7 @@ const ProfileOverview: React.FC<ProfileOverviewProps> = ({ lead, onClose, setCur
               className="flex items-center cursor-pointer hover:text-blue-600 transition-colors"
               onClick={() => copyToClipboard(lead.email, 'email')}
             >
-              <Mail className="h-4 w-4 mr-2 text-gray-600 flex-shrink-0" />
+              <Mail className="h-4 w-4 mr-2 text-gray-600 shrink-0" />
               <span className="text-sm md:text-base text-gray-700">{lead.email}</span>
               
               {/* Copy Icon: Visible on mobile, hover-only on desktop */}
@@ -80,7 +80,7 @@ const ProfileOverview: React.FC<ProfileOverviewProps> = ({ lead, onClose, setCur
               className="flex items-center cursor-pointer hover:text-blue-600 transition-colors"
               onClick={() => copyToClipboard(lead.phone, 'phone')}
             >
-              <Phone className="h-4 w-4 mr-2 text-gray-600 flex-shrink-0" />
+              <Phone className="h-4 w-4 mr-2 text-gray-600 shrink-0" />
               <span className="text-sm md:text-base text-gray-700">{formatPhoneNumber(lead.phone)}</span>
               
               <div className="ml-3 flex items-center">
@@ -96,7 +96,7 @@ const ProfileOverview: React.FC<ProfileOverviewProps> = ({ lead, onClose, setCur
           
           {/* Location Section */}
           <div className="flex items-center">
-            <MapPin className="h-4 w-4 mr-2 text-gray-600 flex-shrink-0" />
+            <MapPin className="h-4 w-4 mr-2 text-gray-600 shrink-0" />
             <span className="text-sm md:text-base text-gray-700">{lead.state}, {lead.country}</span>
           </div>
 

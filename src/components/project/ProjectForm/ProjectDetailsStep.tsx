@@ -51,7 +51,7 @@ export default function ProjectDetailsStep({
 
 	return (
 		<div className='space-y-6'>
-			<div className='border border-gray-200 bg-gray-200 p-6'>
+			<div className='border border-gray-200 bg-gray-200 p-6 rounded-sm'>
 				<div className='flex items-center mb-2'>
 					<img
 						src='/Page Facing Up.svg'
