@@ -1,4 +1,5 @@
-// components/project/projectCard.tsx
+'use client';
+
 import {
 	MoreHorizontal,
 	Calendar,
@@ -7,6 +8,8 @@ import {
 	ClipboardList,
 } from 'lucide-react';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 
 interface ProjectCardProps {
 	title: string;
@@ -15,6 +18,7 @@ interface ProjectCardProps {
 	tasks: string;
 	notifications: number;
 	dueDate: string;
+	slug?: string;
 }
 
 const ProjectCard = ({
@@ -24,7 +28,16 @@ const ProjectCard = ({
 	tasks,
 	notifications,
 	dueDate,
+	slug,
 }: ProjectCardProps) => {
+	const router = useRouter();
+	const [isClient, setIsClient] = useState(false);
+	const [isHovered, setIsHovered] = useState(false);
+
+	useEffect(() => {
+		setIsClient(true);
+	}, []);
+
 	const getPriorityStyles = (p: string) => {
 		switch (p) {
 			case 'High':
@@ -36,136 +49,162 @@ const ProjectCard = ({
 		}
 	};
 
-	// Progress colors
-	const getProgressColors = (p: number) => {
-		if (p >= 90) return { bar: 'bg-emerald-500', text: 'text-emerald-500' };
-		if (p >= 30) return { bar: 'bg-amber-500', text: 'text-amber-500' };
-		return { bar: 'bg-red-500', text: 'text-red-500' };
+	const getProgressStyles = (p: number) => {
+		if (p >= 90)
+			return {
+				bar: '#22C55E',
+				stripe: 'rgba(255,255,255,0.3)',
+				text: 'text-green-600',
+			};
+		if (p >= 30)
+			return {
+				bar: '#F59E0B',
+				stripe: 'rgba(255,255,255,0.3)',
+				text: 'text-orange-500',
+			};
+		return {
+			bar: '#EF4444',
+			stripe: 'rgba(255,255,255,0.3)',
+			text: 'text-red-600',
+		};
 	};
 
-	const { bar, text } = getProgressColors(progress);
+	const { bar, stripe, text } = getProgressStyles(progress);
 
-	// Refined stripe pattern for Figma look
-	const stripeStyle = {
-		backgroundImage: `linear-gradient(
-      45deg,
-      rgba(255, 255, 255, 0.2) 25%,
-      transparent 25%,
-      transparent 50%,
-      rgba(255, 255, 255, 0.2) 50%,
-      rgba(255, 255, 255, 0.2) 75%,
-      transparent 75%,
-      transparent
-    )`,
-		backgroundSize: '10px 10px',
-	};
+	// Generate slug for routing if one isn't provided
+	const projectSlug =
+		slug ||
+		title
+			.toLowerCase()
+			.replace(/\s+/g, '-')
+			.replace(/[^\w-]/g, '');
 
 	return (
-		<div className='bg-white border border-gray-100 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all'>
-			{/* Priority & More */}
-			<div className='flex justify-between items-start mb-4'>
-				<span
-					className={`flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getPriorityStyles(
-						priority
-					)}`}
-				>
-					<Flag
-						size={10}
-						fill='currentColor'
-					/>{' '}
-					{priority}
-				</span>
-				<button className='text-gray-300 hover:text-gray-500'>
-					<MoreHorizontal size={20} />
-				</button>
-			</div>
+		<>
+			{/* GLOBAL ANIMATION FOR THE STRIPES */}
+			<style
+				jsx
+				global
+			>{`
+				@keyframes progress-stripe {
+					from {
+						background-position: 1rem 0;
+					}
+					to {
+						background-position: 0 0;
+					}
+				}
+				.animate-progress-stripe {
+					animation: progress-stripe 1s linear infinite;
+				}
+			`}</style>
 
-			{/* Title & Icon */}
-			<div className='flex items-center gap-2 mb-6'>
-				<div className='flex-shrink-0'>
-					<Image
-						src='/folder.svg'
-						alt='Folder'
-						width={22}
-						height={22}
-					/>
-				</div>
-				<h3 className='font-normal text-gray-900 text-sm truncate leading-tight'>
-					{title}
-				</h3>
-			</div>
-
-			{/* Stats */}
-			<div className='flex justify-between items-center mb-2'>
-				<div
-					className={`flex items-center gap-1.5 text-xs font-bold ${
-						progress > 0 ? text : 'text-gray-400'
-					}`}
-				>
-					<ClipboardList
-						size={14}
-						className='text-gray-300'
-					/>{' '}
-					{tasks}
-				</div>
-				<div className='relative flex items-center gap-1.5 text-xs font-bold text-gray-800'>
-					<div className='relative'>
-						<Bell
-							size={14}
-							className='text-gray-300'
+			<div
+				className='bg-white border border-gray-100 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-300 cursor-pointer w-full flex flex-col group'
+				onMouseEnter={() => setIsHovered(true)}
+				onMouseLeave={() => setIsHovered(false)}
+				// THE ONCLICK IMPLEMENTATION
+				onClick={() => router.push(`/dashboard/projects/${projectSlug}`)}
+			>
+				{/* Header: Priority & More */}
+				<div className='flex justify-between items-start mb-4'>
+					<span
+						className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border ${getPriorityStyles(priority)}`}
+					>
+						<Flag
+							size={12}
+							fill='currentColor'
 						/>
-						{notifications > 0 && (
-							<div className='absolute -top-0.5 -right-0.5 w-1.5 h-1.5 bg-red-500 rounded-full border border-white' />
-						)}
+						{priority}
+					</span>
+					<button
+						className='text-gray-300 hover:text-gray-500 transition-colors'
+						onClick={(e) => e.stopPropagation()} // Prevents navigation when clicking the menu dots
+					>
+						<MoreHorizontal size={20} />
+					</button>
+				</div>
+
+				{/* Title Section */}
+				<div className='flex items-center gap-2 mb-6'>
+					<div className='bg-[#FFF9E5] p-2 rounded-lg'>
+						<Image
+							src='/folder.svg'
+							alt='Folder'
+							width={20}
+							height={20}
+						/>
 					</div>
-					{notifications}
+					<h3 className='font-semibold text-gray-900 text-sm truncate'>
+						{title}
+					</h3>
 				</div>
-			</div>
 
-			{/* Striped Progress Bar */}
-			<div className='flex items-center gap-2 mb-6'>
-				<div className='flex-1 bg-gray-50 rounded-full h-1.5 overflow-hidden'>
-					<div
-						className={`h-full rounded-full ${bar} transition-all duration-500`}
-						style={{ width: `${progress}%`, ...stripeStyle }}
-					/>
-				</div>
-				<span
-					className={`text-[10px] font-bold min-w-[24px] text-right ${text}`}
-				>
-					{progress}%
-				</span>
-			</div>
-
-			{/* Footer: Avatars & Date */}
-			<div className='flex justify-between items-center pt-2 border-t border-gray-50'>
-				<div className='flex -space-x-2'>
-					{[1, 2, 3].map((i) => (
-						<div
-							key={i}
-							className='w-7 h-7 rounded-full border-2 border-white bg-gray-100 overflow-hidden'
-						>
-							<img
-								src={`https://i.pravatar.cc/100?u=${i + title}`}
-								alt='user'
-								className='w-full h-full object-cover'
-							/>
+				{/* Task Stats */}
+				<div className='flex justify-between items-center mb-3'>
+					<div className='flex items-center gap-1.5 text-gray-400'>
+						<ClipboardList size={14} />
+						<span className='text-[12px] font-medium'>{tasks}</span>
+					</div>
+					<div className='flex items-center gap-1.5 text-gray-400'>
+						<div className='relative'>
+							<Bell size={14} />
+							{notifications > 0 && (
+								<div className='absolute -top-0.5 -right-0.5 w-1.5 h-1.5 bg-red-500 rounded-full border border-white' />
+							)}
 						</div>
-					))}
-					<div className='w-7 h-7 rounded-full border-2 border-white bg-blue-50 flex items-center justify-center text-[10px] font-bold text-blue-600'>
-						+5
+						<span className='text-[12px] font-medium'>{notifications}</span>
 					</div>
 				</div>
-				<div
-					className={`flex items-center gap-1 text-[10px] font-bold ${
-						dueDate === 'Tomorrow' ? 'text-red-500' : 'text-gray-400'
-					}`}
-				>
-					<Calendar size={12} />
-					{dueDate}
+
+				{/* ANIMATED STRIPED PROGRESS BAR */}
+				<div className='flex items-center gap-3 mb-6'>
+					<div className='flex-1 bg-gray-100 rounded-full h-2.5 overflow-hidden relative'>
+						<div
+							className='h-full rounded-full animate-progress-stripe transition-all duration-1000'
+							style={{
+								width: `${isClient ? progress : 0}%`,
+								backgroundColor: bar,
+								backgroundImage: `linear-gradient(45deg, ${stripe} 25%, transparent 25%, transparent 50%, ${stripe} 50%, ${stripe} 75%, transparent 75%, transparent)`,
+								backgroundSize: '1rem 1rem',
+							}}
+						/>
+					</div>
+					<span
+						className={`text-[12px] font-bold min-w-[30px] text-right ${text}`}
+					>
+						{progress}%
+					</span>
+				</div>
+
+				{/* Footer: Avatars & Date */}
+				<div className='flex justify-between items-center pt-3 border-t border-gray-100 mt-auto'>
+					<div className='flex -space-x-2'>
+						{[1, 2, 3].map((i) => (
+							<div
+								key={i}
+								className='w-7 h-7 rounded-full border-2 border-white bg-gray-200 overflow-hidden'
+							>
+								<img
+									src={`https://i.pravatar.cc/100?u=${i + title}`}
+									alt='user'
+									className='w-full h-full object-cover'
+								/>
+							</div>
+						))}
+						<div className='w-7 h-7 rounded-full border-2 border-white bg-blue-50 flex items-center justify-center text-[10px] font-bold text-blue-600'>
+							+5
+						</div>
+					</div>
+					<div
+						className={`flex items-center gap-1.5 text-[11px] font-bold ${dueDate === 'Tomorrow' ? 'text-red-500' : 'text-gray-400'}`}
+					>
+						<Calendar size={13} />
+						{dueDate}
+					</div>
 				</div>
 			</div>
-		</div>
+		</>
 	);
 };
 

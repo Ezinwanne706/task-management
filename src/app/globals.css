@@ -102,12 +102,12 @@
 	/* ============ PROGRESS BAR ANIMATIONS ============ */
 
 	/* Keyframes for moving stripes effect */
-	@keyframes progress-stripe {
+	@keyframes stripedMove {
 		0% {
 			background-position: 0 0;
 		}
 		100% {
-			background-position: 32px 32px;
+			background-position: 20px 0;
 		}
 	}
 
@@ -122,8 +122,8 @@
 	}
 
 	/* Stripe animation class - infinite moving stripes */
-	.animate-progress-stripe {
-		animation: progress-stripe 1.2s linear infinite;
+	.animate-striped-move {
+		animation: stripedMove 1s linear infinite;
 	}
 
 	/* Fill animation class - one-time width animation */
@@ -135,7 +135,19 @@
 	.animate-progress-combined {
 		animation:
 			progress-fill 1.2s cubic-bezier(0.4, 0, 0.2, 1) forwards,
-			progress-stripe 1.2s linear infinite;
+			stripedMove 1s linear infinite;
+	}
+
+	/* Progress bar container styles */
+	.progress-bar-container {
+		position: relative;
+		overflow: hidden;
+	}
+
+	.progress-bar-fill {
+		height: 100%;
+		border-radius: 9999px;
+		transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
 	}
 
 	/* ============ LEGACY STRIPES ANIMATION (keeping for backward compatibility) ============ */
@@ -150,6 +162,18 @@
 
 	.animate-stripes {
 		animation: move-stripes 2s linear infinite;
+	}
+}
+
+/* Responsive animations */
+@media (max-width: 768px) {
+	@keyframes stripedMove {
+		0% {
+			background-position: 0 0;
+		}
+		100% {
+			background-position: 15px 0;
+		}
 	}
 }
 
