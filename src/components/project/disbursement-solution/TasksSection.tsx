@@ -484,7 +484,6 @@ export default function TasksSection() {
 				isOpen={isModalOpen}
 				onClose={() => setIsModalOpen(false)}
 				onSubmit={handleFormSubmit}
-				initialData={editingTask}
 			/>
 		</div>
 	);
