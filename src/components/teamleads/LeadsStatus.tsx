@@ -93,18 +93,27 @@ const LeadsStatus: React.FC = () => {
 
         {/* Summary Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className=" border border-blue-500 rounded-lg p-4 bg-blue-50">
-              <div className='flex flex-1'>
-           <img src="/Calendar Mark-2.svg" className="w-4 h-4 md:w-5 md:h-5 mr-1" alt="team leads" />
-            <h3 className="text-lg font-light text-gray-800 mb-2">Team Leads</h3>
+          <div className="border border-blue-500 rounded-lg p-4 bg-blue-50 hover:bg-blue-100 transition-colors hover:scale-105">
+            <div className="flex items-center gap-2 mb-2"> 
+              <img 
+                src="/Calendar Mark-2.svg" 
+                className="w-5 h-5" 
+                alt="team leads icon" 
+              />
+              <h3 className="text-lg font-light text-gray-800 leading-none">
+                Team Leads
+              </h3>
             </div>
-            <p className="text-black font-bold text-2xl">{numLeads} </p>
+            <p className="text-black font-bold text-2xl">{numLeads}</p>
             <p className="text-gray-600">Managing {totalMembers} team members</p>
           </div>
-          <div className="border border-green-500 rounded-lg p-4 bg-green-50 ">
-              <div className='flex flex-1'>
-           <img src="/Calendar Mark-3.svg" className="w-4 h-4 md:w-5 md:h-5 mr-1" alt="team leads" />
-            <h3 className="text-lg font-light text-gray-800 mb-2">Average Completion Rate</h3>
+          <div className="border border-green-500 rounded-lg p-4 bg-green-50  hover:bg-green-100 transition-colors hover:scale-105">
+              <div className='flex items-center gap-2 mb-2'>
+           <img src="/Calendar Mark-3.svg" 
+           className="w-5 h-5 md:w-5 md:h-5 mr-1" 
+           alt="team leads" 
+           />
+            <h3 className="text-lg font-light text-gray-800 leading-none">Average Completion Rate</h3>
             </div>
             <p className="text-black font-bold text-2xl">{avgCompletion}%</p>
             <p className={`font-medium ${color}`}>{status}</p>
@@ -112,9 +121,8 @@ const LeadsStatus: React.FC = () => {
         </div>
       </div>
 
-      {/* New White Container for Team Leads Header and Below */}
       <div className="bg-white rounded-lg shadow-sm p-4">
-        {/* Responsive Header */}
+
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-4 space-y-4 lg:space-y-0">
           <h2 className="text-xl md:text-2xl font-bold text-black">Team Leads</h2>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center space-y-2 sm:space-y-0 sm:space-x-2 w-full lg:w-auto">
@@ -142,7 +150,7 @@ const LeadsStatus: React.FC = () => {
                   <button className="block w-full px-4 py-2 text-left hover:bg-gray-100" onClick={() => { setFilter('Design'); setIsFilterOpen(false); }}>Design</button>
                   <button className="block w-full px-4 py-2 text-left hover:bg-gray-100" onClick={() => { setFilter('Marketing'); setIsFilterOpen(false); }}>Marketing</button>
                   <button className="block w-full px-4 py-2 text-left hover:bg-gray-100" onClick={() => { setFilter('Operations'); setIsFilterOpen(false); }}>Operations</button>
-                  <button className="block w-full px-4 py-2 text-left hover:bg-gray-100" onClick={() => { setFilter('Human Resources'); setIsFilterOpen(false); }}>Human Resources</button>  {/* Added Human Resources */}
+                  <button className="block w-full px-4 py-2 text-left hover:bg-gray-100" onClick={() => { setFilter('Human Resources'); setIsFilterOpen(false); }}>Human Resources</button> 
                 </div>
               )}
             </div>
@@ -232,8 +240,6 @@ const LeadsStatus: React.FC = () => {
           ))}
         </div>
       </div>
-
-      {/* Backdrop */}
       {selectedLeadId && (
         <div className="fixed inset-0 backdrop-blur-sm z-40" onClick={() => setSelectedLeadId(null)} />
       )}

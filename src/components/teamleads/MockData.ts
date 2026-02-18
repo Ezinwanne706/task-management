@@ -10,13 +10,13 @@ export interface Task {
 export interface Project {
   id: number;
   name: string;
-  description: string; // Added description field
+  description: string; 
   people: string[];
   tasks: Task[];
   progress: number;
   startDate: string;
   deadline: string;
-  priority: 'Low' | 'Mid' | 'High'; // Added priority field for project
+  priority: 'Low' | 'Mid' | 'High'; 
 }
 
 export interface Lead {
@@ -37,7 +37,7 @@ export interface Lead {
   efficiencyRate: string;
   projects: Project[];
   image: string;
-  points: number; // Added points field for teamleads, calculated based on number of completed tasks (50 points each)
+  points: number; 
 }
 
 export const mockLeads: Lead[] = [
@@ -45,7 +45,7 @@ export const mockLeads: Lead[] = [
     id: 1, 
     name: 'Chinedum Odii', 
     role: 'Lead, IT Innovation', 
-    department: 'Development',  
+    department: 'Technology',  
     members: 5, 
     activeProjects: 3, 
     projectsOverdue: 1, 
@@ -81,7 +81,7 @@ export const mockLeads: Lead[] = [
         progress: 70,
         startDate: '2026-09-01',
         deadline: '2026-10-15',
-        priority: 'High' // Added priority based on progress and task priorities
+        priority: 'High' 
       },
        {
         id: 14,
@@ -100,17 +100,17 @@ export const mockLeads: Lead[] = [
         progress: 70,
         startDate: '2026-09-01',
         deadline: '2026-10-15',
-        priority: 'High' // Added priority based on progress and task priorities
+        priority: 'High' 
       }
     ],
     image: '/Profile-3.svg',
-    points: 200 // Calculated: 4 completed tasks * 50 points each
+    points: 200 
   },
   { 
     id: 2, 
     name: 'Busola Alao', 
     role: 'Lead, Human Resources', 
-    department: 'Human Resources',  // Derived from role
+    department: 'Human Resources', 
     members: 4, 
     activeProjects: 2, 
     projectsOverdue: 0, 
@@ -142,17 +142,17 @@ export const mockLeads: Lead[] = [
         progress: 65,
         startDate: '2026-09-01',
         deadline: '2026-10-01',
-        priority: 'Mid' // Added priority based on progress and task priorities
+        priority: 'Mid' 
       }
     ],
     image: '/Profile.svg',
-    points: 100 // Calculated: 2 completed tasks * 50 points each
+    points: 100 
   },
   { 
     id: 3, 
     name: 'David Akindele', 
     role: 'Lead, Project Management', 
-    department: 'Operations',  // Derived from role
+    department: 'Project',  
     members: 6, 
     activeProjects: 4, 
     projectsOverdue: 2, 
@@ -187,22 +187,22 @@ export const mockLeads: Lead[] = [
         progress: 50,
         startDate: '2026-09-01',
         deadline: '2026-10-10',
-        priority: 'Mid' // Added priority based on progress and task priorities
+        priority: 'Mid' 
       }
     ],
     image: '/Profile-3.svg',
-    points: 100 // Calculated: 2 completed tasks * 50 points each
+    points: 100 
   },
   { 
     id: 4, 
     name: 'Abigail Odutayo', 
     role: 'Lead, Customer Success', 
-    department: 'Operations',  // Derived from role
+    department: 'Customer',  
     members: 3, 
     activeProjects: 1, 
     projectsOverdue: 0, 
     completionRate: '95%', 
-    email: 'abigail.odutayo@redtechlimited.com', 
+    email: 'abigail.odutayos@redtechlimited.com', 
     phone: '0705432178', 
     state: 'Lagos', 
     country: 'Nigeria',
@@ -228,22 +228,22 @@ export const mockLeads: Lead[] = [
         progress: 80,
         startDate: '2026-09-01',
         deadline: '2026-10-05',
-        priority: 'High' // Added priority based on progress and task priorities
+        priority: 'High' 
       }
     ],
     image: '/Profile.svg',
-    points: 100 // Calculated: 2 completed tasks * 50 points each
+    points: 100 
   },
 { 
     id: 5, 
     name: 'Chinedum Odii', 
     role: 'Lead, IT Innovation', 
-    department: 'Development',  // Derived from role
+    department: 'Technology',  
     members: 5, 
     activeProjects: 3, 
     projectsOverdue: 1, 
     completionRate: '85%', 
-    email: 'chinedum.odii@redtechlimited.com', 
+    email: 'chinedum.odiis@redtechlimited.com', 
     phone: '0809452734', 
     state: 'Lagos', 
     country: 'Nigeria',
@@ -268,27 +268,27 @@ export const mockLeads: Lead[] = [
           { id: 3, task: 'Implement user authentication', status: 'In Progress', priority: 'Mid', deadline: '2026-09-20', type:'Project' },
           { id: 4, task: 'Create product listing page', status: 'To-do', priority: 'Mid', deadline: '2026-09-25', type:'Project' },
           { id: 5, task: 'Integrate payment gateway', status: 'To-do', priority: 'Low', deadline: '2026-10-01', type:'Project' },
-          { id: 6, task: 'Review Personal code standards', status: 'To-do', priority: 'Low', deadline: '2026-09-15', type: 'Personal' }  // Example Personal task
+          { id: 6, task: 'Review Personal code standards', status: 'To-do', priority: 'Low', deadline: '2026-09-15', type: 'Personal' }  
         ],
         progress: 70,
         startDate: '2026-09-01',
         deadline: '2026-10-15',
-        priority: 'High' // Added priority based on progress and task priorities
+        priority: 'High' 
       }
     ],
     image: '/Profile-3.svg',
-    points: 100 // Calculated: 2 completed tasks * 50 points each
+    points: 100 
   },
   { 
     id: 6, 
     name: 'Busola Alao', 
     role: 'Lead, Human Resources', 
-    department: 'Human Resources',  // Derived from role
+    department: 'Human Resources',  
     members: 4, 
     activeProjects: 2, 
     projectsOverdue: 0, 
     completionRate: '68%', 
-    email: 'busola.alao@redtechlimited.com', 
+    email: 'busola.alaos@redtechlimited.com', 
     phone: '0801234567', 
     state: 'Lagos', 
     country: 'Nigeria',
@@ -315,22 +315,22 @@ export const mockLeads: Lead[] = [
         progress: 65,
         startDate: '2026-09-01',
         deadline: '2026-10-01',
-        priority: 'Mid' // Added priority based on progress and task priorities
+        priority: 'Mid' 
       }
     ],
     image: '/Profile.svg',
-    points: 100 // Calculated: 2 completed tasks * 50 points each
+    points: 100 
   },
   { 
     id: 7, 
     name: 'David Akindele', 
     role: 'Lead, Project Management', 
-    department: 'Operations',  // Derived from role  // Derived from role
+    department: 'Project',  
     members: 6, 
     activeProjects: 4, 
     projectsOverdue: 2, 
     completionRate: '46%', 
-    email: 'david.akindele@redtechlimited.com', 
+    email: 'david.akindeles@redtechlimited.com', 
     phone: '0904567891', 
     state: 'Port-Harcourt', 
     country: 'Nigeria',
@@ -346,7 +346,7 @@ export const mockLeads: Lead[] = [
     ],
     projects: [
       {
-        id: 7,
+        id: 22,
         name: 'Social Media Campaign',
         description: 'Launching a targeted social media campaign to increase brand awareness and engagement.',
         people: ['David Akindele', 'Busola Alao', 'David Akindele', 'Abigail Odutayo'],
@@ -370,7 +370,7 @@ export const mockLeads: Lead[] = [
     id: 8, 
     name: 'Abigail Odutayo', 
     role: 'Lead, Customer Success', 
-    department: 'Operations',  // Derived from role
+    department: 'Operations', 
     members: 3, 
     activeProjects: 1, 
     projectsOverdue: 0, 
