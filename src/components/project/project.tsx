@@ -3,15 +3,19 @@
 import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ChevronDown, ListFilter } from 'lucide-react';
+import { ChevronDown, AlignCenter, LayoutGrid } from 'lucide-react';
+import ProjectDashboard from './project/ProjectDashboard';
+
 
 export default function Project() {
-	const [hasProjects] = useState(false);
+	const [hasProjects, setHasProjects] = useState(false);
 	const [statusOpen, setStatusOpen] = useState(false);
 	const [roleOpen, setRoleOpen] = useState(false);
+
 	const statusRef = useRef<HTMLDivElement>(null);
 	const roleRef = useRef<HTMLDivElement>(null);
 
+	// Close dropdowns when clicking outside
 	useEffect(() => {
 		const handleClickOutside = (e: MouseEvent) => {
 			if (statusRef.current && !statusRef.current.contains(e.target as Node)) {
@@ -21,10 +25,14 @@ export default function Project() {
 				setRoleOpen(false);
 			}
 		};
-
 		document.addEventListener('mousedown', handleClickOutside);
 		return () => document.removeEventListener('mousedown', handleClickOutside);
 	}, []);
+
+	// If "View Project Card" was clicked → show the dashboard
+	if (hasProjects) {
+		return <ProjectDashboard />;
+	}
 
 	return (
 		<div className='min-h-screen bg-gray-50 py-6 sm:px-6 md:px-8 lg:px-10'>
@@ -53,13 +61,22 @@ export default function Project() {
 						</p>
 					</div>
 
-					{/* RIGHT SECTION - Filters and Create Project Button */}
+					{/* RIGHT SECTION - Filters + View Project Card Button */}
 					<div className='flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center'>
+						<button
+							onClick={() => setHasProjects(true)}
+							className='flex w-full items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 sm:w-auto sm:px-5 sm:py-2.5 md:px-6 md:py-3 md:text-base'
+						>
+							<LayoutGrid className='h-4 w-4 sm:h-5 sm:w-5' />
+							View Project Card
+						</button>
 						{/* STATUS FILTER */}
-						<div ref={statusRef} className='relative w-full sm:w-auto'>
+						<div
+							ref={statusRef}
+							className='relative w-full sm:w-auto'
+						>
 							<button
-								suppressHydrationWarning // Fixed here
-								onClick={() => setStatusOpen(prev => !prev)}
+								onClick={() => setStatusOpen((prev) => !prev)}
 								className='flex w-full items-center justify-between gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 sm:px-4 sm:text-sm md:px-4 md:py-3 md:text-base'
 							>
 								<span className='flex items-center gap-2'>
@@ -75,9 +92,8 @@ export default function Project() {
 
 							{statusOpen && (
 								<div className='absolute left-0 z-20 mt-2 w-full min-w-[180px] rounded-lg border border-gray-200 bg-white py-1 shadow-lg sm:left-auto sm:right-0 sm:w-48 md:w-52'>
-									{['Active', 'Pending', 'Completed'].map(status => (
+									{['Active', 'Pending', 'Completed'].map((status) => (
 										<button
-											suppressHydrationWarning // Fixed here
 											key={status}
 											onClick={() => setStatusOpen(false)}
 											className='w-full px-4 py-3 text-left text-sm hover:bg-gray-50 sm:py-2.5 sm:text-sm md:py-3 md:text-base'
@@ -90,10 +106,12 @@ export default function Project() {
 						</div>
 
 						{/* ROLE FILTER */}
-						<div ref={roleRef} className='relative w-full sm:w-auto'>
+						<div
+							ref={roleRef}
+							className='relative w-full sm:w-auto'
+						>
 							<button
-								suppressHydrationWarning // Fixed here
-								onClick={() => setRoleOpen(prev => !prev)}
+								onClick={() => setRoleOpen((prev) => !prev)}
 								className='flex w-full items-center justify-between gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 sm:px-4 sm:text-sm md:px-4 md:py-3 md:text-base'
 							>
 								<span className='flex items-center gap-2'>
@@ -109,9 +127,8 @@ export default function Project() {
 
 							{roleOpen && (
 								<div className='absolute left-0 z-20 mt-2 w-full min-w-[180px] rounded-lg border border-gray-200 bg-white py-1 shadow-lg sm:left-auto sm:right-0 sm:w-48 md:w-52'>
-									{['Admin', 'Member', 'Viewer'].map(role => (
+									{['Admin', 'Member', 'Viewer'].map((role) => (
 										<button
-											suppressHydrationWarning // Fixed here
 											key={role}
 											onClick={() => setRoleOpen(false)}
 											className='w-full px-4 py-3 text-left text-sm hover:bg-gray-50 sm:py-2.5 sm:text-sm md:py-3 md:text-base'
@@ -123,38 +140,35 @@ export default function Project() {
 							)}
 						</div>
 
+						{/* Optional: Create Project link (kept from original File 1) */}
 						<Link href='/dashboard/project/create-project'>
-							<button 
-								suppressHydrationWarning // Fixed here
-								className='flex w-full items-center justify-center gap-2 rounded-lg bg-black px-3 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-gray-800 sm:w-auto sm:px-4 sm:text-sm md:px-4 md:py-3 md:text-base'
-							>
+							<button className='flex w-full items-center justify-center gap-2 rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-gray-800 sm:w-auto sm:px-5 sm:py-2.5 md:px-6 md:py-3 md:text-base'>
 								+ Create Project
 							</button>
 						</Link>
 					</div>
 				</div>
 
-				{!hasProjects && (
-					<div className='mt-8 flex min-h-[50vh] flex-col items-center justify-center text-center sm:mt-12 md:mt-16 lg:min-h-[60vh]'>
-						<div className='relative mb-6 h-[120px] w-[150px] sm:h-[140px] sm:w-[180px] md:h-[160px] md:w-[200px] lg:h-[180px] lg:w-[220px]'>
-							<Image
-								src='/Emptyproject.svg'
-								alt='No projects'
-								fill
-								className='object-contain opacity-80'
-								priority
-								sizes='(max-width: 640px) 150px, (max-width: 768px) 180px, (max-width: 1024px) 200px, 220px'
-							/>
-						</div>
-						
-						<h2 className='text-lg font-medium text-gray-900 sm:text-xl md:text-2xl'>
-							You don't belong to any project yet
-						</h2>
-						<p className='mt-2 max-w-xs text-sm text-gray-500 sm:max-w-sm sm:text-base md:max-w-md md:mt-3'>
-							Projects you belong to will be shown here once you're added
-						</p>
+				{/* EMPTY STATE */}
+				<div className='mt-8 flex min-h-[50vh] flex-col items-center justify-center text-center sm:mt-12 md:mt-16 lg:min-h-[60vh]'>
+					<div className='relative mb-6 h-[120px] w-[150px] sm:h-[140px] sm:w-[180px] md:h-[160px] md:w-[200px] lg:h-[180px] lg:w-[220px]'>
+						<Image
+							src='/Emptyproject.svg'
+							alt='No projects'
+							fill
+							className='object-contain opacity-80'
+							priority
+						/>
 					</div>
-				)}
+					<h2 className='text-lg font-medium text-gray-900 sm:text-xl md:text-2xl'>
+						You don't belong to any project yet
+					</h2>
+					<p className='mt-2 max-w-xs text-sm text-gray-500 sm:max-w-sm sm:text-base md:max-w-md md:mt-3'>
+						Projects you belong to will be shown here once you're added.
+						<br />
+						Click "View Project Card" to see the dashboard preview.
+					</p>
+				</div>
 			</div>
 		</div>
 	);

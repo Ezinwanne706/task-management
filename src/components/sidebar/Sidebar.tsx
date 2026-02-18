@@ -117,7 +117,7 @@ export default function Sidebar() {
                 href={item.href}
                 className={cn(
                   'flex items-center rounded-[10px] p-3 transition-all duration-200 group relative',
-                  active ? 'bg-[#dddde2] text-gray-900' : 'text-gray-600 hover:bg-gray-50',
+                  active ? 'bg-[#EFF4FF] text-gray-900' : 'text-gray-600 hover:bg-gray-50',
                   collapsed ? 'justify-center' : ''
                 )}
                 suppressHydrationWarning={true}

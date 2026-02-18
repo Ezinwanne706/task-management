@@ -19,7 +19,7 @@ const dmSans = DM_Sans({
 });
 
 export const metadata: Metadata = {
-	title: 'ProTask Management – Executive Dashboard',
+	title: 'ProTrack-Management – Executive Dashboard',
 	description: 'Organization-wide overview and team performance metrics',
 	
 };
