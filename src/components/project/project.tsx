@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ChevronDown, AlignCenter, LayoutGrid } from 'lucide-react';
+import { ChevronDown, ListFilter, LayoutGrid } from 'lucide-react';
 import ProjectDashboard from './project/ProjectDashboard';
 
 
@@ -91,7 +91,7 @@ export default function Project() {
 							</button>
 
 							{statusOpen && (
-								<div className='absolute left-0 z-20 mt-2 w-full min-w-[180px] rounded-lg border border-gray-200 bg-white py-1 shadow-lg sm:left-auto sm:right-0 sm:w-48 md:w-52'>
+								<div className='absolute left-0 z-20 mt-2 w-full min-w-45 rounded-lg border border-gray-200 bg-white py-1 shadow-lg sm:left-auto sm:right-0 sm:w-48 md:w-52'>
 									{['Active', 'Pending', 'Completed'].map((status) => (
 										<button
 											key={status}
@@ -126,7 +126,7 @@ export default function Project() {
 							</button>
 
 							{roleOpen && (
-								<div className='absolute left-0 z-20 mt-2 w-full min-w-[180px] rounded-lg border border-gray-200 bg-white py-1 shadow-lg sm:left-auto sm:right-0 sm:w-48 md:w-52'>
+								<div className='absolute left-0 z-20 mt-2 w-full min-w-45 rounded-lg border border-gray-200 bg-white py-1 shadow-lg sm:left-auto sm:right-0 sm:w-48 md:w-52'>
 									{['Admin', 'Member', 'Viewer'].map((role) => (
 										<button
 											key={role}
@@ -151,7 +151,7 @@ export default function Project() {
 
 				{/* EMPTY STATE */}
 				<div className='mt-8 flex min-h-[50vh] flex-col items-center justify-center text-center sm:mt-12 md:mt-16 lg:min-h-[60vh]'>
-					<div className='relative mb-6 h-[120px] w-[150px] sm:h-[140px] sm:w-[180px] md:h-[160px] md:w-[200px] lg:h-[180px] lg:w-[220px]'>
+					<div className='relative mb-6 h-30 w-37.5 sm:h-35 sm:w-45 md:h-40 md:w-50 lg:h-45 lg:w-55'>
 						<Image
 							src='/Emptyproject.svg'
 							alt='No projects'

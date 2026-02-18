@@ -29,7 +29,7 @@ const faqs = [
   ,
   {
     question: "Can I disable my account?",
-    answer: "At the moment, account can only be disabled by super admins."
+    answer: "At the moment, accounts can only be disabled by super admins."
   },
   {
     question: "Is this currently open to people outside the organisation?",

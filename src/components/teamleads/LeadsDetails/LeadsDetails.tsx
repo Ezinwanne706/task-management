@@ -69,7 +69,6 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose }) => {
           : "text-gray-500 border-transparent hover:text-blue-600"
       }`}
     >
-      {/* Shows mobileLabel on small screens, full label on md+ */}
       <span className="md:hidden">{mobileLabel || label}</span>
       <span className="hidden md:inline">{label}</span>
     </button>
@@ -77,9 +76,7 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose }) => {
 
   return (
     <div className="w-full bg-white">
-      {/* Header Section */}
       <div className="pt-2 px-4 md:px-6">
-        {/* Close Button Row */}
         <div className="flex justify-end">
           <button 
             onClick={onClose} 
@@ -88,8 +85,6 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose }) => {
             <X className="h-5 w-5" />
           </button>
         </div>
-
-        {/* Centralized Information Container */}
         <div className="flex flex-col items-center text-center md:flex-row md:items-start md:text-left gap-4 mb-4">
           <img
             src={lead.image}
@@ -113,17 +108,17 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose }) => {
           </div>
         </div>
 
-        {/* Navigation - Centralized on mobile */}
-        <div className="flex flex-wrap justify-center md:justify-start gap-x-1 border-b border-gray-200">
-          <NavButton view="profile" label="Profile Overview" mobileLabel="Profile" />
-          <NavButton view="tasks" label="Tasks" />
-          <NavButton view="workspaces" label="Workspaces" />
-          <NavButton view="team" label="Team" />
-          <NavButton view="performance" label="Performance" />
+        <div className="flex items-center justify-between md:justify-start border-b border-gray-200 w-full overflow-hidden">
+          <div className="flex items-center gap-x-0.5 sm:gap-x-2"> 
+            <NavButton view="profile" label="Profile Overview" mobileLabel="Profile" />
+            <NavButton view="tasks" label="Tasks" />
+            <NavButton view="workspaces" label="Workspaces" />
+            <NavButton view="team" label="Team" />
+            <NavButton view="performance" label="Performance" />
+          </div>
         </div>
       </div>
 
-      {/* Content Area */}
       <div className="p-4 md:p-6">
         {currentView === "profile" && <ProfileOverview lead={lead} onClose={() => {}} setCurrentView={setCurrentView} />}
         {currentView === "team" && <TeamMembers lead={lead} onClose={() => {}} setCurrentView={setCurrentView} />}

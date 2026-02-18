@@ -20,7 +20,7 @@ export default function PasswordForm({ onSave }: PasswordFormProps) {
   };
 
   return (
-    <form onSubmit={handleUpdate} className="space-y-4 max-w-md animate-in fade-in duration-500">
+    <form onSubmit={handleUpdate} className="space-y-4 animate-in fade-in duration-500">
       <div className="space-y-2">
         <label className="text-sm font-medium text-gray-700">Current Password</label>
         <input type="password" relaxation-placeholder="••••••••" className="w-full p-2.5 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 transition-all" />
