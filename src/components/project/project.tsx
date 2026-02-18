@@ -80,7 +80,7 @@ export default function Project() {
 								className='flex w-full items-center justify-between gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 sm:px-4 sm:text-sm md:px-4 md:py-3 md:text-base'
 							>
 								<span className='flex items-center gap-2'>
-									<AlignCenter className='h-4 w-4 sm:h-4 sm:w-4 md:h-5 md:w-5' />
+									<ListFilter className='h-4 w-4 sm:h-4 sm:w-4 md:h-5 md:w-5' />
 									<span className='whitespace-nowrap'>Status</span>
 								</span>
 								<ChevronDown
@@ -115,7 +115,7 @@ export default function Project() {
 								className='flex w-full items-center justify-between gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 sm:px-4 sm:text-sm md:px-4 md:py-3 md:text-base'
 							>
 								<span className='flex items-center gap-2'>
-									<AlignCenter className='h-4 w-4 sm:h-4 sm:w-4 md:h-5 md:w-5' />
+									<ListFilter className='h-4 w-4 sm:h-4 sm:w-4 md:h-5 md:w-5' />
 									<span className='whitespace-nowrap'>Role</span>
 								</span>
 								<ChevronDown

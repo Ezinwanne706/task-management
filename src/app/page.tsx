@@ -46,7 +46,7 @@ function DashboardContent() {
 
 export default function HomePage() {
 	useEffect(() => {
-		redirect('/dashboard');
+		redirect('/login');
 	}, []);
 
 	return (

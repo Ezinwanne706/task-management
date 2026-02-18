@@ -1,9 +1,9 @@
-import React from 'react'
+import Logout from "@/components/logout/logout"; 
 
-function page() {
+export default function LogoutPage() {
   return (
-    <div>page</div>
-  )
+    <div className="container mx-auto py-20">
+      <Logout />
+    </div>
+  );
 }
-
-export default page
