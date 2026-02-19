@@ -1,27 +1,27 @@
 // src/app/layout.tsx
-import type { Metadata } from "next";
-import { DM_Sans, Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
-import { SidebarProvider } from '@/providers/sidebar-provider'; 
-import HydrationProvider from "@/providers/HydrationProvider";
+import type { Metadata } from 'next';
+import { DM_Sans, Geist, Geist_Mono } from 'next/font/google';
+import './globals.css';
+import { SidebarProvider } from '@/providers/sidebar-provider';
+import HydrationProvider from '@/providers/HydrationProvider';
+import { ProjectProvider } from '@/context/ProjectContext';
+import { UserProvider } from '@/context/UserContext';
 
 const geistSans = Geist({
 	variable: '--font-geist-sans',
 	subsets: ['latin'],
 });
 
-
 const dmSans = DM_Sans({
 	subsets: ['latin'],
 	weight: ['500', '600'],
 	variable: '--font-dm-sans',
-	display: 'swap', 
+	display: 'swap',
 });
 
 export const metadata: Metadata = {
 	title: 'ProTrack-Management – Executive Dashboard',
 	description: 'Organization-wide overview and team performance metrics',
-	
 };
 
 export default function RootLayout({
@@ -44,9 +44,13 @@ export default function RootLayout({
           text-gray-900
         `}
 			>
-				<HydrationProvider>
-					<SidebarProvider>{children}</SidebarProvider>
-				</HydrationProvider>
+				<UserProvider>  
+				<ProjectProvider>
+					<HydrationProvider>
+						<SidebarProvider>{children}</SidebarProvider>
+					</HydrationProvider>
+				</ProjectProvider>
+				</UserProvider>
 			</body>
 		</html>
 	);

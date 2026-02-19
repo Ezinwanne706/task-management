@@ -85,6 +85,7 @@ export const TaskTrendsChart = () => {
           <div className="flex flex-wrap items-center gap-1 text-sm sm:text-[18px] text-[#888888] mt-1 lowercase font-medium">
             SHOWING:
             <button className="flex items-center gap-1 font-medium text-[10px] sm:text-[12px] text-blue-600 bg-blue-50 px-2 py-0.5 rounded ml-1">
+               suppressHydrationWarning={true}
               TASKS COMPLETED <ChevronDown size={12} />
             </button>
           </div>
@@ -97,6 +98,7 @@ export const TaskTrendsChart = () => {
             className={`flex-1 sm:flex-none px-4 sm:px-5 py-2 rounded-lg text-xs sm:text-[14px] font-bold transition-all ${
               view === "weekly" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"
             }`}
+             suppressHydrationWarning={true}
           >
             Weekly
           </button>
@@ -105,6 +107,7 @@ export const TaskTrendsChart = () => {
             className={`flex-1 sm:flex-none px-4 sm:px-5 py-2 rounded-lg text-xs sm:text-[14px] font-bold transition-all ${
               view === "monthly" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"
             }`}
+             suppressHydrationWarning={true}
           >
             Monthly
           </button>
