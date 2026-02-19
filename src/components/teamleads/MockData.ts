@@ -1,3 +1,4 @@
+
 export interface Task {
   id: number;
   task: string;
@@ -83,9 +84,9 @@ export const mockLeads: Lead[] = [
         deadline: '2026-10-15',
         priority: 'High' 
       },
-       {
+      {
         id: 14,
-        name: 'E-commerce Platformsss',
+        name: 'E-commerce Platform Extended',
         description: 'An extended version of the e-commerce platform with additional features for scalability.',
         people: ['Chinedum Odii', 'Busola Alao', 'David Akindele', 'Abigail Odutayo'],
         tasks: [
@@ -132,12 +133,12 @@ export const mockLeads: Lead[] = [
         id: 1,
         name: 'Brand Redesign',
         description: 'Revamping the company brand to improve visual identity and market positioning.',
-        people: ['Busola Alao', 'Busola Alao', 'David Akindele', 'Abigail Odutayo'],
+        people: ['Busola Alao', 'David Akindele', 'Abigail Odutayo'],
         tasks: [
           { id: 1, task: 'Research brand guidelines', status: 'Completed', priority: 'High', deadline: '2026-09-08', type:'Personal' },
-          { id: 2, task: 'Create mood boards', status: 'Completed', priority: 'Mid', deadline: '2026-09-12',type:'Project' },
+          { id: 2, task: 'Create mood boards', status: 'Completed', priority: 'Mid', deadline: '2026-09-12', type:'Project' },
           { id: 3, task: 'Design logo variations', status: 'In Progress', priority: 'High', deadline: '2026-09-22', type:'Personal' },
-          { id: 4, task: 'Prepare presentation', status: 'To-do', priority: 'Low', deadline: '2026-09-28',type:'Project' }
+          { id: 4, task: 'Prepare presentation', status: 'To-do', priority: 'Low', deadline: '2026-09-28', type:'Project' }
         ],
         progress: 65,
         startDate: '2026-09-01',
@@ -178,11 +179,11 @@ export const mockLeads: Lead[] = [
         description: 'Launching a targeted social media campaign to increase brand awareness and engagement.',
         people: ['David Akindele', 'Busola Alao', 'Chinedum Odii', 'Abigail Odutayo'],
         tasks: [
-          { id: 1, task: 'Define campaign objectives', status: 'Completed', priority: 'High', deadline: '2026-09-03',type:'Project' },
+          { id: 1, task: 'Define campaign objectives', status: 'Completed', priority: 'High', deadline: '2026-09-03', type:'Project' },
           { id: 2, task: 'Create content calendar', status: 'Completed', priority: 'Mid', deadline: '2026-09-07', type:'Personal' },
-          { id: 3, task: 'Design graphics', status: 'In Progress', priority: 'Mid', deadline: '2026-09-18',type:'Project' },
-          { id: 4, task: 'Schedule posts', status: 'To-do', priority: 'Low', deadline: '2026-09-25' , type:'Personal'},
-          { id: 5, task: 'Monitor engagement', status: 'To-do', priority: 'Low', deadline: '2026-10-05',type:'Project' }
+          { id: 3, task: 'Design graphics', status: 'In Progress', priority: 'Mid', deadline: '2026-09-18', type:'Project' },
+          { id: 4, task: 'Schedule posts', status: 'To-do', priority: 'Low', deadline: '2026-09-25', type:'Personal'},
+          { id: 5, task: 'Monitor engagement', status: 'To-do', priority: 'Low', deadline: '2026-10-05', type:'Project' }
         ],
         progress: 50,
         startDate: '2026-09-01',
@@ -202,7 +203,7 @@ export const mockLeads: Lead[] = [
     activeProjects: 1, 
     projectsOverdue: 0, 
     completionRate: '95%', 
-    email: 'abigail.odutayos@redtechlimited.com', 
+    email: 'abigail.odutayo@redtechlimited.com', 
     phone: '0705432178', 
     state: 'Lagos', 
     country: 'Nigeria',
@@ -220,8 +221,8 @@ export const mockLeads: Lead[] = [
         description: 'Streamlining internal processes to improve efficiency and reduce operational costs.',
         people: ['Abigail Odutayo', 'Busola Alao', 'David Akindele', 'Chinedum Odii'],
         tasks: [
-          { id: 1, task: 'Audit current processes', status: 'Completed', priority: 'High', deadline: '2026-09-06',type:'Project' },
-          { id: 2, task: 'Identify bottlenecks', status: 'Completed', priority: 'Mid', deadline: '2026-09-11',type:'Project'  },
+          { id: 1, task: 'Audit current processes', status: 'Completed', priority: 'High', deadline: '2026-09-06', type:'Project' },
+          { id: 2, task: 'Identify bottlenecks', status: 'Completed', priority: 'Mid', deadline: '2026-09-11', type:'Project' },
           { id: 3, task: 'Propose improvements', status: 'In Progress', priority: 'High', deadline: '2026-09-21', type:'Personal' },
           { id: 4, task: 'Implement changes', status: 'To-do', priority: 'Mid', deadline: '2026-09-30', type:'Personal' }
         ],
@@ -234,7 +235,7 @@ export const mockLeads: Lead[] = [
     image: '/Profile.svg',
     points: 100 
   },
-{ 
+  { 
     id: 5, 
     name: 'Chinedum Odii', 
     role: 'Lead, IT Innovation', 
@@ -243,7 +244,7 @@ export const mockLeads: Lead[] = [
     activeProjects: 3, 
     projectsOverdue: 1, 
     completionRate: '85%', 
-    email: 'chinedum.odiis@redtechlimited.com', 
+    email: 'chinedum.odii@redtechlimited.com', 
     phone: '0809452734', 
     state: 'Lagos', 
     country: 'Nigeria',
@@ -288,7 +289,7 @@ export const mockLeads: Lead[] = [
     activeProjects: 2, 
     projectsOverdue: 0, 
     completionRate: '68%', 
-    email: 'busola.alaos@redtechlimited.com', 
+    email: 'busola.alao@redtechlimited.com', 
     phone: '0801234567', 
     state: 'Lagos', 
     country: 'Nigeria',
@@ -305,12 +306,12 @@ export const mockLeads: Lead[] = [
         id: 1,
         name: 'Brand Redesign',
         description: 'Revamping the company brand to improve visual identity and market positioning.',
-        people: ['Busola Alao', 'Busola Alao', 'David Akindele', 'Abigail Odutayo'],
+        people: ['Busola Alao', 'David Akindele', 'Abigail Odutayo'],
         tasks: [
           { id: 1, task: 'Research brand guidelines', status: 'Completed', priority: 'High', deadline: '2026-09-08', type:'Personal' },
-          { id: 2, task: 'Create mood boards', status: 'Completed', priority: 'Mid', deadline: '2026-09-12',type:'Project' },
+          { id: 2, task: 'Create mood boards', status: 'Completed', priority: 'Mid', deadline: '2026-09-12', type:'Project' },
           { id: 3, task: 'Design logo variations', status: 'In Progress', priority: 'High', deadline: '2026-09-22', type:'Personal' },
-          { id: 4, task: 'Prepare presentation', status: 'To-do', priority: 'Low', deadline: '2026-09-28',type:'Project' }
+          { id: 4, task: 'Prepare presentation', status: 'To-do', priority: 'Low', deadline: '2026-09-28', type:'Project' }
         ],
         progress: 65,
         startDate: '2026-09-01',
@@ -330,7 +331,7 @@ export const mockLeads: Lead[] = [
     activeProjects: 4, 
     projectsOverdue: 2, 
     completionRate: '46%', 
-    email: 'david.akindeles@redtechlimited.com', 
+    email: 'david.akindele@redtechlimited.com', 
     phone: '0904567891', 
     state: 'Port-Harcourt', 
     country: 'Nigeria',
@@ -349,13 +350,13 @@ export const mockLeads: Lead[] = [
         id: 22,
         name: 'Social Media Campaign',
         description: 'Launching a targeted social media campaign to increase brand awareness and engagement.',
-        people: ['David Akindele', 'Busola Alao', 'David Akindele', 'Abigail Odutayo'],
+        people: ['David Akindele', 'Busola Alao', 'Chinedum Odii', 'Abigail Odutayo'],
         tasks: [
-          { id: 1, task: 'Define campaign objectives', status: 'Completed', priority: 'High', deadline: '2026-09-03',type:'Project' },
+          { id: 1, task: 'Define campaign objectives', status: 'Completed', priority: 'High', deadline: '2026-09-03', type:'Project' },
           { id: 2, task: 'Create content calendar', status: 'Completed', priority: 'Mid', deadline: '2026-09-07', type:'Personal' },
-          { id: 3, task: 'Design graphics', status: 'In Progress', priority: 'Mid', deadline: '2026-09-18',type:'Project' },
-          { id: 4, task: 'Schedule posts', status: 'To-do', priority: 'Low', deadline: '2026-09-25' , type:'Personal'},
-          { id: 5, task: 'Monitor engagement', status: 'To-do', priority: 'Low', deadline: '2026-10-05',type:'Project' }
+          { id: 3, task: 'Design graphics', status: 'In Progress', priority: 'Mid', deadline: '2026-09-18', type:'Project' },
+          { id: 4, task: 'Schedule posts', status: 'To-do', priority: 'Low', deadline: '2026-09-25', type:'Personal'},
+          { id: 5, task: 'Monitor engagement', status: 'To-do', priority: 'Low', deadline: '2026-10-05', type:'Project' }
         ],
         progress: 50,
         startDate: '2026-09-01',
@@ -390,11 +391,11 @@ export const mockLeads: Lead[] = [
       {
         id: 1,
         name: 'Process Optimization',
-        description: 'Launching a targeted social media campaign to increase brand awareness and engagement.',
-        people: ['Abigail Odutayo', 'Busola Alao', 'David Akindele', 'Abigail Odutayo'],
+        description: 'Streamlining internal processes to improve efficiency and reduce operational costs.',
+        people: ['Abigail Odutayo', 'Busola Alao', 'David Akindele', 'Chinedum Odii'],
         tasks: [
-          { id: 1, task: 'Audit current processes', status: 'Completed', priority: 'High', deadline: '2026-09-06',type:'Project' },
-          { id: 2, task: 'Identify bottlenecks', status: 'Completed', priority: 'Mid', deadline: '2026-09-11',type:'Project'  },
+          { id: 1, task: 'Audit current processes', status: 'Completed', priority: 'High', deadline: '2026-09-06', type:'Project' },
+          { id: 2, task: 'Identify bottlenecks', status: 'Completed', priority: 'Mid', deadline: '2026-09-11', type:'Project' },
           { id: 3, task: 'Propose improvements', status: 'In Progress', priority: 'High', deadline: '2026-09-21', type:'Personal' },
           { id: 4, task: 'Implement changes', status: 'To-do', priority: 'Mid', deadline: '2026-09-30', type:'Personal' }
         ],

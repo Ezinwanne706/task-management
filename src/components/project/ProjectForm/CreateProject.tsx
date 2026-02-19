@@ -3,25 +3,37 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ChevronRight, Check, CheckCircle, Loader2 } from 'lucide-react';
-import toast, { Toaster } from 'react-hot-toast'; // Added toast import
+import toast, { Toaster } from 'react-hot-toast';
 import ProjectDetailsStep from './ProjectDetailsStep';
 import AddMembersStep from './AddMembersStep';
 import ReviewStep from './ReviewStep';
+import { useProjects } from '@/context/ProjectContext';
+
+// Define a type for your form data to match the Project priority
+type FormData = {
+    projectName: string;
+    description: string;
+    deadline: string;
+    priority: 'low' | 'mid' | 'high';  // Change from string to specific union type
+    teamLeads: string[];
+};
 
 export default function CreateProject() {
     const router = useRouter();
+    const { addProject } = useProjects();
     const [currentStep, setCurrentStep] = useState(1);
     const [searchQuery, setSearchQuery] = useState('');
     
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
 
-    const [formData, setFormData] = useState({
+    // Type the formData with the specific type
+    const [formData, setFormData] = useState<FormData>({
         projectName: '',
         description: '',
         deadline: '',
-        priority: '',
-        teamLeads: [] as string[],
+        priority: 'low',  // This is now properly typed as 'low' | 'mid' | 'high'
+        teamLeads: [],
     });
 
     const steps = [
@@ -32,13 +44,11 @@ export default function CreateProject() {
 
     const handleNext = () => {
         if (currentStep === 1) {
-            // Replaced alert with toast.error
             if (!formData.projectName || !formData.deadline || !formData.priority) {
                 toast.error('Please fill in all required fields: Project Name, Deadline, and Priority.');
                 return;
             }
         } else if (currentStep === 2) {
-            // Replaced alert with toast.error
             if (formData.teamLeads.length === 0) {
                 toast.error('Please select at least one team lead.');
                 return;
@@ -53,9 +63,17 @@ export default function CreateProject() {
         if (currentStep > 1) setCurrentStep(currentStep - 1);
     };
 
-    const handleInputChange = (e: any) => {
+    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
-        setFormData((prev) => ({ ...prev, [name]: value }));
+        
+        // Special handling for priority to ensure it matches the union type
+        if (name === 'priority') {
+            // Type assertion to ensure value is one of the allowed priorities
+            const priorityValue = value as 'low' | 'mid' | 'high';
+            setFormData((prev) => ({ ...prev, [name]: priorityValue }));
+        } else {
+            setFormData((prev) => ({ ...prev, [name]: value }));
+        }
     };
 
     const handleToggleTeamLead = (email: string) => {
@@ -67,17 +85,25 @@ export default function CreateProject() {
         }));
     };
 
+    const handleRemoveTeamLead = (email: string) => {
+        setFormData((prev) => ({
+            ...prev,
+            teamLeads: prev.teamLeads.filter(e => e !== email)
+        }));
+    };
+
     const handleSubmit = async () => {
         setIsSubmitting(true);
-        console.log('Form submitted:', formData);
         
+        // Save to context - now formData has the correct type
+        const newProject = addProject(formData);
         
         setTimeout(() => {
             setIsSubmitting(false);
             setIsSuccess(true);
-            toast.success('Project created successfully!'); 
+            toast.success('Project created successfully!');
             setTimeout(() => {
-                router.push('/dashboard/project/project');
+                router.push(`/dashboard/projects/${newProject.slug}`);
             }, 1500);
         }, 1000);
     };
@@ -85,6 +111,7 @@ export default function CreateProject() {
     if (isSuccess) {
         return (
             <div className='min-h-screen bg-gray-50 flex items-center justify-center'>
+                <Toaster position="top-center" />
                 
                 <div className='bg-white p-8 rounded-lg shadow-lg text-center max-w-md w-full'>
                     <div className='mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-green-100 mb-4'>
@@ -99,8 +126,7 @@ export default function CreateProject() {
 
     return (
         <div className='min-h-screen bg-gray-50'>
-            {/* Added Toaster component here */}
-            <Toaster position="top-right" reverseOrder={false} /> 
+            <Toaster position="top-right" reverseOrder={false} />
             
             <div className='flex flex-col lg:flex-row h-full'>
                 {/* Sidebar Navigation */}
@@ -153,7 +179,7 @@ export default function CreateProject() {
                                 searchQuery={searchQuery}
                                 setSearchQuery={setSearchQuery}
                                 handleToggleTeamLead={handleToggleTeamLead}
-                                handleRemoveTeamLead={handleToggleTeamLead}
+                                handleRemoveTeamLead={handleRemoveTeamLead}
                             />
                         )}
                         {currentStep === 3 && <ReviewStep formData={formData} />}

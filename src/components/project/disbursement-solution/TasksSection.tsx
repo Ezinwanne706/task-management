@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
 	ListTodo,
@@ -19,6 +19,7 @@ import { useToast } from '@/components/ui/toast';
 import NewTaskModal from '../project/NewTaskModal';
 import Image from 'next/image';
 import HydrationSafeButton from '@/components/ui/HydrationSafeButton';
+import { useProjects } from '@/context/ProjectContext';
 
 interface Task {
 	id: number;
@@ -30,16 +31,27 @@ interface Task {
 	isRelativeDeadline?: boolean;
 }
 
-export default function TasksSection() {
+interface TasksSectionProps {
+	projectId: string;
+}
+
+export default function TasksSection({ projectId }: TasksSectionProps) {
+	const { updateProjectProgress } = useProjects();
 	const [activeTab, setActiveTab] = useState<'all' | 'my'>('all');
 	const [isModalOpen, setIsModalOpen] = useState(false);
 	const [openOptionsId, setOpenOptionsId] = useState<number | null>(null);
 	const [editingTask, setEditingTask] = useState<Task | null>(null);
-
 	const [isSearchExpanded, setIsSearchExpanded] = useState(false);
 	const [searchQuery, setSearchQuery] = useState('');
 
 	const { showToast } = useToast();
+
+	// Add ref to track previous progress values and prevent infinite loops
+	const previousProgressRef = useRef({
+		projectId,
+		progress: 0,
+		tasks: { total: 0, completed: 0, ongoing: 0, dueSoon: 0 }
+	});
 
 	const [allTasks, setAllTasks] = useState<Task[]>([
 		{
@@ -127,6 +139,60 @@ export default function TasksSection() {
 
 	const [selectedTaskIds, setSelectedTaskIds] = useState<number[]>([]);
 
+	// FIXED: Update project progress whenever tasks change - with infinite loop protection
+	useEffect(() => {
+		// Don't run if projectId is missing
+		if (!projectId) return;
+		
+		const totalTasks = allTasks.length;
+		const completedTasks = allTasks.filter(
+			(t) => t.status === 'Completed',
+		).length;
+		const ongoingTasks = allTasks.filter(
+			(t) => t.status === 'In Progress',
+		).length;
+		const dueSoonTasks = allTasks.filter(
+			(t) => t.deadline === 'Today' || t.deadline === 'Tomorrow',
+		).length;
+
+		const progress =
+			totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+
+		const tasksUpdate = {
+			total: totalTasks,
+			completed: completedTasks,
+			ongoing: ongoingTasks,
+			dueSoon: dueSoonTasks,
+		};
+
+		// Check if values actually changed to prevent infinite loop
+		const prev = previousProgressRef.current;
+		if (
+			prev.projectId === projectId &&
+			prev.progress === progress &&
+			prev.tasks.total === tasksUpdate.total &&
+			prev.tasks.completed === tasksUpdate.completed &&
+			prev.tasks.ongoing === tasksUpdate.ongoing &&
+			prev.tasks.dueSoon === tasksUpdate.dueSoon
+		) {
+			return; // No changes, don't update
+		}
+
+		// Update the ref with current values
+		previousProgressRef.current = {
+			projectId,
+			progress,
+			tasks: tasksUpdate
+		};
+
+		// Use a small timeout to batch updates and prevent rapid successive calls
+		const timeoutId = setTimeout(() => {
+			updateProjectProgress(projectId, progress, tasksUpdate);
+		}, 50);
+
+		return () => clearTimeout(timeoutId);
+	}, [allTasks, projectId]); // Removed updateProjectProgress from dependencies
+
 	const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
 		if (e.target.checked) {
 			setSelectedTaskIds(myTasks.map((t) => t.id));
@@ -167,7 +233,7 @@ export default function TasksSection() {
 			const newTask: Task = {
 				id: Date.now(),
 				title: data.title,
-				status: data.status,
+				status: data.status || 'To-do',
 				priority: data.priority,
 				deadline: data.deadline || 'No Deadline',
 				isRelativeDeadline:
@@ -213,10 +279,7 @@ export default function TasksSection() {
 	};
 
 	return (
-		<div
-			suppressHydrationWarning={true}
-			className='bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden'
-		>
+		<div className='bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden'>
 			<div className='p-6 pb-0'>
 				<div className='flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8'>
 					<div className='flex items-center gap-3'>
@@ -230,7 +293,9 @@ export default function TasksSection() {
 
 					<div className='flex items-center gap-3 w-full sm:w-auto'>
 						<div
-							className={`relative transition-all duration-300 ease-in-out ${isSearchExpanded ? 'w-full sm:w-64' : 'w-auto'}`}
+							className={`relative transition-all duration-300 ease-in-out ${
+								isSearchExpanded ? 'w-full sm:w-64' : 'w-auto'
+							}`}
 						>
 							{!isSearchExpanded ? (
 								<HydrationSafeButton
@@ -297,7 +362,9 @@ export default function TasksSection() {
 								setActiveTab(tab as any);
 								setOpenOptionsId(null);
 							}}
-							className={`pb-4 text-sm font-semibold transition-all relative ${activeTab === tab ? 'text-[#3B82F6]' : 'text-[#667085]'}`}
+							className={`pb-4 text-sm font-semibold transition-all relative ${
+								activeTab === tab ? 'text-[#3B82F6]' : 'text-[#667085]'
+							}`}
 						>
 							{tab === 'all' ? 'All Tasks' : 'My Tasks'}
 							{activeTab === tab && (
@@ -313,7 +380,6 @@ export default function TasksSection() {
 
 			<div className='overflow-x-auto'>
 				<table className='w-full text-left border-t border-gray-200'>
-					{/* HEADER */}
 					<thead className='bg-[#F9FAFB]'>
 						<tr className='text-[#667085] text-xs font-semibold uppercase tracking-wider border-b border-gray-200 divide-x divide-gray-200'>
 							{activeTab === 'my' && (
@@ -348,7 +414,6 @@ export default function TasksSection() {
 						</tr>
 					</thead>
 
-					{/* BODY */}
 					<tbody className='divide-y divide-gray-200'>
 						<AnimatePresence mode='popLayout'>
 							{filteredTasks.map((task) => (
@@ -372,7 +437,6 @@ export default function TasksSection() {
 										</td>
 									)}
 
-									{/* TASK TITLE */}
 									<td
 										className={`py-5 px-6 ${activeTab === 'all' ? 'pl-8' : ''}`}
 									>
@@ -381,25 +445,23 @@ export default function TasksSection() {
 										</span>
 									</td>
 
-									{/* OWNER */}
-									{activeTab === 'all' && (
+									{activeTab === 'all' && task.owner && (
 										<td className='py-5 px-4'>
 											<div className='flex items-center justify-center gap-2'>
 												<div className='w-6 h-6 rounded-full overflow-hidden bg-gray-100'>
 													<img
-														src={task.owner?.avatar}
-														alt={task.owner?.name}
+														src={task.owner.avatar}
+														alt={task.owner.name}
 														className='w-full h-full object-cover'
 													/>
 												</div>
 												<span className='text-sm text-[#475467] font-medium whitespace-nowrap'>
-													{task.owner?.name}
+													{task.owner.name}
 												</span>
 											</div>
 										</td>
 									)}
 
-									{/* STATUS */}
 									<td className='py-5 px-4 text-center'>
 										<span
 											className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${getStatusStyle(task.status)}`}
@@ -408,7 +470,6 @@ export default function TasksSection() {
 										</span>
 									</td>
 
-									{/* PRIORITY */}
 									<td className='py-5 px-4 text-center'>
 										<span
 											className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border uppercase ${getPriorityStyle(task.priority)}`}
@@ -421,7 +482,6 @@ export default function TasksSection() {
 										</span>
 									</td>
 
-									{/* DEADLINE */}
 									<td className='py-5 px-4 text-center'>
 										<div
 											className={`inline-flex items-center gap-1.5 text-sm font-bold ${
@@ -435,7 +495,6 @@ export default function TasksSection() {
 										</div>
 									</td>
 
-									{/* ACTIONS */}
 									<td className='py-5 px-6 text-right relative'>
 										<HydrationSafeButton
 											onClick={() =>

@@ -1,7 +1,7 @@
 'use client';
 
 
-import ProjectDashboard from '@/components/project/project/ProjectDashboard';
+import ProjectDashboard from "@/components/project/project/createProject";
 
 function ProjectsPage() {
 	return <ProjectDashboard />;
