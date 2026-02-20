@@ -84,7 +84,7 @@ jobs:
           docker tag task-management-service:${{ github.run_number }} ${{ github.ref == 'refs/heads/main' && secrets.AWS_ACCOUNT_ID  || secrets.AWS_ACCOUNT_ID_STAGING }}.dkr.ecr.${{ secrets.AWS_DEFAULT_REGION }}.amazonaws.com/task-management-service:${{ github.run_number }}
       - name: Push Docker image to ECR
         run: |
-          docker push ${{ github.ref == 'refs/heads/main' && secrets.AWS_ACCOUNT_ID  || secrets.AWS_ACCOUNT_ID_STAGING }}.dkr.ecr.${{ secrets.AWS_DEFAULT_REGION }}.amazonaws.com/tasks-tracker-service:${{ github.run_number }}
+          docker push ${{ github.ref == 'refs/heads/main' && secrets.AWS_ACCOUNT_ID  || secrets.AWS_ACCOUNT_ID_STAGING }}.dkr.ecr.${{ secrets.AWS_DEFAULT_REGION }}.amazonaws.com/task-management-service:${{ github.run_number }}
       - name: Clone Configuration Repo and Deploy App TO Kubernetes
         env:
           GIT_REPO_URL: "github.com/RedtechLTD/cloud_cluster_config.git"
@@ -114,4 +114,4 @@ jobs:
           }' ${{ secrets.SLACK_WEBHOOK_URL_PROD }}
 
 
-   #updated  
+   #updated 1
