@@ -81,7 +81,7 @@ export default function Sidebar() {
         }}
         suppressHydrationWarning={true}
       >
-        <div className='h-[72px] flex items-center justify-between px-6 border-b border-gray-100' suppressHydrationWarning={true}>
+        <div className='h-18 flex items-center justify-between px-6 border-b border-gray-100' suppressHydrationWarning={true}>
           {!collapsed ? (
             <div className='flex items-center gap-3' suppressHydrationWarning={true}>
               <div className='w-10 h-10 flex items-center justify-center' suppressHydrationWarning={true}>
@@ -98,10 +98,9 @@ export default function Sidebar() {
             </div>
           )}
 
-          {/* Collapse/Expand Button - THIS WAS THE MAIN ISSUE (line 97-104) */}
           <HydrationSafeButton
             onClick={toggleSidebar}
-            className='absolute w-8 h-8 flex items-center justify-center rounded-full transition-all duration-200 bg-white border border-gray-300 hover:bg-gray-50 top-6 right-[-16px] shadow-sm'
+            className='absolute w-8 h-8 flex items-center justify-center rounded-full transition-all duration-200 bg-white border border-gray-300 hover:bg-gray-50 top-6 -right-4 shadow-sm'
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
             {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
@@ -166,11 +165,11 @@ export default function Sidebar() {
           'fixed top-0 left-0 h-screen bg-white shadow-2xl z-50 flex flex-col',
           'transition-transform duration-300 ease-in-out md:hidden',
           mobileOpen ? 'translate-x-0' : '-translate-x-full',
-          'w-[280px] max-w-[80%]'
+          'w-70 max-w-[80%]'
         )}
         suppressHydrationWarning={true}
       >
-        <div className='h-[72px] flex-shrink-0 flex items-center justify-between px-6 border-b border-gray-100' suppressHydrationWarning={true}>
+        <div className='h-18 shrink-0 flex items-center justify-between px-6 border-b border-gray-100' suppressHydrationWarning={true}>
           <div className='flex items-center gap-3' suppressHydrationWarning={true}>
             <Image src='/Protrack.svg' alt='Logo' width={32} height={32} />
             <span className='text-xl font-normal text-gray-900' suppressHydrationWarning={true}>ProTrack</span>
@@ -190,7 +189,7 @@ export default function Sidebar() {
                 onClick={handleMobileToggle}
                 className={cn(
                   'flex items-center rounded-[10px] p-3 transition-colors relative',
-                  active ? 'bg-[#dddde2] text-gray-900' : 'text-gray-600'
+                  active ? 'bg-[#EFF4FF] text-gray-900' : 'text-gray-600'
                 )}
                 suppressHydrationWarning={true}
               >

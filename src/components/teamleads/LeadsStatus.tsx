@@ -166,7 +166,7 @@ const LeadsStatus: React.FC = () => {
                 <img 
                   src={lead.image} 
                   alt={`${lead.name} avatar`} 
-                  className="w-12 h-12 rounded-full object-cover flex-shrink-0" 
+                  className="w-12 h-12 rounded-full object-cover shrink-0" 
                 />
                 <div>
                   <h3 className="text-lg font-semibold text-gray-800">{lead.name}</h3>
@@ -175,17 +175,17 @@ const LeadsStatus: React.FC = () => {
               </div>
               
               <div className="flex flex-wrap items-center gap-2 text-gray-600 mb-2 text-sm">
-                <span className="inline-flex items-center flex-shrink-0">
+                <span className="inline-flex items-center shrink-0">
                   <img src="/Calendar Mark.svg" className="w-4 h-4 md:w-5 md:h-5 mr-1" alt="Calendar" />
                   {lead.members} team members
                 </span>
                 <span className="border-l border-gray-400 h-4 hidden sm:block"></span>
-                <span className="inline-flex items-center flex-shrink-0">
+                <span className="inline-flex items-center shrink-0">
                   <img src="/Calendar Mark.svg" className="w-4 h-4 md:w-5 md:h-5 mr-1" alt="Active" />
                   {lead.activeProjects} active projects
                 </span>
                 <span className="border-l border-gray-400 h-4 hidden sm:block"></span>
-                <span className={`inline-flex items-center flex-shrink-0 ${lead.projectsOverdue >= 1 ? 'text-red-600' : ''}`}>
+                <span className={`inline-flex items-center shrink-0 ${lead.projectsOverdue >= 1 ? 'text-red-600' : ''}`}>
                   {lead.projectsOverdue >= 1 ? (
                     <>
                       <img src="/Danger-Triangle.svg" className="w-4 h-4 md:w-5 md:h-5 mr-1" alt="Danger" />
@@ -231,7 +231,7 @@ const LeadsStatus: React.FC = () => {
               </div>
               <button
                 onClick={() => setSelectedLeadId(lead.id)}
-                className="w-full sm:w-auto px-4 py-2 text-blue-500 rounded-lg font-semibold text-md focus:outline-none focus:ring-2 inline-flex items-center flex-shrink-0"
+                className="w-full sm:w-auto px-4 py-2 text-blue-500 rounded-lg font-semibold text-md focus:outline-none focus:ring-2 inline-flex items-center shrink-0"
               >
                 View More
                 <img src="/oui_arrow-right.svg" className="w-4 h-4 md:w-5 md:h-5 mr-1" alt="ViewMore" />

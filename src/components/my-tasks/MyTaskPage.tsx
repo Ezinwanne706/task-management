@@ -269,7 +269,6 @@ export default function MyTasksPage() {
           overdueTasks={overdueCount}
           completedTasks={completedCount}
           progressPercentage={progressPercentage}
-          onViewAnalytics={() => toast.success('Analytics coming soon!')}
         />
       </div>
     </div>

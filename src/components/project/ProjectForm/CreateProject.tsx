@@ -112,6 +112,7 @@ export default function CreateProject() {
         return (
             <div className='min-h-screen bg-gray-50 flex items-center justify-center'>
                 <Toaster position="top-center" />
+                
                 <div className='bg-white p-8 rounded-lg shadow-lg text-center max-w-md w-full'>
                     <div className='mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-green-100 mb-4'>
                         <CheckCircle className='h-10 w-10 text-green-600' />
