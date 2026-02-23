@@ -41,7 +41,7 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
-ENV PORT=3000
+ENV PORT=3001
 ENV TZ=Africa/Lagos
 
 # Create non-root user
@@ -53,7 +53,7 @@ COPY --from=builder --chown=appuser:nodejs /app ./
 
 USER appuser
 
-EXPOSE 3000
+EXPOSE 3001
 
 # Start production server
 CMD ["npm", "start"]
