@@ -3,32 +3,34 @@
 import React, { useState } from 'react';
 
 interface InviteLeadProps {
-  isOpen: boolean;
-  onClose: () => void;
+	isOpen: boolean;
+	onClose: () => void;
 }
 
 const InviteLead: React.FC<InviteLeadProps> = ({ isOpen, onClose }) => {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    role: '',
-    department: '',
-  });
-  const [showSuccess, setShowSuccess] = useState(false);
+	const [formData, setFormData] = useState({
+		name: '',
+		email: '',
+		role: '',
+		department: '',
+	});
+	const [showSuccess, setShowSuccess] = useState(false);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
+	const handleChange = (
+		e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
+	) => {
+		setFormData({ ...formData, [e.target.name]: e.target.value });
+	};
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setShowSuccess(true);
-    setFormData({ name: '', email: '', role: '', department: '' }); 
-    onClose();
-    setTimeout(() => {
-      setShowSuccess(false);
-    }, 3000);
-  };
+	const handleSubmit = (e: React.FormEvent) => {
+		e.preventDefault();
+		setShowSuccess(true);
+		setFormData({ name: '', email: '', role: '', department: '' });
+		onClose();
+		setTimeout(() => {
+			setShowSuccess(false);
+		}, 3000);
+	};
 
   return (
     <>
