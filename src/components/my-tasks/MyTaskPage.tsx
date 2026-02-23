@@ -1,8 +1,8 @@
 'use client';
 import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
-import { Plus, ListFilter, Search, X, ChevronDown } from 'lucide-react';
-import toast, { Toaster } from 'react-hot-toast';
+import { Plus, Search, X, ListFilter, ChevronDown } from 'lucide-react'; 
+import { useToast } from '@/components/ui/toast'; 
 import CreateTaskModal from '@/components/my-tasks/CreateTaskModal';
 import TaskSidebar from '@/components/my-tasks/TaskSideBar'; 
 import TaskTable from '@/components/my-tasks/TaskTable'; 
@@ -19,23 +19,21 @@ interface Task {
 }
 
 export default function MyTasksPage() {
-  // Modal & Task States
+  const { showToast } = useToast(); 
+  
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   
-  // Navigation & Search States
   const [taskType, setTaskType] = useState<'all' | 'personal' | 'project'>('all');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Table Expansion States
   const [thisWeeksExpanded, setThisWeeksExpanded] = useState(true);
   const [otherTasksExpanded, setOtherTasksExpanded] = useState(true);
 
-  // Initialize Tasks
   useEffect(() => {
     const stored = JSON.parse(localStorage.getItem('tasks') || '[]');
     const migratedTasks = stored.map((t: any) => ({
@@ -56,18 +54,6 @@ export default function MyTasksPage() {
     localStorage.setItem('tasks', JSON.stringify(newTasks));
   };
 
-  const getDerivedStatus = (task: Task): Task['status'] => {
-    if (task.status === 'Completed') return 'Completed';
-    const isPastDue = new Date(task.dueDate) < new Date(new Date().setHours(0,0,0,0));
-    return isPastDue ? 'Overdue' : task.status;
-  };
-
-  const handleEditTask = (task: Task) => {
-    setEditingTask(task);
-    setIsModalOpen(true);
-    setOpenMenuId(null);
-  };
-
   const handleToggleStatus = (id: string) => {
     const updated = tasks.map(t => {
       if (t.id === id) {
@@ -81,16 +67,32 @@ export default function MyTasksPage() {
       return t;
     });
     saveAndSetTasks(updated);
-    toast.success('Status updated');
+    showToast('Status updated successfully', 'success'); // 3. Use showToast
   };
 
-  // --- FILTERING LOGIC ---
+  // 4. Added explicit Delete handler with toast
+  const handleDeleteTask = (id: string) => {
+    const updated = tasks.filter(t => t.id !== id);
+    saveAndSetTasks(updated);
+    showToast('Task deleted successfully', 'error');
+  };
+
+  const getDerivedStatus = (task: Task): Task['status'] => {
+    if (task.status === 'Completed') return 'Completed';
+    const isPastDue = new Date(task.dueDate) < new Date(new Date().setHours(0,0,0,0));
+    return isPastDue ? 'Overdue' : task.status;
+  };
+
+  const handleEditTask = (task: Task) => {
+    setEditingTask(task);
+    setIsModalOpen(true);
+    setOpenMenuId(null);
+  };
+
   const processedTasks = tasks.map(t => ({ ...t, status: getDerivedStatus(t) }));
   
   const filtered = processedTasks.filter(t => {
-    // Check if category matches (unless "all" is selected)
     const matchesType = taskType === 'all' || t.type.toLowerCase() === taskType;
-    // Check if title matches search query
     const matchesSearch = t.title.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesType && matchesSearch;
   });
@@ -105,7 +107,6 @@ export default function MyTasksPage() {
 
   const otherTasks = filtered.filter(t => !thisWeeksTasks.find(tw => tw.id === t.id));
 
-  // Analytics for Sidebar
   const tasksCreated = tasks.length;
   const completedCount = tasks.filter(t => t.status === 'Completed').length;
   const overdueCount = processedTasks.filter(t => t.status === 'Overdue').length;
@@ -113,13 +114,14 @@ export default function MyTasksPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col lg:flex-row overflow-hidden">
-      <Toaster />
+      
       <CreateTaskModal
         isOpen={isModalOpen}
         onCloseAction={() => { setIsModalOpen(false); setEditingTask(null); }}
         onCreateTaskAction={(data: any) => {
           if (editingTask) {
             saveAndSetTasks(tasks.map(t => t.id === editingTask.id ? { ...editingTask, ...data, completed: data.status === 'Completed' } : t));
+            showToast('Task updated successfully', 'success'); 
           } else {
             const newTask: Task = { 
               id: Date.now().toString(), 
@@ -127,6 +129,7 @@ export default function MyTasksPage() {
               completed: data.status === 'Completed' 
             };
             saveAndSetTasks([...tasks, newTask]);
+            showToast('New task added!', 'success'); 
           }
           setIsModalOpen(false);
           setTaskType('all');
@@ -135,7 +138,7 @@ export default function MyTasksPage() {
       />
 
       <div className="flex-1 flex flex-col min-w-0 overflow-y-auto h-screen">
-        <header className=" px-4 sm:px-8 py-6 shadow-sm sm:shadow-none">
+        <header className="px-4 sm:px-8 py-6 shadow-sm sm:shadow-none bg-white lg:bg-transparent">
           <div className="max-w-7xl mx-auto space-y-6">
             <div className="flex items-center gap-3">
               <Image src="/Group.svg" alt="Logo" width={32} height={32} />
@@ -160,9 +163,8 @@ export default function MyTasksPage() {
               </nav>
 
               <div className="flex gap-3 w-full sm:w-auto items-center">
-                {/* Conditional Search Bar / Filter Button Rendering */}
                 {isSearchOpen ? (
-                  <div className="relative flex-1 sm:w-64 animate-in fade-in zoom-in-95 duration-200">
+                  <div className="relative flex-1 sm:w-64 transition-all duration-300">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
                     <input
                       ref={searchInputRef}
@@ -170,13 +172,13 @@ export default function MyTasksPage() {
                       placeholder="Search tasks..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full pl-10 pr-10 py-2 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+                      className="w-full pl-10 pr-10 py-2 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition-all"
                     />
                     <button 
                       onClick={() => { setIsSearchOpen(false); setSearchQuery(''); }}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                     >
-                      <X size={14} />
+                      <X size={16} />
                     </button>
                   </div>
                 ) : (
@@ -213,7 +215,7 @@ export default function MyTasksPage() {
                 onToggleExpansion={() => setThisWeeksExpanded(!thisWeeksExpanded)}
                 onToggleCompleted={handleToggleStatus}
                 onEditTask={handleEditTask}
-                onDeleteTask={(id) => saveAndSetTasks(tasks.filter(t => t.id !== id))}
+                onDeleteTask={handleDeleteTask} 
                 openMenuId={openMenuId}
                 onToggleMenu={setOpenMenuId}
               />
@@ -226,7 +228,7 @@ export default function MyTasksPage() {
                 onToggleExpansion={() => setOtherTasksExpanded(!otherTasksExpanded)}
                 onToggleCompleted={handleToggleStatus}
                 onEditTask={handleEditTask}
-                onDeleteTask={(id) => saveAndSetTasks(tasks.filter(t => t.id !== id))}
+                onDeleteTask={handleDeleteTask} 
                 openMenuId={openMenuId}
                 onToggleMenu={setOpenMenuId}
               />
@@ -243,11 +245,11 @@ export default function MyTasksPage() {
                 />
               </div>
               <h2 className="text-xl font-bold text-gray-800 mb-2">
-                {searchQuery ? "No results found" : "No tasks yet"}
+                {searchQuery ? 'No results found' : 'No tasks yet'}
               </h2>
               <p className="text-gray-500 mb-8 max-w-xs">
                 {searchQuery 
-                  ? `We couldn't find any tasks matching "${searchQuery}"` 
+                  ? `We couldn't find any tasks matching "${searchQuery}".` 
                   : "You haven't created any tasks yet. Start by clicking the button below!"}
               </p>
               {!searchQuery && (

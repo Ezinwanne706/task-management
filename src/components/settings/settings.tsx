@@ -1,27 +1,25 @@
 "use client";
-import { useState, useEffect, useRef } from 'react'; // Added useRef
-import { User, Lock, Bell, CheckCircle, Camera, Settings } from 'lucide-react';
+import { useState, useRef } from 'react';
+import { User, Lock, Bell, Camera, Settings } from 'lucide-react';
 import ProfileForm from './ProfileForm';
 import PasswordForm from './PasswordForm';
 import NotificationForm from './NotificationForm';
+import { useToast } from '@/components/ui/toast'; 
 
 export default function SettingsComponent() {
+  const { showToast } = useToast(); 
   const [tab, setTab] = useState('profile');
-  const [toast, setToast] = useState({ show: false, msg: '' });
   
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [avatar, setAvatar] = useState("/Avatar (3).svg");
-
-  const triggerToast = (msg: string) => setToast({ show: true, msg });
+  const [avatar, setAvatar] = useState("/Avatar (2).svg");
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      
       const reader = new FileReader();
       reader.onloadend = () => {
         setAvatar(reader.result as string);
-        triggerToast("Profile picture uploaded!");
+        showToast("Profile picture uploaded successfully!", "success");
       };
       reader.readAsDataURL(file);
     }
@@ -30,13 +28,6 @@ export default function SettingsComponent() {
   const handleCameraButtonClick = () => {
     fileInputRef.current?.click();
   };
-
-  useEffect(() => {
-    if (toast.show) {
-      const timer = setTimeout(() => setToast({ ...toast, show: false }), 3000);
-      return () => clearTimeout(timer);
-    }
-  }, [toast]);
 
   const menu = [
     { id: 'profile', label: 'Profile', icon: User },
@@ -63,13 +54,6 @@ export default function SettingsComponent() {
           <p className='text-gray-400 font-medium'>Update your profile</p>
         </div>
       </div>
-
-      {toast.show && (
-        <div className="fixed top-8 right-8 z-100 flex items-center gap-3 bg-white text-black px-5 py-3 rounded-2xl shadow-2xl border border-white/10 animate-in fade-in slide-in-from-right-5 duration-300">
-          <div className="bg-green-500 p-1 rounded-full"><CheckCircle size={16} className="text-white" /></div>
-          <p className="text-sm font-medium">{toast.msg}</p>
-        </div>
-      )}
 
       <div className="py-4 flex flex-col md:flex-row gap-12">
         <aside className="w-full md:w-72 space-y-8">
@@ -119,9 +103,15 @@ export default function SettingsComponent() {
              <div className="h-1.5 w-10 bg-blue-600 rounded-full mt-2" />
           </div>
           
-          {tab === 'profile' && <ProfileForm onSave={() => triggerToast("Profile updated!")} />}
-          {tab === 'security' && <PasswordForm onSave={() => triggerToast("Password changed!")} />}
-          {tab === 'notifications' && <NotificationForm onSave={(m) => triggerToast(m)} />}
+          {tab === 'profile' && (
+            <ProfileForm onSave={() => showToast("Profile updated successfully!", "success")} />
+          )}
+          {tab === 'security' && (
+            <PasswordForm onSave={() => showToast("Password changed successfully!", "success")} />
+          )}
+          {tab === 'notifications' && (
+            <NotificationForm onSave={(msg) => showToast(msg, "info")} />
+          )}
         </main>
       </div>
     </div>
