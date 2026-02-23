@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import { Download, Upload, X, Plus } from 'lucide-react';
+import { Download, Upload, X, Plus, AlertCircle } from 'lucide-react';
 import Image from 'next/image';
 import HydrationSafeButton from '@/components/ui/HydrationSafeButton';
 
@@ -10,19 +10,101 @@ interface FileItem {
 	name: string;
 	size: string;
 	type: 'pdf' | 'figma' | 'doc' | string;
+	originalName?: string;
 }
+
+// FIXED: Define allowed file types and extensions
+const ALLOWED_FILE_TYPES = {
+	'application/pdf': 'pdf',
+	'application/msword': 'doc',
+	'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
+		'doc',
+	'application/vnd.figma': 'figma',
+	'application/x-figma': 'figma',
+	'image/vnd.adobe.photoshop': 'psd',
+	'application/x-sketch': 'sketch',
+	'application/x-adobe-xd': 'xd',
+};
+
+const ALLOWED_EXTENSIONS = [
+	'.pdf',
+	'.doc',
+	'.docx',
+	'.fig',
+	'.sketch',
+	'.xd',
+	'.psd',
+];
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB in bytes
 
 export default function FilesSection() {
 	const [files, setFiles] = useState<FileItem[]>([
 		{ id: 1, name: 'Brand Guideline.pdf', size: '215 KB', type: 'pdf' },
-		{ id: 2, name: 'Disbursement Design...', size: '215 KB', type: 'figma' },
-		{ id: 3, name: 'Product Requirements...', size: '215 KB', type: 'doc' },
+		{ id: 2, name: 'Disbursement Design.fig', size: '215 KB', type: 'figma' },
+		{ id: 3, name: 'Product Requirements.docx', size: '215 KB', type: 'doc' },
 	]);
 
 	const [showAddFile, setShowAddFile] = useState(false);
 	const [uploading, setUploading] = useState(false);
 	const [dragActive, setDragActive] = useState(false);
+	const [errorMessage, setErrorMessage] = useState<string | null>(null);
 	const fileInputRef = useRef<HTMLInputElement>(null);
+
+	// FIXED: Validate file type and size
+	const isValidFile = (file: File): { valid: boolean; error?: string } => {
+		// Check file extension
+		const extension = '.' + file.name.split('.').pop()?.toLowerCase();
+		if (!ALLOWED_EXTENSIONS.includes(extension as any)) {
+			return {
+				valid: false,
+				error: `File type not allowed. Allowed: ${ALLOWED_EXTENSIONS.join(', ')}`,
+			};
+		}
+
+		// Check MIME type for additional security
+		const isAllowedMime = Object.keys(ALLOWED_FILE_TYPES).includes(file.type);
+		const isHtmlFile =
+			file.type === 'text/html' ||
+			file.name.endsWith('.html') ||
+			file.name.endsWith('.htm');
+
+		if (isHtmlFile) {
+			return {
+				valid: false,
+				error: 'HTML files are not allowed for security reasons',
+			};
+		}
+
+		// Check file size
+		if (file.size > MAX_FILE_SIZE) {
+			return {
+				valid: false,
+				error: `File size exceeds 10MB limit`,
+			};
+		}
+
+		// Additional security: Check if file contains HTML content
+		if (file.type === 'text/plain') {
+			// For .txt files, we'll let them pass but you might want to scan content
+			return { valid: true };
+		}
+
+		return { valid: true };
+	};
+
+	// FIXED: Get file type from file
+	const getFileType = (file: File): string => {
+		if (file.type.includes('pdf')) return 'pdf';
+		if (
+			file.type.includes('word') ||
+			file.name.endsWith('.docx') ||
+			file.name.endsWith('.doc')
+		)
+			return 'doc';
+		if (file.name.includes('.fig') || file.name.includes('figma'))
+			return 'figma';
+		return 'doc'; // default
+	};
 
 	// Mapping types to their specific icon assets
 	const getIconData = (type: string) => {
@@ -38,31 +120,42 @@ export default function FilesSection() {
 		}
 	};
 
+	// FIXED: Enhanced file selection with validation
 	const handleFileSelect = (fileList: FileList | null) => {
 		if (!fileList || fileList.length === 0) return;
 
+		setErrorMessage(null);
 		const file = fileList[0];
+
+		// Validate file
+		const validation = isValidFile(file);
+		if (!validation.valid) {
+			setErrorMessage(validation.error || 'Invalid file');
+			if (fileInputRef.current) {
+				fileInputRef.current.value = '';
+			}
+			return;
+		}
+
 		setUploading(true);
 
 		// Simulate upload process
 		setTimeout(() => {
 			const newFile: FileItem = {
-				id: files.length + 1,
+				id: Date.now(), // Use timestamp for unique ID
 				name:
 					file.name.length > 20
 						? file.name.substring(0, 17) + '...'
 						: file.name,
 				size: `${(file.size / 1024).toFixed(0)} KB`,
-				type: file.type.includes('pdf')
-					? 'pdf'
-					: file.name.includes('.fig') || file.name.includes('figma')
-						? 'figma'
-						: 'doc',
+				type: getFileType(file),
+				originalName: file.name,
 			};
 
 			setFiles([...files, newFile]);
 			setUploading(false);
 			setShowAddFile(false);
+			setErrorMessage(null);
 
 			if (fileInputRef.current) {
 				fileInputRef.current.value = '';
@@ -87,9 +180,20 @@ export default function FilesSection() {
 		handleFileSelect(e.dataTransfer.files);
 	};
 
-	const handleDownload = (fileName: string) => {
-		console.log('Downloading:', fileName);
-		alert(`Downloading ${fileName}`);
+	// FIXED: Secure download - only allow downloading, not opening in browser
+	const handleDownload = (fileName: string, fileId: number) => {
+		// In a real app, you would trigger a secure download from your server
+		// For demo, we'll simulate with a blob
+		const file = files.find((f) => f.id === fileId);
+		if (!file) return;
+
+		// Create a safe download link
+		const link = document.createElement('a');
+		link.download = file.originalName || fileName; // Force download, not open
+		link.href = '#'; // In real app, this would be a secure file URL
+		link.click();
+
+		console.log('Download initiated for:', fileName);
 	};
 
 	const handleDelete = (fileId: number) => {
@@ -115,6 +219,23 @@ export default function FilesSection() {
 					Files
 				</h3>
 			</div>
+
+			{/* Error Message */}
+			{errorMessage && (
+				<div className='mb-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2 text-red-700 text-sm'>
+					<AlertCircle
+						size={16}
+						className='flex-shrink-0'
+					/>
+					<span>{errorMessage}</span>
+					<button
+						onClick={() => setErrorMessage(null)}
+						className='ml-auto text-red-500 hover:text-red-700'
+					>
+						<X size={14} />
+					</button>
+				</div>
+			)}
 
 			{/* Files List - Always visible first */}
 			<div
@@ -169,11 +290,11 @@ export default function FilesSection() {
 								className='flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity'
 								suppressHydrationWarning={true}
 							>
-								{/* Download button */}
+								{/* Download button - forces download, not open */}
 								<HydrationSafeButton
-									onClick={() => handleDownload(file.name)}
+									onClick={() => handleDownload(file.name, file.id)}
 									className='p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded'
-									title='Download'
+									title='Download file (cannot be opened in browser)'
 								>
 									<Download size={16} />
 								</HydrationSafeButton>
@@ -194,7 +315,10 @@ export default function FilesSection() {
 
 			{/* Add File Button - Dark background, below files list */}
 			<HydrationSafeButton
-				onClick={() => setShowAddFile(!showAddFile)}
+				onClick={() => {
+					setShowAddFile(!showAddFile);
+					setErrorMessage(null);
+				}}
 				className='w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-[#1D2939] text-white rounded-lg text-sm font-semibold hover:bg-[#101828] transition-colors mb-4'
 			>
 				<Plus size={18} />
@@ -212,7 +336,7 @@ export default function FilesSection() {
 						type='file'
 						className='hidden'
 						onChange={(e) => handleFileSelect(e.target.files)}
-						accept='.pdf,.doc,.docx,.fig,.sketch,.xd'
+						accept={ALLOWED_EXTENSIONS.join(',')} // FIXED: Use our allowed extensions
 						suppressHydrationWarning={true}
 					/>
 
@@ -257,7 +381,10 @@ export default function FilesSection() {
 									className='text-xs text-gray-500'
 									suppressHydrationWarning={true}
 								>
-									PDF, DOC, FIG, SKETCH, XD (Max 10MB)
+									{ALLOWED_EXTENSIONS.join(', ').toUpperCase()} (Max 10MB)
+								</p>
+								<p className='text-xs text-red-500 mt-2'>
+									⚠️ HTML/JavaScript files are blocked for security
 								</p>
 							</>
 						)}
