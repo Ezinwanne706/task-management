@@ -23,7 +23,7 @@ export default function Logout() {
         <div className="absolute top-0 left-0 w-full h-2 bg-black" />
 
         <div className="mb-6 flex justify-center">
-          <div className="p-5 bg-gray-50 text-black rounded-[2rem] animate-pulse">
+          <div className="p-5 bg-gray-50 text-black rounded-4xl animate-pulse">
             <LogOut size={44} />
           </div>
         </div>

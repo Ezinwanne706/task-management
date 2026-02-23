@@ -52,7 +52,7 @@ export default function HomePage() {
 	return (
 		<SidebarProvider>
 			<div className='min-h-screen flex items-center justify-center'>
-				<p>Redirecting to dashboard...</p>
+				<p>Redirecting to login...</p>
 			</div>
 		</SidebarProvider>
 	);
