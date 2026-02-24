@@ -62,7 +62,7 @@ export const routeConfigs: Record<string, RouteConfig> = {
   '/dashboard/settings': {
     title: 'Settings',
     path: '/dashboard/settings',
-    showSearch: false,
+    showSearch: true,
     breadcrumbs: [
       { label: 'Home', href: '/' },
       { label: 'Dashboard', href: '/dashboard' },
