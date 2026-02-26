@@ -15,7 +15,6 @@ export default function VerificationModal({ email, isLoading, onVerify, onClose 
   const [otp, setOtp] = useState(['', '', '', '']);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
-  // Focus the first input on mount
   useEffect(() => {
     if (inputRefs.current[0]) {
       inputRefs.current[0].focus();
@@ -23,21 +22,18 @@ export default function VerificationModal({ email, isLoading, onVerify, onClose 
   }, []);
 
   const handleChange = (value: string, index: number) => {
-    if (isNaN(Number(value))) return; // Only allow numbers
+    if (isNaN(Number(value))) return; 
 
     const newOtp = [...otp];
-    // Take only the last character (in case of accidental double entry)
     newOtp[index] = value.substring(value.length - 1);
     setOtp(newOtp);
 
-    // Move to next input if value is entered
     if (value && index < 3) {
       inputRefs.current[index + 1]?.focus();
     }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, index: number) => {
-    // Move to previous input on backspace if current input is empty
     if (e.key === 'Backspace' && !otp[index] && index > 0) {
       inputRefs.current[index - 1]?.focus();
     }
@@ -59,7 +55,7 @@ export default function VerificationModal({ email, isLoading, onVerify, onClose 
           </div>
 
           <h2 className="text-2xl font-black text-gray-900 mb-2">Enter Verification Code</h2>
-          <p className="text-sm text-gray-500 mb-8 max-w-[300px]">
+          <p className="text-sm text-gray-500 mb-8 max-w-75">
             We’ve sent a code to <span className="font-bold text-gray-700">{email}</span>
           </p>
 
@@ -90,7 +86,7 @@ export default function VerificationModal({ email, isLoading, onVerify, onClose 
 
           <button 
             onClick={onVerify}
-            disabled={isLoading || otp.some(v => v === '')} // Disable if not all fields are filled
+            disabled={isLoading || otp.some(v => v === '')} 
             className="w-full bg-[#1e1e1e] text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-black transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isLoading ? <Loader2 className="animate-spin" size={20} /> : "Verify"}

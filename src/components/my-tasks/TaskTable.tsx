@@ -1,5 +1,5 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import { ChevronDown, ChevronRight, Flag } from 'lucide-react';
@@ -13,6 +13,7 @@ interface Task {
   priority: string; 
   dueDate: string;
   completed: boolean; 
+  lastStatus?: 'To-Do' | 'In Progress' | 'Overdue';
 }
 
 interface TableProps {
@@ -34,6 +35,20 @@ export default function Table({
   onEditTask, onDeleteTask, onToggleCompleted, icon, iconSize = 16
 }: TableProps) {
   const [dropPos, setDropPos] = useState({ top: 0, left: 0 });
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (openMenuId && menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        onToggleMenu(null);
+      }
+    };
+
+    if (openMenuId) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [openMenuId, onToggleMenu]);
 
   if (tasks.length === 0) return null;
 
@@ -60,19 +75,30 @@ export default function Table({
   const renderDueDate = (task: Task) => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const due = new Date(task.dueDate);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(today.getDate() + 1);
+
+    const [year, month, day] = task.dueDate.split('-').map(Number);
+    const due = new Date(year, month - 1, day);
     due.setHours(0, 0, 0, 0);
 
     const isToday = due.getTime() === today.getTime();
-    if (task.status !== 'Completed' && isToday) {
-      return (
-        <div className="flex items-center gap-1">
-          <span className="text-red-500 font-bold">Today</span>
-          <Image src="/Clock Circle.svg" alt="clock" width={16} height={16} />
-        </div>
-      );
+    const isTomorrow = due.getTime() === tomorrow.getTime();
+
+    if (task.status !== 'Completed') {
+      if (isToday) {
+        return (
+          <div className="flex items-center gap-1">
+            <span className="text-red-500 font-bold whitespace-nowrap">Today</span>
+            <Image src="/Clock Circle.svg" alt="clock" width={16} height={16} />
+          </div>
+        );
+      }
+      if (isTomorrow) {
+        return <span className="text-red-500 font-bold whitespace-nowrap">Tomorrow</span>;
+      }
     }
-    return <span className="text-gray-500 font-medium">{new Date(task.dueDate).toLocaleDateString('en-GB')}</span>;
+    return <span className="text-gray-500 font-medium whitespace-nowrap">{due.toLocaleDateString('en-GB')}</span>;
   };
 
   return (
@@ -114,6 +140,7 @@ export default function Table({
                       </h3>
                     </div>
                     <button onClick={(e) => {
+                      e.stopPropagation();
                       const r = e.currentTarget.getBoundingClientRect();
                       setDropPos({ top: r.bottom + window.scrollY, left: r.left - 110 });
                       onToggleMenu(openMenuId === task.id ? null : task.id);
@@ -124,7 +151,9 @@ export default function Table({
                   <div className="grid grid-cols-2 gap-y-4 pl-8">
                     <div>
                       <p className="text-[10px] font-bold text-gray-400 mb-1">Status</p>
-                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${getStatusClasses(task.status)}`}>{task.status}</span>
+                      <span className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold border whitespace-nowrap ${getStatusClasses(task.status)}`}>
+                        {task.status}
+                      </span>
                     </div>
                     <div>
                       <p className="text-[10px] font-bold text-gray-400 mb-1">Type</p>
@@ -133,7 +162,7 @@ export default function Table({
                     <div>
                       <p className="text-[10px] font-bold text-gray-400 mb-1">Priority</p>
                       <div className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10px] font-bold ${pStyle.bg}`}>
-                        <Flag size={10} fill={pStyle.color} stroke={pStyle.color} />
+                        <Flag size={10} fill={pStyle.color} stroke={pStyle.color} className="flex-shrink-0" />
                         {task.priority}
                       </div>
                     </div>
@@ -154,11 +183,12 @@ export default function Table({
                 <tr className="bg-gray-50 text-xs font-bold text-gray-500 border-b border-gray-300">
                   <th className="px-4 py-4 w-10"></th>
                   <th className="px-6 py-4">Task Title</th>
-                  <th className="px-6 py-4">Status</th>
-                  <th className="px-6 py-4 hidden md:table-cell">Type</th>
-                  <th className="px-6 py-4 hidden md:table-cell">Priority</th>
-                  <th className="px-6 py-4">Deadline</th>
-                  <th className="px-6 py-4 text-right">Options</th>
+                  {/* FIX: Explicit width for Status column */}
+                  <th className="px-6 py-4 w-40">Status</th>
+                  <th className="px-6 py-4 hidden md:table-cell w-32">Type</th>
+                  <th className="px-6 py-4 hidden md:table-cell w-36">Priority</th>
+                  <th className="px-6 py-4 w-40">Deadline</th>
+                  <th className="px-6 py-4 text-right w-20">Options</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-300">
@@ -178,7 +208,7 @@ export default function Table({
                         {task.title}
                       </td>
                       <td className="px-6 py-4 border-r border-gray-300">
-                        <span className={`px-3 py-1 rounded-full text-[11px] font-bold border ${getStatusClasses(task.status)}`}>
+                        <span className={`inline-flex items-center justify-center px-3 py-1 rounded-full text-[11px] font-bold border whitespace-nowrap ${getStatusClasses(task.status)}`}>
                           {task.status}
                         </span>
                       </td>
@@ -187,8 +217,8 @@ export default function Table({
                       </td>
                       <td className="px-6 py-4 border-r border-gray-300 hidden md:table-cell">
                         <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-bold ${pStyle.bg}`}>
-                          <Flag size={12} fill={pStyle.color} stroke={pStyle.color} />
-                          {task.priority}
+                          <Flag size={12} fill={pStyle.color} stroke={pStyle.color} className="flex-shrink-0" />
+                          <span className="whitespace-nowrap">{task.priority}</span>
                         </div>
                       </td>
                       <td className="px-6 py-4 text-sm border-r border-gray-300">
@@ -197,6 +227,7 @@ export default function Table({
                       <td className="px-6 py-4 text-right">
                         <button 
                           onClick={(e) => {
+                            e.stopPropagation(); 
                             const r = e.currentTarget.getBoundingClientRect();
                             setDropPos({ top: r.bottom + window.scrollY, left: r.left - 100 });
                             onToggleMenu(openMenuId === task.id ? null : task.id);
@@ -215,13 +246,32 @@ export default function Table({
         </div>
       )}
 
-      {openMenuId && createPortal(
+      {/* Menu Portal logic remains the same */}
+      {openMenuId && tasks.some(t => t.id === openMenuId) && createPortal(
         <div 
+          ref={menuRef}
           style={{ position: 'absolute', top: dropPos.top + 5, left: dropPos.left, zIndex: 1000 }}
           className="w-32 bg-white border border-gray-200 rounded-xl shadow-xl py-2 flex flex-col"
         >
-          <button onClick={() => { const t = tasks.find(x => x.id === openMenuId); if(t) onEditTask(t); onToggleMenu(null); }} className="px-4 py-2 text-sm text-left hover:bg-gray-50 font-medium">Edit</button>
-          <button onClick={() => { onDeleteTask(openMenuId); onToggleMenu(null); }} className="px-4 py-2 text-sm text-left hover:bg-red-50 text-red-600 font-medium">Delete</button>
+          <button 
+            onClick={() => { 
+              const t = tasks.find(x => x.id === openMenuId); 
+              if(t) onEditTask(t); 
+              onToggleMenu(null); 
+            }} 
+            className="px-4 py-2 text-sm text-left hover:bg-gray-50 font-medium"
+          >
+            Edit
+          </button>
+          <button 
+            onClick={() => { 
+              onDeleteTask(openMenuId); 
+              onToggleMenu(null); 
+            }} 
+            className="px-4 py-2 text-sm text-left hover:bg-red-50 text-red-600 font-medium"
+          >
+            Delete
+          </button>
         </div>,
         document.body
       )}
