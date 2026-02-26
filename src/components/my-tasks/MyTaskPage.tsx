@@ -16,6 +16,7 @@ interface Task {
   status: 'To-Do' | 'In Progress' | 'Completed' | 'Overdue';
   type: string;
   completed: boolean; 
+  lastStatus?: 'To-Do' | 'In Progress' | 'Overdue';
 }
 
 export default function MyTasksPage() {
@@ -55,22 +56,27 @@ export default function MyTasksPage() {
   };
 
   const handleToggleStatus = (id: string) => {
-    const updated = tasks.map(t => {
-      if (t.id === id) {
-        const isNowCompleted = t.status !== 'Completed';
-        return { 
-          ...t, 
-          status: (isNowCompleted ? 'Completed' : 'To-Do') as Task['status'],
-          completed: isNowCompleted 
-        };
-      }
-      return t;
-    });
-    saveAndSetTasks(updated);
-    showToast('Status updated successfully', 'success'); // 3. Use showToast
-  };
+  const updated = tasks.map((t): Task => {
+    if (t.id === id) {
+      const isCurrentlyCompleted = t.status === 'Completed';
+      const newStatus = isCurrentlyCompleted 
+        ? (t.lastStatus || 'To-Do') 
+        : 'Completed';
 
-  // 4. Added explicit Delete handler with toast
+      return { 
+        ...t, 
+        status: newStatus as Task['status'],
+        lastStatus: isCurrentlyCompleted ? t.lastStatus : (t.status !== 'Completed' ? t.status : 'To-Do') as Task['lastStatus'],
+        completed: !isCurrentlyCompleted 
+      };
+    }
+    return t;
+  });
+
+  saveAndSetTasks(updated);
+  showToast('Status updated successfully', 'success');
+};
+  
   const handleDeleteTask = (id: string) => {
     const updated = tasks.filter(t => t.id !== id);
     saveAndSetTasks(updated);
