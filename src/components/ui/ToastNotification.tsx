@@ -33,7 +33,7 @@ export function ToastNotification({ message, type, onClose, duration = 3000 }: T
   const Icon = type === 'success' ? CheckCircle : XCircle;
 
   return (
-    <div className={`fixed top-4 right-4 z-50 flex items-center gap-3 p-4 rounded-xl border ${bgColor} shadow-lg animate-slide-in`}>
+    <div className={`fixed top-24 right-4 z-50 flex items-center gap-3 p-4 rounded-xl border ${bgColor} shadow-lg animate-slide-in`}>
       <Icon className={`h-5 w-5 ${textColor}`} />
       <div className="flex-1">
         <p className={`text-sm font-medium ${textColor}`}>{message}</p>

@@ -207,7 +207,7 @@ export default function Header() {
 						</div>
 					)}
 
-					<div className='flex items-center gap-2 md:gap-4 flex-shrink-0'>
+					<div className='flex items-center gap-2 md:gap-4 shrink-0'>
 						{routeConfig.showSearch && (
 							<div className='lg:hidden'>
 								<SearchInput />
@@ -219,7 +219,7 @@ export default function Header() {
 				</div>
 			</header>
 
-			<div className='h-16 lg:h-[72px]' />
+			<div className='h-16 lg:h-18' />
 		</>
 	);
 }
