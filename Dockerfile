@@ -54,6 +54,7 @@ COPY --from=builder --chown=appuser:nodejs /app ./
 USER appuser
 
 EXPOSE 3001
+EXPOSE 8080
 
 # Start production server
 CMD ["npm", "start"]
