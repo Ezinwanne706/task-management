@@ -5,19 +5,8 @@ import { Plus, Search, X, ListFilter, ChevronDown } from 'lucide-react';
 import { useToast } from '@/components/ui/toast'; 
 import CreateTaskModal from '@/components/my-tasks/CreateTaskModal';
 import TaskSidebar from '@/components/my-tasks/TaskSideBar'; 
-import TaskTable from '@/components/my-tasks/TaskTable'; 
+import TaskTable, {Task} from '@/components/my-tasks/TaskTable'; 
 
-interface Task {
-  id: string;
-  title: string;
-  description: string;
-  priority: string;
-  dueDate: string;
-  status: 'To-Do' | 'In Progress' | 'Completed' | 'Overdue';
-  type: string;
-  completed: boolean; 
-  lastStatus?: 'To-Do' | 'In Progress' | 'Overdue';
-}
 
 export default function MyTasksPage() {
   const { showToast } = useToast(); 
