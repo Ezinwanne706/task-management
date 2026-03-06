@@ -28,7 +28,7 @@ export default function AddMembersStep({
     <div className='space-y-6'>
       <div className='border border-gray-200 bg-gray-200 p-4 rounded-sm'>
         <div className='flex items-center mb-2'>
-          <img src='/Busts in Silhouette.svg' alt='Members' className='w-10 h-10 mr-4 flex-shrink-0' />
+          <img src='/Members.svg' alt='Members' className='w-10 h-10 mr-4 flex-shrink-0' />
           <h2 className='text-2xl font-bold text-gray-900'>Add Members</h2>
         </div>
         <p className='text-sm text-gray-600'>Invite other leads who will be working on this project.</p>
