@@ -71,7 +71,7 @@ export default function CreateTaskModal({
     e.preventDefault();
 
     const trimmedTitle = title.trim();
-    const trimmedDescription = description.trim();
+    const trimmedDescription = (description || '').trim();
     if (!trimmedTitle || !dueDate || !status) {
       alert('Please fill in all required fields.');  
       return;
@@ -89,12 +89,9 @@ export default function CreateTaskModal({
     onCloseAction();
   };
 
-  /**
-   * Helper to format date without timezone shifts
-   */
   const formatDateDisplay = (dateString: string) => {
     if (!dateString) return 'Select a date';
-    // Split the YYYY-MM-DD and create a local date object
+
     const [year, month, day] = dateString.split('-').map(Number);
     const date = new Date(year, month - 1, day);
     return date.toLocaleDateString();

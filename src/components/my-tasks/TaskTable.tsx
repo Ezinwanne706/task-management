@@ -2,9 +2,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
-import { ChevronDown, ChevronRight, Flag } from 'lucide-react';
+import { ChevronDown, ChevronRight, Flag, Pencil, Trash2, MoreVertical } from 'lucide-react';
 
-interface Task {
+export interface Task {
   id: string; 
   title: string; 
   description: string; 
@@ -217,7 +217,7 @@ export default function Table({
                       </td>
                       <td className="px-6 py-4 border-r border-gray-300 hidden md:table-cell">
                         <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-bold ${pStyle.bg}`}>
-                          <Flag size={12} fill={pStyle.color} stroke={pStyle.color} className="flex-shrink-0" />
+                          <Flag size={12} fill={pStyle.color} stroke={pStyle.color} className="shrink-0" />
                           <span className="whitespace-nowrap">{task.priority}</span>
                         </div>
                       </td>
@@ -234,7 +234,7 @@ export default function Table({
                           }}
                           className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
                         >
-                          <Image src="/Menu Dots Square 2.svg" alt="dots" width={20} height={20} />
+                          <MoreVertical className="w-3.5 h-3.5" />
                         </button>
                       </td>
                     </tr>
@@ -259,8 +259,9 @@ export default function Table({
               if(t) onEditTask(t); 
               onToggleMenu(null); 
             }} 
-            className="px-4 py-2 text-sm text-left hover:bg-gray-50 font-medium"
+            className="flex items-center gap-2 w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors border-b-gray-100 border-b"
           >
+            <Pencil className="w-3.5 h-3.5" />
             Edit
           </button>
           <button 
@@ -268,8 +269,9 @@ export default function Table({
               onDeleteTask(openMenuId); 
               onToggleMenu(null); 
             }} 
-            className="px-4 py-2 text-sm text-left hover:bg-red-50 text-red-600 font-medium"
+            className="flex items-center gap-2 w-full text-left px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors"
           >
+            <Trash2 className="w-3.5 h-3.5" />
             Delete
           </button>
         </div>,
