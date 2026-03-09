@@ -48,17 +48,23 @@ export default function RootLayout({
           text-gray-900
         `}
 			>
-				<NextStepProvider>
-				<UserProvider>  
-				<ProjectProvider>
+				
+		
+			<UserProvider> 
+			<ProjectProvider>
+				<SidebarProvider> 
+				<NextStepProvider> 
 					<HydrationProvider>
-						<NextStep steps={steps}>
-						<SidebarProvider>{children}</SidebarProvider>
-						</NextStep>
+					{/* Move NextStep here so it can see the rendered sidebar and children */}
+					<NextStep steps={steps}>
+						{children}
+					</NextStep>
 					</HydrationProvider>
-				</ProjectProvider>
-				</UserProvider>
 				</NextStepProvider>
+				</SidebarProvider>
+			</ProjectProvider>
+			</UserProvider>
+				
 			</body>
 		</html>
 	);

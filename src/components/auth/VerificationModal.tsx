@@ -38,6 +38,7 @@ export default function VerificationModal({ email, isLoading, onVerify, onClose 
       inputRefs.current[index - 1]?.focus();
     }
   };
+  
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm animate-in fade-in duration-300">
@@ -80,9 +81,9 @@ export default function VerificationModal({ email, isLoading, onVerify, onClose 
             ))}
           </div>
 
-          <p className="text-sm text-gray-500 mb-8">
+          {/* <p className="text-sm text-gray-500 mb-8">
             Didn’t get a code? <button className="text-blue-600 font-bold hover:underline">Click to resend</button>
-          </p>
+          </p> */}
 
           <button 
             onClick={onVerify}

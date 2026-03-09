@@ -9,6 +9,7 @@ import VerificationModal from './VerificationModal';
 export default function NewUser() {
   const router = useRouter();
   
+  const [email, setEmail] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [showConfirmPass, setShowConfirmPass] = useState(false);
   const [showVerification, setShowVerification] = useState(false);
@@ -30,11 +31,9 @@ export default function NewUser() {
     setShowVerification(false);
     setIsVerified(true);
     
-    // 1. Mark as new user and ensure the welcome flag is fresh
     localStorage.setItem('protrack_new_user', 'true');
     localStorage.removeItem('protrack_welcome_played'); 
     
-    // 2. Redirect to dashboard after showing success toast
     setTimeout(() => router.push('/dashboard'), 2000);
   };
 
@@ -58,7 +57,7 @@ export default function NewUser() {
 
       {showVerification && (
         <VerificationModal 
-          email="emmanuelojo@redtechlimited.com"
+          email={email}
           isLoading={isLoading}
           onVerify={handleFinalVerify}
           onClose={() => setShowVerification(false)}
@@ -72,7 +71,7 @@ export default function NewUser() {
 
         <div className="text-center mb-8">
           <h1 className="text-[32px] font-black text-gray-900 tracking-tight leading-tight mb-3">
-            Welcome to ProTrack, Emmanuel
+            Welcome to ProTrack!
           </h1>
           <p className="text-gray-500 font-medium tracking-tight">
             Before you get started, let's setup your account.
@@ -82,10 +81,12 @@ export default function NewUser() {
         <form onSubmit={handleConfirmAccount} className="w-full space-y-5">
           <div className="space-y-2">
             <label className="text-sm font-bold text-gray-900 ml-1">Email</label>
-            <input 
-              disabled 
-              value="emmanuelojo@redtechlimited.com" 
-              className="w-full p-4 bg-gray-50 border border-transparent rounded-2xl text-gray-400 font-medium cursor-not-allowed outline-none" 
+            <input
+              type='email'
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="graceayanu@redtechlimited.com" 
+              className="w-full p-4 bg-white border-gray-200 border rounded-2xl text-gray-800 font-medium outline-none focus:ring-4 focus:ring-gray-50 transition-all" 
+              required
             />
           </div>
 
