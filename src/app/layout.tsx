@@ -49,13 +49,13 @@ export default function RootLayout({
         `}
 			>
 				
-		
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
 			<UserProvider> 
 			<ProjectProvider>
 				<SidebarProvider> 
 				<NextStepProvider> 
 					<HydrationProvider>
-					{/* Move NextStep here so it can see the rendered sidebar and children */}
 					<NextStep steps={steps}>
 						{children}
 					</NextStep>
