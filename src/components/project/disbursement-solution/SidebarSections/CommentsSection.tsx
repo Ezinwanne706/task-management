@@ -154,7 +154,7 @@ export default function CommentsSection() {
 	const displayedComments = showAllComments ? comments : comments.slice(0, 2);
 
 	return (
-		<div
+		<div id='comment-upload'
 			className='py-8 border-t border-gray-100'
 			suppressHydrationWarning={true}
 		>

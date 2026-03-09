@@ -1,10 +1,12 @@
 'use client';
 
-import {Search, ChevronDown, ListFilter, Menu, HelpCircle, X} from 'lucide-react';
+import { Search, ChevronDown, ListFilter, Menu, HelpCircle, X, PlayCircle, Footprints } from 'lucide-react';
 import Image from 'next/image';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { usePathname } from 'next/navigation';
 import HydrationSafeButton from '@/components/ui/HydrationSafeButton';
+import { useNextStep } from 'nextstepjs';
 
 export const SearchInput = () => {
     const [isSearchExpanded, setIsSearchExpanded] = useState(false);
@@ -62,6 +64,26 @@ export const SearchInput = () => {
 export const ProfileMenu = () => {
     const [shouldGlow, setShouldGlow] = useState(false);
     const [showTooltip, setShowTooltip] = useState(false);
+    const [showMenu, setShowMenu] = useState(false);
+    
+    const pathname = usePathname(); 
+    const { startNextStep } = useNextStep();
+    const menuRef = useRef<HTMLDivElement>(null);
+
+    // MAPPING: Pathname -> Tour ID (from your tour.tsx)
+    const tourMap: Record<string, string> = {
+        '/dashboard':'dashboardtour',
+        '/dashboard/teamleads': 'teamleadstour',
+        '/dashboard/project': 'projecttour',
+        '/dashboard/my-tasks': 'taskstour', 
+        '/dashboard/reports': 'reportstour',
+        'default': 'maintour' 
+    };
+
+    // Helper to format the page name for the UI
+    const currentPageName = pathname === '/' 
+        ? 'Home' 
+        : pathname.split('/').pop()?.replace(/-/g, ' ') || 'this page';
 
     useEffect(() => {
         const handleSkip = () => {
@@ -75,14 +97,23 @@ export const ProfileMenu = () => {
         return () => window.removeEventListener('tutorial-skipped', handleSkip);
     }, []);
 
-    // Sync glow state with tooltip visibility
     useEffect(() => {
-        if (!showTooltip) {
-            setShouldGlow(false);
-        }
+        if (!showTooltip) setShouldGlow(false);
     }, [showTooltip]);
 
-    const handleStartTutorial = () => {
+    // Close menu when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+                setShowMenu(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    const handleVideoClick = () => {
+        setShowMenu(false);
         setShouldGlow(false);
         setShowTooltip(false);
         window.dispatchEvent(new CustomEvent('play-tutorial', { 
@@ -90,42 +121,85 @@ export const ProfileMenu = () => {
         }));
     };
 
+    const handleTourClick = () => {
+        setShowMenu(false);
+        setShouldGlow(false);
+        setShowTooltip(false);
+
+        
+        const tourToStart = tourMap[pathname] || tourMap['default'];
+        startNextStep(tourToStart);
+    };
+
     return (
         <div className='flex items-center space-x-2 md:space-x-4'>
-            <div className="relative">
-        <HydrationSafeButton 
-          onClick={handleStartTutorial}
-           title="Watch Video Tutorial"
-          className={`p-1.5 rounded-lg transition-all group relative z-50 ${shouldGlow ? 'bg-blue-600 text-white shadow-lg shadow-blue-200 animate-pulse scale-110' : 'hover:bg-blue-50 text-gray-400 hover:text-blue-600'}`}
-        >
-          <HelpCircle className={`w-5 h-5 md:w-6 md:h-6 ${shouldGlow ? 'fill-blue-400/20' : ''}`} />
-        </HydrationSafeButton>
+            <div className="relative" ref={menuRef}>
+                <HydrationSafeButton 
+                title='Tutorial'
+                    onClick={() => setShowMenu(!showMenu)}
+                    className={`p-1.5 rounded-lg transition-all group relative z-50 ${shouldGlow ? 'bg-blue-600 text-white shadow-lg animate-pulse scale-110' : 'hover:bg-blue-50 text-gray-400 hover:text-blue-600'}`}
+                >
+                    <HelpCircle className={`w-5 h-5 md:w-6 md:h-6 ${shouldGlow ? 'fill-blue-400/20' : ''}`} />
+                </HydrationSafeButton>
 
-        <AnimatePresence>
-          {showTooltip && (
-            <motion.div 
-              initial={{ opacity: 0, y: 10, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 5 }}
-              className="fixed md:absolute top-20 md:top-14 inset-x-4 md:inset-x-auto md:-left-2 w-auto max-w-[280px] md:w-64 mx-auto md:mx-0 z-[60] pointer-events-auto"
-            >
-              <div className="bg-[#0f172a] text-white p-4 rounded-2xl shadow-2xl border border-white/10 relative">
-                <div className="hidden md:block absolute -top-1 left-6 w-3 h-3 bg-[#0f172a] rotate-45" />
-                <div className="flex justify-between items-start mb-2">
-                  <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 bg-blue-500 rounded-full shadow-[0_0_8px_rgba(59,130,246,0.5)]" />
-                    <p className="font-bold text-[13px]">Need a tour later?</p>
-                  </div>
-                  <button onClick={(e) => { e.stopPropagation(); setShowTooltip(false); }} className="p-1 -mr-1 hover:bg-white/10 rounded-full">
-                    <X size={14} className="text-gray-500 hover:text-white" />
-                  </button>
-                </div>
-                <p className="text-gray-400 text-[11px]">No worries! Click this icon anytime you need to see the video tutorial.</p>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
+                <AnimatePresence>
+                    {/* Choice Menu */}
+                    {showMenu && (
+                        <motion.div 
+                            initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: 5 }}
+                            className="absolute right-0 top-12 w-60 bg-white rounded-xl shadow-2xl border border-gray-100 py-2 z-[70] overflow-hidden"
+                        >
+                            <button 
+                                onClick={handleVideoClick}
+                                className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 transition-colors group"
+                            >
+                                <PlayCircle size={18} className="text-blue-600 group-hover:scale-110 transition-transform" />
+                                <div className="text-left">
+                                    <p className="font-semibold text-gray-900 leading-none mb-1">Watch Video</p>
+                                    <p className="text-[10px] text-gray-500 leading-none">Full video walkthrough</p>
+                                </div>
+                            </button>
+
+                            <button 
+                                onClick={handleTourClick}
+                                className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 transition-colors border-t border-gray-50 group"
+                            >
+                                <Footprints size={18} className="text-blue-600 group-hover:scale-110 transition-transform" />
+                                <div className="text-left">
+                                    <p className="font-semibold text-gray-900 leading-none mb-1 capitalize">Tour: {currentPageName}</p>
+                                    <p className="text-[10px] text-gray-500 leading-none">Interactive step-by-step</p>
+                                </div>
+                            </button>
+                        </motion.div>
+                    )}
+
+                    {/* Notification Tooltip */}
+                    {showTooltip && !showMenu && (
+                        <motion.div 
+                            initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: 5 }}
+                            className="fixed md:absolute top-20 md:top-14 inset-x-4 md:inset-x-auto md:-left-2 w-auto max-w-[280px] md:w-64 mx-auto md:mx-0 z-[60] pointer-events-auto"
+                        >
+                            <div className="bg-[#0f172a] text-white p-4 rounded-2xl shadow-2xl border border-white/10 relative">
+                                <div className="hidden md:block absolute -top-1 left-6 w-3 h-3 bg-[#0f172a] rotate-45" />
+                                <div className="flex justify-between items-start mb-2">
+                                    <div className="flex items-center gap-2">
+                                        <div className="w-2 h-2 bg-blue-500 rounded-full shadow-[0_0_8px_rgba(59,130,246,0.5)]" />
+                                        <p className="font-bold text-[13px]">Need a tour later?</p>
+                                    </div>
+                                    <button onClick={(e) => { e.stopPropagation(); setShowTooltip(false); }} className="p-1 -mr-1 hover:bg-white/10 rounded-full">
+                                        <X size={14} className="text-gray-500 hover:text-white" />
+                                    </button>
+                                </div>
+                                <p className="text-gray-400 text-[11px]">No worries! Click this icon anytime to see the video tutorial or start a page tour.</p>
+                            </div>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+            </div>
 
             <button
                 suppressHydrationWarning

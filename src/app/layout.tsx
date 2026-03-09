@@ -1,11 +1,15 @@
 // src/app/layout.tsx
 import type { Metadata } from 'next';
 import { DM_Sans, Geist, Geist_Mono } from 'next/font/google';
+import { NextStepProvider, NextStep } from 'nextstepjs';
 import './globals.css';
 import { SidebarProvider } from '@/providers/sidebar-provider';
 import HydrationProvider from '@/providers/HydrationProvider';
 import { ProjectProvider } from '@/context/ProjectContext';
 import { UserProvider } from '@/context/UserContext';
+import steps from '@/components/tutorial/Tour';
+
+
 
 const geistSans = Geist({
 	variable: '--font-geist-sans',
@@ -44,13 +48,23 @@ export default function RootLayout({
           text-gray-900
         `}
 			>
-				<UserProvider>  
-				<ProjectProvider>
+				
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+			<UserProvider> 
+			<ProjectProvider>
+				<SidebarProvider> 
+				<NextStepProvider> 
 					<HydrationProvider>
-						<SidebarProvider>{children}</SidebarProvider>
+					<NextStep steps={steps}>
+						{children}
+					</NextStep>
 					</HydrationProvider>
-				</ProjectProvider>
-				</UserProvider>
+				</NextStepProvider>
+				</SidebarProvider>
+			</ProjectProvider>
+			</UserProvider>
+				
 			</body>
 		</html>
 	);

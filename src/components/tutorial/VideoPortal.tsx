@@ -28,6 +28,7 @@ import {
 	MoveVertical,
 } from 'lucide-react';
 import { TUTORIALS, TutorialVideo } from './video-data';
+import { useNextStep } from 'nextstepjs'; 
 
 export default function VideoPortal() {
 	const [activeVideo, setActiveVideo] = useState<TutorialVideo | null>(null);

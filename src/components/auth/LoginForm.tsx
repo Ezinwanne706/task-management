@@ -39,9 +39,9 @@ export default function LoginPage() {
   </div>
 </div>
 
-        <div className="text-center mb-10">
+        <div className="text-center w-fullk mb-10">
           <h1 className="text-[32px] font-black text-gray-900 tracking-tight leading-tight mb-3">
-            Welcome back, Emmanuel
+            Welcome Back to ProTrack!
           </h1>
           <p className="text-gray-500 font-medium tracking-tight">
             Please enter your details to sign in.
@@ -54,7 +54,7 @@ export default function LoginPage() {
             <label className="text-sm font-bold text-gray-900 ml-1">Email</label>
             <input 
               type="email" 
-              placeholder="emmanuelojo@redtechlimited.com"
+              placeholder="graceayanu@redtechlimited.com"
               className="w-full p-4 bg-gray-50 border border-transparent rounded-2xl outline-none focus:bg-white focus:border-gray-200 focus:ring-4 focus:ring-gray-50 transition-all text-gray-800 font-medium"
               required
             />
@@ -72,6 +72,9 @@ export default function LoginPage() {
               <input 
                 type={showPassword ? "text" : "password"} 
                 placeholder="Enter your password"
+                minLength={8}
+                pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}"
+                title="Must contain at least 8 characters, including one uppercase, one lowercase, and one number."
                 className="w-full p-4 bg-gray-50 border border-transparent rounded-2xl outline-none focus:bg-white focus:border-gray-200 focus:ring-4 focus:ring-gray-50 transition-all text-gray-800 font-medium pr-12"
                 required
               />

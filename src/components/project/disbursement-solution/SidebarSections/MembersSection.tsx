@@ -55,7 +55,7 @@ export default function MembersSection({
 	const remainingCount = allMembers.length - maxDisplay;
 
 	return (
-		<div
+		<div id='project-members'
 			className='py-6'
 			suppressHydrationWarning={true}
 		>

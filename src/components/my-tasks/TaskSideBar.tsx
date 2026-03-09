@@ -29,7 +29,7 @@ export default function Sidebar({ tasksCreated, overdueTasks, completedTasks, pr
             <div className="bg-blue-600 h-2.5 rounded-full transition-all duration-700" style={{ width: `${progressPercentage}%` }} />
           </div>
         </div>
-
+        <div id='analytics'>
           <Link href="/dashboard/reports" className="block w-full">
             <button className="w-full flex items-center justify-between bg-gray-200 p-4 rounded-2xl transition-all group font-bold text-sm">
                 View Detailed Analytics
@@ -42,6 +42,7 @@ export default function Sidebar({ tasksCreated, overdueTasks, completedTasks, pr
                 />
             </button>
           </Link>
+          </div>
       </div>
     </aside>
   );
