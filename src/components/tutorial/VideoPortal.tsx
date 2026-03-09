@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/immutability */
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -123,6 +124,7 @@ export default function VideoPortal() {
   useEffect(() => {
     setMounted(true);
     const handleTriggerInvite = () => setTimeout(() => setShowWelcomeCard(true), 1000);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const handleManualPlay = (e: any) => startVideoTour(e.detail.id);
     window.addEventListener('show-welcome-invitation', handleTriggerInvite);
     window.addEventListener('play-tutorial', handleManualPlay as EventListener);
@@ -146,7 +148,7 @@ export default function VideoPortal() {
               <p className="text-gray-500 mb-6 md:mb-10 leading-relaxed text-sm md:text-base">Ready for a quick video tour?</p>
               <div className="space-y-3">
                 <button onClick={() => startVideoTour('onboarding')} className="w-full bg-[#1e1e1e] text-white font-bold py-4 md:py-5 rounded-xl md:rounded-2xl flex items-center justify-center gap-3"><PlayCircle size={20} /> Yes, start tour</button>
-                <button onClick={handleDecline} className="w-full bg-white text-gray-400 font-bold py-4 md:py-5 rounded-xl md:rounded-2xl border border-gray-100">No, I'll explore</button>
+                <button onClick={handleDecline} className="w-full bg-white text-gray-400 font-bold py-4 md:py-5 rounded-xl md:rounded-2xl border border-gray-100">No, I&apos;ll explore</button>
               </div>
             </motion.div>
           </>
