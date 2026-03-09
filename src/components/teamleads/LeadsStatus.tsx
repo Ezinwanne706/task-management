@@ -73,7 +73,7 @@ const LeadsStatus: React.FC = () => {
   return (
     <div className="bg-gray-50 p-4 md:p-6 rounded-xl relative min-h-screen">
       {/* Summary Div - Now includes the Overview header */}
-      <div className="mb-8 bg-white border border-gray-200 rounded-lg shadow-sm p-4">
+      <div id='teamleads-overview' className="mb-8 bg-white border border-gray-200 rounded-lg shadow-sm p-4">
         {/* Overview Header with dropdown in top right */}
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-xl md:text-2xl font-bold text-black">Overview</h2>
@@ -156,7 +156,7 @@ const LeadsStatus: React.FC = () => {
             </div>
           </div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div id='profile'className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredLeads.map((lead) => (
             <div key={lead.id} className="border border-gray-300 rounded-lg p-4 bg-white shadow-sm relative">  
               <span className="absolute border top-2 right-2 text-xs text-gray-500 px-2 py-1 rounded font-medium  border-gray-300">
@@ -174,7 +174,7 @@ const LeadsStatus: React.FC = () => {
                 </div>
               </div>
               
-              <div className="flex flex-wrap items-center gap-2 text-gray-600 mb-2 text-sm">
+              <div id='teamleads-overview' className="flex flex-wrap items-center gap-2 text-gray-600 mb-2 text-sm">
                 <span className="inline-flex items-center shrink-0">
                   <img src="/Calendar Mark.svg" className="w-4 h-4 md:w-5 md:h-5 mr-1" alt="Calendar" />
                   {lead.members} team members
@@ -229,13 +229,14 @@ const LeadsStatus: React.FC = () => {
                   })()}
                 </div>
               </div>
+              <div id='teamleads-details'>
               <button
                 onClick={() => setSelectedLeadId(lead.id)}
                 className="w-full sm:w-auto px-4 py-2 text-blue-500 rounded-lg font-semibold text-md focus:outline-none focus:ring-2 inline-flex items-center shrink-0"
               >
                 View More
                 <img src="/oui_arrow-right.svg" className="w-4 h-4 md:w-5 md:h-5 mr-1" alt="ViewMore" />
-              </button>
+              </button></div>
             </div>
           ))}
         </div>

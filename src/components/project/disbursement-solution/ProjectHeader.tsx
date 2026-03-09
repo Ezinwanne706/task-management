@@ -81,7 +81,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
 	const createdByAvatar = project.createdBy?.avatar || '/Profile.svg';
 
 	return (
-		<header className='p-6 sm:p-8 bg-white transition-all duration-300'>
+		<header id='project-summary' className='p-6 sm:p-8 bg-white transition-all duration-300'>
 			{/* Top Bar */}
 			<div className='flex justify-between items-center'>
 				<div className='flex items-center gap-4'>

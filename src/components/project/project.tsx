@@ -156,16 +156,18 @@ export default function Project() {
             </div>
 
             {/* Create Project link */}
+            <div id='create-project'>
             <Link href='/dashboard/project/create-project'>
               <button className='flex w-full items-center justify-center gap-2 rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-gray-800 sm:w-auto sm:px-5 sm:py-2.5 md:px-6 md:py-3 md:text-base'>
                 + Create Project
               </button>
-            </Link>
+            </Link></div>
           </div>
         </div>
 
         {/* Tabs - All Projects / My Projects */}
         <div className='mt-8 flex items-center gap-6 border-b border-gray-200'>
+         <div id='all-projects'> 
           <button
             onClick={() => setActiveTab('all')}
             className={`pb-3 text-sm font-semibold transition-all relative ${
@@ -177,6 +179,8 @@ export default function Project() {
               <div className='absolute bottom-0 left-0 w-full h-0.5 bg-blue-600' />
             )}
           </button>
+          </div>
+          <div id='my-projects'>
           <button
             onClick={() => setActiveTab('my')}
             className={`pb-3 text-sm font-semibold transition-all relative ${
@@ -188,6 +192,7 @@ export default function Project() {
               <div className='absolute bottom-0 left-0 w-full h-0.5 bg-blue-600' />
             )}
           </button>
+          </div>
         </div>
 
         {/* Empty State */}
@@ -212,12 +217,6 @@ export default function Project() {
             Projects will be shown here once created
           </p>
           
-          {/* Create Project Button (duplicate for convenience) */}
-          <Link href='/dashboard/project/create-project' className='mt-8'>
-            <button className='flex items-center justify-center gap-2 rounded-lg bg-black px-6 py-3 text-sm font-medium text-white shadow-sm hover:bg-gray-800'>
-              + Create Your First Project
-            </button>
-          </Link>
         </div>
       </div>
     </div>

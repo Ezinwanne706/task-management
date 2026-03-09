@@ -204,7 +204,7 @@ export default function FilesSection() {
 	};
 
 	return (
-		<div
+		<div id='file-upload'
 			className='py-8 border-t border-gray-100'
 			suppressHydrationWarning={true}
 		>

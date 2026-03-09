@@ -5,10 +5,11 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   X, Loader2, Play, Pause, RotateCcw, Maximize2, Minimize2, 
-  GripHorizontal, PlayCircle, SquarePlay, Gauge, FastForward, Rewind,
-  Volume2, VolumeX, Volume1
+  GripHorizontal, PlayCircle, MessageCircleQuestionMark, Gauge, FastForward, Rewind,
+  Volume2, VolumeX, Volume1, Footprints 
 } from 'lucide-react';
 import { TUTORIALS, TutorialVideo } from './video-data';
+import { useNextStep } from 'nextstepjs'; 
 
 export default function VideoPortal() {
   const [activeVideo, setActiveVideo] = useState<TutorialVideo | null>(null);
@@ -27,6 +28,7 @@ export default function VideoPortal() {
   const [duration, setDuration] = useState(0);
   
   const videoRef = useRef<HTMLVideoElement>(null);
+  const { startNextStep } = useNextStep();
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -46,7 +48,6 @@ export default function VideoPortal() {
     videoRef.current.currentTime = (x / rect.width) * duration;
   };
 
-  // Added Volume Change Handler
   const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newVolume = parseFloat(e.target.value);
     setVolume(newVolume);
@@ -89,6 +90,12 @@ export default function VideoPortal() {
       setCurrentTime(0);
     }
   }, []);
+
+  const handleInteractiveTour = () => {
+    localStorage.setItem('protrack_welcome_played', 'true');
+    setShowWelcomeCard(false);
+    startNextStep('maintour'); 
+  };
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -140,13 +147,35 @@ export default function VideoPortal() {
         {showWelcomeCard && !activeVideo && (
           <>
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-zinc-950/40 backdrop-blur-sm pointer-events-auto" />
-            <motion.div initial={{ scale: 0.9, opacity: 0, y: 30 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.9, opacity: 0, y: 30 }} className="relative bg-white rounded-[2rem] md:rounded-[2.5rem] p-6 md:p-10 shadow-2xl w-full max-w-[420px] pointer-events-auto text-center border border-gray-100">
-              <div className="w-16 h-16 md:w-20 md:h-20 bg-blue-600 rounded-3xl md:rounded-4xl flex items-center justify-center mx-auto mb-6 md:mb-8 shadow-xl shadow-blue-200"><SquarePlay className="text-white" size={window.innerWidth < 768 ? 28 : 36} /></div>
+            <motion.div initial={{ scale: 0.9, opacity: 0, y: 30 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.9, opacity: 0, y: 30 }} className="relative bg-white rounded-[2rem] md:rounded-[2.5rem] p-6 md:p-10 shadow-2xl w-full max-w-105 pointer-events-auto text-center border border-gray-100">
+              <div className="w-16 h-16 md:w-20 md:h-20 bg-blue-600 rounded-3xl md:rounded-4xl flex items-center justify-center mx-auto mb-6 md:mb-8 shadow-xl shadow-blue-200"><MessageCircleQuestionMark className="text-white" size={window.innerWidth < 768 ? 28 : 36} /></div>
               <h2 className="text-2xl md:text-3xl font-black text-gray-900 mb-2 md:mb-3 tracking-tight">Welcome!</h2>
-              <p className="text-gray-500 mb-6 md:mb-10 leading-relaxed text-sm md:text-base">Ready for a quick video tour?</p>
+              <p className="text-gray-500 mb-6 md:mb-10 leading-relaxed text-sm md:text-base">How would you like to get started?</p>
+              
               <div className="space-y-3">
-                <button onClick={() => startVideoTour('onboarding')} className="w-full bg-[#1e1e1e] text-white font-bold py-4 md:py-5 rounded-xl md:rounded-2xl flex items-center justify-center gap-3"><PlayCircle size={20} /> Yes, start tour</button>
-                <button onClick={handleDecline} className="w-full bg-white text-gray-400 font-bold py-4 md:py-5 rounded-xl md:rounded-2xl border border-gray-100">No, I'll explore</button>
+                {/* Option 1: Video */}
+                <button 
+                  onClick={() => startVideoTour('onboarding')} 
+                  className="w-full bg-[#1e1e1e] text-white font-bold py-4 md:py-5 rounded-xl md:rounded-2xl flex items-center justify-center gap-3 hover:bg-black transition-colors"
+                >
+                  <PlayCircle size={20} /> Watch Video Tour
+                </button>
+
+                {/* Option 2: Interactive Tour */}
+                <button 
+                  onClick={handleInteractiveTour} 
+                  className="w-full bg-blue-50 text-blue-600 font-bold py-4 md:py-5 rounded-xl md:rounded-2xl flex items-center justify-center gap-3 border border-blue-100 hover:bg-blue-100 transition-colors"
+                >
+                  <Footprints size={20} /> Step-by-Step Tour
+                </button>
+
+                {/* Option 3: Decline */}
+                <button 
+                  onClick={handleDecline} 
+                  className="w-full bg-white text-gray-400 font-bold py-4 md:py-5 rounded-xl md:rounded-2xl border border-gray-100 hover:bg-gray-50 transition-colors"
+                >
+                  No, I'll explore
+                </button>
               </div>
             </motion.div>
           </>
