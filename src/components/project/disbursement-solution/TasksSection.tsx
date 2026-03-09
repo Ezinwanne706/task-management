@@ -279,7 +279,7 @@ export default function TasksSection({ projectId }: TasksSectionProps) {
 	};
 
 	return (
-		<div className='bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden'>
+		<div id ='addproject-tasks' className='bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden'>
 			<div className='p-6 pb-0'>
 				<div className='flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8'>
 					<div className='flex items-center gap-3'>

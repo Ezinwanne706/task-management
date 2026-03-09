@@ -99,7 +99,7 @@ const ProjectCard = ({
 				}
 			`}</style>
 
-			<div
+			<div id='detailed-project'
 				className='bg-white border border-gray-100 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-300 cursor-pointer w-full flex flex-col group'
 				onMouseEnter={() => setIsHovered(true)}
 				onMouseLeave={() => setIsHovered(false)}

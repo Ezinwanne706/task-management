@@ -5,6 +5,9 @@ import ProjectCard from './projectCard';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useProjects } from '@/context/ProjectContext';
+import { useRouter } from 'next/navigation';
+import { useNextStep } from 'nextstepjs';
+import { useEffect } from 'react';
 
 interface ProjectDashboardProps {
   activeTab: 'all' | 'my';
@@ -13,6 +16,9 @@ interface ProjectDashboardProps {
 
 export default function ProjectDashboard({ activeTab, setActiveTab }: ProjectDashboardProps) {
   const { projects } = useProjects();
+  const router = useRouter();
+  const { currentStep, currentTour} = useNextStep();
+  
 
   // Get current user email (you can replace this with actual logged-in user)
   const currentUserEmail = 'chinedum.odii@redtechlimited.com';
@@ -37,11 +43,21 @@ export default function ProjectDashboard({ activeTab, setActiveTab }: ProjectDas
     slug: project.slug
   }));
 
+  useEffect(() => {
+    // If we are on the step that should lead to a project (e.g., Step 3)
+    if (currentTour === 'projectTour' && currentStep === 3 && projects.length > 0) {
+      const firstProjectSlug = projects[0].slug;
+      
+      // Navigate programmatically
+      router.push(`/dashboard/project/${firstProjectSlug}`);
+    }
+  }, [currentStep, currentTour, projects, router]);
+
   return (
     <div className='min-h-screen bg-[#F9FAFB] p-5'>
       {/* HEADER */}
       <div className='mb-6 flex flex-col md:flex-row md:items-center justify-between gap-6'>
-        <div>
+        <div id='projects'>
           <div className='flex items-center gap-3 mb-2'>
             <div className='p-2 bg-blue-600 rounded-lg'>
               <Users size={20} className='text-white' />
@@ -62,16 +78,18 @@ export default function ProjectDashboard({ activeTab, setActiveTab }: ProjectDas
             <ListFilter size={18} className='text-gray-400' /> Role{' '}
             <ChevronDown size={16} />
           </button>
+          <div id ='create-project'>
           <Link href='/dashboard/project/create-project'>
             <button className='flex w-full items-center justify-center gap-2 rounded-lg bg-black px-3 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-gray-800 sm:w-auto sm:px-4 sm:text-sm md:px-4 md:py-3 md:text-base'>
               + Create Project
             </button>
-          </Link>
+          </Link></div>
         </div>
       </div>
 
       {/* Tabs - All Projects / My Projects */}
       <div className='mb-6 flex items-center gap-6 border-b border-gray-200'>
+        <div id='all-projects'>
         <button
           onClick={() => setActiveTab('all')}
           className={`pb-3 text-sm font-semibold transition-all relative ${
@@ -82,7 +100,8 @@ export default function ProjectDashboard({ activeTab, setActiveTab }: ProjectDas
           {activeTab === 'all' && (
             <div className='absolute bottom-0 left-0 w-full h-0.5 bg-blue-600' />
           )}
-        </button>
+        </button></div>
+        <div id='my-projects'>
         <button
           onClick={() => setActiveTab('my')}
           className={`pb-3 text-sm font-semibold transition-all relative ${
@@ -93,7 +112,7 @@ export default function ProjectDashboard({ activeTab, setActiveTab }: ProjectDas
           {activeTab === 'my' && (
             <div className='absolute bottom-0 left-0 w-full h-0.5 bg-blue-600' />
           )}
-        </button>
+        </button></div>
       </div>
 
       {/* GRID */}
@@ -122,7 +141,9 @@ export default function ProjectDashboard({ activeTab, setActiveTab }: ProjectDas
               ? 'Create your first project to get started'
               : 'Projects you create or are added to will appear here'}
           </p>
+          
           {activeTab === 'my' && (
+            
             <Link href='/dashboard/project/create-project' className='mt-6'>
               <button className='flex items-center justify-center gap-2 rounded-lg bg-black px-6 py-3 text-sm font-medium text-white shadow-sm hover:bg-gray-800'>
                 + Create Your First Project

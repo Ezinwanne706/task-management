@@ -7,7 +7,6 @@ import CreateTaskModal from '@/components/my-tasks/CreateTaskModal';
 import TaskSidebar from '@/components/my-tasks/TaskSideBar'; 
 import TaskTable, {Task} from '@/components/my-tasks/TaskTable'; 
 
-
 export default function MyTasksPage() {
   const { showToast } = useToast(); 
   
@@ -135,13 +134,13 @@ export default function MyTasksPage() {
       <div className="flex-1 flex flex-col min-w-0 overflow-y-auto h-screen">
         <header className="px-4 sm:px-8 py-6 shadow-sm sm:shadow-none bg-white lg:bg-transparent">
           <div className="max-w-7xl mx-auto space-y-6">
-            <div className="flex items-center gap-3">
+            <div id='tasks' className="flex items-center gap-3">
               <Image src="/Group.svg" alt="Logo" width={32} height={32} />
               <h1 className="text-2xl font-bold text-gray-800 tracking-tight">My Tasks</h1>
             </div>
             
-            <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-              <nav className="flex gap-6 w-full sm:w-auto overflow-x-auto no-scrollbar">
+            <div  className="flex flex-col sm:flex-row justify-between items-center gap-4">
+              <nav id='alltasks' className="flex gap-6 w-full sm:w-auto overflow-x-auto no-scrollbar">
                 {['all', 'personal', 'project'].map(type => (
                   <button
                     key={type}
@@ -186,13 +185,13 @@ export default function MyTasksPage() {
                     <ChevronDown size={18} className="text-gray-500 ml-0.5" />
                   </button>
                 )}
-
+                <div id='addtasks'>
                 <button 
                   onClick={() => { setEditingTask(null); setIsModalOpen(true); }} 
                   className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-black text-white px-4 py-2 rounded-xl text-sm font-bold shadow-md transition-all active:scale-95"
                 >
                   <Plus size={16}/>New Task
-                </button>
+                </button></div>
               </div>
             </div>
           </div>
@@ -260,7 +259,7 @@ export default function MyTasksPage() {
         </main>
       </div>
 
-      <div className="w-full lg:w-80 shrink-0 bg-white shadow-2xl lg:shadow-none border-l border-gray-100">
+      <div id='progress-summary' className="w-full lg:w-80 shrink-0 bg-white shadow-2xl lg:shadow-none border-l border-gray-100">
         <TaskSidebar
           tasksCreated={tasksCreated}
           overdueTasks={overdueCount}
