@@ -72,6 +72,9 @@ export default function LoginPage() {
               <input 
                 type={showPassword ? "text" : "password"} 
                 placeholder="Enter your password"
+                minLength={8}
+                pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}"
+                title="Must contain at least 8 characters, including one uppercase, one lowercase, and one number."
                 className="w-full p-4 bg-gray-50 border border-transparent rounded-2xl outline-none focus:bg-white focus:border-gray-200 focus:ring-4 focus:ring-gray-50 transition-all text-gray-800 font-medium pr-12"
                 required
               />
