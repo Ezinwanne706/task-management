@@ -1,10 +1,12 @@
 "use client";
 import { useState, useEffect } from 'react';
-import { Mail, Send, Loader2, AlertCircle, X } from 'lucide-react';
+import { Mail, Send, Loader2, AlertCircle, X, CheckCircle2, ChevronDown } from 'lucide-react';
 
 export default function ContactForm({ onSend }: { onSend: () => void }) {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
+  const [category, setCategory] = useState('Technical Issue');
+  const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [errorToast, setErrorToast] = useState({ show: false, msg: '' });
 
   useEffect(() => {
@@ -12,9 +14,9 @@ export default function ContactForm({ onSend }: { onSend: () => void }) {
       const timer = setTimeout(() => setErrorToast({ show: false, msg: '' }), 4000);
       return () => clearTimeout(timer);
     }
-  }, [errorToast]);
+  }, [errorToast.show]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!message.trim()) {
@@ -23,18 +25,32 @@ export default function ContactForm({ onSend }: { onSend: () => void }) {
     }
 
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      onSend();
+    setStatus('idle');
+
+    try {
+      // Simulate API call
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      
+      setStatus('success');
       setMessage(''); 
-    }, 1500);
+      onSend(); 
+      
+      // Reset button after 3 seconds
+      setTimeout(() => setStatus('idle'), 3000);
+
+    } catch (err) {
+      setErrorToast({ show: true, msg: "Failed to connect to server. Try again." });
+      setStatus('error');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="relative">
       {/* ERROR TOASTER */}
       {errorToast.show && (
-        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-110 flex items-center gap-3 bg-red-600 text-white px-4 py-3 rounded-2xl shadow-2xl animate-in slide-in-from-top-4 duration-300">
+        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[200] flex items-center gap-3 bg-red-600 text-white px-4 py-3 rounded-2xl shadow-2xl animate-in slide-in-from-top-4 duration-300">
           <AlertCircle size={18} />
           <p className="text-sm font-bold">{errorToast.msg}</p>
           <button onClick={() => setErrorToast({ show: false, msg: '' })} className="ml-2 hover:opacity-70">
@@ -49,15 +65,25 @@ export default function ContactForm({ onSend }: { onSend: () => void }) {
           <h3 className="font-bold text-gray-900 tracking-tight">Contact Us</h3>
         </div>
 
+        {/* DROPDOWN MENU */}
         <div className="space-y-2">
           <label className="text-sm font-medium text-gray-700">What can we help you with?</label>
-          <select className="w-full p-2.5 border border-gray-200 rounded-xl outline-none focus:ring-4 focus:ring-blue-50 bg-white text-sm font-medium transition-all">
-            <option>Technical Issue</option>
-            <option>Feature Request</option>
-            <option>Other</option>
-          </select>
+          <div className="relative">
+            <select 
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="w-full p-3 border border-gray-200 rounded-xl outline-none focus:ring-4 focus:ring-blue-50 bg-white text-sm font-medium transition-all appearance-none cursor-pointer"
+            >
+              <option>Technical Issue</option>
+              <option>Feature Request</option>
+              <option>General Inquiry</option>
+              <option>Other</option>
+            </select>
+            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" size={16} />
+          </div>
         </div>
 
+        {/* MESSAGE AREA */}
         <div className="space-y-2">
           <label className="text-sm font-medium text-gray-700">Message</label>
           <textarea 
@@ -70,12 +96,30 @@ export default function ContactForm({ onSend }: { onSend: () => void }) {
           />
         </div>
 
+        {/* SUBMIT BUTTON */}
         <button 
-          disabled={loading} 
-          className="bg-[#1e1e1e] text-white px-8 py-3.5 rounded-2xl flex items-center gap-2 hover:bg-black transition-all shadow-xl shadow-gray-100 w-full justify-center font-bold disabled:opacity-70"
+          type="submit"
+          disabled={loading || status === 'success'} 
+          className={`w-full px-8 py-4 rounded-2xl flex items-center justify-center gap-2 transition-all shadow-xl font-bold text-white
+            ${status === 'success' ? 'bg-green-600' : 'bg-[#1e1e1e] hover:bg-black'} 
+            ${loading ? 'opacity-80 cursor-wait' : 'opacity-100'}`}
         >
-          {loading ? <Loader2 className="animate-spin" size={18} /> : <Send size={18} />}
-          Send Message
+          {loading ? (
+            <>
+              <Loader2 className="animate-spin" size={18} />
+              <span>Sending...</span>
+            </>
+          ) : status === 'success' ? (
+            <>
+              <CheckCircle2 size={18} />
+              <span>Message Sent!</span>
+            </>
+          ) : (
+            <>
+              <Send size={18} />
+              <span>Send Message</span>
+            </>
+          )}
         </button>
       </form>
     </div>
