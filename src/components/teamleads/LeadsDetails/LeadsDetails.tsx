@@ -113,7 +113,7 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose }) => {
             <NavButton view="profile" label="Profile Overview" mobileLabel="Profile" />
             <NavButton view="tasks" label="Tasks" />
             <NavButton view="workspaces" label="Workspaces" />
-            <NavButton view="team" label="Team" />
+            {/* <NavButton view="team" label="Team" /> */}
             <NavButton view="performance" label="Performance" />
           </div>
         </div>
@@ -121,7 +121,7 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose }) => {
 
       <div className="p-4 md:p-6">
         {currentView === "profile" && <ProfileOverview lead={lead} onClose={() => {}} setCurrentView={setCurrentView} />}
-        {currentView === "team" && <TeamMembers lead={lead} onClose={() => {}} setCurrentView={setCurrentView} />}
+        {/* {currentView === "team" && <TeamMembers lead={lead} onClose={() => {}} setCurrentView={setCurrentView} />} */}
         {currentView === "performance" && <Performance lead={lead} onClose={() => {}} setCurrentView={setCurrentView} />}
         {currentView === "workspaces" && <LeadsWorkspace lead={lead} onClose={() => {}} setCurrentView={setCurrentView} />}
         {currentView === "tasks" && <Tasks lead={lead} onClose={() => {}} setCurrentView={setCurrentView} />}

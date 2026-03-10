@@ -175,10 +175,10 @@ const LeadsStatus: React.FC = () => {
               </div>
               
               <div id='teamleads-overview' className="flex flex-wrap items-center gap-2 text-gray-600 mb-2 text-sm">
-                <span className="inline-flex items-center shrink-0">
+                {/* <span className="inline-flex items-center shrink-0">
                   <img src="/Calendar Mark.svg" className="w-4 h-4 md:w-5 md:h-5 mr-1" alt="Calendar" />
                   {lead.members} team members
-                </span>
+                </span> */}
                 <span className="border-l border-gray-400 h-4 hidden sm:block"></span>
                 <span className="inline-flex items-center shrink-0">
                   <img src="/Calendar Mark.svg" className="w-4 h-4 md:w-5 md:h-5 mr-1" alt="Active" />
