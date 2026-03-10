@@ -105,7 +105,7 @@ const LeadsStatus: React.FC = () => {
               </h3>
             </div>
             <p className="text-black font-bold text-2xl">{numLeads}</p>
-            <p className="text-gray-600">Managing {totalMembers} team members</p>
+             <p className="text-gray-600">Managing {numLeads} team leads</p> 
           </div>
           <div className="border border-green-500 rounded-lg p-4 bg-green-50  hover:bg-green-100 transition-colors hover:scale-105">
               <div className='flex items-center gap-2 mb-2'>
