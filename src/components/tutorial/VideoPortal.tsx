@@ -15,16 +15,10 @@ import {
 	Minimize2,
 	GripHorizontal,
 	PlayCircle,
-	MessageCircleQuestionMark,
-	Gauge,
-	FastForward,
-	Rewind,
-	Volume2,
-	VolumeX,
-	Volume1,
-	Footprints,
-	Maximize,
-	Layout,
+	SquarePlay,
+	Monitor,
+	Laptop,
+	Tv,
 } from 'lucide-react';
 import { TUTORIALS, TutorialVideo } from './video-data';
 import { useNextStep } from 'nextstepjs';
@@ -33,101 +27,43 @@ export default function VideoPortal() {
 	const [activeVideo, setActiveVideo] = useState<TutorialVideo | null>(null);
 	const [showWelcomeCard, setShowWelcomeCard] = useState(false);
 	const [isLoading, setIsLoading] = useState(true);
-	const [isPaused, setIsPaused] = useState(false);
 	const [isFullscreen, setIsFullscreen] = useState(false);
-	const [isFinished, setIsFinished] = useState(false);
 	const [isMuted, setIsMuted] = useState(false);
-	const [volume, setVolume] = useState(1);
 	const [mounted, setMounted] = useState(false);
-	const [playbackRate, setPlaybackRate] = useState(1);
-	const [showSpeedMenu, setShowSpeedMenu] = useState(false);
 
-	// ==============================================
-	// DYNAMIC SIZING STATE
-	// ==============================================
-	const [playerSize, setPlayerSize] = useState({ width: 0, height: 0 });
+	// ASPECT RATIO 16:9
+	const ASPECT_RATIO = 16 / 9;
+
+	// Helper to get dynamic sizes
+	const getDefaultSize = () => {
+		const width = typeof window !== 'undefined' ? window.innerWidth * 0.5 : 800;
+		return { width, height: width / ASPECT_RATIO };
+	};
+
+	const getMiniSize = () => {
+		const width =
+			typeof window !== 'undefined' ? window.innerWidth * 0.25 : 400;
+		return { width, height: width / ASPECT_RATIO };
+	};
+
+	const [playerSize, setPlayerSize] = useState({ width: 800, height: 450 });
 	const [isResizing, setIsResizing] = useState(false);
-
-	const [currentTime, setCurrentTime] = useState(0);
-	const [duration, setDuration] = useState(0);
+	const [resizeHandle, setResizeHandle] = useState<string | null>(null);
 
 	const videoRef = useRef<HTMLVideoElement>(null);
 	const playerRef = useRef<HTMLDivElement>(null);
 	const containerRef = useRef<HTMLDivElement>(null);
 	const constraintsRef = useRef<HTMLDivElement>(null);
-	const { startNextStep } = useNextStep();
 
-	const aspectRatio = 16 / 9;
+	const resizeStartPos = useRef({ x: 0, y: 0 });
+	const resizeStartSize = useRef({ width: 800, height: 450 });
 
-	const handlePresetSize = useCallback((type: 'full' | 'half' | 'quarter') => {
-		const screenW = window.innerWidth;
-		let targetWidth = 0;
-
-		if (type === 'full') {
-			targetWidth = screenW * 0.95;
-		} else if (type === 'half') {
-			targetWidth = screenW * 0.5;
-		} else if (type === 'quarter') {
-			targetWidth = screenW * 0.25;
-		}
-
-		targetWidth = Math.max(300, Math.min(targetWidth, 1400));
-		setPlayerSize({ width: targetWidth, height: targetWidth / aspectRatio });
+	// Set initial sizes on mount
+	useEffect(() => {
+		setMounted(true);
+		const initial = getDefaultSize();
+		setPlayerSize(initial);
 	}, []);
-
-	const formatTime = (seconds: number) => {
-		const mins = Math.floor(seconds / 60);
-		const secs = Math.floor(seconds % 60);
-		return `${mins}:${secs.toString().padStart(2, '0')}`;
-	};
-
-	const handleProgress = () => {
-		if (videoRef.current) setCurrentTime(videoRef.current.currentTime);
-	};
-
-	const handleSeek = (
-		e: React.MouseEvent<HTMLDivElement> | React.TouchEvent<HTMLDivElement>,
-	) => {
-		if (!videoRef.current || !duration) return;
-		const rect = e.currentTarget.getBoundingClientRect();
-		const clientX =
-			'touches' in e
-				? (e as React.TouchEvent).touches[0].clientX
-				: (e as React.MouseEvent).clientX;
-		const x = clientX - rect.left;
-		videoRef.current.currentTime = (x / rect.width) * duration;
-	};
-
-	const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-		const newVolume = parseFloat(e.target.value);
-		setVolume(newVolume);
-		if (videoRef.current) {
-			videoRef.current.volume = newVolume;
-			videoRef.current.muted = newVolume === 0;
-			setIsMuted(newVolume === 0);
-		}
-	};
-
-	const toggleMute = () => {
-		if (videoRef.current) {
-			const newMuteState = !isMuted;
-			videoRef.current.muted = newMuteState;
-			setIsMuted(newMuteState);
-			if (!newMuteState && volume === 0) {
-				setVolume(0.5);
-				videoRef.current.volume = 0.5;
-			}
-		}
-	};
-
-	const skipTime = (amount: number) => {
-		if (videoRef.current) {
-			videoRef.current.currentTime = Math.min(
-				Math.max(videoRef.current.currentTime + amount, 0),
-				duration,
-			);
-		}
-	};
 
 	const startVideoTour = useCallback(
 		(id: string) => {
@@ -207,30 +143,61 @@ export default function VideoPortal() {
 		return () => {
 			window.removeEventListener('keydown', handleKeyDown);
 			document.removeEventListener('fullscreenchange', handleFsChange);
+	}, []);
+
+	// ==============================================
+	// RESIZE HANDLERS
+	// ==============================================
+	const startResize = (e: React.MouseEvent) => {
+		e.preventDefault();
+		e.stopPropagation();
+		if (!playerRef.current || isFullscreen) return;
+
+		resizeStartPos.current = { x: e.clientX, y: e.clientY };
+		resizeStartSize.current = {
+			width: playerSize.width,
+			height: playerSize.height,
 		};
-	}, [activeVideo, duration]);
 
-	const handleDecline = () => {
-		localStorage.setItem('protrack_welcome_played', 'true');
-		setShowWelcomeCard(false);
-		window.dispatchEvent(new Event('tutorial-skipped'));
+		setIsResizing(true);
+		document.addEventListener('mousemove', handleResizeMove);
+		document.addEventListener('mouseup', handleResizeEnd);
+		document.body.style.cursor = 'nwse-resize';
 	};
 
-	const togglePlay = () => {
-		if (!videoRef.current) return;
-		videoRef.current.paused
-			? videoRef.current.play()
-			: videoRef.current.pause();
+	const handleResizeMove = (e: MouseEvent) => {
+		const deltaX = e.clientX - resizeStartPos.current.x;
+		const minW = window.innerWidth * 0.15;
+		const maxW = window.innerWidth * 0.9;
+
+		let newWidth = resizeStartSize.current.width + deltaX;
+		newWidth = Math.min(maxW, Math.max(minW, newWidth));
+
+		setPlayerSize({
+			width: newWidth,
+			height: newWidth / ASPECT_RATIO,
+		});
 	};
 
-	const setSpeed = (rate: number) => {
-		setPlaybackRate(rate);
-		if (videoRef.current) videoRef.current.playbackRate = rate;
-		setShowSpeedMenu(false);
+	const handleResizeEnd = () => {
+		setIsResizing(false);
+		document.removeEventListener('mousemove', handleResizeMove);
+		document.removeEventListener('mouseup', handleResizeEnd);
+		document.body.style.cursor = 'default';
 	};
+
+	const startVideoTour = useCallback((id: string) => {
+		const video = TUTORIALS[id];
+		if (video) {
+			setActiveVideo(video);
+			setIsFullscreen(false);
+			setIsLoading(true);
+			setShowWelcomeCard(false);
+			setPlayerSize(getDefaultSize());
+		}
+	}, []);
 
 	useEffect(() => {
-		setMounted(true);
 		const handleTriggerInvite = () =>
 			setTimeout(() => setShowWelcomeCard(true), 1000);
 		const handleManualPlay = (e: any) => startVideoTour(e.detail.id);
@@ -317,55 +284,61 @@ export default function VideoPortal() {
 						drag={!isFullscreen && !isResizing}
 						dragMomentum={false}
 						dragConstraints={constraintsRef}
-						initial={{ scale: 0.8, opacity: 0 }}
 						animate={{
-							scale: 1,
-							opacity: 1,
 							width: isFullscreen ? '100vw' : playerSize.width,
 							height: isFullscreen ? '100vh' : 'auto',
-							borderRadius: isFullscreen ? 0 : '2rem',
+							borderRadius: isFullscreen ? 0 : '1.5rem',
+							x: isFullscreen ? 0 : undefined,
+							y: isFullscreen ? 0 : undefined,
 						}}
-						exit={{ scale: 0.8, opacity: 0 }}
-						className={`absolute pointer-events-auto bg-zinc-950 shadow-2xl border overflow-hidden ${isResizing ? 'border-blue-500 shadow-blue-500/20' : 'border-white/10'}`}
-						style={{ touchAction: 'none', zIndex: isFullscreen ? 9999 : 10001 }}
+						className={`pointer-events-auto bg-zinc-950 shadow-2xl border-2 overflow-hidden ${isFullscreen ? 'fixed inset-0 z-[9999]' : 'absolute'} ${isResizing ? 'border-blue-500' : 'border-white/10'}`}
+						style={{
+							left: isFullscreen ? 0 : '10%',
+							top: isFullscreen ? 0 : '10%',
+						}}
 					>
-						<div className='flex items-center justify-between p-3 md:p-4 bg-zinc-900/90 border-b border-white/5 cursor-grab active:cursor-grabbing'>
-							<div className='flex items-center gap-2 md:gap-3'>
+						{/* Header with Preset Size Controls */}
+						<div className='flex items-center justify-between p-3 bg-zinc-900/90 border-b border-white/5 cursor-grab active:cursor-grabbing'>
+							<div className='flex items-center gap-3'>
 								<GripHorizontal
-									className='text-zinc-600 hidden md:block'
+									className='text-zinc-600'
 									size={18}
 								/>
-								<span className='text-[10px] md:text-[11px] font-black text-zinc-400 uppercase tracking-widest truncate max-w-32'>
+								<span className='text-[10px] font-bold text-zinc-400 uppercase tracking-widest'>
 									{activeVideo.title}
 								</span>
 							</div>
+
 							<div className='flex items-center gap-1'>
+								{/* Preset Size Buttons */}
+								{!isFullscreen && (
+									<div className='flex bg-black/40 rounded-lg p-1 mr-2 border border-white/5'>
+										<button
+											onClick={() => setPlayerSize(getMiniSize())}
+											className={`p-1.5 rounded-md transition-colors ${playerSize.width < window.innerWidth * 0.3 ? 'bg-blue-600 text-white' : 'text-zinc-500 hover:text-zinc-300'}`}
+											title='Half of Default (1/4 Screen)'
+										>
+											<Laptop size={14} />
+										</button>
+										<button
+											onClick={() => setPlayerSize(getDefaultSize())}
+											className={`p-1.5 rounded-md transition-colors ${playerSize.width >= window.innerWidth * 0.3 && playerSize.width < window.innerWidth * 0.7 ? 'bg-blue-600 text-white' : 'text-zinc-500 hover:text-zinc-300'}`}
+											title='Default (1/2 Screen)'
+										>
+											<Monitor size={14} />
+										</button>
+									</div>
+								)}
+
 								<button
-									onClick={() => handlePresetSize('full')}
-									className='p-2 hover:bg-white/10 rounded-lg text-zinc-400'
-									title='Full Width'
+									onClick={toggleFullscreen}
+									className='p-2 hover:bg-white/10 rounded-xl text-zinc-400'
 								>
-									<Maximize size={16} />
-								</button>
-								<button
-									onClick={() => handlePresetSize('half')}
-									className='p-2 hover:bg-white/10 rounded-lg text-zinc-400'
-									title='Half Screen (Default)'
-								>
-									<Layout size={16} />
-								</button>
-								<button
-									onClick={() => handlePresetSize('quarter')}
-									className='p-2 hover:bg-white/10 rounded-lg text-zinc-400'
-									title='Quarter Screen'
-								>
-									<Minimize2 size={16} />
-								</button>
-								<button
-									onClick={toggleNativeFullscreen}
-									className='p-2 hover:bg-white/10 rounded-lg text-zinc-400'
-								>
-									<Maximize2 size={16} />
+									{isFullscreen ? (
+										<Minimize2 size={16} />
+									) : (
+										<Maximize2 size={16} />
+									)}
 								</button>
 								<button
 									onClick={() => setActiveVideo(null)}
@@ -378,7 +351,8 @@ export default function VideoPortal() {
 
 						<div
 							ref={containerRef}
-							className='relative aspect-video bg-black group/video flex items-center justify-center'
+							className='relative bg-black group/video'
+							style={{ aspectRatio: ASPECT_RATIO }}
 						>
 							{isLoading && (
 								<Loader2
@@ -392,169 +366,19 @@ export default function VideoPortal() {
 								autoPlay
 								playsInline
 								muted={isMuted}
-								onTimeUpdate={handleProgress}
-								onLoadedMetadata={() =>
-									setDuration(videoRef.current?.duration || 0)
-								}
-								onPlay={() => setIsPaused(false)}
-								onPause={() => setIsPaused(true)}
-								onCanPlay={() => {
-									setIsLoading(false);
-									if (videoRef.current)
-										videoRef.current.playbackRate = playbackRate;
-								}}
-								onEnded={() => setIsFinished(true)}
-								className={`w-full h-full object-contain ${isLoading ? 'opacity-0' : 'opacity-100'}`}
+								onCanPlay={() => setIsLoading(false)}
+								className='w-full h-full object-contain'
 							/>
 
-							{!isLoading && (
-								<div className='absolute inset-0 opacity-0 group-hover/video:opacity-100 transition-opacity bg-black/40 flex flex-col items-center justify-center pointer-events-auto'>
-									<div className='flex items-center gap-4 md:gap-8'>
-										<button
-											onClick={() => skipTime(-10)}
-											className='p-2 text-white/70 hover:text-white'
-										>
-											<Rewind
-												size={24}
-												fill='currentColor'
-											/>
-										</button>
-										<button
-											onClick={togglePlay}
-											className='p-4 md:p-6 bg-white/20 hover:bg-white/30 text-white rounded-full transition-all backdrop-blur-sm'
-										>
-											{isPaused ? (
-												<Play
-													fill='white'
-													size={24}
-												/>
-											) : (
-												<Pause
-													fill='white'
-													size={24}
-												/>
-											)}
-										</button>
-										<button
-											onClick={() => skipTime(10)}
-											className='p-2 text-white/70 hover:text-white'
-										>
-											<FastForward
-												size={24}
-												fill='currentColor'
-											/>
-										</button>
-									</div>
-
-									<div className='absolute bottom-0 left-0 right-0 p-3 md:p-4 bg-gradient-to-t from-black/90 to-transparent'>
-										<div className='flex items-center gap-2 mb-2'>
-											<span className='text-[9px] font-mono text-zinc-300'>
-												{formatTime(currentTime)}
-											</span>
-											<div
-												className='relative h-1.5 flex-1 bg-white/20 rounded-full cursor-pointer'
-												onClick={handleSeek}
-											>
-												<motion.div
-													className='absolute h-full bg-blue-500 rounded-full'
-													style={{
-														width: `${(currentTime / duration) * 100}%`,
-													}}
-												/>
-											</div>
-											<span className='text-[9px] font-mono text-zinc-300'>
-												{formatTime(duration)}
-											</span>
-										</div>
-										<div className='flex justify-between items-center relative'>
-											<div className='flex items-center gap-2 group/volume'>
-												<button
-													onClick={toggleMute}
-													className='p-1.5 bg-zinc-900/80 text-white rounded-md border border-white/10 hover:bg-zinc-800'
-												>
-													{isMuted || volume === 0 ? (
-														<VolumeX
-															size={14}
-															className='text-red-400'
-														/>
-													) : volume < 0.5 ? (
-														<Volume1
-															size={14}
-															className='text-blue-400'
-														/>
-													) : (
-														<Volume2
-															size={14}
-															className='text-blue-400'
-														/>
-													)}
-												</button>
-												<input
-													type='range'
-													min='0'
-													max='1'
-													step='0.05'
-													value={isMuted ? 0 : volume}
-													onChange={handleVolumeChange}
-													className='w-0 group-hover/volume:w-20 transition-all duration-300 accent-blue-500 h-1 cursor-pointer opacity-0 group-hover/volume:opacity-100'
-												/>
-											</div>
-
-											<div className='flex items-center gap-2'>
-												<AnimatePresence>
-													{showSpeedMenu && (
-														<motion.div
-															initial={{ opacity: 0, y: 10 }}
-															animate={{ opacity: 1, y: 0 }}
-															exit={{ opacity: 0, y: 10 }}
-															className='absolute bottom-10 right-0 bg-zinc-900 border border-white/10 rounded-xl overflow-hidden flex flex-col min-w-15'
-														>
-															{[2, 1.5, 1, 0.5].map((rate) => (
-																<button
-																	key={rate}
-																	onClick={() => setSpeed(rate)}
-																	className={`px-3 py-2 text-[10px] font-bold ${playbackRate === rate ? 'bg-blue-600 text-white' : 'text-zinc-400 hover:bg-white/5'}`}
-																>
-																	{rate}x
-																</button>
-															))}
-														</motion.div>
-													)}
-												</AnimatePresence>
-												<button
-													onClick={() => setShowSpeedMenu(!showSpeedMenu)}
-													className='flex items-center gap-1.5 px-2 py-1 bg-zinc-900/80 text-white rounded-md border border-white/10'
-												>
-													<Gauge
-														size={12}
-														className='text-blue-400'
-													/>
-													<span className='text-[9px] font-bold'>
-														{playbackRate}x
-													</span>
-												</button>
-											</div>
-										</div>
-									</div>
-								</div>
-							)}
-
+							{/* Manual Resize Handle - Bottom Right */}
 							{!isFullscreen && (
 								<div
-									className='absolute bottom-0 right-0 w-8 h-8 cursor-nwse-resize z-50 flex items-end justify-end p-1 hover:bg-blue-500/10 transition-colors'
 									onMouseDown={startResize}
+									className='absolute bottom-0 right-0 w-6 h-6 cursor-nwse-resize z-50 flex items-end justify-end p-1 group'
 								>
-									<div className='w-2.5 h-2.5 border-r-2 border-b-2 border-white/30 rounded-br-[2px]' />
+									<div className='w-2 h-2 border-r-2 border-b-2 border-white/30 group-hover:border-blue-500 transition-colors' />
 								</div>
 							)}
-						</div>
-
-						{/* DESCRIPTION BAR (from image_6a0ee3.png) */}
-						<div className='w-full bg-[#0a0a0a] py-4 px-6 border-t border-white/5 text-center'>
-							<p className='text-zinc-400 text-xs md:text-sm font-medium leading-relaxed tracking-wide opacity-90'>
-								A complete walkthrough of your new productivity workspace. Learn
-								how to navigate through projects and track tasks.
-							</p>
 						</div>
 					</motion.div>
 				)}
