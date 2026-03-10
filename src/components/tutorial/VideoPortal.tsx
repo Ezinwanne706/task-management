@@ -2,6 +2,7 @@
 /* eslint-disable react/no-unescaped-entities */
 /* eslint-disable react-hooks/immutability */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable react-hooks/immutability */
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -366,82 +367,39 @@ export default function VideoPortal() {
 		setShowSpeedMenu(false);
 	};
 
-	useEffect(() => {
-		setMounted(true);
-		const handleTriggerInvite = () =>
-			setTimeout(() => setShowWelcomeCard(true), 1000);
-		const handleManualPlay = (e: any) => startVideoTour(e.detail.id);
-		window.addEventListener('show-welcome-invitation', handleTriggerInvite);
-		window.addEventListener('play-tutorial', handleManualPlay as EventListener);
-		return () => {
-			window.removeEventListener(
-				'show-welcome-invitation',
-				handleTriggerInvite,
-			);
-			window.removeEventListener(
-				'play-tutorial',
-				handleManualPlay as EventListener,
-			);
-		};
-	}, [startVideoTour]);
+  useEffect(() => {
+    setMounted(true);
+    const handleTriggerInvite = () => setTimeout(() => setShowWelcomeCard(true), 1000);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const handleManualPlay = (e: any) => startVideoTour(e.detail.id);
+    window.addEventListener('show-welcome-invitation', handleTriggerInvite);
+    window.addEventListener('play-tutorial', handleManualPlay as EventListener);
+    return () => {
+      window.removeEventListener('show-welcome-invitation', handleTriggerInvite);
+      window.removeEventListener('play-tutorial', handleManualPlay as EventListener);
+    };
+  }, [startVideoTour]);
 
 	if (!mounted) return null;
 
-	return createPortal(
-		<>
-			{/* Constraints Reference */}
-			<div
-				ref={constraintsRef}
-				className='fixed inset-0 pointer-events-none'
-			/>
-
-			<div className='fixed inset-0 pointer-events-none z-[10000] flex items-center justify-center p-4'>
-				<AnimatePresence>
-					{showWelcomeCard && !activeVideo && (
-						<>
-							<motion.div
-								initial={{ opacity: 0 }}
-								animate={{ opacity: 1 }}
-								exit={{ opacity: 0 }}
-								className='absolute inset-0 bg-zinc-950/40 backdrop-blur-sm pointer-events-auto'
-								onClick={handleDecline}
-							/>
-							<motion.div
-								initial={{ scale: 0.9, opacity: 0, y: 30 }}
-								animate={{ scale: 1, opacity: 1, y: 0 }}
-								exit={{ scale: 0.9, opacity: 0, y: 30 }}
-								className='absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-[2rem] md:rounded-[2.5rem] p-6 md:p-10 shadow-2xl w-full max-w-[420px] pointer-events-auto text-center border border-gray-100'
-							>
-								<div className='w-16 h-16 md:w-20 md:h-20 bg-blue-600 rounded-3xl md:rounded-4xl flex items-center justify-center mx-auto mb-6 md:mb-8 shadow-xl shadow-blue-200'>
-									<SquarePlay
-										className='text-white'
-										size={window.innerWidth < 768 ? 28 : 36}
-									/>
-								</div>
-								<h2 className='text-2xl md:text-3xl font-black text-gray-900 mb-2 md:mb-3 tracking-tight'>
-									Welcome!
-								</h2>
-								<p className='text-gray-500 mb-6 md:mb-10 leading-relaxed text-sm md:text-base'>
-									Ready for a quick video tour?
-								</p>
-								<div className='space-y-3'>
-									<button
-										onClick={() => startVideoTour('onboarding')}
-										className='w-full bg-[#1e1e1e] text-white font-bold py-4 md:py-5 rounded-xl md:rounded-2xl flex items-center justify-center gap-3'
-									>
-										<PlayCircle size={20} /> Yes, start tour
-									</button>
-									<button
-										onClick={handleDecline}
-										className='w-full bg-white text-gray-400 font-bold py-4 md:py-5 rounded-xl md:rounded-2xl border border-gray-100'
-									>
-										No, I'll explore
-									</button>
-								</div>
-							</motion.div>
-						</>
-					)}
-				</AnimatePresence>
+  return createPortal(
+    <div className="fixed inset-0 pointer-events-none z-10000 flex items-center justify-center p-4">
+      <AnimatePresence>
+        {showWelcomeCard && !activeVideo && (
+          <>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-zinc-950/40 backdrop-blur-sm pointer-events-auto" />
+            <motion.div initial={{ scale: 0.9, opacity: 0, y: 30 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.9, opacity: 0, y: 30 }} className="relative bg-white rounded-[2rem] md:rounded-[2.5rem] p-6 md:p-10 shadow-2xl w-full max-w-[420px] pointer-events-auto text-center border border-gray-100">
+              <div className="w-16 h-16 md:w-20 md:h-20 bg-blue-600 rounded-3xl md:rounded-4xl flex items-center justify-center mx-auto mb-6 md:mb-8 shadow-xl shadow-blue-200"><SquarePlay className="text-white" size={window.innerWidth < 768 ? 28 : 36} /></div>
+              <h2 className="text-2xl md:text-3xl font-black text-gray-900 mb-2 md:mb-3 tracking-tight">Welcome!</h2>
+              <p className="text-gray-500 mb-6 md:mb-10 leading-relaxed text-sm md:text-base">Ready for a quick video tour?</p>
+              <div className="space-y-3">
+                <button onClick={() => startVideoTour('onboarding')} className="w-full bg-[#1e1e1e] text-white font-bold py-4 md:py-5 rounded-xl md:rounded-2xl flex items-center justify-center gap-3"><PlayCircle size={20} /> Yes, start tour</button>
+                <button onClick={handleDecline} className="w-full bg-white text-gray-400 font-bold py-4 md:py-5 rounded-xl md:rounded-2xl border border-gray-100">No, I&apos;ll explore</button>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
 
 				<AnimatePresence>
 					{activeVideo && (
