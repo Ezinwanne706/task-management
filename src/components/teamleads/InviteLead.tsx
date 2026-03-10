@@ -114,9 +114,11 @@ const InviteLead: React.FC<InviteLeadProps> = ({ isOpen, onClose }) => {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                     </svg>
                     <datalist id="departments">
-                      <option value="Manager" />
-                      <option value="Developer" />
-                      <option value="Designer" />
+                      <option value="Project" />
+                      <option value="Innovation" />
+                      <option value="Cyber Security" />
+                      <option value="Human Resources" />
+                      <option value="Sales" />
                     </datalist>
                   </div>
                 </div>
