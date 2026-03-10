@@ -17,9 +17,11 @@ import {
 	GripHorizontal,
 	PlayCircle,
 	SquarePlay,
-	Monitor,
-	Laptop,
-	Tv
+	Layout,
+	Maximize,
+	Volume2,
+	VolumeX,
+	Volume1,
 } from 'lucide-react';
 import { TUTORIALS, TutorialVideo } from './video-data';
 
@@ -27,27 +29,14 @@ export default function VideoPortal() {
 	const [activeVideo, setActiveVideo] = useState<TutorialVideo | null>(null);
 	const [showWelcomeCard, setShowWelcomeCard] = useState(false);
 	const [isLoading, setIsLoading] = useState(true);
+	const [isPaused, setIsPaused] = useState(false);
 	const [isFullscreen, setIsFullscreen] = useState(false);
 	const [isMuted, setIsMuted] = useState(false);
+	const [volume, setVolume] = useState(0.8);
 	const [mounted, setMounted] = useState(false);
-	
-	// ASPECT RATIO 16:9
-	const ASPECT_RATIO = 16 / 9;
 
-	// Helper to get dynamic sizes
-	const getDefaultSize = () => {
-		const width = typeof window !== 'undefined' ? window.innerWidth * 0.5 : 800;
-		return { width, height: width / ASPECT_RATIO };
-	};
-
-	const getMiniSize = () => {
-		const width = typeof window !== 'undefined' ? window.innerWidth * 0.25 : 400;
-		return { width, height: width / ASPECT_RATIO };
-	};
-
-	const [playerSize, setPlayerSize] = useState({ width: 800, height: 450 });
+	const [playerSize, setPlayerSize] = useState({ width: 0, height: 0 });
 	const [isResizing, setIsResizing] = useState(false);
-	const [resizeHandle, setResizeHandle] = useState<string | null>(null);
 
 	const videoRef = useRef<HTMLVideoElement>(null);
 	const playerRef = useRef<HTMLDivElement>(null);
@@ -55,45 +44,55 @@ export default function VideoPortal() {
 	const constraintsRef = useRef<HTMLDivElement>(null);
 
 	const resizeStartPos = useRef({ x: 0, y: 0 });
-	const resizeStartSize = useRef({ width: 800, height: 450 });
+	const resizeStartSize = useRef({ width: 0, height: 0 });
+	const aspectRatio = 16 / 9;
 
-	// Set initial sizes on mount
-	useEffect(() => {
-		setMounted(true);
-		const initial = getDefaultSize();
-		setPlayerSize(initial);
-	}, []);
+	const handlePresetSize = useCallback((type: 'half' | 'quarter') => {
+		const screenW = window.innerWidth;
+		let targetWidth = type === 'half' ? screenW * 0.5 : screenW * 0.25;
+		targetWidth = Math.max(300, Math.min(targetWidth, 1400));
+		setPlayerSize({ width: targetWidth, height: targetWidth / aspectRatio });
+	}, [aspectRatio]);
 
-	const toggleFullscreen = useCallback(async () => {
-		if (!containerRef.current) return;
-		try {
-			if (!isFullscreen) {
-				if (containerRef.current.requestFullscreen) await containerRef.current.requestFullscreen();
-			} else {
-				if (document.exitFullscreen) await document.exitFullscreen();
-			}
-		} catch (err) {
-			console.error(err);
+	const startVideoTour = useCallback((id: string) => {
+		const video = TUTORIALS[id];
+		if (video) {
+			setActiveVideo(video);
+			setIsFullscreen(false);
+			setIsLoading(true);
+			setShowWelcomeCard(false);
+			handlePresetSize('half');
 		}
-	}, [isFullscreen]);
+	}, [handlePresetSize]);
 
-	useEffect(() => {
-		const handleFsChange = () => setIsFullscreen(!!document.fullscreenElement);
-		document.addEventListener('fullscreenchange', handleFsChange);
-		return () => document.removeEventListener('fullscreenchange', handleFsChange);
-	}, []);
+	const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+		const newVolume = parseFloat(e.target.value);
+		setVolume(newVolume);
+		if (videoRef.current) {
+			videoRef.current.volume = newVolume;
+			videoRef.current.muted = newVolume === 0;
+			setIsMuted(newVolume === 0);
+		}
+	};
 
-	// ==============================================
-	// RESIZE HANDLERS
-	// ==============================================
+	const toggleMute = () => {
+		if (videoRef.current) {
+			const newMuteState = !isMuted;
+			videoRef.current.muted = newMuteState;
+			setIsMuted(newMuteState);
+			if (!newMuteState && volume === 0) {
+				setVolume(0.5);
+				videoRef.current.volume = 0.5;
+			}
+		}
+	};
+
 	const startResize = (e: React.MouseEvent) => {
 		e.preventDefault();
 		e.stopPropagation();
-		if (!playerRef.current || isFullscreen) return;
-
+		if (isFullscreen) return;
 		resizeStartPos.current = { x: e.clientX, y: e.clientY };
 		resizeStartSize.current = { width: playerSize.width, height: playerSize.height };
-
 		setIsResizing(true);
 		document.addEventListener('mousemove', handleResizeMove);
 		document.addEventListener('mouseup', handleResizeEnd);
@@ -101,17 +100,10 @@ export default function VideoPortal() {
 	};
 
 	const handleResizeMove = (e: MouseEvent) => {
+		if (!isResizing) return;
 		const deltaX = e.clientX - resizeStartPos.current.x;
-		const minW = window.innerWidth * 0.15;
-		const maxW = window.innerWidth * 0.9;
-		
-		let newWidth = resizeStartSize.current.width + deltaX;
-		newWidth = Math.min(maxW, Math.max(minW, newWidth));
-
-		setPlayerSize({
-			width: newWidth,
-			height: newWidth / ASPECT_RATIO
-		});
+		const newWidth = Math.max(300, Math.min(window.innerWidth * 0.95, resizeStartSize.current.width + deltaX));
+		setPlayerSize({ width: newWidth, height: newWidth / aspectRatio });
 	};
 
 	const handleResizeEnd = () => {
@@ -121,23 +113,27 @@ export default function VideoPortal() {
 		document.body.style.cursor = 'default';
 	};
 
-	const startVideoTour = useCallback((id: string) => {
-		const video = TUTORIALS[id];
-		if (video) {
-			setActiveVideo(video);
-			setIsFullscreen(false);
-			setIsLoading(true);
-			setShowWelcomeCard(false);
-			setPlayerSize(getDefaultSize());
-		}
-	}, []);
+	const toggleFullscreen = useCallback(async () => {
+		if (!containerRef.current) return;
+		try {
+			if (!isFullscreen) {
+				if (containerRef.current.requestFullscreen) await containerRef.current.requestFullscreen();
+			} else {
+				if (document.exitFullscreen) await document.exitFullscreen();
+			}
+		} catch (err) { console.error(err); }
+	}, [isFullscreen]);
 
 	useEffect(() => {
+		setMounted(true);
+		const handleFsChange = () => setIsFullscreen(!!document.fullscreenElement);
+		document.addEventListener('fullscreenchange', handleFsChange);
 		const handleTriggerInvite = () => setTimeout(() => setShowWelcomeCard(true), 1000);
 		const handleManualPlay = (e: any) => startVideoTour(e.detail.id);
 		window.addEventListener('show-welcome-invitation', handleTriggerInvite);
 		window.addEventListener('play-tutorial', handleManualPlay as EventListener);
 		return () => {
+			document.removeEventListener('fullscreenchange', handleFsChange);
 			window.removeEventListener('show-welcome-invitation', handleTriggerInvite);
 			window.removeEventListener('play-tutorial', handleManualPlay as EventListener);
 		};
@@ -146,24 +142,20 @@ export default function VideoPortal() {
 	if (!mounted) return null;
 
 	return createPortal(
-		<div className='fixed inset-0 pointer-events-none z-[10000] flex items-center justify-center p-4'>
-			<div ref={constraintsRef} className='absolute inset-0 pointer-events-none' />
+		<div className="fixed inset-0 pointer-events-none z-[10000] flex items-center justify-center p-4">
+			<div ref={constraintsRef} className="absolute inset-0 pointer-events-none" />
 
 			<AnimatePresence>
 				{showWelcomeCard && !activeVideo && (
 					<>
-						<motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className='absolute inset-0 bg-zinc-950/40 backdrop-blur-sm pointer-events-auto' />
-						<motion.div initial={{ scale: 0.9, opacity: 0, y: 30 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.9, opacity: 0, y: 30 }} className='relative bg-white rounded-[2.5rem] p-10 shadow-2xl w-full max-w-[420px] pointer-events-auto text-center border border-gray-100'>
-							<div className='w-20 h-20 bg-blue-600 rounded-[2rem] flex items-center justify-center mx-auto mb-8 shadow-xl shadow-blue-200'>
-								<SquarePlay className='text-white' size={36} />
-							</div>
-							<h2 className='text-3xl font-black text-gray-900 mb-3 tracking-tight'>Welcome!</h2>
-							<p className='text-gray-500 mb-10 leading-relaxed'>Ready for a quick video tour?</p>
-							<div className='space-y-3'>
-								<button onClick={() => startVideoTour('onboarding')} className='w-full bg-[#1e1e1e] text-white font-bold py-5 rounded-2xl flex items-center justify-center gap-3'>
-									<PlayCircle size={20} /> Yes, start tour
-								</button>
-								<button onClick={() => setShowWelcomeCard(false)} className='w-full bg-white text-gray-400 font-bold py-5 rounded-2xl border border-gray-100'>No, I'll explore</button>
+						<motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-zinc-950/40 backdrop-blur-sm pointer-events-auto" />
+						<motion.div initial={{ scale: 0.9, opacity: 0, y: 30 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.9, opacity: 0, y: 30 }} className="relative bg-white rounded-[2.5rem] p-10 shadow-2xl w-full max-w-[420px] pointer-events-auto text-center border border-gray-100">
+							<div className="w-20 h-20 bg-blue-600 rounded-[2rem] flex items-center justify-center mx-auto mb-8 shadow-xl shadow-blue-200"><SquarePlay className="text-white" size={36} /></div>
+							<h2 className="text-3xl font-black text-gray-900 mb-3 tracking-tight">Welcome!</h2>
+							<p className="text-gray-500 mb-10 leading-relaxed">Ready for a quick video tour?</p>
+							<div className="space-y-3">
+								<button onClick={() => startVideoTour('onboarding')} className="w-full bg-[#1e1e1e] text-white font-bold py-5 rounded-2xl flex items-center justify-center gap-3"><PlayCircle size={20} /> Yes, start tour</button>
+								<button onClick={() => setShowWelcomeCard(false)} className="w-full bg-white text-gray-400 font-bold py-5 rounded-2xl border border-gray-100">No, I'll explore</button>
 							</div>
 						</motion.div>
 					</>
@@ -177,71 +169,64 @@ export default function VideoPortal() {
 						drag={!isFullscreen && !isResizing}
 						dragMomentum={false}
 						dragConstraints={constraintsRef}
+						initial={{ scale: 0.8, opacity: 0 }}
 						animate={{
+							scale: 1, opacity: 1,
 							width: isFullscreen ? '100vw' : playerSize.width,
 							height: isFullscreen ? '100vh' : 'auto',
 							borderRadius: isFullscreen ? 0 : '1.5rem',
-							x: isFullscreen ? 0 : undefined,
-							y: isFullscreen ? 0 : undefined,
 						}}
-						className={`pointer-events-auto bg-zinc-950 shadow-2xl border-2 overflow-hidden ${isFullscreen ? 'fixed inset-0 z-[9999]' : 'absolute'} ${isResizing ? 'border-blue-500' : 'border-white/10'}`}
-						style={{ left: isFullscreen ? 0 : '10%', top: isFullscreen ? 0 : '10%' }}
+						exit={{ scale: 0.8, opacity: 0 }}
+						className={`pointer-events-auto bg-zinc-950 shadow-2xl border-2 overflow-hidden ${isFullscreen ? 'fixed inset-0 z-[9999]' : 'absolute'} ${isResizing ? 'border-blue-500 shadow-blue-500/20' : 'border-white/10'}`}
+						style={{ left: isFullscreen ? 0 : undefined, top: isFullscreen ? 0 : undefined, touchAction: 'none' }}
 					>
-						{/* Header with Preset Size Controls */}
-						<div className='flex items-center justify-between p-3 bg-zinc-900/90 border-b border-white/5 cursor-grab active:cursor-grabbing'>
-							<div className='flex items-center gap-3'>
-								<GripHorizontal className='text-zinc-600' size={18} />
-								<span className='text-[10px] font-bold text-zinc-400 uppercase tracking-widest'>{activeVideo.title}</span>
+						{/* Header */}
+						<div className="flex items-center justify-between p-3 bg-zinc-900/90 border-b border-white/5 cursor-grab active:cursor-grabbing">
+							<div className="flex items-center gap-3">
+								<GripHorizontal className="text-zinc-600" size={18} />
+								<span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest truncate max-w-[120px]">{activeVideo.title}</span>
 							</div>
-							
-							<div className='flex items-center gap-1'>
-								{/* Preset Size Buttons */}
-								{!isFullscreen && (
-									<div className="flex bg-black/40 rounded-lg p-1 mr-2 border border-white/5">
-										<button 
-											onClick={() => setPlayerSize(getMiniSize())}
-											className={`p-1.5 rounded-md transition-colors ${playerSize.width < window.innerWidth * 0.3 ? 'bg-blue-600 text-white' : 'text-zinc-500 hover:text-zinc-300'}`}
-											title="Half of Default (1/4 Screen)"
-										>
-											<Laptop size={14} />
-										</button>
-										<button 
-											onClick={() => setPlayerSize(getDefaultSize())}
-											className={`p-1.5 rounded-md transition-colors ${playerSize.width >= window.innerWidth * 0.3 && playerSize.width < window.innerWidth * 0.7 ? 'bg-blue-600 text-white' : 'text-zinc-500 hover:text-zinc-300'}`}
-											title="Default (1/2 Screen)"
-										>
-											<Monitor size={14} />
-										</button>
-									</div>
-								)}
-
-								<button onClick={toggleFullscreen} className='p-2 hover:bg-white/10 rounded-xl text-zinc-400'>
-									{isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-								</button>
-								<button onClick={() => setActiveVideo(null)} className='p-2 hover:bg-red-500/20 text-zinc-400'><X size={18} /></button>
+							<div className="flex items-center gap-1">
+								<button onClick={() => handlePresetSize('half')} className="p-2 hover:bg-white/10 rounded-lg text-zinc-400" title="Half Screen"><Layout size={16} /></button>
+								<button onClick={() => handlePresetSize('quarter')} className="p-2 hover:bg-white/10 rounded-lg text-zinc-400" title="Quarter Screen"><Minimize2 size={16} /></button>
+								<button onClick={toggleFullscreen} className="p-2 hover:bg-white/10 rounded-lg text-zinc-400">{isFullscreen ? <Maximize2 size={16} /> : <Maximize size={16} />}</button>
+								<button onClick={() => setActiveVideo(null)} className="p-2 hover:bg-red-500/20 text-zinc-400 ml-1"><X size={18} /></button>
 							</div>
 						</div>
 
 						{/* Video Area */}
-						<div ref={containerRef} className='relative bg-black group/video' style={{ aspectRatio: ASPECT_RATIO }}>
-							{isLoading && <Loader2 className='absolute inset-0 m-auto animate-spin text-blue-500' size={32} />}
-							<video
-								ref={videoRef}
-								src={activeVideo.src}
-								autoPlay
-								playsInline
-								muted={isMuted}
-								onCanPlay={() => setIsLoading(false)}
-								className='w-full h-full object-contain'
+						<div ref={containerRef} className="relative aspect-video bg-black group/video">
+							{isLoading && <Loader2 className="absolute inset-0 m-auto animate-spin text-blue-500" size={32} />}
+							<video 
+								ref={videoRef} 
+								src={activeVideo.src} 
+								autoPlay 
+								playsInline 
+								muted={isMuted} 
+								onCanPlay={() => {
+									setIsLoading(false);
+									if(videoRef.current) videoRef.current.volume = volume;
+								}}
+								className="w-full h-full object-contain" 
 							/>
 							
-							{/* Manual Resize Handle - Bottom Right */}
+							{/* Overlay Volume Controls (Visible on hover) */}
+							<div className="absolute bottom-4 left-4 flex items-center gap-3 opacity-0 group-hover/video:opacity-100 transition-opacity bg-black/40 backdrop-blur-md p-2 rounded-xl border border-white/10 pointer-events-auto">
+								<button onClick={toggleMute} className="text-white hover:text-blue-400 transition-colors">
+									{isMuted || volume === 0 ? <VolumeX size={18} /> : volume < 0.5 ? <Volume1 size={18} /> : <Volume2 size={18} />}
+								</button>
+								<input 
+									type="range" min="0" max="1" step="0.01" 
+									value={isMuted ? 0 : volume} 
+									onChange={handleVolumeChange}
+									className="w-20 h-1 accent-blue-500 bg-white/20 rounded-lg cursor-pointer"
+								/>
+							</div>
+
+							{/* Resize Handle */}
 							{!isFullscreen && (
-								<div
-									onMouseDown={startResize}
-									className='absolute bottom-0 right-0 w-6 h-6 cursor-nwse-resize z-50 flex items-end justify-end p-1 group'
-								>
-									<div className='w-2 h-2 border-r-2 border-b-2 border-white/30 group-hover:border-blue-500 transition-colors' />
+								<div className="absolute bottom-0 right-0 w-6 h-6 cursor-nwse-resize z-20 flex items-end justify-end p-1" onMouseDown={startResize}>
+									<div className="w-2 h-2 border-r-2 border-b-2 border-white/30" />
 								</div>
 							)}
 						</div>
