@@ -26,11 +26,11 @@ const navigationItems: NavigationItem[] = [
 		href: '/dashboard/my-tasks',
 	},
 	{ name: 'Reports', icon: '/reports.svg', href: '/dashboard/reports' },
-	{
-		name: 'Staff Management',
-		icon: '/Workshop.svg',
-		href: '/dashboard/staffManagement',
-	},
+	// {
+	// 	name: 'Staff Management',
+	// 	icon: '/Workshop.svg',
+	// 	href: '/dashboard/staffManagement',
+	// },
 ];
 
 const bottomItems: NavigationItem[] = [

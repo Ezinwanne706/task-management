@@ -112,7 +112,7 @@ export const ProfileMenu = () => {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    const handleVideoClick = () => {
+    const handleStartTutorial = () => {
         setShowMenu(false);
         setShouldGlow(false);
         setShowTooltip(false);
@@ -152,7 +152,7 @@ export const ProfileMenu = () => {
                             className="absolute right-0 top-12 w-60 bg-white rounded-xl shadow-2xl border border-gray-100 py-2 z-[70] overflow-hidden"
                         >
                             <button 
-                                onClick={handleVideoClick}
+                                onClick={handleStartTutorial}
                                 className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 transition-colors group"
                             >
                                 <PlayCircle size={18} className="text-blue-600 group-hover:scale-110 transition-transform" />
