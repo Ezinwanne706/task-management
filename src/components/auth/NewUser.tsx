@@ -143,7 +143,6 @@ export default function NewUser() {
             </div>
           </div>
 
-          {/* 3. Visual Error Message */}
           {passwordError && (
             <div className="flex items-center gap-2 text-red-600 bg-red-50 p-3 rounded-xl animate-in fade-in slide-in-from-top-1">
               <AlertCircle size={16} />

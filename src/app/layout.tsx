@@ -35,37 +35,28 @@ export default function RootLayout({
 }>) {
 	return (
 		<html
-			lang='en'
-			suppressHydrationWarning
-		>
+			lang='en'suppressHydrationWarning>
 			<body
-				className={`
-          ${dmSans.variable}
+			className={`${dmSans.variable}
           font-sans
           antialiased
           bg-gray-50
           min-h-screen
-          text-gray-900
-        `}
-			>
-				
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-			<UserProvider> 
+          text-gray-900`}>
+		  <UserProvider> 
 			<ProjectProvider>
 				<SidebarProvider> 
-				<NextStepProvider> 
 					<HydrationProvider>
-					<NextStep steps={steps}>
+						<NextStepProvider> 
+						<NextStep steps={steps}>
 						{children}
-					</NextStep>
+						</NextStep>
+						</NextStepProvider>
 					</HydrationProvider>
-				</NextStepProvider>
 				</SidebarProvider>
 			</ProjectProvider>
 			</UserProvider>
-				
-			</body>
+		</body>
 		</html>
 	);
 }
