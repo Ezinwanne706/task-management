@@ -8,8 +8,7 @@ import HydrationProvider from '@/providers/HydrationProvider';
 import { ProjectProvider } from '@/context/ProjectContext';
 import { UserProvider } from '@/context/UserContext';
 import steps from '@/components/tutorial/Tour';
-
-
+import { ToastProvider } from '@/components/ui/toast';
 
 const geistSans = Geist({
 	variable: '--font-geist-sans',
@@ -48,9 +47,12 @@ export default function RootLayout({
 				<SidebarProvider> 
 					<HydrationProvider>
 						<NextStepProvider> 
+						<ToastProvider>
+		
 						<NextStep steps={steps}>
 						{children}
 						</NextStep>
+						</ToastProvider>
 						</NextStepProvider>
 					</HydrationProvider>
 				</SidebarProvider>
