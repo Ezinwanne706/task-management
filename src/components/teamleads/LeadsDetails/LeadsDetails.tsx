@@ -9,6 +9,9 @@ import LeadsWorkspace from "./LeadsWorkspace/LeadsWorkspace";
 import Tasks from "./Tasks";
 import { Lead, mockLeads } from "../MockData";
 
+// Define the type for the setter function to match React's Dispatch type
+type SetCurrentView = React.Dispatch<React.SetStateAction<ViewType>>;
+
 type ViewType =
   | "details"
   | "profile"
@@ -30,7 +33,7 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose }) => {
   const [error, setError] = useState<string | null>(null);
   const [currentView, setCurrentView] = useState<ViewType>("profile");
 
-  // --- NEW: History State for Back/Forward Navigation ---
+  // --- History State for Back/Forward Navigation ---
   const [history, setHistory] = useState<ViewType[]>(["profile"]);
   const [historyIndex, setHistoryIndex] = useState(0);
 
@@ -60,13 +63,19 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose }) => {
     }
   }, [leadId]);
 
-  // --- NEW: Handle Tab Changes to track history ---
-  const handleViewChange = (newView: ViewType) => {
-    if (newView === currentView) return;
+  // --- FIXED: Handle Tab Changes with TypeScript compatibility ---
+  const handleViewChange: SetCurrentView = (value) => {
+    // Resolve the next view if a function was passed (prev => next)
+    const nextView = typeof value === 'function' 
+      ? (value as (prevState: ViewType) => ViewType)(currentView) 
+      : value;
+
+    if (nextView === currentView) return;
+
     const newHistory = history.slice(0, historyIndex + 1);
-    setHistory([...newHistory, newView]);
+    setHistory([...newHistory, nextView]);
     setHistoryIndex(newHistory.length);
-    setCurrentView(newView);
+    setCurrentView(nextView);
   };
 
   const goBack = () => {
@@ -91,7 +100,6 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose }) => {
   if (error) return <div className="p-4 text-center text-red-500">{error}</div>;
   if (!lead) return <div className="p-4 text-center">Lead not found</div>;
 
-  // --- NEW: Labels for the breadcrumb ---
   const viewLabels: Record<ViewType, string> = {
     details: "Details",
     profile: "Profile Overview",
@@ -103,7 +111,6 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose }) => {
 
   const NavButton = ({ view, label, mobileLabel }: { view: ViewType; label: string; mobileLabel?: string }) => (
     <button
-      // Use handleViewChange instead of setCurrentView directly
       onClick={() => handleViewChange(view)}
       className={`px-3 py-2 transition-colors text-xs md:text-sm font-semibold border-b-2 whitespace-nowrap ${
         currentView === view
@@ -120,7 +127,7 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose }) => {
     <div className="w-full bg-white">
       <div className="pt-2 px-4 md:px-6">
         
-        {/* --- REPLACED: Simple X button with full Nav Bar --- */}
+        {/* Navigation Bar */}
         <div className="flex items-center justify-between pb-3 mb-4 border-b border-gray-100">
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
@@ -162,7 +169,6 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose }) => {
             <X className="h-5 w-5" />
           </button>
         </div>
-        {/* --- END NEW NAV BAR --- */}
 
         <div className="flex flex-col items-center text-center md:flex-row md:items-start md:text-left gap-4 mb-4">
           <img
@@ -192,16 +198,13 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose }) => {
             <NavButton view="profile" label="Profile Overview" mobileLabel="Profile" />
             <NavButton view="tasks" label="Tasks" />
             <NavButton view="workspaces" label="Workspaces" />
-            {/* <NavButton view="team" label="Team" /> */}
             <NavButton view="performance" label="Performance" />
           </div>
         </div>
       </div>
 
       <div className="p-4 md:p-6">
-        {/* Replaced setCurrentView with handleViewChange in props so child components can also trigger history */}
         {currentView === "profile" && <ProfileOverview lead={lead} onClose={() => {}} setCurrentView={handleViewChange} />}
-        {/* {currentView === "team" && <TeamMembers lead={lead} onClose={() => {}} setCurrentView={handleViewChange} />} */}
         {currentView === "performance" && <Performance lead={lead} onClose={() => {}} setCurrentView={handleViewChange} />}
         {currentView === "workspaces" && <LeadsWorkspace lead={lead} onClose={() => {}} setCurrentView={handleViewChange} />}
         {currentView === "tasks" && <Tasks lead={lead} onClose={() => {}} setCurrentView={handleViewChange} />}
