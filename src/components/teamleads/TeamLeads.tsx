@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import LeadsStatus from './LeadsStatus';
-import InviteLead from './InviteLead'; 
+import InviteLead from './InviteTeamLead'; 
 
 const TeamLeads: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
