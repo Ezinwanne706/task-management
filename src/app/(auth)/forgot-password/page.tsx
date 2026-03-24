@@ -1,9 +1,11 @@
-import ResetPasswordForm from "@/components/auth/ResetPasswordForm";
+import { Suspense } from 'react';
+import ForgotPasswordForm from '@/components/auth/ForgotPasswordForm';
+import LoadingFallback from '@/components/ui/LoadingFalling';
 
 export default function ForgotPasswordPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white p-6">
-      <ResetPasswordForm />
-    </div>
+    <Suspense fallback={<LoadingFallback />}>
+      <ForgotPasswordForm />
+    </Suspense>
   );
 }
