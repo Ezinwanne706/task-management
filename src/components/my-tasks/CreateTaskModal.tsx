@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { X, Calendar, Flag, Tag } from 'lucide-react';
+import { X, Calendar, Flag, ChevronLeft, ChevronRight, ChevronDown, Plus } from 'lucide-react';
 import { DayPicker } from 'react-day-picker'; 
 import 'react-day-picker/dist/style.css'; 
 
@@ -36,6 +36,8 @@ export default function CreateTaskModal({
   const [status, setStatus] = useState('To-Do');
   const [showCalendar, setShowCalendar] = useState(false);
   
+  const isEditing = !!initialTask;
+
   useEffect(() => {
     if (initialTask) {
       setTitle(initialTask.title);
@@ -65,170 +67,201 @@ export default function CreateTaskModal({
 
   if (!isOpen) return null;
 
-  const isEditing = !!initialTask;  
+  const getStatusStyles = (s: string) => {
+    switch (s) {
+      case 'To-Do': return 'bg-gray-100 text-gray-700 border-gray-300';
+      case 'In Progress': return 'bg-blue-50 text-blue-700 border-blue-200';
+      case 'Completed': return 'bg-green-50 text-green-700 border-green-200';
+      default: return 'bg-gray-50 text-gray-600 border-gray-200';
+    }
+  };
+
+  const getPriorityStyles = (p: string) => {
+    const lowerP = p.toLowerCase();
+    switch (lowerP) {
+      case 'high': return { bg: ' text-red-700 border-red-100', color: '#dc2626' };
+      case 'medium': 
+      case 'mid': return { bg: 'text-orange-700 border-orange-100', color: '#d97706' };
+      case 'low': return { bg: ' text-green-700 border-green-100', color: '#16a34a' };
+      default: return { bg: ' text-gray-600 border-gray-100', color: '#4b5563' };
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-
-    const trimmedTitle = title.trim();
-    const trimmedDescription = (description || '').trim();
-    if (!trimmedTitle || !dueDate || !status) {
-      alert('Please fill in all required fields.');  
-      return;
-    }
+    if (!title.trim() || !dueDate) return;
     onCreateTaskAction({
-      title: trimmedTitle,
-      description: trimmedDescription,
+      title: title.trim(),
+      description: description.trim(),
       priority,
       dueDate,
       status,
-      type: 'Personal',  
-      completed: status === 'Completed' ? true : false,
+      type: 'Personal',
+      completed: status === 'Completed',
     });
-    
     onCloseAction();
   };
 
-  const formatDateDisplay = (dateString: string) => {
-    if (!dateString) return 'Select a date';
-
-    const [year, month, day] = dateString.split('-').map(Number);
-    const date = new Date(year, month - 1, day);
-    return date.toLocaleDateString();
-  };
-
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 border-gray-400">
-      <div id='task-form' className="bg-white rounded-2xl w-full max-w-md border-4 border-gray-400 ">
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between ">
-            <div className=' flex items-center gap-x-3'>
-          <h2 className="text-lg font-semibold text-gray-900">{isEditing ? 'Edit Task' : 'New Task'}</h2>
-          <span className="px-1 py-1 bg-white border border-blue-100 border-radius text-blue-600 rounded-md font-small text-sm">
-              Personal
-            </span> 
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100] p-4">
+      <div id='task-form' className="relative bg-white rounded-[2rem] w-full max-w-md border-8 border-gray-100 shadow-xl">
+        
+        {/* Breadcrumb Header */}
+        <div className="px-6 py-3 border-b border-gray-100 flex items-center justify-between">
+          <div className="flex items-center gap-3 text-gray-400">
+            <div className="flex items-center gap-1">
+              <ChevronLeft className="w-4 h-4 cursor-pointer hover:text-gray-900" onClick={onCloseAction} />
+              <ChevronRight className="w-4 h-4" />
             </div>
-          <button onClick={onCloseAction} className="p-1 hover:bg-gray-100 rounded-lg">
-            <X className="w-5 h-5 text-gray-500" />
+            <nav className="flex items-center gap-2 text-xs">
+              <span className="cursor-pointer hover:text-gray-900" onClick={onCloseAction}>Home</span>
+              <span>/</span>
+              <span className="cursor-pointer hover:text-gray-900" onClick={onCloseAction}>My Tasks</span>
+              <span>/</span>
+              <span className="text-gray-900 font-medium">{isEditing ? 'Edit Task' : 'New Task'}</span>
+            </nav>
+          </div>
+          <button onClick={onCloseAction} className="p-1 hover:bg-gray-100 rounded-full">
+            <X className="w-5 h-5 text-gray-400" />
           </button>
         </div>
 
-        {/* Form */}
+        {/* Title Row */}
+        <div className="px-6 pt-5 flex items-center gap-3">
+          <h2 className="text-xl font-bold text-gray-900">{isEditing ? 'Edit Task' : 'New Task'}</h2>
+          <span className="px-2 py-0.5 bg-blue-50 text-blue-600 rounded-md border border-blue-100 text-[10px] font-bold uppercase">
+            Personal
+          </span>
+        </div>
+
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          {/* Task Title */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
-              Task Title
-            </label>
+            <label className="block text-sm font-bold text-gray-700 mb-1.5">Task Title</label>
             <input
               type="text"
               value={title}
+              placeholder='ex.: Document Review with Project Manager'
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.x:Document Review with Project Manager"
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20"
               required
             />
           </div>
 
+          {/* Description */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
-              Description
-            </label>
+            <label className="block text-sm font-bold text-gray-700 mb-1.5">Description</label>
             <textarea
               value={description}
+              placeholder='Add a note'
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Add a note"
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              rows={3}
+              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             />
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
-              <Calendar className="w-4 h-4 inline mr-1" />
-              Due Date
-            </label>
-            <div className="relative w-full">
-              <div 
-                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg bg-white flex items-center justify-between cursor-pointer focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                onClick={() => setShowCalendar(!showCalendar)}
-              >
-                <span className={dueDate ? 'text-gray-900' : 'text-gray-500'}>
-                  {formatDateDisplay(dueDate)}
-                </span>
-                <Calendar className="w-5 h-5 text-gray-500" />
+          <div className="grid grid-cols-2 gap-4">
+            {/* Status Dropdown */}
+            <div className="space-y-1.5">
+              <label className="block text-sm font-bold text-gray-700">Status</label>
+              <div className="relative flex items-center w-full px-3 py-2 border border-gray-300 rounded-lg bg-white">
+                <div className={`px-3 py-1 rounded-full text-xs font-medium border ${getStatusStyles(status)}`}>
+                  {status}
+                </div>
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value)}
+                  className="absolute inset-0 opacity-0 cursor-pointer w-full"
+                >
+                  <option value="To-Do">To-Do</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Completed">Completed</option>
+                </select>
+                <ChevronDown className="ml-auto w-4 h-4 text-gray-400" />
               </div>
-              
-              {showCalendar && (
-                <div className="absolute top-full left-0 z-50 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg">
-                  <DayPicker
-                    mode="single"
-                    selected={dueDate ? new Date(dueDate.replace(/-/g, '/')) : undefined}
-                    onSelect={(date) => {
-                      if (date) {
-                        const y = date.getFullYear();
-                        const m = String(date.getMonth() + 1).padStart(2, '0');
-                        const d = String(date.getDate()).padStart(2, '0');
-                        setDueDate(`${y}-${m}-${d}`);
-                      } else {
-                        setDueDate('');
+            </div>
+
+            {/* Priority Dropdown */}
+            <div className="space-y-1.5">
+              <label className="block text-sm font-bold text-gray-700">Priority</label>
+              <div className="relative flex items-center w-full px-3 py-2 border border-gray-300 rounded-lg bg-white">
+                <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${getPriorityStyles(priority).bg}`}>
+                  <Flag className="w-3 h-3" style={{ fill: getPriorityStyles(priority).color, color: getPriorityStyles(priority).color }} />
+                  {priority}
+                </div>
+                <select
+                  value={priority}
+                  onChange={(e) => setPriority(e.target.value as any)}
+                  className="absolute inset-0 opacity-0 cursor-pointer w-full"
+                >
+                  <option value="Low">Low</option>
+                  <option value="Mid">Mid</option>
+                  <option value="High">High</option>
+                </select>
+                <ChevronDown className="ml-auto w-4 h-4 text-gray-400" />
+              </div>
+            </div>
+          </div>
+
+          {/* Due Date - LOCKED DURING EDITING */}
+          <div className="relative">
+            <label className="block text-sm font-bold text-gray-700 mb-1.5">Due Date</label>
+            <div className="relative">
+              <div 
+                onClick={() => !isEditing && setShowCalendar(!showCalendar)} 
+                className={`w-full px-4 py-2.5 border border-gray-300 rounded-lg flex justify-between items-center text-sm transition-all ${
+                  isEditing 
+                    ? "bg-gray-50 cursor-not-allowed border-gray-200" 
+                    : "cursor-pointer hover:border-blue-400"
+                }`}
+              >
+                <span className={`${dueDate ? "text-gray-900" : "text-gray-400"} ${isEditing ? "text-gray-500 font-medium" : ""}`}>
+                  {dueDate || 'Select a date'}
+                </span>
+                <Calendar className={`w-4 h-4 ${isEditing ? "text-gray-300" : "text-gray-400"}`} />
+              </div>
+
+              {/* Only show calendar if NOT editing */}
+              {showCalendar && !isEditing && (
+                <div className="absolute left-0 bottom-full mb-2 z-[110] bg-white border border-gray-200 rounded-xl shadow-2xl p-2 animate-in fade-in zoom-in duration-200">
+                  <DayPicker 
+                    mode="single" 
+                    selected={dueDate ? new Date(dueDate) : undefined} 
+                    onSelect={(d) => { 
+                      if(d) {
+                        const y = d.getFullYear();
+                        const m = String(d.getMonth() + 1).padStart(2, '0');
+                        const day = String(d.getDate()).padStart(2, '0');
+                        setDueDate(`${y}-${m}-${day}`);
                       }
-                      setShowCalendar(false);
-                    }}
-                    className="p-2"
+                      setShowCalendar(false); 
+                    }} 
                   />
                 </div>
               )}
             </div>
+            {isEditing && (
+              <p className="mt-1.5 text-[10px] text-gray-400 italic font-medium">
+                Due date cannot be modified while editing.
+              </p>
+            )}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                Priority
-              </label>
-              <select
-                value={priority}
-                onChange={(e) => setPriority(e.target.value as 'High' | 'Mid' | 'Low')}
-                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                required
-              >
-                <option value="High">High</option>
-                <option value="Mid">Mid</option>
-                <option value="Low">Low</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                Status
-              </label>
-              <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value)}
-                required
-                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              >
-                <option value="To-Do">To-Do</option>
-                <option value="In Progress">In Progress</option>
-                <option value="Completed">Completed</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Buttons */}
-          <div className="flex gap-3 pt-4">
-            <button
-              type="button"
-              onClick={onCloseAction}
-              className="flex-1 px-4 py-2.5 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+          {/* Footer Actions */}
+          <div className="flex justify-end gap-3 pt-4">
+            <button 
+              type="button" 
+              onClick={onCloseAction} 
+              className="px-6 py-2 text-sm font-bold text-gray-500 hover:text-gray-700 border border-gray-100 rounded-xl transition-colors"
             >
               Cancel
             </button>
-            
-            <button
-              type="submit"
-              className="flex-1 px-4 py-2.5 bg-black text-white rounded-lg hover:bg-black transition-colors font-medium"
+            <button 
+              type="submit" 
+              className="px-6 py-2 bg-[#1A1C1E] text-white rounded-xl font-bold text-sm hover:bg-black transition-all flex items-center gap-2 active:scale-95"
             >
-              {isEditing ? 'Update Task' : '+ Create Task'}
+              {!isEditing && <Plus className="w-4 h-4" />}
+              {isEditing ? 'Update Task' : 'Create Task'}
             </button>
           </div>
         </form>

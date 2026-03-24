@@ -1,6 +1,7 @@
 'use client';
 import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
+import { useSearchParams, useRouter } from 'next/navigation'; // Added for routing
 import { Plus, Search, X, ListFilter, ChevronDown, Loader2 } from 'lucide-react'; 
 import { useToast } from '@/components/ui/toast'; 
 import CreateTaskModal from '@/components/my-tasks/CreateTaskModal';
@@ -11,6 +12,8 @@ const simulateApi = (ms = 800) => new Promise(resolve => setTimeout(resolve, ms)
 
 export default function MyTasksPage() {
   const { showToast } = useToast(); 
+  const searchParams = useSearchParams(); // Hook to read URL params
+  const router = useRouter(); // Hook to clean up URL
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -27,6 +30,21 @@ export default function MyTasksPage() {
 
   const [thisWeeksExpanded, setThisWeeksExpanded] = useState(true);
   const [otherTasksExpanded, setOtherTasksExpanded] = useState(true);
+
+  // --- NEW: Effect to handle auto-opening modal from Sidebar redirect ---
+  useEffect(() => {
+    const action = searchParams.get('action');
+    if (action === 'create') {
+      setEditingTask(null); // Ensure we aren't in edit mode
+      setIsModalOpen(true);
+
+      // Clean up the URL so the modal doesn't re-open on refresh
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete('action');
+      router.replace(`/dashboard/my-tasks${params.toString() ? `?${params.toString()}` : ''}`);
+    }
+  }, [searchParams, router]);
+  // ----------------------------------------------------------------------
 
   useEffect(() => {
     const stored = JSON.parse(localStorage.getItem('tasks') || '[]');
@@ -156,7 +174,7 @@ export default function MyTasksPage() {
               <h1 className="text-2xl font-bold text-gray-800 tracking-tight">My Tasks</h1>
             </div>
             
-            <div  className="flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
               <nav id='alltasks' className="flex gap-6 w-full sm:w-auto overflow-x-auto no-scrollbar">
                 {['all', 'personal', 'project'].map(type => (
                   <button
@@ -205,8 +223,12 @@ export default function MyTasksPage() {
                 <div id='addtasks'>
                 <button 
                   disabled={isSaving}
+                  // Added conditional highlight class if modal is open via action
                   onClick={() => { setEditingTask(null); setIsModalOpen(true); }} 
-                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-black text-white px-4 py-2 rounded-xl text-sm font-bold shadow-md transition-all active:scale-95 disabled:opacity-70"
+                  className={cn(
+                    "flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-bold shadow-md transition-all active:scale-95 disabled:opacity-70",
+                    isModalOpen && !editingTask ? "bg-black text-white ring-4 " : "bg-black text-white"
+                  )}
                 >
                   {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16}/>}
                   {isSaving ? 'Processing...' : 'New Task'}
@@ -290,6 +312,11 @@ export default function MyTasksPage() {
       </div>
     </div>
   );
+}
+
+// Utility function used in the button className
+function cn(...classes: (string | boolean | undefined)[]) {
+  return classes.filter(Boolean).join(' ');
 }
 
 // 'use client';

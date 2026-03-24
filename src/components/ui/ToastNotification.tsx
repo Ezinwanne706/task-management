@@ -45,7 +45,7 @@ export function ToastNotification({ message, type, onClose, duration = 3000 }: T
   </div>
   <div className="flex-1">
     <h3 className={`text-sm font-black tracking-wider ${textColor}`}>
-      {type === 'success' ? 'Successful!' : 'Error!'}
+      {type === 'success' ? 'Successful!' : ''}
     </h3>
     <p className={`text-sm font-bold tracking-tight ${textColor}`}>
       {message}

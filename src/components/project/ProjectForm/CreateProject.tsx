@@ -9,12 +9,11 @@ import AddMembersStep from './AddMembersStep';
 import ReviewStep from './ReviewStep';
 import { useProjects } from '@/context/ProjectContext';
 
-// Define a type for your form data to match the Project priority
 type FormData = {
     projectName: string;
     description: string;
     deadline: string;
-    priority: 'low' | 'mid' | 'high';  // Change from string to specific union type
+    priority: 'low' | 'mid' | 'high';
     teamLeads: string[];
 };
 
@@ -27,12 +26,11 @@ export default function CreateProject() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
 
-    // Type the formData with the specific type
     const [formData, setFormData] = useState<FormData>({
         projectName: '',
         description: '',
         deadline: '',
-        priority: 'low',  // This is now properly typed as 'low' | 'mid' | 'high'
+        priority: 'low',
         teamLeads: [],
     });
 
@@ -45,7 +43,7 @@ export default function CreateProject() {
     const handleNext = () => {
         if (currentStep === 1) {
             if (!formData.projectName || !formData.deadline || !formData.priority) {
-                toast.error('Please fill in all required fields: Project Name, Deadline, and Priority.');
+                toast.error('Please fill in all required fields.');
                 return;
             }
         } else if (currentStep === 2) {
@@ -65,10 +63,7 @@ export default function CreateProject() {
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
-        
-        // Special handling for priority to ensure it matches the union type
         if (name === 'priority') {
-            // Type assertion to ensure value is one of the allowed priorities
             const priorityValue = value as 'low' | 'mid' | 'high';
             setFormData((prev) => ({ ...prev, [name]: priorityValue }));
         } else {
@@ -94,8 +89,6 @@ export default function CreateProject() {
 
     const handleSubmit = async () => {
         setIsSubmitting(true);
-        
-        // Save to context - now formData has the correct type
         const newProject = addProject(formData);
         
         setTimeout(() => {
@@ -110,10 +103,9 @@ export default function CreateProject() {
 
     if (isSuccess) {
         return (
-            <div className='min-h-screen bg-gray-50 flex items-center justify-center'>
+            <div className='min-h-screen bg-white flex items-center justify-center'>
                 <Toaster position="top-center" />
-                
-                <div className='bg-white p-8 rounded-lg shadow-lg text-center max-w-md w-full'>
+                <div className='text-center max-w-md w-full'>
                     <div className='mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-green-100 mb-4'>
                         <CheckCircle className='h-10 w-10 text-green-600' />
                     </div>
@@ -125,38 +117,50 @@ export default function CreateProject() {
     }
 
     return (
-        <div className='min-h-screen bg-gray-50'>
+        <div className='min-h-screen bg-white'>
             <Toaster position="top-right" reverseOrder={false} />
             
-            <div className='flex flex-col lg:flex-row h-full'>
-                {/* Sidebar Navigation */}
-                <div className='lg:w-1/4 p-6'>
+            <div className='flex flex-col lg:flex-row h-full min-h-screen'>
+                {/* SIDEBAR NAVIGATION - MATCHING YOUR IMAGE */}
+                <div className='lg:w-1/4 p-12 bg-white'>
                     <nav aria-label='Progress'>
-                        <ol className='space-y-4'>
+                        <ol className='space-y-0'>
                             {steps.map((step, stepIdx) => (
-                                <li key={step.title} className='flex items-start'>
-                                    <div className='flex-shrink-0 relative'>
-                                        {step.id < currentStep ? (
-                                            <div className='flex h-8 w-8 items-center justify-center rounded-full bg-indigo-600'>
-                                                <Check className='h-5 w-5 text-white' />
-                                            </div>
-                                        ) : step.id === currentStep ? (
-                                            <div className='flex h-8 w-8 items-center justify-center rounded-full border-2 border-indigo-600 bg-white'>
-                                                <span className='text-sm font-medium text-indigo-600'>{step.id}</span>
-                                            </div>
-                                        ) : (
-                                            <div className='flex h-8 w-8 items-center justify-center rounded-full border-2 border-gray-300 bg-white'>
-                                                <span className='text-sm font-medium text-gray-500'>{step.id}</span>
-                                            </div>
-                                        )}
-                                        {stepIdx < steps.length - 1 && (
-                                            <div className='absolute top-8 left-4 w-px h-8 border-l-2 border-dotted border-gray-300'></div>
-                                        )}
-                                    </div>
-                                    <div className='ml-4 min-w-0 flex-1'>
-                                        <p className={`text-sm font-medium ${step.id <= currentStep ? 'text-indigo-600' : 'text-gray-500'}`}>
-                                            {step.title}
-                                        </p>
+                                <li key={step.id} className='relative pb-16 last:pb-0'>
+                                    {/* Vertical Connector Line (Solid) */}
+                                    {stepIdx !== steps.length - 1 && (
+                                        <div 
+                                            className="absolute left-[1.375rem] top-12 -ml-px h-full w-0.5 bg-gray-200" 
+                                            aria-hidden="true" 
+                                        />
+                                    )}
+                                    
+                                    <div className='group relative flex items-center'>
+                                        <span className='flex h-11 items-center' aria-hidden="true">
+                                            <span className={`relative z-10 flex h-11 w-11 items-center justify-center rounded-full text-base font-bold transition-all duration-200 ${
+                                                step.id === currentStep 
+                                                ? 'bg-[#3b82f6] text-white' // Active Blue
+                                                : step.id < currentStep
+                                                ? 'bg-[#3b82f6] text-white' // Completed Blue
+                                                : 'bg-[#4b5563] text-white' // Inactive Gray
+                                            }`}>
+                                                {step.id < currentStep ? (
+                                                    <Check className='h-6 w-6' />
+                                                ) : (
+                                                    <span>{step.id}</span>
+                                                )}
+                                            </span>
+                                        </span>
+                                        
+                                        <span className='ml-5 flex min-w-0 flex-col'>
+                                            <span className={`text-sm font-bold tracking-tight transition-colors duration-200 ${
+                                                step.id === currentStep 
+                                                ? 'text-[#3b82f6]' 
+                                                : 'text-[#4b5563]'
+                                            }`}>
+                                                {step.title}
+                                            </span>
+                                        </span>
                                     </div>
                                 </li>
                             ))}
@@ -164,71 +168,60 @@ export default function CreateProject() {
                     </nav>
                 </div>
 
-                {/* Form Content */}
-                <div className='flex-1 p-6'>
-                    <div className='space-y-6'>
-                        {currentStep === 1 && (
-                            <ProjectDetailsStep 
-                                formData={formData} 
-                                handleInputChange={handleInputChange} 
-                            />
-                        )}
-                        {currentStep === 2 && (
-                            <AddMembersStep
-                                formData={formData}
-                                searchQuery={searchQuery}
-                                setSearchQuery={setSearchQuery}
-                                handleToggleTeamLead={handleToggleTeamLead}
-                                handleRemoveTeamLead={handleRemoveTeamLead}
-                            />
-                        )}
-                        {currentStep === 3 && <ReviewStep formData={formData} />}
+                {/* FORM CONTENT */}
+                <div className='flex-1 p-12 bg-white'>
+                    <div className='max-w-3xl'>
+                        <div className='space-y-8'>
+                            {currentStep === 1 && (
+                                <ProjectDetailsStep 
+                                    formData={formData} 
+                                    handleInputChange={handleInputChange} 
+                                />
+                            )}
+                            {currentStep === 2 && (
+                                <AddMembersStep
+                                    formData={formData}
+                                    searchQuery={searchQuery}
+                                    setSearchQuery={setSearchQuery}
+                                    handleToggleTeamLead={handleToggleTeamLead}
+                                    handleRemoveTeamLead={handleRemoveTeamLead}
+                                />
+                            )}
+                            {currentStep === 3 && <ReviewStep formData={formData} />}
 
-                        {/* Navigation Buttons */}
-                        <div className='flex justify-between pt-6 border-t border-gray-200'>
-                            <button
-                                type='button'
-                                onClick={handlePrev}
-                                disabled={currentStep === 1 || isSubmitting}
-                                className='rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed'
-                            >
-                                Previous
-                            </button>
-                            <div className='flex space-x-2'>
+                            {/* Navigation Buttons */}
+                            <div className='flex justify-between pt-10 border-t border-gray-100'>
                                 <button
                                     type='button'
-                                    onClick={() => router.back()}
-                                    disabled={isSubmitting}
-                                    className='rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 disabled:opacity-50'
+                                    onClick={handlePrev}
+                                    disabled={currentStep === 1 || isSubmitting}
+                                    className='px-6 py-2 text-sm font-bold text-gray-500 hover:text-gray-700 disabled:opacity-30 transition-opacity'
                                 >
-                                    Cancel
+                                    Previous
                                 </button>
-                                {currentStep < 3 ? (
+                                <div className='flex gap-3'>
                                     <button
                                         type='button'
-                                        onClick={handleNext}
-                                        className='inline-flex items-center rounded-md border border-transparent bg-black px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-gray-800'
+                                        onClick={() => router.back()}
+                                        className='px-6 py-2 text-sm font-bold text-gray-500 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors'
                                     >
-                                        Proceed
-                                        <ChevronRight className='ml-2 h-4 w-4' />
+                                        Cancel
                                     </button>
-                                ) : (
                                     <button
                                         type='button'
-                                        onClick={handleSubmit}
+                                        onClick={currentStep < 3 ? handleNext : handleSubmit}
                                         disabled={isSubmitting}
-                                        className='inline-flex items-center rounded-md border border-transparent bg-black px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-gray-800 disabled:opacity-70 disabled:cursor-not-allowed'
+                                        className='px-8 py-2 bg-black text-white rounded-xl font-bold text-sm hover:bg-gray-800 flex items-center gap-2 transition-all active:scale-95'
                                     >
                                         {isSubmitting ? (
-                                            <>
-                                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                                Creating...
-                                            </>
+                                            <Loader2 className="h-4 w-4 animate-spin" />
+                                        ) : currentStep < 3 ? (
+                                            <>Proceed <ChevronRight className='h-4 w-4' /></>
                                         ) : (
                                             'Submit Project'
                                         )}
                                     </button>
-                                )}
+                                </div>
                             </div>
                         </div>
                     </div>
