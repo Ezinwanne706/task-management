@@ -64,7 +64,7 @@ export default function AddMembersStep({
           {filteredLeads.map((lead) => (
             <div 
               key={lead.id} 
-              className='flex flex-col sm:flex-row sm:items-center justify-between rounded-md bg-gray-50 px-3 py-3 sm:py-2 gap-3 sm:gap-0'
+              className='flex flex-col sm:flex-row sm:items-center justify-between rounded-md px-3 py-3 sm:py-2 gap-3 sm:gap-0'
             >
               <div className='flex items-center'>
                 <input
