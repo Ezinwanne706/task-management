@@ -1,11 +1,10 @@
-import LoginPage from "@/components/auth/LoginForm"
-
-function page() {
+import { Suspense } from 'react';
+import LoginForm from '@/components/auth/LoginForm';
+import LoadingFallback from '@/components/ui/LoadingFalling';
+export default function LoginPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white p-6">
-      <LoginPage/>
-      </div>
-  )
+    <Suspense fallback={<LoadingFallback />}>
+      <LoginForm />
+    </Suspense>
+  );
 }
-
-export default page
