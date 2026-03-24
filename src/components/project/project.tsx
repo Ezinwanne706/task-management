@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useSearchParams, useRouter } from 'next/navigation'; // Added for routing
 import { ChevronDown, ListFilter } from 'lucide-react';
 import ProjectDashboard from './project/ProjectDashboard';
 
@@ -12,6 +13,9 @@ import { useUser } from '@/context/UserContext';
 export default function Project() {
   const { projects } = useProjects();
   const { currentUser, isLoading } = useUser();
+  const searchParams = useSearchParams(); // Hook to read URL params
+  const router = useRouter(); // Hook to navigate
+
   const [activeTab, setActiveTab] = useState<'all' | 'my'>('all');
   const [hasProjects, setHasProjects] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
@@ -19,6 +23,14 @@ export default function Project() {
 
   const statusRef = useRef<HTMLDivElement>(null);
   const roleRef = useRef<HTMLDivElement>(null);
+
+  // Handle automatic routing when "New Project" is clicked in Sidebar
+  useEffect(() => {
+    const action = searchParams.get('action');
+    if (action === 'create') {
+      router.push('/dashboard/project/create-project');
+    }
+  }, [searchParams, router]);
 
   // Check if there are any projects
   useEffect(() => {

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { X } from "lucide-react";
+import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import ProfileOverview from "./ProfileOverview";
 import TeamMembers from "./LeadsWorkspace/TeamMembers";
 import Performance from "./Performance";
@@ -30,6 +30,10 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose }) => {
   const [error, setError] = useState<string | null>(null);
   const [currentView, setCurrentView] = useState<ViewType>("profile");
 
+  // --- NEW: History State for Back/Forward Navigation ---
+  const [history, setHistory] = useState<ViewType[]>(["profile"]);
+  const [historyIndex, setHistoryIndex] = useState(0);
+
   useEffect(() => {
     if (!leadId) {
       setLoading(false);
@@ -56,13 +60,51 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose }) => {
     }
   }, [leadId]);
 
+  // --- NEW: Handle Tab Changes to track history ---
+  const handleViewChange = (newView: ViewType) => {
+    if (newView === currentView) return;
+    const newHistory = history.slice(0, historyIndex + 1);
+    setHistory([...newHistory, newView]);
+    setHistoryIndex(newHistory.length);
+    setCurrentView(newView);
+  };
+
+  const goBack = () => {
+    if (historyIndex > 0) {
+      const prevIndex = historyIndex - 1;
+      setHistoryIndex(prevIndex);
+      setCurrentView(history[prevIndex]);
+    } else {
+      onClose(); 
+    }
+  };
+
+  const goForward = () => {
+    if (historyIndex < history.length - 1) {
+      const nextIndex = historyIndex + 1;
+      setHistoryIndex(nextIndex);
+      setCurrentView(history[nextIndex]);
+    }
+  };
+
   if (loading) return <div className="p-4 text-center text-sm">Loading...</div>;
   if (error) return <div className="p-4 text-center text-red-500">{error}</div>;
   if (!lead) return <div className="p-4 text-center">Lead not found</div>;
 
+  // --- NEW: Labels for the breadcrumb ---
+  const viewLabels: Record<ViewType, string> = {
+    details: "Details",
+    profile: "Profile Overview",
+    team: "Team",
+    performance: "Performance",
+    workspaces: "Workspaces",
+    tasks: "Tasks",
+  };
+
   const NavButton = ({ view, label, mobileLabel }: { view: ViewType; label: string; mobileLabel?: string }) => (
     <button
-      onClick={() => setCurrentView(view)}
+      // Use handleViewChange instead of setCurrentView directly
+      onClick={() => handleViewChange(view)}
       className={`px-3 py-2 transition-colors text-xs md:text-sm font-semibold border-b-2 whitespace-nowrap ${
         currentView === view
           ? "text-blue-600 border-blue-600"
@@ -77,7 +119,42 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose }) => {
   return (
     <div className="w-full bg-white">
       <div className="pt-2 px-4 md:px-6">
-        <div className="flex justify-end">
+        
+        {/* --- REPLACED: Simple X button with full Nav Bar --- */}
+        <div className="flex items-center justify-between pb-3 mb-4 border-b border-gray-100">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <button onClick={goBack} className="p-1 hover:bg-gray-100 rounded text-gray-400 hover:text-gray-900 transition-colors">
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button 
+                onClick={goForward} 
+                disabled={historyIndex >= history.length - 1}
+                className={`p-1 rounded transition-colors ${
+                  historyIndex < history.length - 1 
+                  ? "text-gray-400 hover:text-gray-900 hover:bg-gray-100" 
+                  : "text-gray-200 cursor-not-allowed"
+                }`}
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </div>
+            <nav className="flex items-center gap-2 text-sm">
+              <span onClick={onClose} className="text-gray-400 cursor-pointer hover:text-gray-600">
+                Team Leads
+              </span>
+              <span className="text-gray-300">/</span>
+              <span className={currentView === "profile" ? "text-gray-900 font-medium" : "text-gray-400"}>
+                {lead.name}
+              </span>
+              {currentView !== "profile" && (
+                <>
+                  <span className="text-gray-300">/</span>
+                  <span className="text-gray-900 font-medium">{viewLabels[currentView]}</span>
+                </>
+              )}
+            </nav>
+          </div>
           <button 
             onClick={onClose} 
             className="p-1 text-gray-400 hover:bg-gray-100 rounded-full transition-colors"
@@ -85,6 +162,8 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose }) => {
             <X className="h-5 w-5" />
           </button>
         </div>
+        {/* --- END NEW NAV BAR --- */}
+
         <div className="flex flex-col items-center text-center md:flex-row md:items-start md:text-left gap-4 mb-4">
           <img
             src={lead.image}
@@ -120,11 +199,12 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose }) => {
       </div>
 
       <div className="p-4 md:p-6">
-        {currentView === "profile" && <ProfileOverview lead={lead} onClose={() => {}} setCurrentView={setCurrentView} />}
-        {/* {currentView === "team" && <TeamMembers lead={lead} onClose={() => {}} setCurrentView={setCurrentView} />} */}
-        {currentView === "performance" && <Performance lead={lead} onClose={() => {}} setCurrentView={setCurrentView} />}
-        {currentView === "workspaces" && <LeadsWorkspace lead={lead} onClose={() => {}} setCurrentView={setCurrentView} />}
-        {currentView === "tasks" && <Tasks lead={lead} onClose={() => {}} setCurrentView={setCurrentView} />}
+        {/* Replaced setCurrentView with handleViewChange in props so child components can also trigger history */}
+        {currentView === "profile" && <ProfileOverview lead={lead} onClose={() => {}} setCurrentView={handleViewChange} />}
+        {/* {currentView === "team" && <TeamMembers lead={lead} onClose={() => {}} setCurrentView={handleViewChange} />} */}
+        {currentView === "performance" && <Performance lead={lead} onClose={() => {}} setCurrentView={handleViewChange} />}
+        {currentView === "workspaces" && <LeadsWorkspace lead={lead} onClose={() => {}} setCurrentView={handleViewChange} />}
+        {currentView === "tasks" && <Tasks lead={lead} onClose={() => {}} setCurrentView={handleViewChange} />}
       </div>
     </div>
   );

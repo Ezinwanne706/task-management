@@ -71,9 +71,9 @@ const LeadsStatus: React.FC = () => {
   if (error) return <div className="p-4 text-red-500">Error: {error}</div>;
 
   return (
-    <div className="bg-gray-50 p-4 md:p-6 rounded-xl relative min-h-screen">
+    <div className="bg-gray-50 rounded-xl relative min-h-screen">
       {/* Summary Div - Now includes the Overview header */}
-      <div id='teamleads-overview' className="mb-8 bg-white border border-gray-200 rounded-lg shadow-sm p-4">
+      <div id='teamleads-overview' className="mb-8 bg-white border border-gray-100 rounded-lg p-4">
         {/* Overview Header with dropdown in top right */}
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-xl md:text-2xl font-bold text-black">Overview</h2>
@@ -158,7 +158,7 @@ const LeadsStatus: React.FC = () => {
         </div>
         <div id='profile'className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredLeads.map((lead) => (
-            <div key={lead.id} className="border border-gray-300 rounded-lg p-4 bg-white shadow-sm relative">  
+            <div key={lead.id} className="border border-gray-100 rounded-lg p-4 bg-white shadow-sm relative">  
               <span className="absolute border top-2 right-2 text-xs text-gray-500 px-2 py-1 rounded font-medium  border-gray-300">
                 {lead.department}
               </span>
@@ -219,7 +219,7 @@ const LeadsStatus: React.FC = () => {
                     const rate = parseInt(lead.completionRate);
                     return (
                       <div
-                        className={`${rate < 50 ? 'bg-red-600' : 'bg-blue-600'} h-4 rounded-full`}
+                        className={`${rate < 50 ? 'bg-red-500' : 'bg-blue-500'} h-4 rounded-full`}
                         style={{
                           width: `${rate}%`,
                           backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(255,255,255,0.3) 5px, rgba(255,255,255,0.3) 10px)'
@@ -232,7 +232,7 @@ const LeadsStatus: React.FC = () => {
               <div id='teamleads-details'>
               <button
                 onClick={() => setSelectedLeadId(lead.id)}
-                className="w-full sm:w-auto px-4 py-2 text-blue-500 rounded-lg font-semibold text-md focus:outline-none focus:ring-2 inline-flex items-center shrink-0"
+                className="w-full sm:w-auto  py-2 text-blue-500 rounded-lg font-semibold text-md focus:outline-none focus:ring-2 inline-flex items-center shrink-0"
               >
                 View More
                 <img src="/oui_arrow-right.svg" className="w-4 h-4 md:w-5 md:h-5 mr-1" alt="ViewMore" />

@@ -42,7 +42,7 @@ const InviteLead: React.FC<InviteLeadProps> = ({ isOpen, onClose }) => {
       {isOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-90 backdrop-blur-sm">
           <div className="bg-white p-6 rounded-lg shadow-lg w-full max-w-3xl max-h-svh z-100 border-8 border-gray-200">
-            <div className='border p-6 bg-gray-50 rounded-sm mb-4'>
+            <div className='border-gray-50 p-6 bg-gray-50 rounded-sm mb-4'>
               <div id = 'teamleads-invite' className="flex items-center mb-4">
                 <img src="/Members.svg" alt="Add Team Lead Icon" className="w-8 h-8 mr-2" />
                 <h2 className="text-xl font-bold text-black">Add Team Lead</h2>
