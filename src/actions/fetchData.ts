@@ -1,5 +1,16 @@
 import Cookies from "js-cookie";
 
+// List of public endpoints that don't need authentication
+const PUBLIC_ENDPOINTS = [
+  '/login',
+  '/forgot-password',
+  '/reset-password',
+  '/register',
+  '/organisation-signup',
+  '/verify-email',
+  '/send-email-verification'
+];
+
 interface FetchDataOptions extends RequestInit {
   skipCurrentDayFilter?: boolean;
   dateParams?: {
@@ -7,6 +18,7 @@ interface FetchDataOptions extends RequestInit {
     endDate?: string;
   };
   filterDate?: string;
+  skipAuth?: boolean;
 }
 
 export async function fetchData<T = unknown>(
@@ -17,10 +29,19 @@ export async function fetchData<T = unknown>(
     skipCurrentDayFilter = false,
     dateParams = { startDate: "startDate", endDate: "endDate" },
     filterDate,
+    skipAuth = false,
     ...requestInit
   } = init;
 
-  const token = Cookies.get("accessToken");
+  // Check if this is a public endpoint
+  const urlString = typeof input === 'string' ? input : input.url;
+  const isPublicEndpoint = PUBLIC_ENDPOINTS.some(endpoint => 
+    urlString?.toLowerCase().includes(endpoint.toLowerCase())
+  );
+
+  // Only get token if not a public endpoint and not explicitly skipped
+  const token = !isPublicEndpoint && !skipAuth ? Cookies.get("accessToken") : null;
+  
   const isFormData = requestInit.body instanceof FormData;
 
   const method = requestInit.method?.toLowerCase() || "get";
@@ -49,24 +70,55 @@ export async function fetchData<T = unknown>(
     }
   }
 
+  // Build headers
+  const headers: Record<string, string> = {
+    ...(requestInit.headers as Record<string, string> || {}),
+  };
+
+  // Add Content-Type if not FormData
+  if (!isFormData) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  // Only add Authorization header if we have a token
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
+  console.log('🔵 fetchData Request:', {
+    url: finalInput,
+    method: requestInit.method,
+    headers,
+    body: requestInit.body ? (isFormData ? 'FormData' : JSON.stringify(requestInit.body)) : undefined
+  });
+
   const res = await fetch(finalInput, {
     ...requestInit,
-    headers: {
-      ...(requestInit.headers || {}),
-      ...(isFormData ? {} : { "Content-Type": "application/json" }),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
+    headers,
     credentials: "include",
   });
 
-  if (res.status === 401) {
+  console.log('🔵 fetchData Response:', {
+    status: res.status,
+    statusText: res.statusText,
+    headers: Object.fromEntries(res.headers)
+  });
+
+  // Handle 401 only for authenticated endpoints
+  if (res.status === 401 && !isPublicEndpoint && !skipAuth) {
     Cookies.remove("accessToken");
     Cookies.remove("refreshToken");
 
     if (typeof window !== "undefined") {
-      // store intended url for redirect after login
-      document.cookie = `intendedUrl=${window.location.pathname}${window.location.search}`;
-      window.location.href = "/login?expired=true";
+      const currentPath = window.location.pathname;
+      const isOnPublicPage = PUBLIC_ENDPOINTS.some(endpoint => 
+        currentPath.includes(endpoint)
+      );
+      
+      if (!isOnPublicPage) {
+        document.cookie = `intendedUrl=${window.location.pathname}${window.location.search}`;
+        window.location.href = "/login?expired=true";
+      }
     }
 
     throw new Error("Unauthorized");
@@ -75,16 +127,21 @@ export async function fetchData<T = unknown>(
   if (!res.ok) {
     const contentType = res.headers.get("content-type");
     const errorText = await res.text();
+    
+    console.error('🔴 fetchData Error:', {
+      status: res.status,
+      statusText: res.statusText,
+      body: errorText
+    });
 
     if (contentType?.includes("application/json") && errorText) {
-      const errorData = JSON.parse(errorText) as unknown;
-      const msg =
-        typeof errorData === "object" &&
-        errorData !== null &&
-        "message" in errorData
-          ? String((errorData as { message: unknown }).message)
-          : `HTTP error! status: ${res.status}`;
-      throw new Error(msg);
+      try {
+        const errorData = JSON.parse(errorText);
+        const msg = errorData.message || `HTTP error! status: ${res.status}`;
+        throw new Error(msg);
+      } catch {
+        throw new Error(`HTTP error! status: ${res.status}`);
+      }
     }
 
     throw new Error(`HTTP error! status: ${res.status}`);
@@ -93,7 +150,14 @@ export async function fetchData<T = unknown>(
   const contentType = res.headers.get("content-type");
   if (contentType?.includes("application/json")) {
     const text = await res.text();
-    return (text ? JSON.parse(text) : null) as unknown as T;
+    if (text) {
+      try {
+        return JSON.parse(text) as T;
+      } catch {
+        return null;
+      }
+    }
+    return null;
   }
 
   return null as unknown as T;
