@@ -137,10 +137,10 @@ export async function fetchData<T = unknown>(
     if (contentType?.includes("application/json") && errorText) {
       try {
         const errorData = JSON.parse(errorText);
-        const msg = errorData.message || `HTTP error! status: ${res.status}`;
+        const msg = errorData.message || `Role not found ${res.status}`;
         throw new Error(msg);
       } catch {
-        throw new Error(`HTTP error! status: ${res.status}`);
+        throw new Error(`Role not found ${res.status}`);
       }
     }
 
