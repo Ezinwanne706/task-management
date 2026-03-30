@@ -1,25 +1,26 @@
 'use client';
+
 import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
-import { useSearchParams, useRouter } from 'next/navigation'; // Added for routing
-import { Plus, Search, X, ListFilter, ChevronDown, Loader2 } from 'lucide-react'; 
+import { useSearchParams, useRouter } from 'next/navigation';
+import { Plus, Search, X, ListFilter, Loader2 } from 'lucide-react'; 
 import { useToast } from '@/components/ui/toast'; 
 import CreateTaskModal from '@/components/my-tasks/CreateTaskModal';
 import TaskSidebar from '@/components/my-tasks/TaskSideBar'; 
-import TaskTable, {Task} from '@/components/my-tasks/TaskTable'; 
-
-const simulateApi = (ms = 800) => new Promise(resolve => setTimeout(resolve, ms));
+import TaskTable from '@/components/my-tasks/TaskTable'; 
+import { Task, ApiResponse } from '@/utils/types';
+import { fetchData } from '@/utils/fetchData';
 
 export default function MyTasksPage() {
   const { showToast } = useToast(); 
-  const searchParams = useSearchParams(); // Hook to read URL params
-  const router = useRouter(); // Hook to clean up URL
   
+  // -- State --
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   
+  const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isProcessingId, setIsProcessingId] = useState<string | null>(null);
 
@@ -31,99 +32,124 @@ export default function MyTasksPage() {
   const [thisWeeksExpanded, setThisWeeksExpanded] = useState(true);
   const [otherTasksExpanded, setOtherTasksExpanded] = useState(true);
 
-  // --- NEW: Effect to handle auto-opening modal from Sidebar redirect ---
-  useEffect(() => {
-    const action = searchParams.get('action');
-    if (action === 'create') {
-      setEditingTask(null); // Ensure we aren't in edit mode
-      setIsModalOpen(true);
-
-      // Clean up the URL so the modal doesn't re-open on refresh
-      const params = new URLSearchParams(searchParams.toString());
-      params.delete('action');
-      router.replace(`/dashboard/my-tasks${params.toString() ? `?${params.toString()}` : ''}`);
+  // 1. FETCH ALL TASKS
+  const fetchTasks = async () => {
+    try {
+      setIsLoading(true);
+      // skipCurrentDayFilter: true ensures we see the full list from staging
+      const response = await fetchData<ApiResponse<Task[]>>('/tasks', {
+        method: 'GET',
+        skipCurrentDayFilter: true 
+      });
+      
+      if (response) {
+        setTasks(response.data || []);
+        // Only toast if backend provides a specific "Fetch Successful" message
+        if (response.message) {
+          showToast(response.message, 'success');
+        }
+      }
+    } catch (error: any) {
+      showToast(error.message, 'error');
+    } finally {
+      setIsLoading(false);
     }
-  }, [searchParams, router]);
-  // ----------------------------------------------------------------------
+  };
 
   useEffect(() => {
-    const stored = JSON.parse(localStorage.getItem('tasks') || '[]');
-    const migratedTasks = stored.map((t: any) => ({
-      ...t,
-      completed: t.completed ?? t.status === 'Completed'
-    }));
-    setTasks(migratedTasks);
+    fetchTasks();
   }, []);
 
-  useEffect(() => {
-    if (isSearchOpen) {
-      searchInputRef.current?.focus();
-    }
-  }, [isSearchOpen]);
+  // 2. CREATE / UPDATE HANDLER
+  const handleCreateOrUpdateTask = async (data: any) => {
+    setIsSaving(true);
+    try {
+      const isEditing = !!editingTask;
+      const url = isEditing ? `/tasks/${editingTask.id}` : '/tasks';
+      const method = isEditing ? 'PATCH' : 'POST';
 
-  const saveAndSetTasks = (newTasks: Task[]) => {
-    setTasks(newTasks);
-    localStorage.setItem('tasks', JSON.stringify(newTasks));
-  };
+      const response = await fetchData<ApiResponse<Task>>(url, {
+        method,
+        body: JSON.stringify(data),
+      });
 
-  const handleToggleStatus = async (id: string) => {
-    setIsProcessingId(id);
-    await simulateApi(500);
+      if (response) {
+        // Use backend message for the toast
+        showToast(response.message, 'success');
 
-    const updated = tasks.map((t): Task => {
-      if (t.id === id) {
-        const isCurrentlyCompleted = t.status === 'Completed';
-        const newStatus = isCurrentlyCompleted 
-          ? (t.lastStatus || 'To-Do') 
-          : 'Completed';
-
-        return { 
-          ...t, 
-          status: newStatus as Task['status'],
-          lastStatus: isCurrentlyCompleted ? t.lastStatus : (t.status !== 'Completed' ? t.status : 'To-Do') as Task['lastStatus'],
-          completed: !isCurrentlyCompleted 
-        };
+        if (isEditing) {
+          setTasks(prev => prev.map(t => t.id === editingTask.id ? response.data : t));
+        } else {
+          setTasks(prev => [...prev, response.data]);
+        }
+        
+        setIsModalOpen(false);
+        setEditingTask(null);
       }
-      return t;
-    });
-
-    saveAndSetTasks(updated);
-    showToast('Status updated successfully', 'success');
-    setIsProcessingId(null);
+    } catch (error: any) {
+      showToast(error.message, 'error');
+    } finally {
+      setIsSaving(false);
+    }
   };
-  
+
+  // 3. DELETE HANDLER (With Confirmation)
   const handleDeleteTask = async (id: string) => {
+    const confirmed = window.confirm("Are you sure you want to delete this task?");
+    if (!confirmed) return;
+
     setIsProcessingId(id);
-    await simulateApi(600);
-
-    const updated = tasks.filter(t => t.id !== id);
-    saveAndSetTasks(updated);
-    showToast('Task deleted successfully', 'error');
-    setIsProcessingId(null);
+    try {
+      const response = await fetchData<ApiResponse<null>>(`/tasks/${id}`, { 
+        method: 'DELETE' 
+      });
+      
+      setTasks(prev => prev.filter(t => t.id !== id));
+      
+      if (response?.message) {
+        showToast(response.message, 'success');
+      }
+    } catch (error: any) {
+      showToast(error.message, 'error');
+    } finally {
+      setIsProcessingId(null);
+    }
   };
 
-  const getDerivedStatus = (task: Task): Task['status'] => {
-    if (task.status === 'Completed') return 'Completed';
-    const isPastDue = new Date(task.dueDate) < new Date(new Date().setHours(0,0,0,0));
-    return isPastDue ? 'Overdue' : task.status;
+  // 4. TOGGLE STATUS (PATCH)
+  const handleToggleStatus = async (id: string) => {
+    const task = tasks.find(t => t.id === id);
+    if (!task) return;
+
+    setIsProcessingId(id);
+    try {
+      const newStatus = task.taskStatus === 'COMPLETED' ? 'TO_DO' : 'COMPLETED';
+      const response = await fetchData<ApiResponse<Task>>(`/tasks/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ taskStatus: newStatus })
+      });
+      
+      if (response) {
+        setTasks(prev => prev.map(t => t.id === id ? response.data : t));
+        showToast(response.message, 'success');
+      }
+    } catch (error: any) {
+      showToast(error.message, 'error');
+    } finally {
+      setIsProcessingId(null);
+    }
   };
 
-  const handleEditTask = (task: Task) => {
-    setEditingTask(task);
-    setIsModalOpen(true);
-    setOpenMenuId(null);
-  };
-
-  const processedTasks = tasks.map(t => ({ ...t, status: getDerivedStatus(t) }));
-  
-  const filtered = processedTasks.filter(t => {
-    const matchesType = taskType === 'all' || t.type.toLowerCase() === taskType;
+  // -- Filter & Grouping Logic --
+  const filtered = tasks.filter(t => {
+    const matchesType = taskType === 'all' || t.taskType?.toLowerCase() === taskType;
     const matchesSearch = t.title.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesType && matchesSearch;
   });
 
   const thisWeeksTasks = filtered.filter(t => {
-    const d = new Date(t.dueDate);
+    if (!t.deadline) return false;
+    const d = new Date(t.deadline);
     const today = new Date();
     const start = new Date(today.setDate(today.getDate() - today.getDay()));
     const end = new Date(today.setDate(today.getDate() + 6));
@@ -132,10 +158,18 @@ export default function MyTasksPage() {
 
   const otherTasks = filtered.filter(t => !thisWeeksTasks.find(tw => tw.id === t.id));
 
+  // -- Sidebar Stats --
   const tasksCreated = tasks.length;
-  const completedCount = tasks.filter(t => t.status === 'Completed').length;
-  const overdueCount = processedTasks.filter(t => t.status === 'Overdue').length;
+  const completedCount = tasks.filter(t => t.taskStatus === 'COMPLETED').length;
   const progressPercentage = tasksCreated > 0 ? Math.round((completedCount / tasksCreated) * 100) : 0;
+
+  if (isLoading) {
+    return (
+      <div className="flex-1 flex items-center justify-center h-screen">
+        <Loader2 className="w-10 h-10 animate-spin text-blue-600" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col lg:flex-row overflow-hidden">
@@ -143,47 +177,26 @@ export default function MyTasksPage() {
       <CreateTaskModal
         isOpen={isModalOpen}
         onCloseAction={() => { if(!isSaving) { setIsModalOpen(false); setEditingTask(null); } }}
-        onCreateTaskAction={async (data: any) => {
-          setIsSaving(true);
-          await simulateApi(1000);
-
-          if (editingTask) {
-            saveAndSetTasks(tasks.map(t => t.id === editingTask.id ? { ...editingTask, ...data, completed: data.status === 'Completed' } : t));
-            showToast('Task updated successfully', 'success'); 
-          } else {
-            const newTask: Task = { 
-              id: Date.now().toString(), 
-              ...data, 
-              completed: data.status === 'Completed' 
-            };
-            saveAndSetTasks([...tasks, newTask]);
-            showToast('New task added!', 'success'); 
-          }
-          setIsSaving(false);
-          setIsModalOpen(false);
-          setTaskType('all');
-        }}
+        onCreateTaskAction={handleCreateOrUpdateTask}
         initialTask={editingTask}
       />
 
       <div className="flex-1 flex flex-col min-w-0 overflow-y-auto h-screen">
-        <header className="px-4 sm:px-8 py-6 shadow-sm sm:shadow-none bg-white lg:bg-transparent">
+        <header className="px-4 sm:px-8 py-6 bg-white lg:bg-transparent">
           <div className="max-w-7xl mx-auto space-y-6">
-            <div id='tasks' className="flex items-center gap-3">
+            <div className="flex items-center gap-3">
               <Image src="/Group.svg" alt="Logo" width={32} height={32} />
               <h1 className="text-2xl font-bold text-gray-800 tracking-tight">My Tasks</h1>
             </div>
             
             <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-              <nav id='alltasks' className="flex gap-6 w-full sm:w-auto overflow-x-auto no-scrollbar">
+              <nav className="flex gap-6 w-full sm:w-auto">
                 {['all', 'personal', 'project'].map(type => (
                   <button
                     key={type}
                     onClick={() => setTaskType(type as any)}
-                    className={`pb-2 capitalize text-sm font-bold transition-all whitespace-nowrap ${
-                      taskType === type 
-                        ? 'text-blue-600 border-b-2 border-blue-600' 
-                        : 'text-gray-400 hover:text-gray-600'
+                    className={`pb-2 capitalize text-sm font-bold transition-all ${
+                      taskType === type ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-400'
                     }`}
                   >
                     {type}
@@ -193,7 +206,7 @@ export default function MyTasksPage() {
 
               <div className="flex gap-3 w-full sm:w-auto items-center">
                 {isSearchOpen ? (
-                  <div className="relative flex-1 sm:w-64 transition-all duration-300">
+                  <div className="relative flex-1 sm:w-64">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
                     <input
                       ref={searchInputRef}
@@ -201,111 +214,73 @@ export default function MyTasksPage() {
                       placeholder="Search tasks..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full pl-10 pr-10 py-2 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition-all"
+                      className="w-full pl-10 pr-10 py-2 border border-gray-200 rounded-xl text-sm outline-none ring-2 ring-transparent focus:ring-blue-500/20"
                     />
-                    <button 
-                      onClick={() => { setIsSearchOpen(false); setSearchQuery(''); }}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                    >
+                    <button onClick={() => { setIsSearchOpen(false); setSearchQuery(''); }} className="absolute right-3 top-1/2 -translate-y-1/2">
                       <X size={16} />
                     </button>
                   </div>
                 ) : (
-                  <button 
-                    onClick={() => setIsSearchOpen(true)}
-                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-white px-4 py-2 rounded-xl text-sm font-bold text-gray-700 shadow-sm hover:bg-gray-50 transition-colors border border-gray-100"
-                  >
-                    <ListFilter size={20} className="text-gray-500" /> 
-                    <span className="text-gray-700">Filter</span>
-                    <ChevronDown size={18} className="text-gray-500 ml-0.5" />
+                  <button onClick={() => setIsSearchOpen(true)} className="flex-1 sm:flex-none inline-flex items-center gap-2 bg-white px-4 py-2 rounded-xl text-sm font-bold border border-gray-100 shadow-sm">
+                    <ListFilter size={20} /> <span>Filter</span>
                   </button>
                 )}
-                <div id='addtasks'>
+                
                 <button 
                   disabled={isSaving}
-                  // Added conditional highlight class if modal is open via action
                   onClick={() => { setEditingTask(null); setIsModalOpen(true); }} 
-                  className={cn(
-                    "flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-bold shadow-md transition-all active:scale-95 disabled:opacity-70",
-                    isModalOpen && !editingTask ? "bg-black text-white ring-4 " : "bg-black text-white"
-                  )}
+                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-bold bg-black text-white hover:bg-gray-800 transition-all"
                 >
                   {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16}/>}
-                  {isSaving ? 'Processing...' : 'New Task'}
-                </button></div>
+                  {isSaving ? 'Saving...' : 'New Task'}
+                </button>
               </div>
             </div>
           </div>
         </header>
 
-        <main className="max-w-7xl mx-auto w-full p-4 sm:p-8 flex-1 flex flex-col">
+        <main className="max-w-7xl mx-auto w-full p-4 sm:p-8 flex-1">
           {filtered.length > 0 ? (
             <div className="space-y-2">
               <TaskTable
                 title="This Week's To-Do"
-                icon="/Rectangle 1896.svg"
-                iconSize={6}
                 tasks={thisWeeksTasks}
                 isExpanded={thisWeeksExpanded}
                 onToggleExpansion={() => setThisWeeksExpanded(!thisWeeksExpanded)}
                 onToggleCompleted={handleToggleStatus}
-                onEditTask={handleEditTask}
+                onEditTask={(task) => { setEditingTask(task); setIsModalOpen(true); }}
                 onDeleteTask={handleDeleteTask} 
                 openMenuId={openMenuId}
                 onToggleMenu={setOpenMenuId}
+                isProcessingId={isProcessingId}
               />
               <TaskTable
                 title="Other Tasks"
-                icon="/Rectangle 1896-2.svg"
-                iconSize={6}
                 tasks={otherTasks}
                 isExpanded={otherTasksExpanded}
                 onToggleExpansion={() => setOtherTasksExpanded(!otherTasksExpanded)}
                 onToggleCompleted={handleToggleStatus}
-                onEditTask={handleEditTask}
+                onEditTask={(task) => { setEditingTask(task); setIsModalOpen(true); }}
                 onDeleteTask={handleDeleteTask} 
                 openMenuId={openMenuId}
                 onToggleMenu={setOpenMenuId}
+                isProcessingId={isProcessingId}
               />
             </div>
           ) : (
-            <div className="flex-1 flex flex-col items-center justify-center text-center py-20">
-              <div className="mb-6">
-                <Image 
-                  src="/not-found.svg" 
-                  alt="No tasks" 
-                  width={280} 
-                  height={280} 
-                  priority
-                />
-              </div>
-              <h2 className="text-xl font-bold text-gray-800 mb-2">
-                {searchQuery ? 'No results found' : 'No tasks yet'}
-              </h2>
-              <p className="text-gray-500 mb-8 max-w-xs">
-                {searchQuery 
-                  ? `We couldn't find any tasks matching "${searchQuery}".` 
-                  : "You haven't created any tasks yet. Start by clicking the button below!"}
-              </p>
-              {!searchQuery && (
-                <button 
-                  disabled={isSaving}
-                  onClick={() => setIsModalOpen(true)}
-                  className="inline-flex items-center gap-2 bg-black text-white px-6 py-3 rounded-xl font-bold shadow-lg hover:bg-gray-800 transition-all disabled:opacity-70"
-                >
-                  {isSaving ? <Loader2 size={20} className="animate-spin" /> : <Plus size={20}/>} 
-                  {isSaving ? 'Loading...' : 'Create Your First Task'}
-                </button>
-              )}
+            <div className="flex flex-col items-center justify-center py-20 text-center">
+              <Image src="/not-found.svg" alt="No tasks" width={200} height={200} />
+              <h2 className="text-xl font-bold mt-4">No tasks found</h2>
+              <p className="text-gray-500">Get started by creating a new task!</p>
             </div>
           )}
         </main>
       </div>
 
-      <div id='progress-summary' className="w-full lg:w-80 shrink-0 bg-white shadow-2xl lg:shadow-none border-l border-gray-100">
+      <div className="w-full lg:w-80 shrink-0 bg-white border-l border-gray-100">
         <TaskSidebar
           tasksCreated={tasksCreated}
-          overdueTasks={overdueCount}
+          overdueTasks={tasks.filter(t => t.taskStatus === 'OVERDUE').length}
           completedTasks={completedCount}
           progressPercentage={progressPercentage}
         />
@@ -313,29 +288,32 @@ export default function MyTasksPage() {
     </div>
   );
 }
-
-// Utility function used in the button className
-function cn(...classes: (string | boolean | undefined)[]) {
-  return classes.filter(Boolean).join(' ');
-}
-
 // 'use client';
 // import React, { useState, useEffect, useRef } from 'react';
 // import Image from 'next/image';
-// import { Plus, Search, X, ListFilter, ChevronDown } from 'lucide-react'; 
+// import { useSearchParams, useRouter } from 'next/navigation';
+// import { Plus, Search, X, ListFilter, ChevronDown, Loader2 } from 'lucide-react'; 
 // import { useToast } from '@/components/ui/toast'; 
 // import CreateTaskModal from '@/components/my-tasks/CreateTaskModal';
 // import TaskSidebar from '@/components/my-tasks/TaskSideBar'; 
-// import TaskTable, {Task} from '@/components/my-tasks/TaskTable'; 
+// import TaskTable from '@/components/my-tasks/TaskTable'; 
+// import { Task, ApiResponse } from '@/utils/types';
+// import { fetchData } from '@/actions/fetchData';
 
 // export default function MyTasksPage() {
 //   const { showToast } = useToast(); 
+//   const searchParams = useSearchParams();
+//   const router = useRouter();
   
 //   const [isModalOpen, setIsModalOpen] = useState(false);
 //   const [tasks, setTasks] = useState<Task[]>([]);
 //   const [editingTask, setEditingTask] = useState<Task | null>(null);
 //   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   
+//   const [isLoading, setIsLoading] = useState(true); // Track initial load
+//   const [isSaving, setIsSaving] = useState(false);
+//   const [isProcessingId, setIsProcessingId] = useState<string | null>(null);
+
 //   const [taskType, setTaskType] = useState<'all' | 'personal' | 'project'>('all');
 //   const [isSearchOpen, setIsSearchOpen] = useState(false);
 //   const [searchQuery, setSearchQuery] = useState('');
@@ -344,76 +322,93 @@ function cn(...classes: (string | boolean | undefined)[]) {
 //   const [thisWeeksExpanded, setThisWeeksExpanded] = useState(true);
 //   const [otherTasksExpanded, setOtherTasksExpanded] = useState(true);
 
+//   // 1. FETCH TASKS FROM BACKEND
+//   const fetchTasks = async () => {
+//     try {
+//       setIsLoading(true);
+//       const response = await api.get<ApiResponse<Task[]>>('/tasks');
+//       // Swagger response structure: response.data is the ApiResponse, response.data.data is Task[]
+//       setTasks(response.data.data || []);
+//     } catch (error: any) {
+//       showToast(error.response?.data?.message || 'Failed to fetch tasks', 'error');
+//     } finally {
+//       setIsLoading(false);
+//     }
+//   };
+
 //   useEffect(() => {
-//     const stored = JSON.parse(localStorage.getItem('tasks') || '[]');
-//     const migratedTasks = stored.map((t: any) => ({
-//       ...t,
-//       completed: t.completed ?? t.status === 'Completed'
-//     }));
-//     setTasks(migratedTasks);
+//     fetchTasks();
 //   }, []);
 
-//   useEffect(() => {
-//     if (isSearchOpen) {
-//       searchInputRef.current?.focus();
+//   // 2. CREATE / UPDATE HANDLER
+//   const handleCreateOrUpdateTask = async (data: any) => {
+//     setIsSaving(true);
+//     try {
+//       if (editingTask) {
+//         // PATCH for partial update
+//         const response = await api.patch<ApiResponse<Task>>(`/tasks/${editingTask.id}`, data);
+//         setTasks(prev => prev.map(t => t.id === editingTask.id ? response.data.data : t));
+//         showToast('Task updated successfully', 'success');
+//       } else {
+//         // POST for new task
+//         const response = await api.post<ApiResponse<Task>>('/tasks', data);
+//         setTasks(prev => [...prev, response.data.data]);
+//         showToast('New task added!', 'success');
+//       }
+//       setIsModalOpen(false);
+//       setEditingTask(null);
+//     } catch (error: any) {
+//       showToast(error.response?.data?.message || 'Error saving task', 'error');
+//     } finally {
+//       setIsSaving(false);
 //     }
-//   }, [isSearchOpen]);
-
-//   const saveAndSetTasks = (newTasks: Task[]) => {
-//     setTasks(newTasks);
-//     localStorage.setItem('tasks', JSON.stringify(newTasks));
 //   };
 
-//   const handleToggleStatus = (id: string) => {
-//   const updated = tasks.map((t): Task => {
-//     if (t.id === id) {
-//       const isCurrentlyCompleted = t.status === 'Completed';
-//       const newStatus = isCurrentlyCompleted 
-//         ? (t.lastStatus || 'To-Do') 
-//         : 'Completed';
-
-//       return { 
-//         ...t, 
-//         status: newStatus as Task['status'],
-//         lastStatus: isCurrentlyCompleted ? t.lastStatus : (t.status !== 'Completed' ? t.status : 'To-Do') as Task['lastStatus'],
-//         completed: !isCurrentlyCompleted 
-//       };
+//   // 3. DELETE HANDLER
+//   const handleDeleteTask = async (id: string) => {
+//     setIsProcessingId(id);
+//     try {
+//       await api.delete(`/tasks/${id}`);
+//       setTasks(prev => prev.filter(t => t.id !== id));
+//       showToast('Task deleted successfully', 'success');
+//     } catch (error: any) {
+//       showToast('Failed to delete task', 'error');
+//     } finally {
+//       setIsProcessingId(null);
 //     }
-//     return t;
-//   });
-
-//   saveAndSetTasks(updated);
-//   showToast('Status updated successfully', 'success');
-// };
-  
-//   const handleDeleteTask = (id: string) => {
-//     const updated = tasks.filter(t => t.id !== id);
-//     saveAndSetTasks(updated);
-//     showToast('Task deleted successfully', 'error');
 //   };
 
-//   const getDerivedStatus = (task: Task): Task['status'] => {
-//     if (task.status === 'Completed') return 'Completed';
-//     const isPastDue = new Date(task.dueDate) < new Date(new Date().setHours(0,0,0,0));
-//     return isPastDue ? 'Overdue' : task.status;
+//   // 4. TOGGLE STATUS (PATCH)
+//   const handleToggleStatus = async (id: string) => {
+//     const task = tasks.find(t => t.id === id);
+//     if (!task) return;
+
+//     setIsProcessingId(id);
+//     try {
+//       const newStatus = task.taskStatus === 'COMPLETED' ? 'TO_DO' : 'COMPLETED';
+//       const response = await api.patch<ApiResponse<Task>>(`/tasks/${id}`, {
+//         taskStatus: newStatus
+//       });
+      
+//       setTasks(prev => prev.map(t => t.id === id ? response.data.data : t));
+//       showToast(`Task marked as ${newStatus.replace('_', ' ')}`, 'success');
+//     } catch (error) {
+//       showToast('Failed to update status', 'error');
+//     } finally {
+//       setIsProcessingId(null);
+//     }
 //   };
 
-//   const handleEditTask = (task: Task) => {
-//     setEditingTask(task);
-//     setIsModalOpen(true);
-//     setOpenMenuId(null);
-//   };
-
-//   const processedTasks = tasks.map(t => ({ ...t, status: getDerivedStatus(t) }));
-  
-//   const filtered = processedTasks.filter(t => {
-//     const matchesType = taskType === 'all' || t.type.toLowerCase() === taskType;
+//   // 5. FILTERING LOGIC (Using Swagger Fields)
+//   const filtered = tasks.filter(t => {
+//     const matchesType = taskType === 'all' || t.taskType?.toLowerCase() === taskType;
 //     const matchesSearch = t.title.toLowerCase().includes(searchQuery.toLowerCase());
 //     return matchesType && matchesSearch;
 //   });
 
 //   const thisWeeksTasks = filtered.filter(t => {
-//     const d = new Date(t.dueDate);
+//     if (!t.deadline) return false;
+//     const d = new Date(t.deadline);
 //     const today = new Date();
 //     const start = new Date(today.setDate(today.getDate() - today.getDay()));
 //     const end = new Date(today.setDate(today.getDate() + 6));
@@ -422,54 +417,45 @@ function cn(...classes: (string | boolean | undefined)[]) {
 
 //   const otherTasks = filtered.filter(t => !thisWeeksTasks.find(tw => tw.id === t.id));
 
+//   // STATS
 //   const tasksCreated = tasks.length;
-//   const completedCount = tasks.filter(t => t.status === 'Completed').length;
-//   const overdueCount = processedTasks.filter(t => t.status === 'Overdue').length;
+//   const completedCount = tasks.filter(t => t.taskStatus === 'COMPLETED').length;
 //   const progressPercentage = tasksCreated > 0 ? Math.round((completedCount / tasksCreated) * 100) : 0;
+
+//   if (isLoading) {
+//     return (
+//       <div className="flex-1 flex items-center justify-center h-screen">
+//         <Loader2 className="w-10 h-10 animate-spin text-blue-600" />
+//       </div>
+//     );
+//   }
 
 //   return (
 //     <div className="min-h-screen bg-gray-50 flex flex-col lg:flex-row overflow-hidden">
       
 //       <CreateTaskModal
 //         isOpen={isModalOpen}
-//         onCloseAction={() => { setIsModalOpen(false); setEditingTask(null); }}
-//         onCreateTaskAction={(data: any) => {
-//           if (editingTask) {
-//             saveAndSetTasks(tasks.map(t => t.id === editingTask.id ? { ...editingTask, ...data, completed: data.status === 'Completed' } : t));
-//             showToast('Task updated successfully', 'success'); 
-//           } else {
-//             const newTask: Task = { 
-//               id: Date.now().toString(), 
-//               ...data, 
-//               completed: data.status === 'Completed' 
-//             };
-//             saveAndSetTasks([...tasks, newTask]);
-//             showToast('New task added!', 'success'); 
-//           }
-//           setIsModalOpen(false);
-//           setTaskType('all');
-//         }}
+//         onCloseAction={() => { if(!isSaving) { setIsModalOpen(false); setEditingTask(null); } }}
+//         onCreateTaskAction={handleCreateOrUpdateTask}
 //         initialTask={editingTask}
 //       />
 
 //       <div className="flex-1 flex flex-col min-w-0 overflow-y-auto h-screen">
-//         <header className="px-4 sm:px-8 py-6 shadow-sm sm:shadow-none bg-white lg:bg-transparent">
+//         <header className="px-4 sm:px-8 py-6 bg-white lg:bg-transparent">
 //           <div className="max-w-7xl mx-auto space-y-6">
-//             <div id='tasks' className="flex items-center gap-3">
+//             <div className="flex items-center gap-3">
 //               <Image src="/Group.svg" alt="Logo" width={32} height={32} />
 //               <h1 className="text-2xl font-bold text-gray-800 tracking-tight">My Tasks</h1>
 //             </div>
             
-//             <div  className="flex flex-col sm:flex-row justify-between items-center gap-4">
-//               <nav id='alltasks' className="flex gap-6 w-full sm:w-auto overflow-x-auto no-scrollbar">
+//             <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
+//               <nav className="flex gap-6 w-full sm:w-auto">
 //                 {['all', 'personal', 'project'].map(type => (
 //                   <button
 //                     key={type}
 //                     onClick={() => setTaskType(type as any)}
-//                     className={`pb-2 capitalize text-sm font-bold transition-all whitespace-nowrap ${
-//                       taskType === type 
-//                         ? 'text-blue-600 border-b-2 border-blue-600' 
-//                         : 'text-gray-400 hover:text-gray-600'
+//                     className={`pb-2 capitalize text-sm font-bold transition-all ${
+//                       taskType === type ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-400'
 //                     }`}
 //                   >
 //                     {type}
@@ -479,7 +465,7 @@ function cn(...classes: (string | boolean | undefined)[]) {
 
 //               <div className="flex gap-3 w-full sm:w-auto items-center">
 //                 {isSearchOpen ? (
-//                   <div className="relative flex-1 sm:w-64 transition-all duration-300">
+//                   <div className="relative flex-1 sm:w-64">
 //                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
 //                     <input
 //                       ref={searchInputRef}
@@ -487,107 +473,79 @@ function cn(...classes: (string | boolean | undefined)[]) {
 //                       placeholder="Search tasks..."
 //                       value={searchQuery}
 //                       onChange={(e) => setSearchQuery(e.target.value)}
-//                       className="w-full pl-10 pr-10 py-2 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition-all"
+//                       className="w-full pl-10 pr-10 py-2 border border-gray-200 rounded-xl text-sm outline-none ring-2 ring-transparent focus:ring-blue-500/20"
 //                     />
-//                     <button 
-//                       onClick={() => { setIsSearchOpen(false); setSearchQuery(''); }}
-//                       className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-//                     >
+//                     <button onClick={() => { setIsSearchOpen(false); setSearchQuery(''); }} className="absolute right-3 top-1/2 -translate-y-1/2">
 //                       <X size={16} />
 //                     </button>
 //                   </div>
 //                 ) : (
-//                   <button 
-//                     onClick={() => setIsSearchOpen(true)}
-//                     className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-white px-4 py-2 rounded-xl text-sm font-bold text-gray-700 shadow-sm hover:bg-gray-50 transition-colors border border-gray-100"
-//                   >
-//                     <ListFilter size={20} className="text-gray-500" /> 
-//                     <span className="text-gray-700">Filter</span>
-//                     <ChevronDown size={18} className="text-gray-500 ml-0.5" />
+//                   <button onClick={() => setIsSearchOpen(true)} className="flex-1 sm:flex-none inline-flex items-center gap-2 bg-white px-4 py-2 rounded-xl text-sm font-bold border border-gray-100 shadow-sm">
+//                     <ListFilter size={20} /> <span>Filter</span>
 //                   </button>
 //                 )}
-//                 <div id='addtasks'>
+                
 //                 <button 
+//                   disabled={isSaving}
 //                   onClick={() => { setEditingTask(null); setIsModalOpen(true); }} 
-//                   className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-black text-white px-4 py-2 rounded-xl text-sm font-bold shadow-md transition-all active:scale-95"
+//                   className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-bold bg-black text-white hover:bg-gray-800 transition-all"
 //                 >
-//                   <Plus size={16}/>New Task
-//                 </button></div>
+//                   {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16}/>}
+//                   {isSaving ? 'Saving...' : 'New Task'}
+//                 </button>
 //               </div>
 //             </div>
 //           </div>
 //         </header>
 
-//         <main className="max-w-7xl mx-auto w-full p-4 sm:p-8 flex-1 flex flex-col">
+//         <main className="max-w-7xl mx-auto w-full p-4 sm:p-8 flex-1">
 //           {filtered.length > 0 ? (
 //             <div className="space-y-2">
 //               <TaskTable
 //                 title="This Week's To-Do"
-//                 icon="/Rectangle 1896.svg"
-//                 iconSize={6}
 //                 tasks={thisWeeksTasks}
 //                 isExpanded={thisWeeksExpanded}
 //                 onToggleExpansion={() => setThisWeeksExpanded(!thisWeeksExpanded)}
 //                 onToggleCompleted={handleToggleStatus}
-//                 onEditTask={handleEditTask}
+//                 onEditTask={(task) => { setEditingTask(task); setIsModalOpen(true); }}
 //                 onDeleteTask={handleDeleteTask} 
 //                 openMenuId={openMenuId}
 //                 onToggleMenu={setOpenMenuId}
 //               />
 //               <TaskTable
 //                 title="Other Tasks"
-//                 icon="/Rectangle 1896-2.svg"
-//                 iconSize={6}
 //                 tasks={otherTasks}
 //                 isExpanded={otherTasksExpanded}
 //                 onToggleExpansion={() => setOtherTasksExpanded(!otherTasksExpanded)}
 //                 onToggleCompleted={handleToggleStatus}
-//                 onEditTask={handleEditTask}
+//                 onEditTask={(task) => { setEditingTask(task); setIsModalOpen(true); }}
 //                 onDeleteTask={handleDeleteTask} 
 //                 openMenuId={openMenuId}
 //                 onToggleMenu={setOpenMenuId}
 //               />
 //             </div>
 //           ) : (
-//             <div className="flex-1 flex flex-col items-center justify-center text-center py-20">
-//               <div className="mb-6">
-//                 <Image 
-//                   src="/not-found.svg" 
-//                   alt="No tasks" 
-//                   width={280} 
-//                   height={280} 
-//                   priority
-//                 />
-//               </div>
-//               <h2 className="text-xl font-bold text-gray-800 mb-2">
-//                 {searchQuery ? 'No results found' : 'No tasks yet'}
-//               </h2>
-//               <p className="text-gray-500 mb-8 max-w-xs">
-//                 {searchQuery 
-//                   ? `We couldn't find any tasks matching "${searchQuery}".` 
-//                   : "You haven't created any tasks yet. Start by clicking the button below!"}
-//               </p>
-//               {!searchQuery && (
-//                 <button 
-//                   onClick={() => setIsModalOpen(true)}
-//                   className="inline-flex items-center gap-2 bg-black text-white px-6 py-3 rounded-xl font-bold shadow-lg hover:bg-gray-800 transition-all"
-//                 >
-//                   <Plus size={20}/> Create Your First Task
-//                 </button>
-//               )}
+//             <div className="flex flex-col items-center justify-center py-20 text-center">
+//               <Image src="/not-found.svg" alt="No tasks" width={200} height={200} />
+//               <h2 className="text-xl font-bold mt-4">No tasks found</h2>
+//               <p className="text-gray-500">Get started by creating a new task!</p>
 //             </div>
 //           )}
 //         </main>
 //       </div>
 
-//       <div id='progress-summary' className="w-full lg:w-80 shrink-0 bg-white shadow-2xl lg:shadow-none border-l border-gray-100">
+//       <div className="w-full lg:w-80 shrink-0 bg-white border-l border-gray-100">
 //         <TaskSidebar
 //           tasksCreated={tasksCreated}
-//           overdueTasks={overdueCount}
+//           overdueTasks={0} // You can calculate this by checking deadlines
 //           completedTasks={completedCount}
 //           progressPercentage={progressPercentage}
 //         />
 //       </div>
 //     </div>
 //   );
+// }
+
+// function cn(...classes: (string | boolean | undefined)[]) {
+//   return classes.filter(Boolean).join(' ');
 // }
