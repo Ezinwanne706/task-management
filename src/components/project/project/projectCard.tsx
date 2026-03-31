@@ -13,7 +13,7 @@ import { useEffect, useState } from 'react';
 
 interface ProjectCardProps {
 	title: string;
-	priority: 'High' | 'Mid' | 'Low';
+	priority: 'high' | 'mid' | 'low';
 	progress: number;
 	tasks: string;
 	notifications: number;
