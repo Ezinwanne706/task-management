@@ -154,13 +154,13 @@ export default function LoginForm() {
             )}
           </button>
         </form>
-
+{/* 
         <p className='mt-8 text-sm font-bold text-gray-500'>
           Don't have an account?{' '}
           <Link href='/register' className='text-blue-600 hover:underline'>
             Create One
           </Link>
-        </p>
+        </p> */}
       </div>
     </div>
   );
