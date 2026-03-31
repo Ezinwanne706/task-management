@@ -6,6 +6,7 @@ import Header from '@/components/dashboard/header/Header';
 import { useSidebar } from '@/providers/sidebar-provider';
 import { ToastProvider } from '@/components/ui/toast';
 import VideoPortal from '@/components/tutorial/VideoPortal';
+import { UserProvider } from '@/context/UserContext';   // ← Added this import
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const { collapsed } = useSidebar();
@@ -35,10 +36,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <SidebarProvider>
       <ToastProvider>
-        <VideoPortal/>
-        <DashboardLayoutContent>{children}</DashboardLayoutContent>
+        <UserProvider>                   
+          <VideoPortal/>
+          <DashboardLayoutContent>{children}</DashboardLayoutContent>
+        </UserProvider>               
       </ToastProvider>
     </SidebarProvider>
   );
 }
-
