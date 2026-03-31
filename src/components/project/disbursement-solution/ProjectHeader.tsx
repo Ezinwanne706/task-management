@@ -41,7 +41,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
     
     const menuRef = useRef<HTMLDivElement>(null);
 
-    
+    // Initial form data - uses unified title field
     const [editFormData, setEditFormData] = useState({
         title: project.title || (project as any).projectName || '',
         description: project.description || '',
@@ -49,13 +49,11 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
         priority: project.priority || 'low',
     });
 
-   
     useEffect(() => {
         const timer = setTimeout(() => setAnimatedProgress(project.progress || 0), 100);
         return () => clearTimeout(timer);
     }, [project.progress]);
 
-    
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
@@ -83,6 +81,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
                 ? new Date(editFormData.deadline).toISOString() 
                 : new Date().toISOString();
 
+            // 1. Backend Update
             const response = await editProject(project.id, {
                 title: editFormData.title,
                 description: editFormData.description,
@@ -91,24 +90,29 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
             });
 
             if (response?.status) {
-                
-                const updatedData = {
-                    ...editFormData,
-                    deadline: isoDate,
-                };
-                updateProject(project.id, updatedData as any);
+                // 2. Local Slug Generation (matching ProjectContext logic)
+                const newSlug = editFormData.title
+                    .toLowerCase()
+                    .replace(/\s+/g, '-')
+                    .replace(/[^\w-]/g, '');
 
-                
-                const newSlug = editFormData.title.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '');
-                
+                // 3. Update Global Context
+                updateProject(project.id, {
+                    title: editFormData.title,
+                    description: editFormData.description,
+                    deadline: isoDate,
+                    priority: editFormData.priority as any
+                });
+
                 toast.success("Project updated!");
                 setIsEditing(false);
 
-                
+                // 4. Handle Redirection
                 if (newSlug !== project.slug) {
-                    router.push(`/dashboard/projects/${newSlug}`);
+                    // Using window.location.href ensures the page reloads and 
+                    // picks up the NEW slug from LocalStorage/Context fresh.
+                    window.location.href = `/dashboard/projects/${newSlug}`;
                 } else {
-                    
                     router.refresh();
                 }
             } else {
@@ -121,7 +125,6 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
         }
     };
 
-   
     const getPriorityColor = (priority: string) => {
         switch (priority?.toLowerCase()) {
             case 'high': return 'bg-red-50 text-red-600 border-red-100';
@@ -141,8 +144,8 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
         ? new Date(project.deadline).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })
         : 'No deadline';
 
-    
-    const displayTitle = project.title ;
+    // UI Fallback for title to prevent empty headers
+    const displayTitle = project.title || (project as any).projectName || "Untitled Project";
 
     return (
         <header id='project-summary' className='p-6 sm:p-8 bg-white transition-all duration-300'>
@@ -155,7 +158,6 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
                     </div>
 
                     <HydrationSafeButton onClick={() => setIsOpen(!isOpen)} className='flex items-center gap-2 group text-left'>
-                        
                         <h1 className='text-2xl md:text-3xl font-bold text-gray-900'>{displayTitle}</h1>
                         {isOpen ? <ChevronUp className='text-gray-400 shrink-0' size={24} /> : <ChevronDown className='text-gray-400 shrink-0' size={24} />}
                     </HydrationSafeButton>
@@ -270,7 +272,6 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
                             <button onClick={() => setIsEditing(false)} className="p-2 hover:bg-white rounded-full transition-all border border-transparent hover:border-gray-200"><X size={20} /></button>
                         </div>
                         <div className="p-8 overflow-y-auto max-h-[60vh]">
-                            
                             <ProjectDetailsStep formData={editFormData} handleInputChange={handleEditInputChange} />
                         </div>
                         <div className="p-8 bg-gray-50 border-t border-gray-100 flex gap-4">
@@ -285,7 +286,6 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
         </header>
     );
 }
-
 // 'use client';
 
 // import { useState, useEffect } from 'react';
