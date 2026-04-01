@@ -40,9 +40,9 @@ const ProjectCard = ({
 
 	const getPriorityStyles = (p: string) => {
 		switch (p) {
-			case 'High':
+			case 'high':
 				return 'bg-red-50 text-red-600 border-red-100';
-			case 'Mid':
+			case 'mid':
 				return 'bg-orange-50 text-orange-500 border-orange-100';
 			default:
 				return 'bg-green-50 text-green-600 border-green-100';
@@ -109,7 +109,7 @@ const ProjectCard = ({
 				{/* Header: Priority & More */}
 				<div className='flex justify-between items-start mb-4'>
 					<span
-						className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border ${getPriorityStyles(priority)}`}
+						className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border capitalize ${getPriorityStyles(priority)}`}
 					>
 						<Flag
 							size={12}

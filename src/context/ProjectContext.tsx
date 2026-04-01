@@ -3,14 +3,14 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
 export interface Project {
-  id: string; // The backend provides this (e.g., "PR-001")
+  id: string; 
   slug: string;
-  title: string; // Unified naming
+  title: string; 
   description: string;
   priority: 'high' | 'mid' | 'low';
   deadline: string;
   teamLeads: string[];
-  status: 'In Progress' | 'Completed' | 'On Hold';
+  status: 'In Progress' | 'Completed' | 'To-Do';
   progress: number;
   tasks: {
     total: number;
@@ -29,10 +29,11 @@ export interface Project {
 
 interface ProjectContextType {
   projects: Project[];
-  addProject: (apiResponse: any) => Project;
+  addProject: (apiProject: any) => Project;
   getProjectBySlug: (slug: string) => Project | undefined;
   updateProjectProgress: (projectId: string, progress: number, tasks: Partial<Project['tasks']>) => void;
   updateProject: (projectId: string, updatedData: Partial<Project>) => void;
+  removeProject: (projectId: string) => void; 
 }
 
 const ProjectContext = createContext<ProjectContextType | undefined>(undefined);
@@ -46,13 +47,12 @@ export const useProjects = () => {
 export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [projects, setProjects] = useState<Project[]>([]);
 
-  // 1. Initial Load from LocalStorage
+
   useEffect(() => {
     const savedProjects = localStorage.getItem('projects');
     if (savedProjects) {
       try {
         const parsed = JSON.parse(savedProjects);
-        // Clean up any old naming conventions in stored data
         const normalized = parsed.map((p: any) => ({
           ...p,
           title: p.title || p.projectName || "Untitled Project",
@@ -62,7 +62,6 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         console.error('Failed to parse projects', e);
       }
     } else {
-      // Mock Data (matches backend style)
       const mockProjects: Project[] = [
         {
           id: 'PR-1',
@@ -84,19 +83,18 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   }, []);
 
-  // 2. Persist to LocalStorage
   useEffect(() => {
     if (projects.length > 0) {
       localStorage.setItem('projects', JSON.stringify(projects));
+    } else if (projects.length === 0) {
+        localStorage.removeItem('projects');
     }
   }, [projects]);
 
-  // 3. Add Project (Uses the ID sent from Backend)
   const addProject = (apiProject: any) => {
     const title = apiProject.title || apiProject.projectName || "New Project";
     
     const newProject: Project = {
-      // Use the ID exactly as provided by the backend
       id: apiProject.id?.toString() || `TEMP-${Date.now()}`, 
       slug: apiProject.slug || title.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, ''),
       title: title,
@@ -132,9 +130,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setProjects(prev => prev.map(project => {
       if (project.id === projectId) {
         const title = updatedData.title || project.title;
-        const newSlug = updatedData.title 
-          ? title.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '')
-          : project.slug;
+        const newSlug = title.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '');
 
         return { ...project, ...updatedData, title, slug: newSlug };
       }
@@ -142,8 +138,20 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }));
   };
 
+  // 3. Remove Project (Updates state and triggers LocalStorage useEffect)
+  const removeProject = (projectId: string) => {
+    setProjects(prev => prev.filter(project => project.id !== projectId));
+  };
+
   return (
-    <ProjectContext.Provider value={{ projects, addProject, getProjectBySlug, updateProjectProgress, updateProject }}>
+    <ProjectContext.Provider value={{ 
+        projects, 
+        addProject, 
+        getProjectBySlug, 
+        updateProjectProgress, 
+        updateProject, 
+        removeProject 
+    }}>
       {children}
     </ProjectContext.Provider>
   );

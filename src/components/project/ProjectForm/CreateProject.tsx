@@ -11,7 +11,7 @@ import { useProjects } from '@/context/ProjectContext';
 import { createProject } from '@/actions/projects/createProject';
 
 type FormData = {
-    title: string; // FIX: Changed from projectName
+    title: string; 
     description: string;
     deadline: string;
     priority: 'low' | 'mid' | 'high';
@@ -28,7 +28,7 @@ export default function CreateProject() {
     const [isSuccess, setIsSuccess] = useState(false);
 
     const [formData, setFormData] = useState<FormData>({
-        title: '', // FIX: Changed from projectName
+        title: '', 
         description: '',
         deadline: '',
         priority: 'low',
@@ -144,7 +144,7 @@ export default function CreateProject() {
             
             <div className='flex flex-col lg:flex-row h-full min-h-screen'>
                 {/* SIDEBAR NAVIGATION - Border-r kept as requested */}
-                <div className='lg:w-1/4 p-12 bg-white border-r border-gray-100'>
+                <div className='lg:w-1/4 p-12 bg-white '>
                     <nav aria-label='Progress'>
                         <ol className='space-y-0'>
                             {steps.map((step, stepIdx) => (
