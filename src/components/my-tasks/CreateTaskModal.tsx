@@ -1,16 +1,15 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { X, Calendar, Flag, ChevronLeft, ChevronRight, ChevronDown, Plus } from 'lucide-react';
+import { X, Calendar, Flag, ChevronLeft, ChevronDown, Plus } from 'lucide-react';
 import { DayPicker } from 'react-day-picker'; 
 import 'react-day-picker/dist/style.css'; 
-import { Task } from '@/utils/types';
-
+import { CreateTaskPayload, TaskStatus, TaskPriority } from '@/actions/tasks/createTask'; // Import your types
 
 interface CreateTaskModalProps {
   isOpen: boolean;
   onCloseAction: () => void;
-  onCreateTaskAction: (taskData: any) => void;
+  onCreateTaskAction: (taskData: CreateTaskPayload) => void;
   initialTask?: any | null;  
 }
 
@@ -20,12 +19,11 @@ export default function CreateTaskModal({
   onCreateTaskAction, 
   initialTask 
 }: CreateTaskModalProps) {
-  // 1. Updated State Names to match Swagger Schema
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [taskPriority, setTaskPriority] = useState<'LOW' | 'MEDIUM' | 'HIGH'>('LOW');
+  const [taskPriority, setTaskPriority] = useState<TaskPriority>('LOW');
   const [deadline, setdeadline] = useState('');
-  const [taskStatus, setTaskStatus] = useState<'TO_DO' | 'IN_PROGRESS' | 'COMPLETED'>('TO_DO');
+  const [taskStatus, setTaskStatus] = useState<TaskStatus>('TO_DO');
   const [showCalendar, setShowCalendar] = useState(false);
   
   const isEditing = !!initialTask;
@@ -57,14 +55,13 @@ export default function CreateTaskModal({
 
   if (!isOpen) return null;
 
-  // Helper for display labels
   const formatLabel = (str: string) => str.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, l => l.toUpperCase());
 
   const getStatusStyles = (s: string) => {
     switch (s) {
       case 'TO_DO': return 'bg-gray-100 text-gray-700 border-gray-300';
       case 'IN_PROGRESS': return 'bg-blue-50 text-blue-700 border-blue-200';
-      case 'COMPLETED': return 'bg-green-50 text-green-700 border-green-200';
+      case 'COMPLETE': return 'bg-green-50 text-green-700 border-green-200';
       default: return 'bg-gray-50 text-gray-600 border-gray-200';
     }
   };
@@ -72,7 +69,7 @@ export default function CreateTaskModal({
   const getPriorityStyles = (p: string) => {
     switch (p) {
       case 'HIGH': return { bg: 'text-red-700 border-red-100', color: '#dc2626' };
-      case 'MEDIUM': return { bg: 'text-orange-700 border-orange-100', color: '#d97706' };
+      case 'MID': return { bg: 'text-orange-700 border-orange-100', color: '#d97706' };
       case 'LOW': return { bg: 'text-green-700 border-green-100', color: '#16a34a' };
       default: return { bg: 'text-gray-600 border-gray-100', color: '#4b5563' };
     }
@@ -82,17 +79,16 @@ export default function CreateTaskModal({
     e.preventDefault();
     if (!title.trim() || !deadline) return;
 
-    // 2. Payload structure matches Swagger "Request Body"
-    const payload = {
+    const payload: CreateTaskPayload = {
       title: title.trim(),
       description: description.trim(),
-      deadline: new Date(deadline).toISOString(), // Swagger expects ISO string
+      deadline: new Date(deadline).toISOString(), 
       overdue: new Date(deadline).toISOString(),
       taskStatus: taskStatus,
-      taskType: 'PERSONAL', // Hardcoded as per current modal scope
+      taskType: 'PERSONAL', 
       taskPriority: taskPriority,
-      projectId: "string", // Required by Swagger schema
-      assigneeIds: []      // Required by Swagger schema
+      projectId: null, 
+      assigneeIds: []      
     };
 
     onCreateTaskAction(payload);
@@ -102,12 +98,12 @@ export default function CreateTaskModal({
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100] p-4">
       <div className="relative bg-white rounded-[2rem] w-full max-w-md border-8 border-gray-100 shadow-xl overflow-hidden">
         
-        {/* Header Section */}
+        {/* Header */}
         <div className="px-6 py-3 border-b border-gray-100 flex items-center justify-between">
           <div className="flex items-center gap-3 text-gray-400">
             <ChevronLeft className="w-4 h-4 cursor-pointer hover:text-gray-900" onClick={onCloseAction} />
             <nav className="flex items-center gap-2 text-xs">
-              <span className="hover:text-gray-900">Home</span>
+              <span>Home</span>
               <span>/</span>
               <span className="text-gray-900 font-medium">{isEditing ? 'Edit Task' : 'New Task'}</span>
             </nav>
@@ -157,12 +153,12 @@ export default function CreateTaskModal({
                 </div>
                 <select
                   value={taskStatus}
-                  onChange={(e) => setTaskStatus(e.target.value as any)}
+                  onChange={(e) => setTaskStatus(e.target.value as TaskStatus)}
                   className="absolute inset-0 opacity-0 cursor-pointer w-full"
                 >
                   <option value="TO_DO">To-Do</option>
                   <option value="IN_PROGRESS">In Progress</option>
-                  <option value="COMPLETED">Completed</option>
+                  <option value="COMPLETE">Completed</option>
                 </select>
                 <ChevronDown className="ml-auto w-4 h-4 text-gray-400" />
               </div>
@@ -177,11 +173,11 @@ export default function CreateTaskModal({
                 </div>
                 <select
                   value={taskPriority}
-                  onChange={(e) => setTaskPriority(e.target.value as any)}
+                  onChange={(e) => setTaskPriority(e.target.value as TaskPriority)}
                   className="absolute inset-0 opacity-0 cursor-pointer w-full"
                 >
                   <option value="LOW">Low</option>
-                  <option value="MEDIUM">Mid</option>
+                  <option value="MID">Mid</option>
                   <option value="HIGH">High</option>
                 </select>
                 <ChevronDown className="ml-auto w-4 h-4 text-gray-400" />
@@ -194,7 +190,7 @@ export default function CreateTaskModal({
             <div className="relative">
               <div 
                 onClick={() => setShowCalendar(!showCalendar)} 
-                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg flex justify-between items-center text-sm cursor-pointer hover:border-blue-400 transition-all"
+                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg flex justify-between items-center text-sm cursor-pointer hover:border-blue-400"
               >
                 <span className={deadline ? "text-gray-900" : "text-gray-400"}>
                   {deadline || 'Select a date'}
@@ -208,9 +204,7 @@ export default function CreateTaskModal({
                     mode="single" 
                     selected={deadline ? new Date(deadline) : undefined} 
                     onSelect={(d) => { 
-                      if(d) {
-                        setdeadline(d.toISOString().split('T')[0]);
-                      }
+                      if(d) setdeadline(d.toISOString().split('T')[0]);
                       setShowCalendar(false); 
                     }} 
                   />
@@ -220,17 +214,10 @@ export default function CreateTaskModal({
           </div>
 
           <div className="flex justify-end gap-3 pt-4">
-            <button 
-              type="button" 
-              onClick={onCloseAction} 
-              className="px-6 py-2 text-sm font-bold text-gray-500 hover:text-gray-700 border border-gray-100 rounded-xl transition-colors"
-            >
+            <button type="button" onClick={onCloseAction} className="px-6 py-2 text-sm font-bold text-gray-500 border border-gray-100 rounded-xl">
               Cancel
             </button>
-            <button 
-              type="submit" 
-              className="px-6 py-2 bg-black text-white rounded-xl font-bold text-sm hover:opacity-90 transition-all flex items-center gap-2 active:scale-95"
-            >
+            <button type="submit" className="px-6 py-2 bg-black text-white rounded-xl font-bold text-sm flex items-center gap-2">
               {!isEditing && <Plus className="w-4 h-4" />}
               {isEditing ? 'Update Task' : 'Create Task'}
             </button>

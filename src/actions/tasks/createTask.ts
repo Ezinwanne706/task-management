@@ -1,14 +1,25 @@
 import { fetchData } from '@/utils/fetchData';
- 
-export const createRole = async (values: {
-  organizationId: string;
-  name: string;
-  permissions: { permissionName: string }[];
-}) => {
+
+export type TaskStatus = 'TO_DO' | 'IN_PROGRESS' | 'COMPLETE';
+export type TaskType = 'PERSONAL' | 'PROJECT';
+export type TaskPriority = 'LOW' | 'MEDIUM' | 'HIGH';
+
+export interface CreateTaskPayload {
+  title: string;
+  description: string;
+  deadline: string;      
+  overdue: string;       
+  taskStatus: TaskStatus;
+  taskType: TaskType;
+  taskPriority: TaskPriority;
+  projectId: string | null;
+  assigneeIds: string[] ; 
+}
+
+export const createTask = async (values: CreateTaskPayload) => {
   const BASE_URL = process.env.NEXT_PUBLIC_MIDDLEWARE_API_BASE_URL;
- 
   const endpoint = `${BASE_URL}/api/v1/tasks`;
- 
+
   return fetchData(endpoint, {
     method: "POST",
     body: JSON.stringify(values),

@@ -5,7 +5,7 @@ export interface Task {
   description: string;
   deadline: string;        // "2026-03-30T10:38:14.903Z"
   overdue: string;         // Added to match your Swagger
-  taskStatus: 'TO_DO' | 'IN_PROGRESS' | 'COMPLETED' | 'OVERDUE'; 
+  taskStatus: 'TO_DO' | 'IN_PROGRESS' | 'COMPLETE' | 'OVERDUE'; 
   taskType: 'PERSONAL' | 'PROJECT'; 
   taskPriority: 'LOW' | 'MEDIUM' | 'HIGH'; 
   projectId?: string;

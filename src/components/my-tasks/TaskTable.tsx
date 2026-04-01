@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
-import { ChevronDown, ChevronRight, Flag, Pencil, Trash2, MoreVertical } from 'lucide-react';
+import { ChevronDown, ChevronRight, Flag, Pencil, Trash2, MoreVertical, Loader2 } from 'lucide-react';
 import { Task } from '@/utils/types';
 
 interface TableProps {
@@ -15,13 +15,14 @@ interface TableProps {
   onEditTask: (task: Task) => void; 
   onDeleteTask: (id: string) => void; 
   onToggleCompleted: (id: string) => void;
+  isProcessingId: string | null; // ✅ Added to interface
   icon?: string; 
   iconSize?: number;
 }
 
 export default function Table({
   title, tasks, isExpanded, onToggleExpansion, openMenuId, onToggleMenu,
-  onEditTask, onDeleteTask, onToggleCompleted, icon, iconSize = 16
+  onEditTask, onDeleteTask, onToggleCompleted, isProcessingId, icon, iconSize = 16 // ✅ Destructured
 }: TableProps) {
   const [dropPos, setDropPos] = useState({ top: 0, left: 0 });
   const menuRef = useRef<HTMLDivElement>(null);
@@ -41,14 +42,13 @@ export default function Table({
 
   if (tasks.length === 0) return null;
 
-  // Helper to make "TO_DO" look like "To Do" for the UI
   const formatEnum = (str: string) => str?.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, l => l.toUpperCase());
 
   const getStatusClasses = (status: string) => {
     switch (status) {
       case 'TO_DO': return 'bg-gray-100 text-gray-700 border-gray-300';
       case 'IN_PROGRESS': return 'bg-blue-50 text-blue-700 border-blue-200';
-      case 'COMPLETED': return 'bg-green-50 text-green-700 border-green-200';
+      case 'COMPLETE': return 'bg-green-50 text-green-700 border-green-200'; // ✅ Updated to COMPLETE
       case 'OVERDUE': return 'bg-red-50 text-red-700 border-red-200';
       default: return 'bg-gray-50 text-gray-600 border-gray-200';
     }
@@ -57,7 +57,7 @@ export default function Table({
   const getPriorityStyles = (priority: string) => {
     switch (priority) {
       case 'HIGH': return { bg: 'bg-red-50 text-red-700 border-red-100', color: '#dc2626' };
-      case 'MEDIUM': return { bg: 'bg-orange-50 text-orange-700 border-orange-100', color: '#d97706' };
+      case 'MID': return { bg: 'bg-orange-50 text-orange-700 border-orange-100', color: '#d97706' }; // ✅ Updated to MID
       case 'LOW': return { bg: 'bg-green-50 text-green-700 border-green-100', color: '#16a34a' };
       default: return { bg: 'bg-gray-50 text-gray-600 border-gray-100', color: '#6b7280' };
     }
@@ -74,7 +74,7 @@ export default function Table({
 
     const isToday = due.getTime() === today.getTime();
     
-    if (task.taskStatus !== 'COMPLETED') {
+    if (task.taskStatus !== 'COMPLETE') { // ✅ Updated to COMPLETE
       if (isToday) {
         return (
           <div className="flex items-center gap-1">
@@ -89,7 +89,6 @@ export default function Table({
 
   return (
     <div className="bg-white rounded-xl shadow-sm overflow-hidden mb-8 border border-gray-300">
-      {/* Header code remains the same... */}
       <div className="px-6 py-3 bg-gray-100 border-b border-gray-300 flex items-center justify-between">
         <button onClick={onToggleExpansion} className="flex items-center gap-2 text-sm font-bold text-gray-700">
           {isExpanded ? <ChevronDown size={18}/> : <ChevronRight size={18}/>}
@@ -120,17 +119,22 @@ export default function Table({
             <tbody className="divide-y divide-gray-300">
               {tasks.map((task) => {
                 const pStyle = getPriorityStyles(task.taskPriority);
-                const isCompleted = task.taskStatus === 'COMPLETED';
+                const isCompleted = task.taskStatus === 'COMPLETE'; // ✅ Updated to COMPLETE
+                const isProcessing = isProcessingId === task.id; // ✅ Track specific row loading
 
                 return (
                   <tr key={task.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-4 py-4 border-r border-gray-300 text-center">
-                      <input
-                        type="checkbox"
-                        checked={isCompleted}
-                        onChange={() => onToggleCompleted(task.id)}
-                        className="h-5 w-5 rounded border-gray-300 text-blue-600 cursor-pointer"
-                      />
+                      {isProcessing ? (
+                        <Loader2 className="h-4 w-4 animate-spin text-blue-600 mx-auto" />
+                      ) : (
+                        <input
+                          type="checkbox"
+                          checked={isCompleted}
+                          onChange={() => onToggleCompleted(task.id)}
+                          className="h-5 w-5 rounded border-gray-300 text-blue-600 cursor-pointer"
+                        />
+                      )}
                     </td>
                     <td className={`px-6 py-4 text-sm font-semibold border-r border-gray-300 ${isCompleted ? 'text-gray-400 line-through' : 'text-gray-900'}`}>
                       {task.title}
@@ -154,13 +158,14 @@ export default function Table({
                     </td>
                     <td className="px-6 py-4 text-right">
                       <button 
+                        disabled={isProcessing}
                         onClick={(e) => {
                           e.stopPropagation(); 
                           const r = e.currentTarget.getBoundingClientRect();
                           setDropPos({ top: r.bottom + window.scrollY, left: r.left - 100 });
                           onToggleMenu(openMenuId === task.id ? null : task.id);
                         }}
-                        className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                        className="p-2 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
                       >
                         <MoreVertical className="w-3.5 h-3.5" />
                       </button>
@@ -173,7 +178,6 @@ export default function Table({
         </div>
       )}
 
-      {/* Portal remains the same, ensure it uses task.id correctly */}
       {openMenuId && tasks.some(t => t.id === openMenuId) && createPortal(
         <div 
           ref={menuRef}
