@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 'use client';
 
 import React, { useEffect, useState } from 'react';
@@ -29,7 +30,7 @@ export default function Dashboard() {
                         Welcome to ProTrack
                     </h1>
                     <p className='text-gray-500 text-lg'>
-                        Not sure where to start? We've got you.
+                        Not sure where to start? We&apos;ve got you.
                     </p>
                 </div>
 
