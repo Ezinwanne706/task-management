@@ -91,7 +91,7 @@ jobs:
           IMAGE_TAG: ${{ github.run_number }}
           NAME: "task-management-service"
           NAMESPACE: "project"
-          CHART: "./clusters/staging/src/task-management-service"
+          CHART: "./clusters/staging/src/task-management-service"  # Update this path to match actual location
         run: |
           git clone https://${{ secrets.GIT_USERNAME }}:${{ secrets.GIT_PASSWORD }}@${{ env.GIT_REPO_URL }} 
           cd cloud_cluster_config
