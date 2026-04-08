@@ -40,7 +40,7 @@
 // };
 
 
-import { fetchData } from '../fetchData';
+import { fetchData } from '../../utils/fetchData';
 export interface VerifyEmailPayload {
   email: string;
   token: string;

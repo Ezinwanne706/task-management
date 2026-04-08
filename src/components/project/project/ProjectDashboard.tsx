@@ -130,7 +130,10 @@ export default function ProjectDashboard({ activeTab, setActiveTab }: ProjectDas
       {mappedProjects.length > 0 ? (
         <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3'>
           {mappedProjects.map((project, idx) => (
-            <ProjectCard key={`${project.slug}-${idx}`} {...project} />
+            <ProjectCard key={`${project.slug}-${idx}`} {...project} 
+            priority={
+        (project.priority.charAt(0).toUpperCase() + project.priority.slice(1)) as "High" | "Mid" | "Low"
+      }/>
           ))}
         </div>
       ) : (

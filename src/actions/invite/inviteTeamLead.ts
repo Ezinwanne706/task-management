@@ -50,7 +50,7 @@
 //   return null;
 // };
 
-import { fetchData } from "../fetchData";
+import { fetchData } from "../../utils/fetchData";
 import { InviteTeamLeadPayload, InviteTeamLeadResponse } from "@/components/teamleads/team.types";
 import Cookies from "js-cookie";
 

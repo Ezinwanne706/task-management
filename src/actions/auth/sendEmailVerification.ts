@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { fetchData } from '../fetchData';
+import { fetchData } from '../../utils/fetchData';
 export interface SendVerificationPayload {
   email: string;
 }

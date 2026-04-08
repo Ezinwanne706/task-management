@@ -13,7 +13,7 @@ import { useEffect, useState } from 'react';
 
 interface ProjectCardProps {
 	title: string;
-	priority: 'high' | 'mid' | 'low';
+	priority: 'High' | 'Mid' | 'Low';
 	progress: number;
 	tasks: string;
 	notifications: number;
@@ -40,9 +40,9 @@ const ProjectCard = ({
 
 	const getPriorityStyles = (p: string) => {
 		switch (p) {
-			case 'high':
+			case 'High':
 				return 'bg-red-50 text-red-600 border-red-100';
-			case 'mid':
+			case 'Mid':
 				return 'bg-orange-50 text-orange-500 border-orange-100';
 			default:
 				return 'bg-green-50 text-green-600 border-green-100';

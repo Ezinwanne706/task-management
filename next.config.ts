@@ -8,9 +8,7 @@ const nextConfig: NextConfig = {
 
     return [
       {
-        // ADD THE SLASH HERE: /api/v1/:path*
         source: '/api/v1/:path*',
-        // ADD THE SLASH HERE: /api/v1/:path*
         destination: `${BASE_URL}/api/v1/:path*`, 
       },
     ];

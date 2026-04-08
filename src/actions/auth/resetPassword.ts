@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { fetchData } from '../fetchData';
+import { fetchData } from '../../utils/fetchData';
 import { getDeviceDetails, getLocationWithFallback, getIpAddress } from '@/utils/deviceDetails';
 
 export interface ResetPasswordPayload {

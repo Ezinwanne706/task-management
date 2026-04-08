@@ -73,11 +73,11 @@ const TeamLeads: React.FC = () => {
                 Organisation-wide overview and team performance metrics
               </p>
             </div>
-            <div id='teamleads-invite'>
+            {/* <div id='teamleads-invite'>
               <div className="w-full md:w-auto bg-black hover:bg-gray-800 text-white font-bold py-2.5 px-5 rounded-lg transition-colors inline-block">
                 + Invite Team Leads
               </div>
-            </div>
+            </div> */}
           </div>
         </div>
       </div>
@@ -94,7 +94,7 @@ const TeamLeads: React.FC = () => {
               Organisation-wide overview and team performance metrics
             </p>
           </div>
-          <div id='teamleads-invite'>
+          {/* <div id='teamleads-invite'>
             <button
               onClick={() => setIsModalOpen(true)}
               className="w-full md:w-auto bg-black hover:bg-gray-800 text-white font-bold py-2.5 px-5 rounded-lg transition-colors flex items-center justify-center whitespace-nowrap"
@@ -102,7 +102,7 @@ const TeamLeads: React.FC = () => {
             >
               + Invite Team Leads
             </button>
-          </div>
+          </div> */}
         </div>
 
         <div className="w-full overflow-hidden">
