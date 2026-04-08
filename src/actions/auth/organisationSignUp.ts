@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { fetchData } from '../../utils/fetchData';
+import { fetchData } from '@/utils/fetchData';
 
 export interface OrganisationSignupPayload {
 	businessName: string;

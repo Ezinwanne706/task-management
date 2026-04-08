@@ -51,7 +51,7 @@ export default function ProjectDetailsStep({
 
 	return (
 		<div className='space-y-6'>
-			<div className='border border-gray-200 bg-gray-200 p-6 rounded-sm'>
+			<div className='border border-gray-200 bg-gray-200 p-6'>
 				<div className='flex items-center mb-2'>
 					<img
 						src='/Page Facing Up.svg'
@@ -75,9 +75,9 @@ export default function ProjectDetailsStep({
 					</label>
 					<input
 						type='text'
-						name='projectName'
+						name='title'
 						placeholder='e.g. Website Redesign'
-						value={formData.projectName}
+						value={formData.title }
 						onChange={handleInputChange}
 						className='block w-full rounded-xl border-2 border-gray-200 p-4 shadow-sm text-base placeholder:text-gray-300'
 					/>

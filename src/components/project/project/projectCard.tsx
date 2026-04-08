@@ -109,7 +109,7 @@ const ProjectCard = ({
 				{/* Header: Priority & More */}
 				<div className='flex justify-between items-start mb-4'>
 					<span
-						className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border ${getPriorityStyles(priority)}`}
+						className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border capitalize ${getPriorityStyles(priority)}`}
 					>
 						<Flag
 							size={12}

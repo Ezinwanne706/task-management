@@ -10,7 +10,7 @@ export default function ProjectDashboard() {
 
   // Map priority to the format expected by ProjectCard
   const mappedProjects = projects.map(project => ({
-    title: project.projectName,
+    title: project.title,
     priority: project.priority.charAt(0).toUpperCase() + project.priority.slice(1) as 'High' | 'Mid' | 'Low',
     progress: project.progress,
     tasks: `${project.tasks.completed}/${project.tasks.total}`,

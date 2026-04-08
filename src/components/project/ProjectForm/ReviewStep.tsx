@@ -22,7 +22,7 @@ export default function ReviewStep({ formData }: Props) {
         <dl className='space-y-6'>
           <div>
             <dt className='text-xs font-bold text-gray-400 uppercase tracking-wider mb-1'>Project Name</dt>
-            <dd className='text-sm text-gray-900 font-medium'>{formData.projectName}</dd>
+            <dd className='text-sm text-gray-900 font-medium'>{formData.title}</dd>
           </div>
           
           {formData.description && (
