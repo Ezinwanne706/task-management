@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 'use client';
 
 import { Search, ChevronDown, ListFilter, Menu, HelpCircle, X, PlayCircle, Footprints } from 'lucide-react';

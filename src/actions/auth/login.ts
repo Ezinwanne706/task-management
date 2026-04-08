@@ -1,103 +1,120 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { fetchData } from '../fetchData';
+import { fetchData } from '../../utils/fetchData';
 import Cookies from 'js-cookie';
 import jwt from 'jsonwebtoken';
 
 export interface LoginPayload {
-  email: string;
-  password: string;
-  device: string;
-  location: string;        // ← Required by backend
-  ipAddress?: string;
+	email: string;
+	password: string;
+	device: string;
+	location: string;
+	ipAddress?: string;
 }
 
 export interface LoginResponse {
-  statusCode: number;
-  status: boolean;
-  message: string;
-  data: {
-    accessToken: string;
-    refreshToken: string;
-  };
+	statusCode: number;
+	status: boolean;
+	message: string;
+	data: {
+		accessToken: string;
+		refreshToken: string;
+	};
 }
 
-export const loginUser = async (email: string, password: string): Promise<LoginResponse> => {
-  try {
-    const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
-    if (!BASE_URL) {
-      throw new Error('Authentication API base URL not configured');
-    }
+export const loginUser = async (
+	email: string,
+	password: string,
+): Promise<LoginResponse> => {
+	try {
+		const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
+		if (!BASE_URL) {
+			throw new Error('Authentication API base URL not configured');
+		}
 
-    const endpoint = `${BASE_URL}/api/v1/Authentication/login`;
+		const endpoint = `${BASE_URL}/api/v1/Authentication/login`;
 
-    // Device info
-    const device = typeof window !== 'undefined' 
-      ? navigator.userAgent.substring(0, 100) 
-      : 'web-server';
+		// Device info
+		const device =
+			typeof window !== 'undefined'
+				? navigator.userAgent.substring(0, 100)
+				: 'web-server';
 
-    // Location (fallback to safe default if can't get real location)
-    const location = typeof window !== 'undefined' 
-      ? `${navigator.language || 'en'}`   // simple fallback using language
-      : 'unknown';
+		// Location fallback
+		const location =
+			typeof window !== 'undefined' ? navigator.language || 'en' : 'unknown';
 
-    const payload: LoginPayload = {
-      email,
-      password,
-      device,
-      location,                    // ← This fixes "The Location field is required"
-      ipAddress: '0.0.0.0',        // optional - backend may accept default
-    };
+		const payload: LoginPayload = {
+			email,
+			password,
+			device,
+			location,
+			ipAddress: '0.0.0.0',
+		};
 
-    console.log('🔐 Login Payload:', { 
-      ...payload, 
-      password: '********' 
-    });
+		console.log('🔐 Login Payload:', {
+			...payload,
+			password: '********',
+		});
 
-    const response = await fetchData<LoginResponse>(endpoint, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
+		const response = await fetchData<LoginResponse>(endpoint, {
+			method: 'POST',
+			body: JSON.stringify(payload),
+		});
 
-    if (!response?.status) {
-      throw new Error(response?.message || 'Login failed');
-    }
+		if (!response?.status) {
+			throw new Error(response?.message || 'Login failed');
+		}
 
-    const { accessToken, refreshToken } = response.data;
+		const { accessToken, refreshToken } = response.data;
 
-    // Store tokens
-    Cookies.set('accessToken', accessToken, { 
-      expires: 7, 
-      secure: true, 
-      sameSite: 'lax',
-      path: '/' 
-    });
+		// Store tokens
+		Cookies.set('accessToken', accessToken, {
+			expires: 7,
+			secure: true,
+			sameSite: 'lax',
+			path: '/',
+		});
 
-    Cookies.set('refreshToken', refreshToken, { 
-      expires: 7, 
-      secure: true, 
-      sameSite: 'lax',
-      path: '/' 
-    });
+		Cookies.set('refreshToken', refreshToken, {
+			expires: 7,
+			secure: true,
+			sameSite: 'lax',
+			path: '/',
+		});
 
-    // Decode token to get user info
-    const decoded: any = jwt.decode(accessToken);
+		// Decode token and build clean fullName
+		const decoded: any = jwt.decode(accessToken);
 
-    if (decoded) {
-      const userData = {
-        fullName: decoded.fullName || decoded.userName || email.split('@')[0],
-        role: decoded.roleName || decoded.role || 'Team Member',
-        email: decoded.email || email,
-        organizationId: decoded.organizationId,
-      };
+		let fullName = 'User';
 
-      localStorage.setItem('userData', JSON.stringify(userData));
-    }
+		if (decoded?.fullName && typeof decoded.fullName === 'string') {
+			fullName = decoded.fullName.trim();
+		} else if (decoded?.userName && typeof decoded.userName === 'string') {
+			fullName = decoded.userName.trim();
+		} else if (decoded?.firstName && decoded?.lastName) {
+			fullName = `${decoded.firstName} ${decoded.lastName}`.trim();
+		} else {
+			// Clean email fallback (e.g. onyekachi.ngwobia → Onyekachi Ngwobia)
+			fullName = email
+				.split('@')[0]
+				.replace(/[._-]/g, ' ')
+				.replace(/\b\w/g, (char) => char.toUpperCase());
+		}
 
-    console.log('✅ Login successful');
-    return response;
+		const userData = {
+			fullName: fullName,
+			role: decoded?.roleName || decoded?.role || 'Management',
+			email: decoded?.email || email,
+			organizationId: decoded?.organizationId,
+		};
 
-  } catch (error: any) {
-    console.error('❌ Login error:', error);
-    throw error;
-  }
+		localStorage.setItem('userData', JSON.stringify(userData));
+
+		console.log('✅ Saved clean user data:', userData);
+
+		return response;
+	} catch (error: any) {
+		console.error('❌ Login error:', error);
+		throw error;
+	}
 };
