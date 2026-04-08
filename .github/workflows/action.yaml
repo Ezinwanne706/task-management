@@ -115,3 +115,27 @@ jobs:
 
 
    #updated 12
+- name: Clone Configuration Repo and Deploy App TO Kubernetes
+  env:
+    GIT_REPO_URL: "github.com/RedtechLTD/cloud_cluster_config.git"
+    IMAGE_TAG: ${{ github.run_number }}
+    NAME: "task-management-service"
+    NAMESPACE: "project"
+    CHART: "./clusters/staging/src/task-management-service"
+  run: |
+    git clone https://${{ secrets.GIT_USERNAME }}:${{ secrets.GIT_PASSWORD }}@${{ env.GIT_REPO_URL }} 
+    cd cloud_cluster_config
+    git config user.email "austin.microlabs@gmail.com"
+    git config user.name "austinobioma"
+    git checkout main
+    git pull origin main
+    
+    # Debug: Find the actual chart location
+    echo "Searching for Chart.yaml files..."
+    find . -name "Chart.yaml" -type f
+    
+    sed -i 's/appVersion:.*/appVersion: "${{ env.IMAGE_TAG }}"/' ${{ env.CHART }}/Chart.yaml
+    git push origin main
+    aws eks update-kubeconfig --name eks-redtech-staging-apps --region eu-west-2
+    aws ecr get-login-password --region ${{ secrets.AWS_DEFAULT_REGION }} | docker login --username AWS --password-stdin ${{ github.ref == 'refs/heads/main' && secrets.AWS_ACCOUNT_ID  || secrets.AWS_ACCOUNT_ID_STAGING }}.dkr.ecr.${{ secrets.AWS_DEFAULT_REGION }}.amazonaws.com
+    helm upgrade --install --set image.tag="${{ env.IMAGE_TAG }}" --namespace ${{ env.NAMESPACE }} ${{ env.NAME }} ${{ env.CHART }} -f ${{ env.CHART }}/values.yaml
