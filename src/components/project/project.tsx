@@ -129,7 +129,7 @@ function ProjectContent() {
 
         {/* Empty State */}
         <div className='mt-16 flex min-h-[50vh] flex-col items-center justify-center text-center'>
-          <div className='relative mb-6 h-[140px] w-[180px]'>
+          <div className='relative mb-6 h-35 w-45'>
             <Image src='/Emptyproject.svg' alt='No projects' fill className='object-contain opacity-90' priority />
           </div>
           <h2 className='text-base font-semibold text-gray-900'>There is no ongoing project yet</h2>

@@ -12,6 +12,8 @@ const CreateDepartmentForm: React.FC = () => {
 
   const [deptName, setDeptName] = useState('');
   const [description, setDescription] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -24,6 +26,8 @@ const CreateDepartmentForm: React.FC = () => {
 
     setDeptName('');
     setDescription('');
+    setFirstName('');
+    setLastName('');
     setEmail('');
 
     // Reroute to dashboard
@@ -98,22 +102,52 @@ const CreateDepartmentForm: React.FC = () => {
           </div>
 
           {/* Team Lead Section */}
-          <div className="p-8 bg-[#F5F8FF] rounded-[2rem] border border-blue-700 space-y-5">
-            <div>
-              <h3 className="text-xl font-bold text-gray-900 mb-1">Team Lead Email</h3>
-              <p className="text-sm text-gray-500">
-                Only existing members within your organization can be assigned.
-              </p>
-            </div>
+          <div className="p-8 bg-[#F5F8FF] rounded-[2rem] border border-blue-700 space-y-6">
+            <div className='border-b border-gray-300 py-4'>
+            <h3 className="text-xl font-bold text-gray-900 mb-1 "> Assign Team Lead </h3>
+      <p className="text-sm text-gray-500">
+        Only existing members within your organization can be assigned.
+      </p>
+ </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <label className="text-sm font-bold text-gray-900 ml-1">Enter First Name</label>
             <input
-              type="email"
+              type="text"
               required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="e.g. janedoe@protrack.com"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+              placeholder="e.g. Jane"
               className="w-full px-5 py-4 text-base bg-white border border-gray-200 rounded-2xl focus:ring-4 focus:ring-blue-50 focus:border-blue-500 outline-none transition-all placeholder:text-gray-400 shadow-sm font-medium"
             />
           </div>
+          <div className="space-y-2">
+            <label className="text-sm font-bold text-gray-900 ml-1">Enter Last Name</label>
+            <input
+              type="text"
+              required
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+              placeholder="e.g. Doe"
+              className="w-full px-5 py-4 text-base bg-white border border-gray-200 rounded-2xl focus:ring-4 focus:ring-blue-50 focus:border-blue-500 outline-none transition-all placeholder:text-gray-400 shadow-sm font-medium"
+            />
+          </div>
+        </div>
+
+        {/* Team Lead Email Section */}
+        <div className="space-y-4">
+          <div>
+          </div>
+          <input
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="e.g. janedoe@protrack.com"
+            className="w-full px-5 py-4 text-base bg-white border border-gray-200 rounded-2xl focus:ring-4 focus:ring-blue-50 focus:border-blue-500 outline-none transition-all placeholder:text-gray-400 shadow-sm font-medium"
+          />
+        </div>
+        </div>
 
           {/* Form Actions */}
           <div className="flex justify-end items-center gap-6 pt-6">

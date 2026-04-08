@@ -1,141 +1,52 @@
-// 'use client';
-
-// import { useParams } from 'next/navigation';
-
-// // Import your specific Disbursement components
-// import ProjectHeader from '@/components/project/disbursement-solution/ProjectHeader';
-// import TasksSection from '@/components/project/disbursement-solution/TasksSection';
-// import MembersSection from '@/components/project/disbursement-solution/SidebarSections/MembersSection';
-// import FilesSection from '@/components/project/disbursement-solution/SidebarSections/FilesSection';
-// import CommentsSection from '@/components/project/disbursement-solution/SidebarSections/CommentsSection';
-
-// export default function ProjectDynamicPage() {
-// 	const params = useParams();
-// 	const slug = params.slug;
-
-// 	// Check if the clicked card is the "disbursement-solution"
-// 	if (slug === 'disbursement-solution') {
-// 		return (
-// 			<div className='min-h-screen bg-white flex flex-col lg:flex-row'>
-// 				{/* LEFT COLUMN - Main Content Area */}
-// 				<main className='flex-1 overflow-y-auto'>
-// 					<div className='border-b border-gray-100'>
-// 						<ProjectHeader />
-// 					</div>
-
-// 					<div className='bg-white-50/50'>
-// 						<div className='p-4 sm:p-6 md:p-8'>
-// 							<TasksSection />
-// 						</div>
-// 					</div>
-// 				</main>
-
-// 				{/* RIGHT COLUMN - Sidebar Panel */}
-// 				<aside className='lg:w-[250px] xl:w-[250px] border-l border-gray-100 bg-white overflow-y-auto'>
-// 					<div className='px-4 py-2 divide-y divide-gray-100'>
-// 						<MembersSection />
-// 						<div id='files-section'>
-// 							<FilesSection />
-// 						</div>
-// 						<div id='comments-section'>
-// 							<CommentsSection />
-// 						</div>
-// 					</div>
-// 				</aside>
-// 			</div>
-// 		);
-// 	}
-
-// 	// Default view for OTHER projects (Redpay, etc.) so they don't 404
-// 	return (
-// 		<div className='p-20 text-center'>
-// 			<h1 className='text-2xl font-bold'>Project: {slug}</h1>
-// 			<p className='text-gray-500'>
-// 				Generic view for other projects is under construction.
-// 			</p>
-// 		</div>
-// 	);
-// }
-
-
-// 'use client';
-
-// import { useParams } from 'next/navigation';
-// import { useProjects } from '@/context/ProjectContext';
-// import ProjectHeader from '@/components/project/disbursement-solution/ProjectHeader';
-// import TasksSection from '@/components/project/disbursement-solution/TasksSection';
-// import MembersSection from '@/components/project/disbursement-solution/SidebarSections/MembersSection';
-// import FilesSection from '@/components/project/disbursement-solution/SidebarSections/FilesSection';
-// import CommentsSection from '@/components/project/disbursement-solution/SidebarSections/CommentsSection';
-// import { notFound } from 'next/navigation';
-
-// export default function ProjectDetailPage() {
-//   const params = useParams();
-//   const { getProjectBySlug } = useProjects();
-  
-//   const slug = params.slug as string;
-//   const project = getProjectBySlug(slug);
-
-//   if (!project) {
-//     notFound();
-//   }
-
-//   return (
-//     <div className="min-h-screen bg-white flex flex-col lg:flex-row">
-//       {/* LEFT COLUMN - Main Content Area */}
-//       <main className="flex-1 overflow-y-auto">
-//         <div className="border-b border-gray-100">
-//           <ProjectHeader project={project} />
-//         </div>
-        
-//         <div className="bg-gray-50/50 min-h-full">
-//           <div className="p-4 sm:p-6 md:p-8">
-//             <TasksSection projectId={project.id} />
-//           </div>
-//         </div>
-//       </main>
-
-//       {/* RIGHT COLUMN - Sidebar Panel */}
-//       <aside className="lg:w-[250px] xl:w-[250px] border-l border-gray-100 bg-white overflow-y-auto">
-//         <div className="px-4 py-2 divide-y divide-gray-100">
-//           <MembersSection teamLeads={project.teamLeads} />
-//           <div id="files-section">
-//             <FilesSection />
-//           </div>
-//           <div id="comments-section">
-//             <CommentsSection />
-//           </div>
-//         </div>
-//       </aside>
-//     </div>
-//   );
-// }
-
 'use client';
 
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useProjects } from '@/context/ProjectContext';
 import ProjectHeader from '@/components/project/disbursement-solution/ProjectHeader';
 import TasksSection from '@/components/project/disbursement-solution/TasksSection';
 import MembersSection from '@/components/project/disbursement-solution/SidebarSections/MembersSection';
 import FilesSection from '@/components/project/disbursement-solution/SidebarSections/FilesSection';
 import CommentsSection from '@/components/project/disbursement-solution/SidebarSections/CommentsSection';
-import { notFound } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { Loader2 } from 'lucide-react';
 
 export default function ProjectDetailPage() {
   const params = useParams();
-  const { getProjectBySlug } = useProjects();
+  const router = useRouter();
+  const { getProjectBySlug, projects } = useProjects();
+  const [isMounting, setIsMounting] = useState(true);
   
   const slug = params.slug as string;
   const project = getProjectBySlug(slug);
 
+  // 1. Handle Hydration/Mounting
+  useEffect(() => {
+    setIsMounting(false);
+  }, []);
+
+  // 2. SOFT GUARD: Prevents the 404 flash during deletion or initial load
   if (!project) {
-    notFound();
+    // Show spinner if we're still checking localStorage or the project list is empty
+    if (isMounting || projects.length === 0) {
+      return (
+        <div className="h-screen w-full flex items-center justify-center bg-white">
+          <Loader2 className="animate-spin text-blue-600" size={32} />
+        </div>
+      );
+    }
+
+    // Fallback UI for when a project is deleted but navigation hasn't finished
+    return (
+      <div className="h-screen w-full flex flex-col items-center justify-center bg-white">
+        <Loader2 className="animate-spin text-blue-600" size={32} />
+        <p className="mt-4 text-sm font-bold text-gray-500">Updating workspace...</p>
+      </div>
+    );
   }
 
   return (
     <div className="min-h-screen bg-white flex flex-col lg:flex-row">
-      {/* LEFT COLUMN - Main Content Area */}
+      {/* MAIN CONTENT AREA */}
       <main className="flex-1 overflow-y-auto">
         <div className="border-b border-gray-100">
           <ProjectHeader project={project} />
@@ -148,11 +59,14 @@ export default function ProjectDetailPage() {
         </div>
       </main>
 
-      {/* RIGHT COLUMN - Sidebar Panel */}
-      <aside className="lg:w-[250px] xl:w-[250px] border-l border-gray-100 bg-white overflow-y-auto">
+      {/* SIDEBAR PANEL */}
+      <aside className="lg:w-62.5 xl:w-62.5 border-l border-gray-100 bg-white overflow-y-auto">
         <div className="px-4 py-2 divide-y divide-gray-100">
-          {/* Pass team leads to MembersSection */}
-          <MembersSection teamLeads={project.teamLeads} />
+          {/* UPDATED: Pass both projectId and teamLeads */}
+          <MembersSection 
+            projectId={project.id} 
+            teamLeads={project.teamLeads} 
+          />
           
           <div id="files-section">
             <FilesSection />

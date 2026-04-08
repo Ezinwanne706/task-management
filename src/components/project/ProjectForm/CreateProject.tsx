@@ -8,9 +8,10 @@ import ProjectDetailsStep from './ProjectDetailsStep';
 import AddMembersStep from './AddMembersStep';
 import ReviewStep from './ReviewStep';
 import { useProjects } from '@/context/ProjectContext';
+import { createProject } from '@/actions/projects/createProject';
 
 type FormData = {
-    projectName: string;
+    title: string; 
     description: string;
     deadline: string;
     priority: 'low' | 'mid' | 'high';
@@ -27,7 +28,7 @@ export default function CreateProject() {
     const [isSuccess, setIsSuccess] = useState(false);
 
     const [formData, setFormData] = useState<FormData>({
-        projectName: '',
+        title: '', 
         description: '',
         deadline: '',
         priority: 'low',
@@ -42,7 +43,8 @@ export default function CreateProject() {
 
     const handleNext = () => {
         if (currentStep === 1) {
-            if (!formData.projectName || !formData.deadline || !formData.priority) {
+            // FIX: Validation now checks 'title'
+            if (!formData.title.trim() || !formData.deadline || !formData.priority) {
                 toast.error('Please fill in all required fields.');
                 return;
             }
@@ -63,12 +65,7 @@ export default function CreateProject() {
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
-        if (name === 'priority') {
-            const priorityValue = value as 'low' | 'mid' | 'high';
-            setFormData((prev) => ({ ...prev, [name]: priorityValue }));
-        } else {
-            setFormData((prev) => ({ ...prev, [name]: value }));
-        }
+        setFormData((prev) => ({ ...prev, [name]: value }));
     };
 
     const handleToggleTeamLead = (email: string) => {
@@ -89,16 +86,41 @@ export default function CreateProject() {
 
     const handleSubmit = async () => {
         setIsSubmitting(true);
-        const newProject = addProject(formData);
         
-        setTimeout(() => {
+        try {
+            const payload = {
+                title: formData.title, // Using title
+                description: formData.description || "No description provided",
+                deadline: new Date(formData.deadline).toISOString(),
+                dueDate: new Date(formData.deadline).toISOString(), 
+                organizationId: "OR-ASK0241SCP0HTF", 
+                userIds: [], 
+            };
+
+            const response = await createProject(payload as any);
+
+            if (response && response.status) {
+                // Pass the formatted response data (which contains the real ID) to context
+                addProject(response.data); 
+                
+                toast.success(response.message || 'Project created successfully!');
+                setIsSuccess(true);
+                
+                const projectSlug = response.data?.slug || 
+                    formData.title.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '');
+                
+                setTimeout(() => {
+                    router.push(`/dashboard/projects/${projectSlug}`);
+                }, 1500);
+            } else {
+                toast.error(response?.message || 'Failed to create project');
+            }
+        } catch (error: any) {
+            console.error("Submission Error:", error);
+            toast.error(error.message || 'An unexpected error occurred');
+        } finally {
             setIsSubmitting(false);
-            setIsSuccess(true);
-            toast.success('Project created successfully!');
-            setTimeout(() => {
-                router.push(`/dashboard/projects/${newProject.slug}`);
-            }, 1500);
-        }, 1000);
+        }
     };
 
     if (isSuccess) {
@@ -110,7 +132,7 @@ export default function CreateProject() {
                         <CheckCircle className='h-10 w-10 text-green-600' />
                     </div>
                     <h2 className='text-2xl font-bold text-gray-900 mb-2'>Project Created!</h2>
-                    <p className='text-gray-500'>Your project has been successfully set up!</p>
+                    <p className='text-gray-500'>Redirecting you to your new workspace...</p>
                 </div>
             </div>
         );
@@ -121,43 +143,25 @@ export default function CreateProject() {
             <Toaster position="top-right" reverseOrder={false} />
             
             <div className='flex flex-col lg:flex-row h-full min-h-screen'>
-                {/* SIDEBAR NAVIGATION - MATCHING YOUR IMAGE */}
-                <div className='lg:w-1/4 p-12 bg-white'>
+                {/* SIDEBAR NAVIGATION - Border-r kept as requested */}
+                <div className='lg:w-1/4 p-12 bg-white '>
                     <nav aria-label='Progress'>
                         <ol className='space-y-0'>
                             {steps.map((step, stepIdx) => (
                                 <li key={step.id} className='relative pb-16 last:pb-0'>
-                                    {/* Vertical Connector Line (Solid) */}
                                     {stepIdx !== steps.length - 1 && (
-                                        <div 
-                                            className="absolute left-[1.375rem] top-12 -ml-px h-full w-0.5 bg-gray-200" 
-                                            aria-hidden="true" 
-                                        />
+                                        <div className="absolute left-[1.375rem] top-12 -ml-px h-full w-0.5 bg-gray-200" aria-hidden="true" />
                                     )}
-                                    
                                     <div className='group relative flex items-center'>
-                                        <span className='flex h-11 items-center' aria-hidden="true">
+                                        <span className='flex h-11 items-center'>
                                             <span className={`relative z-10 flex h-11 w-11 items-center justify-center rounded-full text-base font-bold transition-all duration-200 ${
-                                                step.id === currentStep 
-                                                ? 'bg-[#3b82f6] text-white' // Active Blue
-                                                : step.id < currentStep
-                                                ? 'bg-[#3b82f6] text-white' // Completed Blue
-                                                : 'bg-[#4b5563] text-white' // Inactive Gray
+                                                step.id === currentStep ? 'bg-[#3b82f6] text-white' : step.id < currentStep ? 'bg-[#3b82f6] text-white' : 'bg-[#4b5563] text-white'
                                             }`}>
-                                                {step.id < currentStep ? (
-                                                    <Check className='h-6 w-6' />
-                                                ) : (
-                                                    <span>{step.id}</span>
-                                                )}
+                                                {step.id < currentStep ? <Check className='h-6 w-6' /> : <span>{step.id}</span>}
                                             </span>
                                         </span>
-                                        
                                         <span className='ml-5 flex min-w-0 flex-col'>
-                                            <span className={`text-sm font-bold tracking-tight transition-colors duration-200 ${
-                                                step.id === currentStep 
-                                                ? 'text-[#3b82f6]' 
-                                                : 'text-[#4b5563]'
-                                            }`}>
+                                            <span className={`text-sm font-bold tracking-tight ${step.id === currentStep ? 'text-[#3b82f6]' : 'text-[#4b5563]'}`}>
                                                 {step.title}
                                             </span>
                                         </span>
@@ -169,57 +173,24 @@ export default function CreateProject() {
                 </div>
 
                 {/* FORM CONTENT */}
-                <div className='flex-1 p-12 bg-white'>
-                    <div className='max-w-3xl'>
+                <div className='flex-1 p-12 bg-white overflow-y-auto'>
+                    <div className='max-w-3xl mx-auto'>
                         <div className='space-y-8'>
-                            {currentStep === 1 && (
-                                <ProjectDetailsStep 
-                                    formData={formData} 
-                                    handleInputChange={handleInputChange} 
-                                />
-                            )}
-                            {currentStep === 2 && (
-                                <AddMembersStep
-                                    formData={formData}
-                                    searchQuery={searchQuery}
-                                    setSearchQuery={setSearchQuery}
-                                    handleToggleTeamLead={handleToggleTeamLead}
-                                    handleRemoveTeamLead={handleRemoveTeamLead}
-                                />
-                            )}
+                            {currentStep === 1 && <ProjectDetailsStep formData={formData} handleInputChange={handleInputChange} />}
+                            {currentStep === 2 && <AddMembersStep formData={formData} searchQuery={searchQuery} setSearchQuery={setSearchQuery} handleToggleTeamLead={handleToggleTeamLead} handleRemoveTeamLead={handleRemoveTeamLead} />}
                             {currentStep === 3 && <ReviewStep formData={formData} />}
 
-                            {/* Navigation Buttons */}
+                            {/* ACTIONS */}
                             <div className='flex justify-between pt-10 border-t border-gray-100'>
-                                <button
-                                    type='button'
-                                    onClick={handlePrev}
-                                    disabled={currentStep === 1 || isSubmitting}
-                                    className='px-6 py-2 text-sm font-bold text-gray-500 hover:text-gray-700 disabled:opacity-30 transition-opacity'
-                                >
+                                <button type='button' onClick={handlePrev} disabled={currentStep === 1 || isSubmitting} className='px-6 py-2 text-sm font-bold text-gray-500 hover:text-gray-700 disabled:opacity-30 transition-opacity'>
                                     Previous
                                 </button>
                                 <div className='flex gap-3'>
-                                    <button
-                                        type='button'
-                                        onClick={() => router.back()}
-                                        className='px-6 py-2 text-sm font-bold text-gray-500 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors'
-                                    >
+                                    <button type='button' onClick={() => router.back()} className='px-6 py-2 text-sm font-bold text-gray-500 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors'>
                                         Cancel
                                     </button>
-                                    <button
-                                        type='button'
-                                        onClick={currentStep < 3 ? handleNext : handleSubmit}
-                                        disabled={isSubmitting}
-                                        className='px-8 py-2 bg-black text-white rounded-xl font-bold text-sm hover:bg-gray-800 flex items-center gap-2 transition-all active:scale-95'
-                                    >
-                                        {isSubmitting ? (
-                                            <Loader2 className="h-4 w-4 animate-spin" />
-                                        ) : currentStep < 3 ? (
-                                            <>Proceed <ChevronRight className='h-4 w-4' /></>
-                                        ) : (
-                                            'Submit Project'
-                                        )}
+                                    <button type='button' onClick={currentStep < 3 ? handleNext : handleSubmit} disabled={isSubmitting} className='px-8 py-2 bg-black text-white rounded-xl font-bold text-sm hover:bg-gray-800 flex items-center gap-2 active:scale-95 transition-all disabled:bg-gray-400'>
+                                        {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : currentStep < 3 ? (<>Proceed <ChevronRight className='h-4 w-4' /></>) : ('Submit Project')}
                                     </button>
                                 </div>
                             </div>
