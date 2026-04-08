@@ -12,7 +12,7 @@ import { useToast } from '../ui/toast';
 export default function ForgotPasswordForm() {
   const router = useRouter();
   const { showToast } = useToast();
-  
+
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -21,7 +21,7 @@ export default function ForgotPasswordForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!email) {
       setError('Email is required');
       return;
@@ -39,13 +39,18 @@ export default function ForgotPasswordForm() {
 
     try {
       console.log('📧 Sending forgot password request for:', email);
-      
+
       const response = await forgotPassword(email);
-      
+
       if (response.status) {
         setSuccess(true);
         setMessage(response.message || 'A 6-digit verification code has been sent to your email.');
         showToast('Verification code sent!', 'success');
+
+        // AUTO REDIRECT to reset password with email pre-filled
+        setTimeout(() => {
+          router.push(`/reset-password?email=${encodeURIComponent(email)}`);
+        }, 1800);
       } else {
         throw new Error(response.message || 'Failed to send reset instructions');
       }
@@ -58,66 +63,22 @@ export default function ForgotPasswordForm() {
     }
   };
 
+  // Success screen (kept short because we auto-redirect)
   if (success) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white p-6">
-        <div className="w-full max-w-[440px] flex flex-col items-center text-center animate-in fade-in zoom-in-95 duration-500">
+        <div className="w-full max-w-[440px] flex flex-col items-center text-center">
           <div className="mb-6 p-4 bg-green-100 rounded-full w-20 h-20 mx-auto flex items-center justify-center">
             <CheckCircle2 className="text-green-600" size={40} />
           </div>
-          
-          <h1 className="text-[32px] font-black text-gray-900 mb-3">Check Your Email</h1>
-          
-          <p className="text-gray-500 font-medium mb-4">
-            We&apos;ve sent a 6-digit verification code to:
-          </p>
-          <p className="font-bold text-gray-900 mb-6 bg-gray-50 p-3 rounded-xl break-all">
+
+          <h1 className="text-2xl font-bold text-gray-900 mb-3">Check Your Email</h1>
+          <p className="text-gray-500 mb-6">We’ve sent a 6-digit code to</p>
+          <p className="font-semibold text-gray-900 bg-gray-50 px-6 py-3 rounded-2xl break-all mb-8">
             {email}
           </p>
-          
-          <div className="w-full mb-6 p-4 bg-blue-50 border border-blue-100 rounded-xl text-left">
-            <div className="flex items-start gap-3">
-              <div className="p-2 bg-blue-100 rounded-lg">
-                <KeyRound size={20} className="text-blue-600" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-blue-800">What to do next:</p>
-                <ol className="text-xs text-blue-700 mt-2 space-y-1 list-decimal list-inside">
-                  <li>Open your email inbox</li>
-                  <li>Copy the 6-digit code</li>
-                  <li>Go to the reset password page</li>
-                  <li>Enter your email and the code to set a new password</li>
-                </ol>
-              </div>
-            </div>
-          </div>
-          
-          <div className="space-y-3 w-full">
-            <Link 
-              href="/reset-password" 
-              className="block w-full bg-[#1e1e1e] text-white py-4 rounded-2xl font-bold hover:bg-black transition-all text-center"
-            >
-              Go to Reset Password
-            </Link>
-            
-            <button
-              onClick={() => {
-                setSuccess(false);
-                setEmail('');
-                setMessage('');
-              }}
-              className="w-full text-gray-500 hover:text-gray-700 transition-colors py-2 text-sm"
-            >
-              Send to Another Email
-            </button>
-            
-            <Link 
-              href="/login" 
-              className="block w-full text-center text-gray-500 hover:text-gray-900 transition-colors py-2 text-sm"
-            >
-              Back to Sign In
-            </Link>
-          </div>
+
+          <p className="text-sm text-gray-500">Redirecting to reset password page...</p>
         </div>
       </div>
     );
@@ -141,7 +102,7 @@ export default function ForgotPasswordForm() {
           </p>
         </div>
 
-        {/* Error Display */}
+        {/* Error */}
         {error && (
           <div className="w-full mb-4 p-4 bg-red-50 border border-red-100 rounded-xl flex items-start gap-2 text-red-600 text-sm">
             <AlertCircle size={16} className="mt-0.5 flex-shrink-0" />
@@ -164,7 +125,6 @@ export default function ForgotPasswordForm() {
                 className="w-full pl-12 p-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:bg-white focus:border-gray-400 focus:ring-4 focus:ring-gray-100 transition-all"
                 required
                 disabled={isLoading}
-                suppressHydrationWarning
               />
             </div>
           </div>
@@ -185,8 +145,8 @@ export default function ForgotPasswordForm() {
           </button>
         </form>
 
-        <Link 
-          href="/login" 
+        <Link
+          href="/login"
           className="mt-8 flex items-center gap-2 text-sm font-bold text-gray-500 hover:text-gray-900 transition-colors group"
         >
           <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
