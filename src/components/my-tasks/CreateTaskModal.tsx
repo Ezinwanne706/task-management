@@ -366,8 +366,8 @@ export default function CreateTaskModal({
       taskStatus: taskStatus,
       taskType: 'PERSONAL', 
       taskPriority: taskPriority,
-      projectId: initialTask?.projectId || 'PR-6DGPV2JP526JER', 
-      assigneeIds: initialTask?.assigneeIds || []      
+      projectId: 'PR-XK4MFAYDS41TNY', 
+      assigneeIds: []      
     };
 
     onCreateTaskAction(payload);

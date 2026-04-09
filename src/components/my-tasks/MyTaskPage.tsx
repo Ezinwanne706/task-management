@@ -7,10 +7,10 @@ import { useToast } from '@/components/ui/toast';
 import CreateTaskModal from '@/components/my-tasks/CreateTaskModal';
 import TaskSidebar from '@/components/my-tasks/TaskSideBar'; 
 import TaskTable from '@/components/my-tasks/TaskTable'; 
-import { Task, ApiResponse } from '@/utils/types';
+import { Task } from '@/utils/types';
 import { fetchData } from '@/utils/fetchData';
 
-// --- Actions (Stay on Middleware Service) ---
+// --- Actions ---
 import { createTaskAction, CreateTaskPayload } from '@/actions/tasks/createTask';
 import { deleteTaskAction } from '@/actions/tasks/deleteTask';
 import { updateTaskAction } from '@/actions/tasks/updateTask';
@@ -70,7 +70,7 @@ export default function MyTasksPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
-  const [tasks, setTasks] = useState<Task[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]); 
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   
@@ -86,24 +86,36 @@ export default function MyTasksPage() {
   const [thisWeeksExpanded, setThisWeeksExpanded] = useState(true);
   const [otherTasksExpanded, setOtherTasksExpanded] = useState(true);
 
-  // 1. FETCH ALL TASKS (Using initialized Reporting Variable)
+  // 1. FETCH ALL TASKS
   const fetchTasks = async () => {
     try {
       setIsLoading(true);
+      const reportingBase = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL; 
       
-      // Initializing the reporting variable for the GET request
-      const reportingBase = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
-      
-      const response = await fetchData<ApiResponse<Task[]>>(`${reportingBase}/api/tasks`, {
+      // Get token from storage (update key name based on your auth implementation)
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+
+      const response = await fetchData<any>(`${reportingBase}/api/v1/tasks`, {
         method: 'GET',
-        skipCurrentDayFilter: true 
+        skipCurrentDayFilter: true,
+        credentials: 'include', // Include cookies if applicable
+        headers: {
+          ...(token && { 'Authorization': `Bearer ${token}` }),
+          'Content-Type': 'application/json'
+        },
+        cache: 'no-store',
       });
       
-      if (response && response.data) {
+      if (response?.data?.tasks && Array.isArray(response.data.tasks)) {
+        setTasks(response.data.tasks);
+      } else if (Array.isArray(response?.data)) {
         setTasks(response.data);
+      } else {
+        setTasks([]); 
       }
     } catch (error: any) {
-      showToast(error.message || "Failed to load tasks from reporting service", 'error');
+      showToast(error.message || "Failed to load tasks", 'error');
+      setTasks([]); 
     } finally {
       setIsLoading(false);
     }
@@ -111,14 +123,17 @@ export default function MyTasksPage() {
 
   useEffect(() => {
     fetchTasks();
+    
+    // Cleanup state on unmount or user switch
+    return () => setTasks([]);
   }, []);
 
-  // 2. CREATE / UPDATE HANDLER (Middleware)
+  // 2. CREATE / UPDATE HANDLER
   const handleCreateOrUpdateTask = async (data: CreateTaskPayload) => {
     setIsSaving(true);
     try {
       const isEditing = !!editingTask;
-      let response: ApiResponse<Task>;
+      let response;
 
       const mappedData = {
         ...data,
@@ -134,7 +149,6 @@ export default function MyTasksPage() {
       if (response?.data) {
         showToast(response.message || (isEditing ? "Task updated" : "Task created"), 'success');
         
-        // Optimistic State Update (Keeps UI fast while reporting service syncs)
         if (isEditing) {
           setTasks(prev => prev.map(t => t.id === editingTask.id ? response.data : t));
         } else {
@@ -151,7 +165,7 @@ export default function MyTasksPage() {
     }
   };
 
-  // 3. DELETE HANDLER (Logic updated for Delete Modal)
+  // 3. DELETE HANDLER
   const handleDeleteTask = (id: string) => {
     setTaskToDelete(id);
     setIsDeleteModalOpen(true);
@@ -163,7 +177,7 @@ export default function MyTasksPage() {
     setIsProcessingId(taskToDelete);
     try {
       await deleteTaskAction(taskToDelete);
-      setTasks(prev => prev.filter(t => t && t.id !== taskToDelete));
+      setTasks(prev => (Array.isArray(prev) ? prev : []).filter(t => t && t.id !== taskToDelete));
       showToast("Task deleted", 'success');
       setOpenMenuId(null);
       setIsDeleteModalOpen(false);
@@ -175,9 +189,9 @@ export default function MyTasksPage() {
     }
   };
 
-  // 4. TOGGLE STATUS (Middleware)
+  // 4. TOGGLE STATUS
   const handleToggleStatus = async (id: string) => {
-    const task = tasks.find(t => t.id === id);
+    const task = tasks.find(t => t && t.id === id);
     if (!task) return;
 
     setIsProcessingId(id);
@@ -188,7 +202,6 @@ export default function MyTasksPage() {
       if (response?.data) {
         setTasks(prev => prev.map(t => t.id === id ? response.data : t));
       } else {
-        // Fallback manual toggle if response is generic
         setTasks(prev => prev.map(t => t.id === id ? { ...t, taskStatus: newStatus } : t));
       }
       showToast("Status updated", 'success');
@@ -201,7 +214,9 @@ export default function MyTasksPage() {
 
   // 5. MEMOIZED FILTERS & GROUPING
   const { filtered, thisWeeksTasks, otherTasks } = useMemo(() => {
-    const matched = tasks.filter(t => {
+    const safeTasks = Array.isArray(tasks) ? tasks : [];
+
+    const matched = safeTasks.filter(t => {
       if (!t || !t.title) return false;
       const matchesType = taskType === 'all' || t.taskType?.toLowerCase() === taskType;
       const matchesSearch = t.title.toLowerCase().includes(searchQuery.toLowerCase());
@@ -226,8 +241,9 @@ export default function MyTasksPage() {
     return { filtered: matched, thisWeeksTasks: weekly, otherTasks: others };
   }, [tasks, taskType, searchQuery]);
 
-  const tasksCreated = tasks.length;
-  const completedCount = tasks.filter(t => t?.taskStatus === 'COMPLETED').length;
+  // SAFE COUNTS
+  const tasksCreated = Array.isArray(tasks) ? tasks.length : 0;
+  const completedCount = Array.isArray(tasks) ? tasks.filter(t => t?.taskStatus === 'COMPLETED').length : 0;
   const progressPercentage = tasksCreated > 0 ? Math.round((completedCount / tasksCreated) * 100) : 0;
 
   if (isLoading) {
@@ -378,7 +394,7 @@ export default function MyTasksPage() {
       <div className="w-full lg:w-80 shrink-0 bg-white border-l border-gray-100">
         <TaskSidebar
           tasksCreated={tasksCreated}
-          overdueTasks={tasks.filter(t => t?.taskStatus === 'OVERDUE').length}
+          overdueTasks={Array.isArray(tasks) ? tasks.filter(t => t?.taskStatus === 'OVERDUE').length : 0}
           completedTasks={completedCount}
           progressPercentage={progressPercentage}
         />
