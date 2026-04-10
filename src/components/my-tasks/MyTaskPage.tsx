@@ -98,7 +98,7 @@ export default function MyTasksPage() {
       const response = await fetchData<any>(`${reportingBase}/api/v1/tasks`, {
         method: 'GET',
         skipCurrentDayFilter: true,
-        credentials: 'include', // Include cookies if applicable
+        credentials: 'include', 
         headers: {
           ...(token && { 'Authorization': `Bearer ${token}` }),
           'Content-Type': 'application/json'

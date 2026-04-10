@@ -2,6 +2,7 @@ import { fetchData } from '@/utils/fetchData';
 import { getDeviceDetails, getLocationWithFallback, getIpAddress } from '@/utils/deviceDetails';
 import Cookies from 'js-cookie';
 import jwt from 'jsonwebtoken';
+ 
 
 export interface LoginPayload {
 	email: string;
@@ -84,6 +85,8 @@ export const loginUser = async (
 
 		// Decode token and build clean fullName
 		const decoded: any = jwt.decode(accessToken);
+    console.log("=== COLLEAGUE TOKEN DEBUG ==="); console.log("aud:", decoded?.aud); console.log("iss:", decoded?.iss); console.log("scope:", decoded?.scope); console.log("client_id:", decoded?.client_id); console.log("Full decoded:", decoded); console.log("=== END TOKEN DEBUG ===");
+ 
 
 		let fullName = 'User';
 

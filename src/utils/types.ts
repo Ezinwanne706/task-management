@@ -9,6 +9,7 @@ export interface Task {
   taskType: 'PERSONAL' | 'PROJECT'; 
   taskPriority: 'LOW' | 'MEDIUM' | 'HIGH'; 
   projectId: string;
+  userId?:string;
   assigneeIds: string[];   // Changed to non-optional array per Swagger
   completed?: boolean;     // UI helper, keep if your frontend uses it
 }

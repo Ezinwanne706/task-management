@@ -9,7 +9,8 @@ export interface editProjectPayload {
 }
 
 export const editProject = async (projectId: string, payload: editProjectPayload) => {
-  return await fetchData<any>(`/api/v1/projects/${projectId}`, {
+  const BASE_URL = process.env.NEXT_PUBLIC_MIDDLEWARE_API_BASE_URL;
+  return await fetchData<any>(`${BASE_URL}/api/v1/projects/${projectId}`, {
     method: "PUT", 
     body: JSON.stringify(payload),
   });

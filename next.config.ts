@@ -1,26 +1,26 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  /* config options here */
+  // Enable React strict mode for better development
   reactStrictMode: true,
   
-  async rewrites() {
-    const BASE_URL = process.env.NEXT_PUBLIC_MIDDLEWARE_API_BASE_URL;
-    // The server causing the CORS error
-    const REPORTING_URL = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
-
-    return [
-      {
-        source: '/api/v1/:path*',
-        destination: `${BASE_URL}/api/v1/:path*`, 
-      },
-      // ADD THIS RULE:
-      {
-        source: '/reporting-proxy/:path*',
-        destination: `${REPORTING_URL}/:path*`,
-      },
-    ];
+  // Turbopack configuration for development
+  experimental: {
+    // You can add turbopack specific config if needed
   },
-  // ... rest of your config
+  
+  // Images configuration if you're using next/image with external domains
+  images: {
+    domains: ['redpay-merchant-documents.s3.eu-west-2.amazonaws.com'],
+    // Uncomment if you need to add more domains
+    // remotePatterns: [
+    //   {
+    //     protocol: 'https',
+    //     hostname: '**',
+    //   },
+    // ],
+  },
 };
 
 export default nextConfig;
