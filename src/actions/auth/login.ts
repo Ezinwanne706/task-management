@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { fetchData } from '@/utils/fetchData';
 import { getDeviceDetails, getLocationWithFallback, getIpAddress } from '@/utils/deviceDetails';
 import Cookies from 'js-cookie';

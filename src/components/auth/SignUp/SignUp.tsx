@@ -1,395 +1,241 @@
-"use client";
+/* eslint-disable @typescript-eslint/no-explicit-any */
+// components/auth/SignupStaffForm.tsx
 
-// import * as Yup from "yup"; 
-// import { Formik, Form } from "formik";
-import Link from "next/link";
-import React, { useState } from "react";
-import { useRouter } from "next/navigation";
-// import { Icon } from "@iconify/react/dist/iconify.js";
-// import Logo from "@/components/ui/Logo";
-// import FormInput from "@/components/ui/FormElements/FormInput";
-// import ErrorFields from "@/components/ui/FormElements/ErrorFields";
-// import { Button } from "@/components/ui/Button/Button";
-// import { SignUpSchema } from "@/validations/auth";
-// import Loader from "@/components/ui/Loader";
-// import { showToast } from "@/app/utils";
-import Cookies from "js-cookie";
-// import { useMutation } from "@tanstack/react-query";
-// import { signupMerchant } from "@/actions/auth/signupMerchant";
-// import CustomButton from "@/components/ui/CustomButton";
-// import { formatPhoneNumber } from "@/utils";
+'use client';
 
-interface FormValues {
-  firstName: string;
-  lastName: string;
-  businessName: string;
-  email: string;
-  phoneNumber: string;
-  password: string;
-  confirmPassword: string;
-}
+import React, { useState, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import Image from 'next/image';
+import Link from 'next/link';
+import { Eye, EyeOff, Loader2, AlertCircle, CheckCircle2, ArrowLeft, Building2, Users, Briefcase, Mail } from 'lucide-react';
+import { signupStaff } from '@/actions/auth/signupStaff';
+import { sendEmailVerification } from '@/actions/auth/sendEmailVerification';
+import { useToast } from '@/components/ui/toast';
 
-const SignUp = () => {
-  const [inputType, setInputType] = useState("password");
-  const [iconType, setIconType] = useState("fa-regular:eye");
-  const [inputTypeTwo, setInputTypeTwo] = useState("password");
-  const [iconTypeTwo, setIconTypeTwo] = useState("fa-regular:eye");
-  const [detailsSubmitted, setDetailsSubmitted] = useState(false);
+export default function SignupStaffForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { showToast } = useToast();
+  
+  const [invitationCode, setInvitationCode] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState(false);
+  const [email, setEmail] = useState('');
+  const [invitationDetails, setInvitationDetails] = useState<{
+    organizationName?: string;
+    departmentName?: string;
+    roleName?: string;
+  } | null>(null);
 
-  const { mutate: signupMerchantMutation, isPending } = useMutation({
-    mutationFn: signupMerchant,
+  // Get invitation code from URL
+  useEffect(() => {
+    const codeParam = searchParams.get('code');
+    if (codeParam) {
+      setInvitationCode(codeParam);
+      console.log('📧 Invitation code from URL:', codeParam);
+    } else {
+      // If no code in URL, show error
+      setError('No invitation code found. Please use the link from your email.');
+    }
+  }, [searchParams]);
 
-    onSuccess: (data, variables) => {
-      showToast("success", data.message);
-      const email = variables.businessEmail;
-      Cookies.set("verificationEmail", email);
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
 
-      router.push("/verify-email");
-    },
+    if (!invitationCode) {
+      setError('Invitation code is missing. Please use the link from your email.');
+      return;
+    }
 
-    onError: (error) => {
-      showToast("error", error.message);
-    },
-  });
+    if (!password) {
+      setError('Password is required');
+      return;
+    }
 
-  const handleSubmit = (values: FormValues, resetForm: () => void) => {
-    signupMerchantMutation(
-      {
-        firstName: values.firstName,
-        lastName: values.lastName,
-        businessName: values.businessName,
-        businessEmail: values.email,
-        phoneNumber: formatPhoneNumber({ phoneNumber: values.phoneNumber }),
-        password: values.password,
-      },
-      {
-        onSuccess: () => {
-          resetForm();
-        },
+    if (password !== confirmPassword) {
+      setError('Passwords do not match');
+      return;
+    }
+
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+    if (!passwordRegex.test(password)) {
+      setError('Password must be at least 8 characters with uppercase, lowercase, number, and special character');
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      // Signup staff with invitation code from URL
+      const response = await signupStaff(invitationCode, password);
+      
+      if (response.status && response.data) {
+        setEmail(response.data.email);
+        
+        // Send verification email
+        await sendEmailVerification(response.data.email);
+        
+        setSuccess(true);
+        showToast('Account created! Please verify your email.', 'success');
+        
+        // Redirect to verify email page after 2 seconds
+        setTimeout(() => {
+          router.push(`/verify-email?email=${encodeURIComponent(response.data.email)}&type=staff`);
+        }, 2000);
       }
+    } catch (err: any) {
+      setError(err.message || 'Signup failed');
+      showToast(err.message || 'Signup failed', 'error');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (success) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-white p-6">
+        <div className="w-full max-w-[440px] flex flex-col items-center text-center animate-in fade-in zoom-in-95 duration-500">
+          <div className="mb-6 p-4 bg-green-100 rounded-full w-20 h-20 mx-auto flex items-center justify-center">
+            <CheckCircle2 className="text-green-600" size={40} />
+          </div>
+          
+          <h1 className="text-[32px] font-black text-gray-900 mb-3">Account Created!</h1>
+          
+          <p className="text-gray-500 font-medium mb-4">
+            Please check your email for verification code.
+          </p>
+          <p className="text-gray-400 text-sm mb-8">
+            Redirecting to verification page...
+          </p>
+          
+          <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
+        </div>
+      </div>
     );
-  };
-
-  const showPassword = () => {
-    setInputType(inputType === "text" ? "password" : "text");
-    setIconType(
-      iconType === "fa-solid:eye-slash"
-        ? "fa-regular:eye"
-        : "fa-solid:eye-slash"
-    );
-  };
-
-  const confirmPassword = () => {
-    setInputTypeTwo(inputTypeTwo === "text" ? "password" : "text");
-    setIconTypeTwo(
-      iconTypeTwo === "fa-solid:eye-slash"
-        ? "fa-regular:eye"
-        : "fa-solid:eye-slash"
-    );
-  };
-
-  const handleProceed = () => {
-    setDetailsSubmitted(true);
-  };
-
-  const previousStep = () => {
-    setDetailsSubmitted(false);
-  };
+  }
 
   return (
-    <div className="bg-white dark:bg-black h-screen flex flex-col items-center justify-center w-full">
-      <main className="">
-        <aside className="w-full h-screen flex flex-col items-center justify-center w-full">
-          <div className="self-start">
-            <Logo />
+    <div className="min-h-screen flex items-center justify-center bg-white p-6">
+      <div className="w-full max-w-[440px] flex flex-col items-center animate-in fade-in slide-in-from-bottom-4 duration-700">
+        <div className="mb-8 p-3 bg-gray-900 rounded-xl shadow-lg">
+          <Image src="/Protrack.svg" alt="ProTrack Logo" width={32} height={32} priority />
+        </div>
 
-            <div className="flex flex-col gap-1">
-              <h2 className="font-semibold text-2xl">Create an account</h2>
-              {!detailsSubmitted ? (
-                <p className="font-medium text-sm">
-                  {`Already have an account? `}
-                  <Link
-                    className="text-primary-700 hover:underline cursor-pointer"
-                    href={"/login"}
-                  >
-                    Login
-                  </Link>
-                </p>
-              ) : (
-                <p className="font-medium text-sm">Choose your password</p>
-              )}
-            </div>
+        <div className="text-center mb-8">
+          <h1 className="text-[32px] font-black text-gray-900 tracking-tight leading-tight mb-3">
+            Complete Your Signup
+          </h1>
+          <p className="text-gray-500 font-medium">
+            Create a password to activate your account
+          </p>
+        </div>
 
-            {detailsSubmitted && (
-              <div
-                onClick={previousStep}
-                className="flex items-center gap-1 cursor-pointer justify-start w-full mt-2"
-              >
-                <Icon icon="ion:arrow-back" />
-                <p className="text-xs">Go Back</p>
+        {/* Show invitation code info */}
+        {invitationCode && (
+          <div className="w-full mb-6 p-4 bg-green-50 border border-green-100 rounded-xl">
+            <div className="flex items-start gap-3">
+              <div className="p-2 bg-green-100 rounded-lg">
+                <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
               </div>
-            )}
+              <div>
+                <p className="text-sm font-medium text-green-800">Invitation Verified</p>
+                <p className="text-xs text-green-600 mt-1">
+                  Your invitation has been verified. Please set your password to continue.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {error && (
+          <div className="w-full mb-4 p-4 bg-red-50 border border-red-100 rounded-xl flex items-start gap-2 text-red-600 text-sm">
+            <AlertCircle size={16} className="mt-0.5 flex-shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="w-full space-y-5">
+          <div className="space-y-2">
+            <label className="text-sm font-bold text-gray-900 ml-1">
+              Password <span className="text-red-500">*</span>
+            </label>
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Create a password"
+                className="w-full p-4 pr-12 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:bg-white focus:border-gray-400 transition-all"
+                required
+                disabled={isLoading}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400"
+              >
+                {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+              </button>
+            </div>
+            <p className="text-xs text-gray-400">Minimum 8 characters with uppercase, lowercase, number, and special character</p>
           </div>
 
-          <Formik
-            initialValues={{
-              firstName: "",
-              lastName: "",
-              businessName: "",
-              email: "",
-              phoneNumber: "",
-              password: "",
-              confirmPassword: "",
-            }}
-            onSubmit={(values, { resetForm }) =>
-              handleSubmit(values, resetForm)
-            }
-            validationSchema={SignUpSchema}
-            validateOnChange
-            validateOnBlur
+          <div className="space-y-2">
+            <label className="text-sm font-bold text-gray-900 ml-1">
+              Confirm Password <span className="text-red-500">*</span>
+            </label>
+            <div className="relative">
+              <input
+                type={showConfirmPassword ? 'text' : 'password'}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Confirm your password"
+                className="w-full p-4 pr-12 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:bg-white focus:border-gray-400 transition-all"
+                required
+                disabled={isLoading}
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400"
+              >
+                {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={isLoading || !invitationCode}
+            className="w-full bg-[#1e1e1e] text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-black transition-all disabled:opacity-70 mt-6"
           >
-            {({
-              touched,
-              errors,
-              values,
-              isValid,
-              dirty,
-              handleChange,
-              handleBlur,
-            }) => (
-              <Form className="w-full flex flex-col my-4 gap-3">
-                {!detailsSubmitted ? (
-                  <>
-                    <FormInput
-                      // labelText="First Name" 
-                      inputPlaceholder="First Name"
-                      prefixIcon="wpf:name"
-                      inputType="text"
-                      name="firstName"
-                      inputLabelStyle={
-                        touched.firstName && errors.firstName
-                          ? "border-2 border-primary dark:border-primary"
-                          : ""
-                      }
-                      prefixIconStyle={
-                        touched.firstName && errors.firstName
-                          ? "text-primary opacity-100 dark:opacity-100"
-                          : ""
-                      }
-                      value={values.firstName}
-                      onChange={handleChange("firstName")}
-                      onBlur={handleBlur("firstName")}
-                      errors={touched.firstName && errors.firstName}
-                    />
-
-                    <FormInput
-                      // labelText="Last Name"  
-                      inputPlaceholder="Last Name"
-                      prefixIcon="wpf:name"
-                      inputType="text"
-                      name="lastName"
-                      inputLabelStyle={
-                        touched.lastName && errors.lastName
-                          ? "border-2 border-primary dark:border-primary"
-                          : ""
-                      }
-                      prefixIconStyle={
-                        touched.lastName && errors.lastName
-                          ? "text-primary opacity-100 dark:opacity-100"
-                          : ""
-                      }
-                      value={values.lastName}
-                      onChange={handleChange("lastName")}
-                      onBlur={handleBlur("lastName")}
-                      errors={touched.lastName && errors.lastName}
-                    />
-
-                    <FormInput
-                      // labelText="Business Name" 
-                      inputPlaceholder="Business Name"
-                      prefixIcon="mingcute:home-7-line"
-                      inputType="text"
-                      name="businessName"
-                      inputLabelStyle={
-                        touched.businessName && errors.businessName
-                          ? "border-2 border-primary dark:border-primary"
-                          : ""
-                      }
-                      prefixIconStyle={
-                        touched.businessName && errors.businessName
-                          ? "text-primary opacity-100 dark:opacity-100 h-5 w-5"
-                          : "h-5 w-5"
-                      }
-                      value={values.businessName}
-                      onChange={handleChange("businessName")}
-                      onBlur={handleBlur("businessName")}
-                      errors={touched.businessName && errors.businessName}
-                    />
-
-                    <FormInput
-                      // labelText="Email"
-                      inputPlaceholder="Email"
-                      prefixIcon="ic:outline-email"
-                      inputType="email"
-                      name="email"
-                      inputLabelStyle={
-                        touched.email && errors.email
-                          ? "border-2 border-primary dark:border-primary"
-                          : ""
-                      }
-                      prefixIconStyle={
-                        touched.email && errors.email
-                          ? "text-primary opacity-100 dark:opacity-100 h-5 w-5"
-                          : "h-5 w-5"
-                      }
-                      value={values.email}
-                      onChange={handleChange("email")}
-                      onBlur={handleBlur("email")}
-                      errors={touched.email && errors.email}
-                    />
-
-                    <FormInput
-                      // labelText="Phone Number"
-                      inputPlaceholder="Phone Number"
-                      prefixIcon="emojione-v1:flag-for-nigeria"
-                      inputType="text"
-                      name="phoneNumber"
-                      inputLabelStyle={
-                        touched.phoneNumber && errors.phoneNumber
-                          ? "border-2 border-primary dark:border-primary"
-                          : ""
-                      }
-                      prefixIconStyle={
-                        touched.phoneNumber && errors.phoneNumber
-                          ? "text-primary opacity-100 dark:opacity-100 h-5 w-5"
-                          : "h-5 w-5"
-                      }
-                      value={values.phoneNumber}
-                      onChange={handleChange("phoneNumber")}
-                      onBlur={handleBlur("phoneNumber")}
-                      errors={touched.phoneNumber && errors.phoneNumber}
-                    />
-                  </>
-                ) : (
-                  <>
-                    <FormInput
-                      // labelText="Password"
-                      inputPlaceholder="Password"
-                      prefixIcon="ri:lock-password-line"
-                      suffixIcon={iconType}
-                      inputType={inputType}
-                      name="password"
-                      inputLabelStyle={
-                        touched.password && errors.password
-                          ? "border-2 border-primary-700 dark:border-primary-700"
-                          : ""
-                      }
-                      prefixIconStyle={
-                        touched.password && errors.password
-                          ? "text-primary-700 opacity-100 dark:opacity-100"
-                          : ""
-                      }
-                      value={values.password}
-                      onChange={handleChange("password")}
-                      onBlur={handleBlur("password")}
-                      errors={touched.password && errors.password}
-                      onClick={showPassword}
-                      suffixIconStyle="cursor-pointer"
-                    />
-
-                    <FormInput
-                      // labelText="Confirm Password" 
-                      inputPlaceholder="Confirm Password"
-                      prefixIcon="ri:lock-password-line"
-                      suffixIcon={iconTypeTwo}
-                      inputType={inputTypeTwo}
-                      name="confirmPassword"
-                      inputLabelStyle={
-                        touched.confirmPassword && errors.confirmPassword
-                          ? "border-2 border-primary dark:border-primary"
-                          : ""
-                      }
-                      prefixIconStyle={
-                        touched.confirmPassword && errors.confirmPassword
-                          ? "text-primary opacity-100 dark:opacity-100"
-                          : ""
-                      }
-                      value={values.confirmPassword}
-                      onChange={handleChange("confirmPassword")}
-                      onBlur={handleBlur("confirmPassword")}
-                      errors={touched.confirmPassword && errors.confirmPassword}
-                      onClick={confirmPassword}
-                    />
-
-                    <ErrorFields password={values.password} />
-                  </>
-                )}
-
-                <div className="mt-2">
-                  {!detailsSubmitted ? (
-                    <CustomButton
-                      buttonType="button"
-                      onClick={handleProceed}
-                      disabled={
-                        !values.firstName ||
-                        !values.lastName ||
-                        !values.businessName ||
-                        !values.email ||
-                        !values.phoneNumber ||
-                        !!errors.firstName ||
-                        !!errors.lastName ||
-                        !!errors.businessName ||
-                        !!errors.email ||
-                        !!errors.phoneNumber ||
-                        isPending
-                      }
-                      style={isPending ? "bg-grey" : ""}
-                      buttonTitle={
-                        isPending ? (
-                          <Loader
-                            width={20}
-                            height={20}
-                            bodyStyle="bg-transparent"
-                          />
-                        ) : (
-                          "Proceed"
-                        )
-                      }
-                    />
-                  ) : (
-                    <Button
-                      btnVariant="primary"
-                      submitType="submit"
-                      disabled={
-                        !values.password ||
-                        !values.confirmPassword ||
-                        !!errors.password ||
-                        !!errors.confirmPassword ||
-                        isPending
-                      }
-                      baseStyles={isPending ? "bg-grey" : ""}
-                      text={
-                        isPending ? (
-                          <Loader
-                            width={20}
-                            height={20}
-                            bodyStyle="bg-transparent"
-                          />
-                        ) : (
-                          "Create Account"
-                        )
-                      }
-                    />
-                  )}
-                </div>
-              </Form>
+            {isLoading ? (
+              <>
+                <Loader2 size={20} className="animate-spin" />
+                Creating Account...
+              </>
+            ) : (
+              'Activate Account'
             )}
-          </Formik>
-        </aside>
-      </main>
+          </button>
+        </form>
+
+        <Link 
+          href="/login" 
+          className="mt-8 flex items-center gap-2 text-sm font-bold text-gray-500 hover:text-gray-900 transition-colors group"
+        >
+          <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
+          Back to Sign In
+        </Link>
+      </div>
     </div>
   );
-};
-
-export default SignUp;
+}
