@@ -1,12 +1,10 @@
-'use server';
-
 import { fetchData } from '@/utils/fetchData';
 
 export interface GetTasksParams {
   currentPage?: number;
   pageSize?: number;
   search?: string;
-  id?: string; // This is the User ID filter that worked in Swagger
+  id?: string; 
   projectId?: string;
   taskStatus?: 'TO_DO' | 'IN_PROGRESS' | 'DONE';
   taskPriority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';

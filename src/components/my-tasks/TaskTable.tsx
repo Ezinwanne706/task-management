@@ -291,6 +291,7 @@ import { Task } from '@/utils/types';
 interface TableProps {
   title: string; 
   tasks: Task[]; 
+  count?: number; // <--- ADD THIS: Global count prop
   isExpanded: boolean; 
   onToggleExpansion: () => void;
   openMenuId: string | null; 
@@ -304,8 +305,19 @@ interface TableProps {
 }
 
 export default function Table({
-  title, tasks, isExpanded, onToggleExpansion, openMenuId, onToggleMenu,
-  onEditTask, onDeleteTask, onToggleCompleted, isProcessingId, icon, iconSize = 16 
+  title, 
+  tasks, 
+  count, // <--- Destructure count
+  isExpanded, 
+  onToggleExpansion, 
+  openMenuId, 
+  onToggleMenu,
+  onEditTask, 
+  onDeleteTask, 
+  onToggleCompleted, 
+  isProcessingId, 
+  icon, 
+  iconSize = 16 
 }: TableProps) {
   const [dropPos, setDropPos] = useState({ top: 0, left: 0 });
   const menuRef = useRef<HTMLDivElement>(null);
@@ -340,7 +352,7 @@ export default function Table({
   const getPriorityStyles = (priority: string) => {
     switch (priority) {
       case 'HIGH': return { bg: 'bg-red-50 text-red-700 border-red-100', color: '#dc2626' };
-      case 'MEDIUM': // Handled as MEDIUM from backend
+      case 'MEDIUM': 
       case 'MID': 
         return { bg: 'bg-orange-50 text-orange-700 border-orange-100', color: '#d97706' };
       case 'LOW': return { bg: 'bg-green-50 text-green-700 border-green-100', color: '#16a34a' };
@@ -350,25 +362,19 @@ export default function Table({
 
   const renderDueDate = (task: Task) => {
     if (!task.deadline) return <span className="text-gray-400">No date</span>;
-    
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    
     const due = new Date(task.deadline);
     due.setHours(0, 0, 0, 0);
-
     const isToday = due.getTime() === today.getTime();
     
-    // Check for COMPLETED to match your MyTasksPage logic
-    if (task.taskStatus !== 'COMPLETED') { 
-      if (isToday) {
-        return (
-          <div className="flex items-center gap-1">
-            <span className="text-red-500 font-bold whitespace-nowrap">Today</span>
-            <Image src="/Clock Circle.svg" alt="clock" width={16} height={16} />
-          </div>
-        );
-      }
+    if (task.taskStatus !== 'COMPLETED' && isToday) {
+      return (
+        <div className="flex items-center gap-1">
+          <span className="text-red-500 font-bold whitespace-nowrap">Today</span>
+          <Image src="/Clock Circle.svg" alt="clock" width={16} height={16} />
+        </div>
+      );
     }
     return <span className="text-gray-500 font-medium whitespace-nowrap">{due.toLocaleDateString('en-GB')}</span>;
   };
@@ -381,8 +387,9 @@ export default function Table({
           {icon && <Image src={icon} alt="section-icon" width={iconSize} height={iconSize} />}
           <span className="flex items-center gap-2">
             {title}
+            {/* UPDATED: Uses the count prop if provided, otherwise defaults to list length */}
             <span className="bg-blue-50 text-blue-600 border border-blue-200 px-2 py-0.5 rounded-full text-xs font-bold">
-              {tasks.length}
+              {count ?? tasks.length}
             </span>
           </span>
         </button>

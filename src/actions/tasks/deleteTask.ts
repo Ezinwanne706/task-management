@@ -2,8 +2,8 @@ import { fetchData } from '@/utils/fetchData';
 import { ApiResponse } from '@/utils/types';
 
 export const deleteTaskAction = async (taskId: string): Promise<ApiResponse<null> | null> => {
-  // Relative path works because fetchData uses window.location.origin
-  return await fetchData<ApiResponse<null>>(`/api/v1/tasks/${taskId}`, {
+  const BASE_URL = process.env.NEXT_PUBLIC_MIDDLEWARE_API_BASE_URL;
+  return await fetchData<ApiResponse<null>>(`${BASE_URL}/api/v1/tasks/${taskId}`, {
     method: 'DELETE',
   });
 };

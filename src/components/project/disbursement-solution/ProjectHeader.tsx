@@ -109,7 +109,8 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
                     title: editFormData.title,
                     description: editFormData.description,
                     deadline: isoDate,
-                    priority: editFormData.priority as any
+                    priority: editFormData.priority as any,
+                    slug: newSlug
                 });
 
                 showToast(response.message || "Project updated!", "success");
