@@ -67,7 +67,8 @@ export default function ProjectDetailPage() {
     <div className="min-h-screen bg-white flex flex-col lg:flex-row">
       <main className="flex-1 overflow-y-auto">
         <div className="border-b border-gray-100">
-<ProjectHeader project={project} projectId={String(project.id)} />
+          {/* projectid={String(project.id)} */}
+<ProjectHeader project={project}  />
         </div>
         
         <div className="bg-gray-50/50 min-h-full">

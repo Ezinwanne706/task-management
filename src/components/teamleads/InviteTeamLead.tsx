@@ -9,7 +9,7 @@ import {
 	getDepartments,
 	Department,
 } from '@/actions/departments/getDepartments';
-import { getRoles, Role } from '@/actions/roles/getRoles';
+import { getRolesAction, Role } from '@/actions/roles/getAllRoles';
 import CreateRoleModal from '@/components/roles/CreateRoleModal';
 import Image from 'next/image';
 import { Loader2, AlertCircle, Plus } from 'lucide-react';
@@ -50,7 +50,7 @@ const InviteLead: React.FC<InviteLeadProps> = ({
 		try {
 			const [depts, roleList] = await Promise.all([
 				getDepartments(),
-				getRoles(),
+				getRolesAction(),
 			]);
 			setDepartments(depts);
 			setRoles(roleList);
