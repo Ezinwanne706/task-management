@@ -104,17 +104,29 @@ export const inviteUser = async (
 		console.log('📦 Final payload being sent:', JSON.stringify(fullPayload, null, 2));
 
 		const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
+		
+		if (!BASE_URL) {
+			throw new Error('BASE_URL is not configured. Check your .env.local file');
+		}
+		
 		const endpoint = `${BASE_URL}/api/v1/Authentication/invitation/invite-user`;
 		console.log('📍 Endpoint:', endpoint);
+		console.log('📍 BASE_URL:', BASE_URL);
 
-		const response = await fetch(endpoint, {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-				'Authorization': `Bearer ${token}`,
-			},
-			body: JSON.stringify(fullPayload),
-		});
+		let response;
+		try {
+			response = await fetch(endpoint, {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					'Authorization': `Bearer ${token}`,
+				},
+				body: JSON.stringify(fullPayload),
+			});
+		} catch (fetchError: any) {
+			console.error('❌ FETCH FAILED:', fetchError.message);
+			throw new Error(`Network error: ${fetchError.message}. Please check if the API server is reachable.`);
+		}
 
 		const responseText = await response.text();
 		console.log('📡 Response status:', response.status);
