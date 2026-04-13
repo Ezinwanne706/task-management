@@ -24,6 +24,7 @@ const navigationItems: NavigationItem[] = [
 ];
 
 const bottomItems: NavigationItem[] = [
+    { name: 'Roles & Permissions', icon: '/support.svg', href: '/dashboard/roles' },
     { name: 'Support', icon: '/support.svg', href: '/dashboard/support' },
     { name: 'Settings', icon: '/Settings1.svg', href: '/dashboard/settings' },
     { name: 'Logout', icon: '/Logout-5.svg', href: '/dashboard/logout' },

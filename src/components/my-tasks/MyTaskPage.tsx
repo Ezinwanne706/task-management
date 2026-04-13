@@ -2,19 +2,19 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import Image from 'next/image';
-import { Plus, Search, X, ListFilter, Loader2, AlertCircle } from 'lucide-react'; 
+import { Plus, Search, X, ListFilter, Loader2, AlertCircle, ChevronLeft, ChevronRight } from 'lucide-react'; 
 import { useToast } from '@/components/ui/toast'; 
 import CreateTaskModal from '@/components/my-tasks/CreateTaskModal';
 import TaskSidebar from '@/components/my-tasks/TaskSideBar'; 
 import TaskTable from '@/components/my-tasks/TaskTable'; 
-import { Task, ApiResponse } from '@/utils/types';
-import { fetchData } from '@/utils/fetchData';
+import { Task } from '@/utils/types';
 
-// --- Actions (Stay on Middleware Service) ---
+// --- Actions ---
 import { createTaskAction, CreateTaskPayload } from '@/actions/tasks/createTask';
 import { deleteTaskAction } from '@/actions/tasks/deleteTask';
 import { updateTaskAction } from '@/actions/tasks/updateTask';
 import { updateTaskStatusAction } from '@/actions/tasks/updateTaskStatus';
+import { getTasksAction } from '@/actions/tasks/getTask';
 
 /**
  * Internal Delete Confirmation Modal Component
@@ -70,7 +70,7 @@ export default function MyTasksPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
-  const [tasks, setTasks] = useState<Task[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]); 
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   
@@ -86,24 +86,23 @@ export default function MyTasksPage() {
   const [thisWeeksExpanded, setThisWeeksExpanded] = useState(true);
   const [otherTasksExpanded, setOtherTasksExpanded] = useState(true);
 
-  // 1. FETCH ALL TASKS (Using initialized Reporting Variable)
+  // --- Pagination State ---
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 10;
+
+  // 1. FETCH ALL TASKS
   const fetchTasks = async () => {
     try {
       setIsLoading(true);
-      
-      // Initializing the reporting variable for the GET request
-      const reportingBase = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
-      
-      const response = await fetchData<ApiResponse<Task[]>>(`${reportingBase}/api/tasks`, {
-        method: 'GET',
-        skipCurrentDayFilter: true 
-      });
-      
-      if (response && response.data) {
-        setTasks(response.data);
+      const result = await getTasksAction({ pageSize: 100 });
+      if (result.success) {
+        setTasks(result.data);
+      } else {
+        throw new Error(result.error || "Failed to load tasks");
       }
     } catch (error: any) {
-      showToast(error.message || "Failed to load tasks from reporting service", 'error');
+      showToast(error.message || "Failed to load tasks", 'error');
+      setTasks([]); 
     } finally {
       setIsLoading(false);
     }
@@ -111,36 +110,26 @@ export default function MyTasksPage() {
 
   useEffect(() => {
     fetchTasks();
+    return () => setTasks([]);
   }, []);
 
-  // 2. CREATE / UPDATE HANDLER (Middleware)
+  // 2. CREATE / UPDATE HANDLER
   const handleCreateOrUpdateTask = async (data: CreateTaskPayload) => {
     setIsSaving(true);
     try {
       const isEditing = !!editingTask;
-      let response: ApiResponse<Task>;
-
       const mappedData = {
         ...data,
         taskPriority: (data.taskPriority as string) === 'MID' ? 'MEDIUM' : data.taskPriority,
       };
 
-      if (isEditing && editingTask.id) {
-        response = await updateTaskAction(editingTask.id, mappedData);
-      } else {
-        response = await createTaskAction(mappedData);
-      }
+      const response = isEditing && editingTask.id 
+        ? await updateTaskAction(editingTask.id, mappedData) 
+        : await createTaskAction(mappedData);
 
       if (response?.data) {
         showToast(response.message || (isEditing ? "Task updated" : "Task created"), 'success');
-        
-        // Optimistic State Update (Keeps UI fast while reporting service syncs)
-        if (isEditing) {
-          setTasks(prev => prev.map(t => t.id === editingTask.id ? response.data : t));
-        } else {
-          setTasks(prev => [response.data, ...prev]);
-        }
-        
+        fetchTasks(); 
         setIsModalOpen(false);
         setEditingTask(null);
       }
@@ -151,7 +140,7 @@ export default function MyTasksPage() {
     }
   };
 
-  // 3. DELETE HANDLER (Logic updated for Delete Modal)
+  // 3. DELETE HANDLER
   const handleDeleteTask = (id: string) => {
     setTaskToDelete(id);
     setIsDeleteModalOpen(true);
@@ -159,13 +148,11 @@ export default function MyTasksPage() {
 
   const confirmDeleteTask = async () => {
     if (!taskToDelete) return;
-
     setIsProcessingId(taskToDelete);
     try {
       await deleteTaskAction(taskToDelete);
-      setTasks(prev => prev.filter(t => t && t.id !== taskToDelete));
       showToast("Task deleted", 'success');
-      setOpenMenuId(null);
+      fetchTasks();
       setIsDeleteModalOpen(false);
     } catch (error: any) {
       showToast(error.message, 'error');
@@ -175,22 +162,15 @@ export default function MyTasksPage() {
     }
   };
 
-  // 4. TOGGLE STATUS (Middleware)
+  // 4. TOGGLE STATUS
   const handleToggleStatus = async (id: string) => {
-    const task = tasks.find(t => t.id === id);
+    const task = tasks.find(t => t && t.id === id);
     if (!task) return;
-
     setIsProcessingId(id);
     try {
       const newStatus = task.taskStatus === 'COMPLETED' ? 'TO_DO' : 'COMPLETED';
-      const response = await updateTaskStatusAction(id, newStatus);
-      
-      if (response?.data) {
-        setTasks(prev => prev.map(t => t.id === id ? response.data : t));
-      } else {
-        // Fallback manual toggle if response is generic
-        setTasks(prev => prev.map(t => t.id === id ? { ...t, taskStatus: newStatus } : t));
-      }
+      await updateTaskStatusAction(id, newStatus);
+      fetchTasks();
       showToast("Status updated", 'success');
     } catch (error: any) {
       showToast(error.message, 'error');
@@ -199,13 +179,27 @@ export default function MyTasksPage() {
     }
   };
 
-  // 5. MEMOIZED FILTERS & GROUPING
-  const { filtered, thisWeeksTasks, otherTasks } = useMemo(() => {
-    const matched = tasks.filter(t => {
+  // 5. MEMOIZED FILTERS, SORTING, GROUPING & PAGINATION
+  const { 
+    thisWeeksTasks, 
+    otherTasks, 
+    totalPages, 
+    totalThisWeekCount, 
+    totalOthersCount 
+  } = useMemo(() => {
+    const safeTasks = Array.isArray(tasks) ? tasks : [];
+
+    const filteredResults = safeTasks.filter(t => {
       if (!t || !t.title) return false;
       const matchesType = taskType === 'all' || t.taskType?.toLowerCase() === taskType;
       const matchesSearch = t.title.toLowerCase().includes(searchQuery.toLowerCase());
       return matchesType && matchesSearch;
+    });
+
+    const sortedResults = [...filteredResults].sort((a, b) => {
+        if (!a.deadline) return 1;
+        if (!b.deadline) return -1;
+        return new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
     });
 
     const now = new Date();
@@ -215,19 +209,37 @@ export default function MyTasksPage() {
     endOfWeek.setDate(startOfWeek.getDate() + 6);
     endOfWeek.setHours(23, 59, 59, 999);
 
-    const weekly = matched.filter(t => {
-      if (!t.deadline) return false;
-      const d = new Date(t.deadline);
-      return d >= startOfWeek && d <= endOfWeek;
+    // Global Totals for logic and badges
+    const globalWeekly = sortedResults.filter(t => {
+        if (!t.deadline) return false;
+        const d = new Date(t.deadline);
+        return d >= startOfWeek && d <= endOfWeek;
     });
+    const globalOthers = sortedResults.filter(t => !globalWeekly.some(w => w.id === t.id));
 
-    const others = matched.filter(t => !weekly.some(w => w.id === t.id));
+    // Pagination
+    const totalPagesCount = Math.ceil(sortedResults.length / ITEMS_PER_PAGE) || 1;
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    const paginatedMatched = sortedResults.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
-    return { filtered: matched, thisWeeksTasks: weekly, otherTasks: others };
-  }, [tasks, taskType, searchQuery]);
+    const pageWeekly = paginatedMatched.filter(t => globalWeekly.some(gw => gw.id === t.id));
+    const pageOthers = paginatedMatched.filter(t => globalOthers.some(go => go.id === t.id));
 
-  const tasksCreated = tasks.length;
-  const completedCount = tasks.filter(t => t?.taskStatus === 'COMPLETED').length;
+    return { 
+      thisWeeksTasks: pageWeekly, 
+      otherTasks: pageOthers, 
+      totalPages: totalPagesCount,
+      totalThisWeekCount: globalWeekly.length, 
+      totalOthersCount: globalOthers.length    
+    };
+  }, [tasks, taskType, searchQuery, currentPage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [taskType, searchQuery]);
+
+  const tasksCreated = Array.isArray(tasks) ? tasks.length : 0;
+  const completedCount = Array.isArray(tasks) ? tasks.filter(t => t?.taskStatus === 'COMPLETED').length : 0;
   const progressPercentage = tasksCreated > 0 ? Math.round((completedCount / tasksCreated) * 100) : 0;
 
   if (isLoading) {
@@ -314,11 +326,12 @@ export default function MyTasksPage() {
         </header>
 
         <main className="max-w-7xl mx-auto w-full p-4 sm:p-8 flex-1">
-          {filtered.length > 0 ? (
+          {(thisWeeksTasks.length > 0 || otherTasks.length > 0) ? (
             <div className="space-y-6">
               <TaskTable
                 title="This Week's To-Do"
-                tasks={thisWeeksTasks}
+                count={totalThisWeekCount} 
+                tasks={thisWeeksTasks} 
                 isExpanded={thisWeeksExpanded}
                 onToggleExpansion={() => setThisWeeksExpanded(!thisWeeksExpanded)}
                 onToggleCompleted={handleToggleStatus}
@@ -330,7 +343,8 @@ export default function MyTasksPage() {
               />
               <TaskTable
                 title="Other Tasks"
-                tasks={otherTasks}
+                count={totalOthersCount}
+                tasks={otherTasks} 
                 isExpanded={otherTasksExpanded}
                 onToggleExpansion={() => setOtherTasksExpanded(!otherTasksExpanded)}
                 onToggleCompleted={handleToggleStatus}
@@ -340,36 +354,39 @@ export default function MyTasksPage() {
                 onToggleMenu={setOpenMenuId}
                 isProcessingId={isProcessingId}
               />
+
+              {/* Pagination Controls */}
+              {totalPages > 1 && (
+                <div className="flex items-center justify-center gap-4 py-4 bg-white rounded-xl shadow-sm border border-gray-100 mt-8">
+                  <button
+                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                    className="p-2 rounded-lg hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                  >
+                    <ChevronLeft size={20} />
+                  </button>
+                  <span className="text-sm font-bold text-gray-700">
+                    Page {currentPage} of {totalPages}
+                  </span>
+                  <button
+                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                    disabled={currentPage === totalPages}
+                    className="p-2 rounded-lg hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                  >
+                    <ChevronRight size={20} />
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center text-center py-20">
-            <div className="mb-6">
-                 <Image 
-                   src="/not-found.svg" 
-                   alt="No tasks" 
-                   width={280} 
-                   height={280} 
-                   priority
-                 />
-               </div>
+               <Image src="/not-found.svg" alt="No tasks" width={280} height={280} priority />
                <h2 className="text-xl font-bold text-gray-800 mb-2">
                  {searchQuery ? 'No results found' : 'No tasks yet'}
                </h2>
                <p className="text-gray-500 mb-8 max-w-xs">
-                 {searchQuery 
-                   ? `We couldn't find any tasks matching "${searchQuery}".` 
-                   : "You haven't created any tasks yet. Start by clicking the button below!"}
+                 {searchQuery ? `No tasks matching "${searchQuery}".` : "Start by creating a task!"}
                </p>
-               {!searchQuery && (
-                 <button 
-                   disabled={isSaving}
-                   onClick={() => setIsModalOpen(true)}
-                   className="inline-flex items-center gap-2 bg-black text-white px-6 py-3 rounded-xl font-bold shadow-lg hover:bg-gray-800 transition-all disabled:opacity-70"
-                 >
-                   {isSaving ? <Loader2 size={20} className="animate-spin" /> : <Plus size={20}/>} 
-                   {isSaving ? 'Loading...' : 'Create Your First Task'}
-                 </button>
-               )}
              </div>
           )}
         </main>
@@ -378,7 +395,7 @@ export default function MyTasksPage() {
       <div className="w-full lg:w-80 shrink-0 bg-white border-l border-gray-100">
         <TaskSidebar
           tasksCreated={tasksCreated}
-          overdueTasks={tasks.filter(t => t?.taskStatus === 'OVERDUE').length}
+          overdueTasks={Array.isArray(tasks) ? tasks.filter(t => t?.taskStatus === 'OVERDUE').length : 0}
           completedTasks={completedCount}
           progressPercentage={progressPercentage}
         />
@@ -386,6 +403,8 @@ export default function MyTasksPage() {
     </div>
   );
 }
+
+
 
 // 'use client';
 // import React, { useState, useEffect, useRef } from 'react';

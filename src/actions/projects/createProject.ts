@@ -30,7 +30,8 @@ export interface ProjectResponse {
 
 
 export const createProject = async (payload: CreateProjectPayload): Promise<ProjectResponse | null> => {
-  return await fetchData<ProjectResponse>(`/api/v1/projects`, {
+  const BASE_URL = process.env.NEXT_PUBLIC_MIDDLEWARE_API_BASE_URL;
+  return await fetchData<ProjectResponse>(`${BASE_URL}/api/v1/projects`, {
     method: "POST",
     body: JSON.stringify(payload),
     skipCurrentDayFilter: true, 

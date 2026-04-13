@@ -9,6 +9,7 @@ import { ProjectProvider } from '@/context/ProjectContext';
 import { UserProvider } from '@/context/UserContext';
 import steps from '@/components/tutorial/Tour';
 import { ToastProvider } from '@/components/ui/toast';
+import { OrgIdSync } from '@/components/OrgIdSync'; // Import the sync component
 
 const geistSans = Geist({
 	variable: '--font-geist-sans',
@@ -33,32 +34,31 @@ export default function RootLayout({
 	children: React.ReactNode;
 }>) {
 	return (
-		<html
-			lang='en'suppressHydrationWarning>
+		<html lang='en' suppressHydrationWarning>
 			<body
-			className={`${dmSans.variable}
+				className={`${dmSans.variable}
           font-sans
           antialiased
           bg-gray-50
           min-h-screen
           text-gray-900`}>
-		  <UserProvider> 
-			<ProjectProvider>
-				<SidebarProvider> 
-					<HydrationProvider>
-						<NextStepProvider> 
-						<ToastProvider>
-		
-						<NextStep steps={steps}>
-						{children}
-						</NextStep>
-						</ToastProvider>
-						</NextStepProvider>
-					</HydrationProvider>
-				</SidebarProvider>
-			</ProjectProvider>
-			</UserProvider>
-		</body>
+				<UserProvider>
+					<ProjectProvider>
+						<SidebarProvider>
+							<HydrationProvider>
+								<NextStepProvider>
+									<ToastProvider>
+										<OrgIdSync /> {/* Sync organization IDs */}
+										<NextStep steps={steps}>
+											{children}
+										</NextStep>
+									</ToastProvider>
+								</NextStepProvider>
+							</HydrationProvider>
+						</SidebarProvider>
+					</ProjectProvider>
+				</UserProvider>
+			</body>
 		</html>
 	);
 }

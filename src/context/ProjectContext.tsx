@@ -1,162 +1,98 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
-
-export interface Project {
-  id: string; 
-  slug: string;
-  title: string; 
-  description: string;
-  priority: 'high' | 'mid' | 'low';
-  deadline: string;
-  teamLeads: string[];
-  status: 'In Progress' | 'Completed' | 'To-Do';
-  progress: number;
-  tasks: {
-    total: number;
-    completed: number;
-    ongoing: number;
-    dueSoon: number;
-  };
-  createdAt: string;
-  createdBy: {
-    name: string;
-    email: string;
-    avatar: string;
-  };
-  organisationId?: string;
-}
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { getProjectsAction } from '@/actions/projects/getProject';
 
 interface ProjectContextType {
-  projects: Project[];
-  addProject: (apiProject: any) => Project;
-  getProjectBySlug: (slug: string) => Project | undefined;
-  updateProjectProgress: (projectId: string, progress: number, tasks: Partial<Project['tasks']>) => void;
-  updateProject: (projectId: string, updatedData: Partial<Project>) => void;
-  removeProject: (projectId: string) => void; 
+  projects: any[];
+  loading: boolean;
+  addProject: (newProject: any) => void;
+  updateProject: (id: string, updatedData: any) => void;
+  removeProject: (id: string) => void;
+  getProjectBySlug: (slug: string) => any;
+  refreshProjects: () => Promise<void>; // Added this
 }
 
-const ProjectContext = createContext<ProjectContextType | undefined>(undefined);
+export const ProjectContext = createContext<ProjectContextType | undefined>(undefined);
+
+export const ProjectProvider = ({ children }: { children: React.ReactNode }) => {
+  const [projects, setProjects] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Memoized fetch function so it can be called from anywhere
+  const fetchInitialProjects = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await getProjectsAction();
+      if (res?.success) {
+        const projectsWithSlugs = res.data.map((p: any) => ({
+          ...p,
+          // Ensure every project has a slug for the URL to work on reload
+          slug: p.slug || p.projectName?.toLowerCase().replace(/\s+/g, '-') || p.id
+        }));
+        setProjects(projectsWithSlugs);
+      }
+    } catch (error) {
+      console.error("Failed to sync with database:", error);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchInitialProjects();
+  }, [fetchInitialProjects]);
+
+  const getProjectBySlug = (slugOrId: string) => {
+    if (!slugOrId) return null;
+    return projects.find(
+      (p) => 
+        p.id === slugOrId || 
+        p.slug?.toLowerCase() === slugOrId.toLowerCase()
+    );
+  };
+
+  const addProject = (newProject: any) => {
+    const projectWithSlug = {
+        ...newProject,
+        slug: newProject.slug || newProject.projectName?.toLowerCase().replace(/\s+/g, '-') || newProject.id
+    };
+    setProjects((prev) => [projectWithSlug, ...prev]);
+  };
+
+  const updateProject = (id: string, updatedData: any) => {
+    setProjects((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, ...updatedData } : p))
+    );
+  };
+
+  const removeProject = (id: string) => {
+    setProjects((prev) => prev.filter((p) => p.id !== id));
+  };
+
+  return (
+    <ProjectContext.Provider 
+      value={{ 
+        projects, 
+        loading, 
+        addProject, 
+        updateProject, 
+        removeProject, 
+        getProjectBySlug,
+        refreshProjects: fetchInitialProjects // Exported here
+      }}
+    >
+      {children}
+    </ProjectContext.Provider>
+  );
+};
 
 export const useProjects = () => {
   const context = useContext(ProjectContext);
   if (!context) throw new Error('useProjects must be used within a ProjectProvider');
   return context;
 };
-
-export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [projects, setProjects] = useState<Project[]>([]);
-
-
-  useEffect(() => {
-    const savedProjects = localStorage.getItem('projects');
-    if (savedProjects) {
-      try {
-        const parsed = JSON.parse(savedProjects);
-        const normalized = parsed.map((p: any) => ({
-          ...p,
-          title: p.title || p.projectName || "Untitled Project",
-        }));
-        setProjects(normalized);
-      } catch (e) {
-        console.error('Failed to parse projects', e);
-      }
-    } else {
-      const mockProjects: Project[] = [
-        {
-          id: 'PR-1',
-          slug: 'disbursement-solution',
-          title: 'Disbursement Solution',
-          description: 'Platform to manage fund disbursements.',
-          priority: 'mid',
-          deadline: '2025-10-28',
-          teamLeads: ['chinedum.odii@redtechlimited.com'],
-          status: 'In Progress',
-          progress: 92,
-          tasks: { total: 25, completed: 20, ongoing: 3, dueSoon: 2 },
-          createdAt: '2024-01-15',
-          createdBy: { name: 'Chinedum Odii', email: 'chinedum.odii@redtechlimited.com', avatar: '/Profile-3.svg' },
-          organisationId: "OR-ASK0241SCP0HTF"
-        }
-      ];
-      setProjects(mockProjects);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (projects.length > 0) {
-      localStorage.setItem('projects', JSON.stringify(projects));
-    } else if (projects.length === 0) {
-        localStorage.removeItem('projects');
-    }
-  }, [projects]);
-
-  const addProject = (apiProject: any) => {
-    const title = apiProject.title || apiProject.projectName || "New Project";
-    
-    const newProject: Project = {
-      id: apiProject.id?.toString() || `TEMP-${Date.now()}`, 
-      slug: apiProject.slug || title.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, ''),
-      title: title,
-      description: apiProject.description || '',
-      priority: apiProject.priority || 'low',
-      deadline: apiProject.deadline || new Date().toISOString().split('T')[0],
-      teamLeads: apiProject.teamLeads || [],
-      status: apiProject.status || 'In Progress',
-      progress: apiProject.progress || 0,
-      tasks: apiProject.tasks || { total: 0, completed: 0, ongoing: 0, dueSoon: 0 },
-      createdAt: apiProject.createdAt || new Date().toISOString().split('T')[0],
-      createdBy: apiProject.createdBy || {
-        name: 'Chinedum Odii',
-        email: 'chinedum.odii@redtechlimited.com',
-        avatar: '/Profile-3.svg'
-      },
-      organisationId: apiProject.organisationId
-    };
-
-    setProjects(prev => [newProject, ...prev]);
-    return newProject;
-  };
-
-  const getProjectBySlug = (slug: string) => projects.find(p => p.slug === slug);
-
-  const updateProjectProgress = (projectId: string, progress: number, tasks: Partial<Project['tasks']>) => {
-    setProjects(prev => prev.map(project => 
-      project.id === projectId ? { ...project, progress, tasks: { ...project.tasks, ...tasks } } : project
-    ));
-  };
-
-  const updateProject = (projectId: string, updatedData: Partial<Project>) => {
-    setProjects(prev => prev.map(project => {
-      if (project.id === projectId) {
-        const title = updatedData.title || project.title;
-        const newSlug = title.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '');
-
-        return { ...project, ...updatedData, title, slug: newSlug };
-      }
-      return project;
-    }));
-  };
-
-  // 3. Remove Project (Updates state and triggers LocalStorage useEffect)
-  const removeProject = (projectId: string) => {
-    setProjects(prev => prev.filter(project => project.id !== projectId));
-  };
-
-  return (
-    <ProjectContext.Provider value={{ 
-        projects, 
-        addProject, 
-        getProjectBySlug, 
-        updateProjectProgress, 
-        updateProject, 
-        removeProject 
-    }}>
-      {children}
-    </ProjectContext.Provider>
-  );
-};
-
 // 'use client';
 
 // import React, { createContext, useContext, useState, useEffect } from 'react';

@@ -5,7 +5,7 @@ import { CreateTaskPayload } from './createTask';
 export const updateTaskAction = async (
   taskId: string, 
   values: Partial<CreateTaskPayload>
-): Promise<ApiResponse<Task>> => {
+): Promise<ApiResponse<Task> | null> => {
   const BASE_URL = process.env.NEXT_PUBLIC_MIDDLEWARE_API_BASE_URL;
   const endpoint = `${BASE_URL}/api/v1/tasks/${taskId}`;
 

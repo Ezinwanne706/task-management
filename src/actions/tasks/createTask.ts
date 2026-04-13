@@ -17,7 +17,7 @@ export interface CreateTaskPayload {
   assigneeIds?: string[]; 
 }
 
-export const createTaskAction = async (values: CreateTaskPayload): Promise<ApiResponse<Task>> => {
+export const createTaskAction = async (values: CreateTaskPayload): Promise<ApiResponse<Task> | null> => {
   const BASE_URL = process.env.NEXT_PUBLIC_MIDDLEWARE_API_BASE_URL;
   const endpoint = `${BASE_URL}/api/v1/tasks`;
 
