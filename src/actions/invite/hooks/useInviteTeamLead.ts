@@ -1,14 +1,11 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+// actions/invite/hooks/useInviteTeamLead.ts
+
 'use client';
 
 import { useState } from 'react';
-import { inviteUser } from '@/actions/invite/inviteUser';
-// import { InviteUserResponse } from '@/actions/auth/inviteUser';
-import {
-	InviteTeamLeadFormData,
-	InviteTeamLeadResponse,
-} from '@/components/teamleads/team.types';
-
+import { inviteUser } from '@/actions/invite/inviteUser'; 
 export const useInviteTeamLead = () => {
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -19,6 +16,8 @@ export const useInviteTeamLead = () => {
 		setError(null);
 
 		try {
+			console.log('📤 useInviteTeamLead received:', formData);
+
 			// Validate required fields
 			if (!formData.firstName?.trim()) {
 				throw new Error('First name is required');
@@ -40,25 +39,28 @@ export const useInviteTeamLead = () => {
 			}
 
 			const payload = {
-				firstName: formData.firstName.trim(),
-				lastName: formData.lastName.trim(),
-				email: formData.email.trim().toLowerCase(),
+				firstName: formData.firstName,
+				lastName: formData.lastName,
+				email: formData.email,
 				phoneNumber: formData.phoneNumber,
 				departmentId: formData.departmentId,
 				roleId: formData.roleId,
 			};
 
+			console.log('📤 Calling inviteUser with:', payload);
+
 			const response = await inviteUser(payload);
 
+			console.log('📥 inviteUser response:', response);
+
 			if (response?.status === true) {
-				console.log('✅ Invite successful:', response);
-				setSuccess(response as unknown as InviteTeamLeadResponse);
+				setSuccess(response);
 				return { success: true, data: response };
 			} else {
 				throw new Error(response?.message || 'Failed to invite');
 			}
 		} catch (err: any) {
-			console.error('❌ Invite error:', err);
+			console.error('❌ inviteLead error:', err);
 			const errorMessage = err.message || 'Failed to invite';
 			setError(errorMessage);
 			return { success: false, error: errorMessage };
