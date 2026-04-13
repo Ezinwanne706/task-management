@@ -1,5 +1,6 @@
 'use client';
 
+import React from 'react';
 import { ChevronDown, ListFilter, Users } from 'lucide-react';
 import ProjectCard from './projectCard';
 import Link from 'next/link';
@@ -8,24 +9,32 @@ import { useProjects } from '@/context/ProjectContext';
 export default function ProjectDashboard() {
   const { projects } = useProjects();
 
-  // Map priority to the format expected by ProjectCard
-  const mappedProjects = projects.map(project => ({
-    title: project.title,
-    priority: project.priority.charAt(0).toUpperCase() + project.priority.slice(1) as 'High' | 'Mid' | 'Low',
-    progress: project.progress,
-    tasks: `${project.tasks.completed}/${project.tasks.total}`,
-    notifications: project.tasks.dueSoon,
-    dueDate: new Date(project.deadline).toLocaleDateString('en-GB', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric'
-    }).replace(/\//g, '/'),
-    slug: project.slug
-  }));
+  const mappedProjects = projects.map((project) => {
+    const rawPriority = project.projectPriority || project.priority || 'LOW';
+    const formattedPriority = (rawPriority.charAt(0).toUpperCase() + rawPriority.slice(1).toLowerCase()) as 'High' | 'Mid' | 'Low';
+
+    return {
+      project: project,  
+      title: project.title || project.name,
+      priority: formattedPriority,
+      progress: project.progress || 0,
+      tasks: `${project.tasks?.completed || 0}/${project.tasks?.total || 0}`,
+      notifications: project.tasks?.dueSoon || 0,
+
+      dueDate: project.deadline 
+        ? new Date(project.deadline).toLocaleDateString('en-GB', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric'
+          })
+        : 'N/A',
+        
+      slug: project.slug
+    };
+  });
 
   return (
     <div className='min-h-screen bg-[#F9FAFB] p-5'>
-      {/* HEADER */}
       <div className='mb-10 flex flex-col md:flex-row md:items-center justify-between gap-6'>
         <div>
           <div className='flex items-center gap-3 mb-2'>
@@ -40,26 +49,23 @@ export default function ProjectDashboard() {
         </div>
 
         <div className='flex gap-3'>
-          <button className='flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-bold text-gray-600 hover:bg-gray-50 transition-colors'>
-            <ListFilter size={18} className='text-gray-400' /> Status{' '}
-            <ChevronDown size={16} />
+          <button className='flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-bold text-gray-600 hover:bg-gray-50'>
+            <ListFilter size={18} className='text-gray-400' /> Status <ChevronDown size={16} />
           </button>
-          <button className='flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-bold text-gray-600 hover:bg-gray-50 transition-colors'>
-            <ListFilter size={18} className='text-gray-400' /> Role{' '}
-            <ChevronDown size={16} />
+          <button className='flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-bold text-gray-600 hover:bg-gray-50'>
+            <ListFilter size={18} className='text-gray-400' /> Role <ChevronDown size={16} />
           </button>
           <Link href='/dashboard/project/create-project'>
-            <button className='flex w-full items-center justify-center gap-2 rounded-lg bg-black px-3 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-gray-800 sm:w-auto sm:px-4 sm:text-sm md:px-4 md:py-3 md:text-base'>
+            <button className='rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white hover:bg-gray-800'>
               + Create Project
             </button>
           </Link>
         </div>
       </div>
 
-      {/* GRID */}
       <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3'>
-        {mappedProjects.map((project, idx) => (
-          <ProjectCard key={idx} {...project} />
+        {mappedProjects.map((projectData, idx) => (
+          <ProjectCard key={idx} {...projectData} />
         ))}
       </div>
     </div>

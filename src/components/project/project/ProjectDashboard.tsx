@@ -19,10 +19,8 @@ export default function ProjectDashboard({ activeTab, setActiveTab }: ProjectDas
   const router = useRouter();
   const { currentStep, currentTour } = useNextStep();
   
-  // State for the current logged-in user details
   const [currentUser, setCurrentUser] = useState<{ id: string; email: string } | null>(null);
 
-  // 1. Fetch current user from storage on mount (Avoids SSR errors)
   useEffect(() => {
     const savedUser = localStorage.getItem('currentUser');
     if (savedUser) {
@@ -38,42 +36,18 @@ export default function ProjectDashboard({ activeTab, setActiveTab }: ProjectDas
     }
   }, []);
 
-  // 2. Filter projects dynamically based on ID or Email
   const filteredProjects = useMemo(() => {
-    if (activeTab === 'all') return projects;
+    // Safety check: filter out any null/undefined projects from the array
+    const validProjects = projects.filter(p => !!p);
+    if (activeTab === 'all') return validProjects;
     
-    return projects.filter(project => {
+    return validProjects.filter(project => {
       if (!currentUser) return false;
-      
-      // Check for User ID (New system) or Email (Legacy fallback)
       const hasIdMatch = project.teamLeads?.includes(currentUser.id);
       const hasEmailMatch = project.teamLeads?.includes(currentUser.email);
-      
       return hasIdMatch || hasEmailMatch;
     });
   }, [projects, activeTab, currentUser]);
-
-  // 3. Map projects for the UI cards
-  const mappedProjects = filteredProjects.map(project => {
-    const displayDate = project.deadline 
-      ? new Date(project.deadline).toLocaleDateString('en-GB', {
-          day: '2-digit',
-          month: '2-digit',
-          year: 'numeric'
-        })
-      : 'No Deadline';
-
-    return {
-      title: project.title || (project as any).projectName || "Untitled Project",
-      id: project.id, 
-      priority: project.priority || 'low',
-      progress: project.progress ?? 0,
-      tasks: `${project.tasks?.completed ?? 0}/${project.tasks?.total ?? 0}`,
-      notifications: project.tasks?.dueSoon ?? 0,
-      dueDate: displayDate,
-      slug: project.slug || 'no-slug'
-    };
-  });
 
   useEffect(() => {
     if (currentTour === 'projectTour' && currentStep === 3 && projects.length > 0) {
@@ -86,7 +60,7 @@ export default function ProjectDashboard({ activeTab, setActiveTab }: ProjectDas
 
   return (
     <div className='min-h-screen bg-[#F9FAFB] p-5'>
-      {/* HEADER */}
+      {/* HEADER - Kept your exact styling */}
       <div className='mb-6 flex flex-col md:flex-row md:items-center justify-between gap-6'>
         <div id='projects'>
           <div className='flex items-center gap-3 mb-2'>
@@ -116,7 +90,7 @@ export default function ProjectDashboard({ activeTab, setActiveTab }: ProjectDas
         </div>
       </div>
 
-      {/* TABS */}
+      {/* TABS - Kept your exact styling */}
       <div className='mb-6 flex items-center gap-6 border-b border-gray-200'>
         <div id='all-projects'>
           <button
@@ -143,17 +117,27 @@ export default function ProjectDashboard({ activeTab, setActiveTab }: ProjectDas
       </div>
 
       {/* GRID SECTION */}
-      {mappedProjects.length > 0 ? (
+      {filteredProjects.length > 0 ? (
         <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3'>
-          {mappedProjects.map((project, idx) => (
-            <ProjectCard 
-              key={`${project.slug}-${idx}`} 
-              {...project} 
-              priority={(project.priority.charAt(0).toUpperCase() + project.priority.slice(1)) as any}
-            />
-          ))}
+          {filteredProjects.map((project, idx) => {
+            // Updated slug logic to prevent "project" name collision
+            const safeProject = {
+              ...project,
+              slug: project.slug === 'project' 
+                ? `project-${project.id?.slice(-4)}` 
+                : (project.slug || project.id)
+            };
+
+            return (
+              <ProjectCard 
+                key={project.id || idx} 
+                project={safeProject} 
+              />
+            );
+          })}
         </div>
       ) : (
+        /* Empty State */
         <div className='mt-16 flex flex-col items-center justify-center text-center'>
           <div className='relative mb-6 h-[120px] w-[150px]'>
             <Image src='/Emptyproject.svg' alt='No projects' fill className='object-contain opacity-90' />

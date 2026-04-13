@@ -7,6 +7,7 @@ export interface CreateProjectPayload {
   dueDate: string| null;       
   organizationId: string;
   userIds: string[];
+  projectPriority: 'LOW' | 'MEDIUM' | 'HIGH';
 }
 
 export interface ProjectResponse {

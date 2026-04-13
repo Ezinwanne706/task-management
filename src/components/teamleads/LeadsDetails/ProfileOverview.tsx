@@ -6,18 +6,17 @@ import { Copy, MapPin, Mail, Phone, Check } from 'lucide-react';
 type ViewType = 'details' | 'profile' | 'team' | 'performance' | 'workspaces' | 'tasks';
 type SetCurrentView = React.Dispatch<React.SetStateAction<ViewType>>;
 
+// Updated to match your API user object
 interface Lead {
-  id: number;
-  name: string;
-  role: string;
-  members: number;
-  activeProjects: number;
-  projectsOverdue: number;
-  completionRate: string;
-  email: string;
-  phone: string;
-  state: string;
-  country: string;
+  id: string;
+  firstName: string;
+  lastName: string;
+  roleId?: string;
+  phoneNumber?: string; // Backend uses phoneNumber
+  userPoints?: number;
+  // email: string;     // Commented out as requested
+  // state: string;     // Commented out as requested
+  // country: string;   // Commented out as requested
 }
 
 interface ProfileOverviewProps {
@@ -30,6 +29,7 @@ const ProfileOverview: React.FC<ProfileOverviewProps> = ({ lead, onClose, setCur
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
   const copyToClipboard = async (text: string, field: string) => {
+    if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
       setCopiedField(field);
@@ -39,7 +39,13 @@ const ProfileOverview: React.FC<ProfileOverviewProps> = ({ lead, onClose, setCur
     }
   };
 
-  const formatPhoneNumber = (phone: string) => {
+  /**
+   * Defensive formatting: checks if phone exists before calling .replace()
+   * to avoid the "Cannot read properties of undefined (reading 'replace')" error.
+   */
+  const formatPhoneNumber = (phone?: string) => {
+    if (!phone) return "No phone number provided";
+    
     const cleaned = phone.replace(/\D/g, '');
     if (cleaned.length === 10) {
       return `${cleaned.slice(0, 3)} ${cleaned.slice(3, 6)} ${cleaned.slice(6)}`;
@@ -50,11 +56,11 @@ const ProfileOverview: React.FC<ProfileOverviewProps> = ({ lead, onClose, setCur
   return (
     <div className="w-full">
       <h2 className="text-xl font-semibold mb-4 text-gray-800">Contact Information</h2>
-      <div className="border border-gray-300 rounded-lg p-5 bg-white">
+      <div className="border border-gray-300 rounded-lg p-5 bg-white shadow-sm">
         <div className="space-y-5">
           
-          {/* Email Section */}
-          <div className="group flex items-center justify-between max-w-fit">
+          {/* Email Section - Commented out as backend lacks data */}
+          {/* <div className="group flex items-center justify-between max-w-fit">
             <div 
               className="flex items-center cursor-pointer hover:text-blue-600 transition-colors"
               onClick={() => copyToClipboard(lead.email, 'email')}
@@ -62,7 +68,6 @@ const ProfileOverview: React.FC<ProfileOverviewProps> = ({ lead, onClose, setCur
               <Mail className="h-4 w-4 mr-2 text-gray-600 shrink-0" />
               <span className="text-sm md:text-base text-gray-700">{lead.email}</span>
               
-              {/* Copy Icon: Visible on mobile, hover-only on desktop */}
               <div className="ml-3 flex items-center">
                 {copiedField === 'email' ? (
                   <Check className="h-4 w-4 text-green-600" />
@@ -72,33 +77,39 @@ const ProfileOverview: React.FC<ProfileOverviewProps> = ({ lead, onClose, setCur
               </div>
             </div>
             {copiedField === 'email' && <span className="ml-2 text-green-600 text-xs font-bold animate-pulse">Copied!</span>}
-          </div>
+          </div> 
+          */}
           
-          {/* Phone Section */}
+          {/* Phone Section - Live Data */}
           <div className="group flex items-center justify-between max-w-fit">
             <div 
               className="flex items-center cursor-pointer hover:text-blue-600 transition-colors"
-              onClick={() => copyToClipboard(lead.phone, 'phone')}
+              onClick={() => lead.phoneNumber && copyToClipboard(lead.phoneNumber, 'phone')}
             >
               <Phone className="h-4 w-4 mr-2 text-gray-600 shrink-0" />
-              <span className="text-sm md:text-base text-gray-700">{formatPhoneNumber(lead.phone)}</span>
+              <span className="text-sm md:text-base text-gray-700">
+                {formatPhoneNumber(lead.phoneNumber)}
+              </span>
               
-              <div className="ml-3 flex items-center">
-                {copiedField === 'phone' ? (
-                  <Check className="h-4 w-4 text-green-600" />
-                ) : (
-                  <Copy className="h-4 w-4 text-gray-400 md:opacity-0 md:group-hover:opacity-100 transition-opacity" />
-                )}
-              </div>
+              {lead.phoneNumber && (
+                <div className="ml-3 flex items-center">
+                  {copiedField === 'phone' ? (
+                    <Check className="h-4 w-4 text-green-600" />
+                  ) : (
+                    <Copy className="h-4 w-4 text-gray-400 md:opacity-0 md:group-hover:opacity-100 transition-opacity" />
+                  )}
+                </div>
+              )}
             </div>
             {copiedField === 'phone' && <span className="ml-2 text-green-600 text-xs font-bold animate-pulse">Copied!</span>}
           </div>
           
-          {/* Location Section */}
-          <div className="flex items-center">
+          {/* Location Section - Commented out as backend lacks data */}
+          {/* <div className="flex items-center">
             <MapPin className="h-4 w-4 mr-2 text-gray-600 shrink-0" />
             <span className="text-sm md:text-base text-gray-700">{lead.state}, {lead.country}</span>
-          </div>
+          </div> 
+          */}
 
         </div>
       </div>

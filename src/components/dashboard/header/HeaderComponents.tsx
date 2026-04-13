@@ -9,6 +9,7 @@ import { usePathname } from 'next/navigation';
 import HydrationSafeButton from '@/components/ui/HydrationSafeButton';
 import { useNextStep } from 'nextstepjs';
 import { useUser } from '@/context/UserContext';
+import { getRolesAction } from '@/actions/roles/getAllRoles';
 
 // ======================
 // SearchInput Component
@@ -72,11 +73,11 @@ export const SearchInput = () => {
 export const ProfileMenu = () => {
   const [showMenu, setShowMenu] = useState(false);
   const [shouldGlow, setShouldGlow] = useState(false);
-  const [showTooltip, setShowTooltip] = useState(false);
+  const [roleName, setRoleName] = useState<string>(""); 
 
   const pathname = usePathname();
   const { startNextStep } = useNextStep();
-  const { realUser } = useUser();        // Get real user from context
+  const { realUser } = useUser();        
   const menuRef = useRef<HTMLDivElement>(null);
 
   const tourMap: Record<string, string> = {
@@ -92,7 +93,34 @@ export const ProfileMenu = () => {
     ? 'Home' 
     : pathname.split('/').pop()?.replace(/-/g, ' ') || 'this page';
 
-  // Close menu when clicking outside
+  // --- RESOLVE ROLE NAME LOGIC ---
+  useEffect(() => {
+    const fetchRoleName = async () => {
+      if (realUser?.roleId) {
+        try {
+          // Fetch all roles just like the LeadsStatus page
+          const res = await getRolesAction({ pageSize: 100 });
+          const rolesArray = res.data?.roles || res.data || [];
+          
+          // Look for the match (e.g., r-456)
+          const matchedRole = rolesArray.find((r: any) => r.id === realUser.roleId);
+          
+          if (matchedRole) {
+            setRoleName(matchedRole.name.replace(/_/g, ' '));
+          } else {
+            // Fallback to formatting the ID if no match is found
+            setRoleName(realUser.roleId.replace(/_/g, ' '));
+          }
+        } catch (error) {
+          console.error("Header Role Lookup Error:", error);
+          setRoleName(realUser.roleId.replace(/_/g, ' '));
+        }
+      }
+    };
+
+    fetchRoleName();
+  }, [realUser?.roleId]);
+
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
@@ -114,13 +142,13 @@ export const ProfileMenu = () => {
     startNextStep(tourToStart);
   };
 
-  // Use real user data from login, fallback to old values
-  const displayName = realUser?.fullName || 'Emmanuel Ojo';
-  const displayRole = realUser?.role || 'CEO';
+  const displayName = realUser?.fullName || " ";
+  
+  // Use the resolved roleName from our effect
+  const displayRole = roleName || " ";
 
   return (
     <div className="flex items-center space-x-2 md:space-x-4">
-      {/* Tutorial Button */}
       <div className="relative" ref={menuRef}>
         <HydrationSafeButton 
           onClick={() => setShowMenu(!showMenu)}
@@ -163,14 +191,12 @@ export const ProfileMenu = () => {
         </AnimatePresence>
       </div>
 
-      {/* Notifications */}
       <button className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors">
         <div className="relative w-6 h-6 md:w-8 md:h-8">
           <Image src="/Notification (3).svg" alt="Notifications" fill className="object-contain" />
         </div>
       </button>
 
-      {/* Profile - Dynamic with real user */}
       <button className="flex items-center space-x-2 md:space-x-3 cursor-pointer group p-1.5 rounded-lg hover:bg-gray-50 transition-colors">
         <div className="relative w-6 h-6 md:w-8 md:h-8">
           <Image src="/Avatar (3).svg" alt="User Avatar" fill className="rounded-full object-cover" />
@@ -179,7 +205,7 @@ export const ProfileMenu = () => {
           <p className="text-sm font-semibold text-gray-800 leading-none">
             {displayName}
           </p>
-          <p className="text-xs text-gray-500 leading-none mt-0.5 truncate max-w-30">
+          <p className="text-xs text-gray-500 leading-none mt-1 capitalize truncate max-w-[120px]">
             {displayRole}
           </p>
         </div>
@@ -190,7 +216,7 @@ export const ProfileMenu = () => {
 };
 
 // ======================
-// MobileMenuButton Component (This was missing from export)
+// MobileMenuButton Component
 // ======================
 export const MobileMenuButton = ({ toggleSidebar }: { toggleSidebar: () => void }) => (
   <button
