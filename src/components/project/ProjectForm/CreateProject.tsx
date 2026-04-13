@@ -18,7 +18,7 @@ type FormData = {
     description: string;
     deadline: string;
     priority: 'low' | 'mid' | 'high';
-    teamLeads: string[]; // Stores User IDs
+    teamLeads: string[]; 
 };
 
 export default function CreateProject() {
@@ -97,13 +97,13 @@ export default function CreateProject() {
                 dueDate: new Date(formData.deadline).toISOString(),
                 organizationId: "OR-ASK0241SCP0HTF",
                 userIds: formData.teamLeads,
+                projectPriority: formData.priority === 'mid' ? 'MEDIUM' : formData.priority.toUpperCase() as 'LOW' | 'HIGH'
             };
 
             const response = await createProject(payload);
 
             if (response && response.status) {
                 // --- SLUG GUARD START ---
-                // If API doesn't return a slug, we must generate one locally to prevent /undefined URL
                 const generatedSlug = formData.title
                     .toLowerCase()
                     .replace(/\s+/g, '-')
@@ -113,8 +113,16 @@ export default function CreateProject() {
                     ...response.data,
                     slug: response.data?.slug || generatedSlug,
                     teamLeads: formData.teamLeads,
-                    title: formData.title, // Ensure title is passed correctly
-                };
+                    title: formData.title, 
+                    priority: formData.priority.toUpperCase(), 
+                    progress: 0, 
+                    tasks: {
+                        completed: 0,
+                        total: 0,
+                        dueSoon: 0
+                    },
+                
+    };
                 // --- SLUG GUARD END ---
 
                 addProject(finalProjectData); 
@@ -154,7 +162,7 @@ export default function CreateProject() {
             <Toaster position="top-right" />
             <div className='flex flex-col lg:flex-row h-full min-h-screen'>
                 {/* Sidebar Navigation */}
-                <div className='lg:w-1/4 p-12 bg-white border-r border-gray-100'>
+                <div className='lg:w-1/4 p-12 bg-white  border-gray-100'>
                     <nav>
                         <ol className='space-y-0'>
                             {steps.map((step) => (
@@ -181,11 +189,6 @@ export default function CreateProject() {
                 {/* Content Area */}
                 <div className='flex-1 p-12 overflow-y-auto'>
                     <div className='max-w-3xl mx-auto space-y-8'>
-                        <div className='space-y-2'>
-                             <h1 className='text-3xl font-black text-gray-900'>Create New Project</h1>
-                             <p className='text-gray-500 font-medium'>Step {currentStep} of 3: {steps[currentStep-1].title}</p>
-                        </div>
-
                         <div className='bg-white rounded-3xl'>
                             {currentStep === 1 && (
                                 <ProjectDetailsStep formData={formData} handleInputChange={(e) => {

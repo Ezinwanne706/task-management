@@ -135,10 +135,10 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
         setIsDeleting(true);
         try {
             const response = await deleteProject(project.id);
-            if (response.status) {
+            if (response.status || response.success) {
                 showToast("Project deleted successfully", "success");
                 removeProject(project.id);
-                router.push('/dashboard');
+                router.push('/dashboard/project');
             } else {
                 showToast(response.message || "Failed to delete project", "error");
             }
@@ -150,26 +150,29 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
         }
     };
 
+    // --- Dynamic Color Logic (Synced with ProjectCard) ---
     const getPriorityColor = (priority: string) => {
         switch (priority?.toLowerCase()) {
             case 'high': return 'bg-red-50 text-red-600 border-red-100';
             case 'mid': return 'bg-amber-50 text-amber-600 border-amber-100';
-            case 'low': return 'bg-green-50 text-green-600 border-green-100';
-            default: return 'bg-gray-50 text-gray-600 border-gray-100';
+            default: return 'bg-green-50 text-green-600 border-green-100';
         }
     };
 
-    const getProgressColor = (progress: number) => {
-        if (progress >= 90) return '#22C55E';
-        if (progress >= 30) return '#F59E0B';
-        return '#EF4444';
+    const getProgressTheme = (val: number) => {
+        if (val < 30) return { color: '#EF4444' }; // Red
+        if (val < 80) return { color: '#D97706' }; // Amber
+        return { color: '#16A34A' }; // Green
     };
+
+    const theme = getProgressTheme(project.progress || 0);
 
     const createdByName = project.createdBy?.name || 'Unknown User';
     const createdByAvatar = project.createdBy?.avatar || '/Profile.svg';
 
     return (
         <header id='project-summary' className='p-6 sm:p-8 bg-white transition-all duration-300'>
+            {/* ... Top Navigation Row ... */}
             <div className='flex justify-between items-center relative'>
                 <div className='flex items-center gap-4'>
                     <div className='bg-blue-600 p-2 rounded-xl text-white font-bold text-xl w-12 h-12 flex items-center justify-center shadow-sm'>
@@ -198,10 +201,10 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
             </div>
 
             <div className={`transition-all duration-500 ease-in-out overflow-hidden ${isOpen ? 'max-h-[2000px] mt-10 opacity-100' : 'max-h-0 opacity-0'}`}>
+                {/* ... Details Row ... */}
                 <div className='mb-10'>
                     <p className='text-[11px] font-bold text-gray-400 tracking-widest mb-6 uppercase'>Details</p>
                     <div className='flex flex-wrap gap-8 md:gap-16'>
-                        {/* Unified row for all detail items */}
                         <div className='flex items-center gap-4'>
                             <div className='w-12 h-12 flex items-center justify-center bg-yellow-50/50 rounded-xl text-yellow-500'><CheckCircle2 size={24} /></div>
                             <div className='flex flex-col gap-1'>
@@ -246,18 +249,34 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
                     <p className='text-base text-gray-600 max-w-5xl leading-relaxed'>{project.description }</p>
                 </div>
 
+                {/* --- STRIPED PROGRESS BAR (Calculated Like Card) --- */}
                 <div>
                     <div className='flex justify-between items-center mb-4'>
-                        <h2 className='text-[11px] font-bold text-gray-400 tracking-widest uppercase'>Progress <span className='text-red-500'>({project.tasks?.completed || 0}/{project.tasks?.total || 0})</span></h2>
-                        <span className='text-sm font-black text-red-500'>{project.progress || 0}%</span>
+                        <h2 className='text-[11px] font-bold text-gray-400 tracking-widest uppercase'>
+                            Progress 
+                            <span className='font-bold ml-1' style={{ color: theme.color }}>
+                                ({project.tasks?.completed || 0}/{project.tasks?.total || 0})
+                            </span>
+                        </h2>
+                        <span className='text-sm font-black' style={{ color: theme.color }}>
+                            {project.progress || 0}%
+                        </span>
                     </div>
-                    <div className='w-full h-3 bg-gray-100 rounded-full mb-10 overflow-hidden'>
-                        <div className='h-full rounded-full transition-all duration-1000' style={{ width: `${animatedProgress}%`, backgroundColor: getProgressColor(project.progress || 0) }} />
+                    <div className='w-full h-3.5 bg-gray-100 rounded-full mb-10 overflow-hidden'>
+                        <div 
+                            className='h-full rounded-full transition-all duration-1000' 
+                            style={{ 
+                                width: `${animatedProgress}%`, 
+                                backgroundColor: theme.color,
+                                backgroundImage: `linear-gradient(45deg, rgba(255,255,255,0.35) 25%, transparent 25%, transparent 50%, rgba(255,255,255,0.35) 50%, rgba(255,255,255,0.35) 75%, transparent 75%, transparent)`,
+                                backgroundSize: '18px 18px'
+                            }} 
+                        />
                     </div>
                 </div>
             </div>
 
-            {/* EDIT MODAL */}
+            {/* ... Modals (Edit/Delete) ... */}
             {isEditing && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
                     <div className="bg-white w-full max-w-2xl rounded-[32px] shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in duration-200">
@@ -276,7 +295,6 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
                 </div>
             )}
 
-            {/* DELETE CONFIRMATION MODAL */}
             {showDeleteConfirm && (
                 <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
                     <div className="bg-white w-full max-w-md rounded-[32px] shadow-2xl p-8 animate-in fade-in zoom-in duration-200">

@@ -1,416 +1,451 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
-import {
-	Send,
-	Paperclip,
-	Smile,
-	ChevronRight,
-	MoreVertical,
-	Edit2,
-	Trash2,
-	X,
-	Check,
-	Flag,
-} from 'lucide-react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { MoreVertical, Loader2, Trash2, Edit2, X, Check } from 'lucide-react';
 import HydrationSafeButton from '@/components/ui/HydrationSafeButton';
+import CommentInput from './CommentInput';
+import { createComment } from '@/actions/comments/postComments';
+import { getComments } from '@/actions/comments/getComments';
+import { deleteComment } from '@/actions/comments/deleteComments';
+import { editComment } from '@/actions/comments/editComments';
+import { useUser } from '@/context/UserContext'; 
+import toast from 'react-hot-toast';
 
-interface Comment {
-	id: number;
-	user: string;
-	time: string;
-	text: string;
-	avatar: string;
-	isOwnedByCurrentUser?: boolean;
+interface CommentsSectionProps {
+    projectId: string;
+    currentUserId: string;
 }
 
-export default function CommentsSection() {
-	const [comments, setComments] = useState<Comment[]>([
-		{
-			id: 1,
-			user: 'Chinedum Odii',
-			time: 'Just now',
-			text: 'The API integration for task tracking is done. We just need to test it on staging.',
-			avatar: 'https://i.pravatar.cc/100?u=chinedu',
-		},
-		{
-			id: 2,
-			user: 'Bukola Alawiye',
-			time: '2 days ago',
-			text: 'Please review it before our sync tomorrow.',
-			avatar: 'https://i.pravatar.cc/100?u=bukola',
-		},
-		{
-			id: 3,
-			user: 'You',
-			time: '3 days ago',
-			text: 'I have completed the initial design mockups for the dashboard.',
-			avatar: 'https://i.pravatar.cc/100?u=currentuser',
-			isOwnedByCurrentUser: true,
-		},
-	]);
+export default function CommentsSection({ projectId, currentUserId }: CommentsSectionProps) {
+    const { realUser } = useUser(); 
+    
+    const [comments, setComments] = useState<any[]>([]);
+    const [isFetching, setIsFetching] = useState(true);
+    const [isPosting, setIsPosting] = useState(false);
+    const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+    const [editingId, setEditingId] = useState<string | null>(null);
+    const [editText, setEditText] = useState('');
+    
+    const optimisticCommentsRef = useRef<any[]>([]);
 
-	const [newComment, setNewComment] = useState('');
-	const [showAllComments, setShowAllComments] = useState(false);
-	const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
-	const [editText, setEditText] = useState('');
-	const [showOptionsId, setShowOptionsId] = useState<number | null>(null);
-	const textareaRef = useRef<HTMLTextAreaElement>(null);
-	const optionsRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const handleClickOutside = () => setOpenMenuId(null);
+        if (openMenuId) window.addEventListener('click', handleClickOutside);
+        return () => window.removeEventListener('click', handleClickOutside);
+    }, [openMenuId]);
 
-	// Close options menu when clicking outside
-	useEffect(() => {
-		const handleClickOutside = (event: MouseEvent) => {
-			if (
-				optionsRef.current &&
-				!optionsRef.current.contains(event.target as Node)
-			) {
-				setShowOptionsId(null);
-			}
-		};
+    const loadData = useCallback(async () => {
+        if (!projectId) return;
+        setIsFetching(true);
+        try {
+            const res = await getComments(projectId);
+            if (res.success) {
+                const serverData = Array.isArray(res.data) ? res.data : (res.data?.comments || []);
+                
+                // --- HYDRATION LOGIC ---
+                // Since the backend only stores userId, we manually attach 
+                // your local name to your comments here.
+                const hydratedData = serverData.map((c: any) => {
+                    const isMe = c.userId === currentUserId;
+                    
+                    // Split your name for the avatar/display logic
+                    const [fName, ...lNameParts] = (realUser?.fullName || "").split(" ");
+                    const lName = lNameParts.join(" ");
 
-		document.addEventListener('mousedown', handleClickOutside);
-		return () => document.removeEventListener('mousedown', handleClickOutside);
-	}, []);
+                    return {
+                        ...c,
+                        user: {
+                            ...c.user,
+                            // Use server name if it exists, otherwise use local name if it's Me
+                            firstName: c.user?.firstName || c.user?.first_name || (isMe ? fName : ''),
+                            lastName: c.user?.lastName || c.user?.last_name || (isMe ? lName : '')
+                        }
+                    };
+                });
 
-	const handleAddComment = (e: React.FormEvent) => {
-		e.preventDefault();
-		if (!newComment.trim()) return;
+                const serverCommentTexts = new Set(hydratedData.map((c: any) => c.comment));
+                optimisticCommentsRef.current = optimisticCommentsRef.current.filter(oc => !serverCommentTexts.has(oc.comment));
 
-		const newCommentObj: Comment = {
-			id: comments.length + 1,
-			user: 'You',
-			time: 'Just now',
-			text: newComment,
-			avatar: 'https://i.pravatar.cc/100?u=currentuser',
-			isOwnedByCurrentUser: true,
-		};
+                const serverIds = new Set(hydratedData.map((c: any) => c.id));
+                const uniqueOptimistic = optimisticCommentsRef.current.filter(oc => !serverIds.has(oc.id));
+                
+                const combined = [...uniqueOptimistic, ...hydratedData].sort((a, b) => 
+                    new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+                );
+                setComments(combined);
+            }
+        } finally {
+            setIsFetching(false);
+        }
+    }, [projectId, currentUserId, realUser]);
 
-		setComments([newCommentObj, ...comments]);
-		setNewComment('');
-	};
+    useEffect(() => { loadData(); }, [loadData]);
 
-	const startEditing = (comment: Comment) => {
-		setEditingCommentId(comment.id);
-		setEditText(comment.text);
-		setShowOptionsId(null);
-		// Focus the textarea after a small delay
-		setTimeout(() => {
-			const textarea = document.querySelector(
-				`#edit-textarea-${comment.id}`,
-			) as HTMLTextAreaElement;
-			if (textarea) {
-				textarea.focus();
-				textarea.setSelectionRange(
-					textarea.value.length,
-					textarea.value.length,
-				);
-			}
-		}, 10);
-	};
+    const handleAddComment = async (text: string) => {
+        if (!text.trim() || isPosting) return;
+        const optimisticId = `temp-${Date.now()}`;
+        const [fName, ...lNameParts] = (realUser?.fullName || 'Me').split(' ');
+        
+        const newComment = {
+            id: optimisticId,
+            userId: currentUserId,
+            comment: text,
+            createdAt: new Date().toISOString(),
+            user: { firstName: fName, lastName: lNameParts.join(' ') }
+        };
 
-	const saveEdit = (commentId: number) => {
-		if (!editText.trim()) return;
+        optimisticCommentsRef.current = [newComment, ...optimisticCommentsRef.current];
+        setComments(prev => [newComment, ...prev]);
+        setIsPosting(true);
 
-		setComments(
-			comments.map((comment) =>
-				comment.id === commentId
-					? { ...comment, text: editText, time: 'Just now (edited)' }
-					: comment,
-			),
-		);
+        try {
+            const res = await createComment({ projectId, userId: currentUserId, comment: text });
+            if (res.success) {
+                toast.success("Comment added");
+                optimisticCommentsRef.current = [];
+                setTimeout(() => loadData(), 500);
+            } else {
+                setComments(prev => prev.filter(c => c.id !== optimisticId));
+                toast.error("Failed to post");
+            }
+        } catch (err) {
+            setComments(prev => prev.filter(c => c.id !== optimisticId));
+        } finally {
+            setIsPosting(false);
+        }
+    };
 
-		setEditingCommentId(null);
-		setEditText('');
-	};
+    const handleSaveEdit = async (id: string) => {
+        if (!editText.trim()) return;
+        const originalComments = [...comments];
+        setComments(prev => prev.map(c => c.id === id ? { ...c, comment: editText } : c));
+        setEditingId(null);
+        const res = await editComment({ id, comment: editText, projectId, userId: currentUserId });
+        if (res.success) {
+            toast.success("Comment updated");
+            loadData();
+        } else {
+            setComments(originalComments);
+            toast.error(res.message || "Failed to update");
+        }
+    };
 
-	const cancelEdit = () => {
-		setEditingCommentId(null);
-		setEditText('');
-	};
+    const handleDelete = async (id: string) => {
+        if (!confirm("Delete this comment?")) return;
+        const previousComments = [...comments];
+        setComments(prev => prev.filter(c => c.id !== id));
+        setOpenMenuId(null);
+        const res = await deleteComment(id);
+        if (res.success) {
+            toast.success("Comment deleted");
+        } else {
+            setComments(previousComments);
+            toast.error("Failed to delete");
+        }
+    };
 
-	const deleteComment = (commentId: number) => {
-		if (window.confirm('Are you sure you want to delete this comment?')) {
-			setComments(comments.filter((comment) => comment.id !== commentId));
-			setShowOptionsId(null);
-		}
-	};
+    return (
+        <div className='py-8 border-t border-gray-100 flex flex-col'>
+            <div className='flex items-center justify-between mb-6'>
+                <h3 className='text-xl font-semibold text-gray-900'>Comments</h3>
+                {isFetching && <Loader2 size={16} className="animate-spin text-gray-400" />}
+            </div>
 
-	const toggleOptions = (commentId: number, e?: React.MouseEvent) => {
-		if (e) {
-			e.stopPropagation();
-		}
-		setShowOptionsId(showOptionsId === commentId ? null : commentId);
-	};
+            <div className='space-y-6 mb-8 order-first'>
+                {comments.map((comment) => {
+                    // Pre-calculate display name inside the loop for clarity
+                    const f = comment.user?.firstName || comment.user?.first_name || '';
+                    const l = comment.user?.lastName || comment.user?.last_name || '';
+                    const displayName = `${f} ${l}`.trim() || (comment.userId === currentUserId ? realUser?.fullName : 'User');
 
-	const handleKeyDown = (e: React.KeyboardEvent, commentId: number) => {
-		if (e.key === 'Enter' && e.ctrlKey) {
-			saveEdit(commentId);
-		} else if (e.key === 'Escape') {
-			cancelEdit();
-		}
-	};
+                    return (
+                        <div key={comment.id} className='relative group flex items-start gap-4 animate-in fade-in'>
+                            <div className="h-8 w-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center text-[10px] font-bold shrink-0 mt-1">
+                                {displayName?.[0] || 'U'}
+                            </div>
+                            <div className='flex-1 min-w-0'>
+                                <div className='flex items-center justify-between relative'>
+                                    <div className='flex items-center gap-2'>
+                                        <p className='text-sm font-semibold text-gray-900 truncate'>
+                                            {displayName}
+                                        </p>
+                                        <span className='text-[10px] text-gray-400'>
+                                            • {new Date(comment.createdAt).toLocaleDateString()}
+                                        </span>
+                                    </div>
+                                    
+                                    <div className="relative" onClick={(e) => e.stopPropagation()}>
+                                        <HydrationSafeButton 
+                                            onClick={() => setOpenMenuId(openMenuId === comment.id ? null : comment.id)}
+                                            className='p-1 text-gray-400 opacity-0 group-hover:opacity-100 hover:bg-gray-100 rounded'
+                                        >
+                                            <MoreVertical size={14} />
+                                        </HydrationSafeButton>
 
-	const displayedComments = showAllComments ? comments : comments.slice(0, 2);
+                                        {openMenuId === comment.id && (
+                                            <div className="absolute right-0 mt-1 w-32 bg-white border border-gray-100 shadow-lg rounded-lg z-50 py-1">
+                                                <button onClick={() => { setEditingId(comment.id); setEditText(comment.comment); setOpenMenuId(null); }} className="w-full text-left px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2">
+                                                    <Edit2 size={12} /> Edit
+                                                </button>
+                                                <button onClick={() => handleDelete(comment.id)} className="w-full text-left px-3 py-2 text-xs text-red-600 hover:bg-red-50 flex items-center gap-2 border-t border-gray-50">
+                                                    <Trash2 size={12} /> Delete
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
 
-	return (
-		<div id='comment-upload'
-			className='py-8 border-t border-gray-100'
-			suppressHydrationWarning={true}
-		>
-			<h3
-				className='text-xl font-semibold text-gray-900 mb-6'
-				suppressHydrationWarning={true}
-			>
-				Comments
-			</h3>
-
-			{/* Comments List - MOVED UP (appears first) */}
-			<div
-				className='space-y-6 mb-6'
-				suppressHydrationWarning={true}
-			>
-				{displayedComments.map((comment) => (
-					<div
-						key={comment.id}
-						className='relative group'
-						suppressHydrationWarning={true}
-					>
-						<div
-							className='flex items-start gap-4'
-							suppressHydrationWarning={true}
-						>
-							<img
-								src={comment.avatar}
-								alt={comment.user}
-								className='h-8 w-8 rounded-full flex-shrink-0 mt-1'
-								suppressHydrationWarning={true}
-							/>
-							<div
-								className='flex-1'
-								suppressHydrationWarning={true}
-							>
-								<div
-									className='flex items-center justify-between mb-1'
-									suppressHydrationWarning={true}
-								>
-									<div
-										className='flex items-center gap-2'
-										suppressHydrationWarning={true}
-									>
-										<p
-											className='text-sm font-medium text-gray-900'
-											suppressHydrationWarning={true}
-										>
-											{comment.user}
-										</p>
-										<span
-											className='text-xs text-gray-400'
-											suppressHydrationWarning={true}
-										>
-											• {comment.time}
-										</span>
-										{comment.isOwnedByCurrentUser && (
-											<span
-												className='text-xs px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full'
-												suppressHydrationWarning={true}
-											>
-												You
-											</span>
-										)}
-									</div>
-
-									<div
-										className='relative'
-										ref={optionsRef}
-										suppressHydrationWarning={true}
-									>
-										<HydrationSafeButton
-											onClick={(e) => toggleOptions(comment.id, e)}
-											className='p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded opacity-0 group-hover:opacity-100 transition-opacity'
-										>
-											<MoreVertical size={16} />
-										</HydrationSafeButton>
-
-										{showOptionsId === comment.id && (
-											<div
-												className='absolute right-0 mt-1 w-32 bg-white border border-gray-200 rounded-lg shadow-lg z-10'
-												suppressHydrationWarning={true}
-											>
-												{comment.isOwnedByCurrentUser ? (
-													<>
-														<HydrationSafeButton
-															onClick={() => startEditing(comment)}
-															className='flex items-center gap-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-t-lg'
-														>
-															<Edit2 size={14} />
-															Edit
-														</HydrationSafeButton>
-														<HydrationSafeButton
-															onClick={() => deleteComment(comment.id)}
-															className='flex items-center gap-2 w-full px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-b-lg'
-														>
-															<Trash2 size={14} />
-															Delete
-														</HydrationSafeButton>
-													</>
-												) : (
-													<HydrationSafeButton className='flex items-center gap-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg'>
-														<Flag size={14} />
-														Report
-													</HydrationSafeButton>
-												)}
-											</div>
-										)}
-									</div>
-								</div>
-
-								{editingCommentId === comment.id ? (
-									<div
-										className='space-y-2'
-										suppressHydrationWarning={true}
-									>
-										<textarea
-											id={`edit-textarea-${comment.id}`}
-											value={editText}
-											onChange={(e) => setEditText(e.target.value)}
-											onKeyDown={(e) => handleKeyDown(e, comment.id)}
-											className='w-full px-3 py-2 text-sm text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none'
-											rows={3}
-											suppressHydrationWarning={true}
-										/>
-										<div
-											className='flex items-center gap-2'
-											suppressHydrationWarning={true}
-										>
-											<HydrationSafeButton
-												onClick={() => saveEdit(comment.id)}
-												className='px-3 py-1.5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 flex items-center gap-1'
-											>
-												<Check size={14} />
-												Save
-											</HydrationSafeButton>
-											<HydrationSafeButton
-												onClick={cancelEdit}
-												className='px-3 py-1.5 bg-gray-200 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-300 flex items-center gap-1'
-											>
-												<X size={14} />
-												Cancel
-											</HydrationSafeButton>
-											<span
-												className='text-xs text-gray-500 ml-2'
-												suppressHydrationWarning={true}
-											>
-												Press Ctrl+Enter to save
-											</span>
-										</div>
-									</div>
-								) : (
-									<p
-										className='text-sm text-gray-600 leading-relaxed whitespace-pre-wrap'
-										suppressHydrationWarning={true}
-									>
-										{comment.text}
-									</p>
-								)}
-							</div>
-						</div>
-					</div>
-				))}
-			</div>
-
-			{/* View All Comments Button */}
-			{comments.length > 2 && (
-				<HydrationSafeButton
-					onClick={() => setShowAllComments(!showAllComments)}
-					className='w-full mt-2 mb-6 py-3 px-4 border border-gray-200 rounded-lg text-gray-700 font-medium text-sm hover:bg-gray-50 flex items-center justify-center gap-2 transition-colors'
-				>
-					{showAllComments
-						? 'Show Less'
-						: `View All Comments (${comments.length})`}
-					<ChevronRight
-						size={16}
-						className={`transition-transform ${showAllComments ? 'rotate-90' : ''}`}
-					/>
-				</HydrationSafeButton>
-			)}
-
-			{/* Comment Input - MOVED DOWN (appears at the bottom) */}
-			<form
-				onSubmit={handleAddComment}
-				className='mt-4'
-				suppressHydrationWarning={true}
-			>
-				<div
-					className='relative rounded-lg border border-gray-200 focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500'
-					suppressHydrationWarning={true}
-				>
-					<textarea
-						ref={textareaRef}
-						value={newComment}
-						onChange={(e) => setNewComment(e.target.value)}
-						placeholder='Type a message...'
-						className='w-full px-4 py-3 text-sm text-gray-900 placeholder-gray-500 bg-transparent rounded-lg focus:outline-none resize-none'
-						rows={2}
-						suppressHydrationWarning={true}
-					/>
-					<div
-						className='flex items-center justify-between px-4 py-2 border-t border-gray-100 bg-gray-50 rounded-b-lg'
-						suppressHydrationWarning={true}
-					>
-						<div
-							className='flex items-center gap-2'
-							suppressHydrationWarning={true}
-						>
-							<HydrationSafeButton
-								type='button'
-								className='p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-200 rounded'
-							>
-								<Paperclip size={16} />
-							</HydrationSafeButton>
-							<HydrationSafeButton
-								type='button'
-								className='p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-200 rounded'
-							>
-								<Smile size={16} />
-							</HydrationSafeButton>
-						</div>
-						<HydrationSafeButton
-							type='submit'
-							disabled={!newComment.trim()}
-							className={`p-2 rounded-lg transition-colors ${newComment.trim() ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
-						>
-							<Send size={16} />
-						</HydrationSafeButton>
-					</div>
-				</div>
-			</form>
-
-			{comments.length === 0 && (
-				<div
-					className='text-center py-8'
-					suppressHydrationWarning={true}
-				>
-					<div
-						className='h-12 w-12 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-3'
-						suppressHydrationWarning={true}
-					>
-						<Send className='h-6 w-6 text-gray-400' />
-					</div>
-					<p
-						className='text-sm text-gray-500'
-						suppressHydrationWarning={true}
-					>
-						No comments yet
-					</p>
-					<p
-						className='text-xs text-gray-400 mt-1'
-						suppressHydrationWarning={true}
-					>
-						Be the first to comment
-					</p>
-				</div>
-			)}
-		</div>
-	);
+                                {editingId === comment.id ? (
+                                    <div className="mt-2 flex flex-col gap-2">
+                                        <textarea value={editText} onChange={(e) => setEditText(e.target.value)} className="w-full p-2 text-sm border border-blue-200 rounded-lg focus:ring-1 focus:ring-blue-500 bg-blue-50/30" rows={2} autoFocus />
+                                        <div className="flex justify-end gap-2">
+                                            <button onClick={() => setEditingId(null)} className="p-1.5 text-gray-400 hover:text-gray-600 rounded-md"><X size={16} /></button>
+                                            <button onClick={() => handleSaveEdit(comment.id)} className="p-1.5 text-blue-600 hover:text-blue-700 rounded-md"><Check size={16} /></button>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <p className='text-sm text-gray-600 leading-relaxed break-words whitespace-pre-wrap mt-0.5'>
+                                        {comment.comment}
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+            
+            <div className="mt-auto sticky bottom-0 bg-white py-2">
+                <CommentInput onAddComment={handleAddComment} />
+            </div>
+        </div>
+    );
 }
+// 'use client';
+
+// import { useState, useEffect, useCallback, useRef } from 'react';
+// import { MoreVertical, Loader2, Trash2, Edit2, X, Check } from 'lucide-react';
+// import HydrationSafeButton from '@/components/ui/HydrationSafeButton';
+// import CommentInput from './CommentInput';
+// import { createComment } from '@/actions/comments/postComments';
+// import { getComments } from '@/actions/comments/getComments';
+// import { deleteComment } from '@/actions/comments/deleteComments';
+// import { editComment } from '@/actions/comments/editComments';
+
+// // --- UPDATED IMPORT ---
+// // Adjust the path below to wherever your UserContext file lives
+// import { useUser } from '@/context/UserContext'; 
+// import toast from 'react-hot-toast';
+
+// interface CommentsSectionProps {
+//     projectId: string;
+//     currentUserId: string;
+// }
+
+// export default function CommentsSection({ projectId, currentUserId }: CommentsSectionProps) {
+//     // Access your custom context
+//     const { realUser } = useUser(); 
+    
+//     const [comments, setComments] = useState<any[]>([]);
+//     const [isFetching, setIsFetching] = useState(true);
+//     const [isPosting, setIsPosting] = useState(false);
+//     const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+//     const [editingId, setEditingId] = useState<string | null>(null);
+//     const [editText, setEditText] = useState('');
+    
+//     const optimisticCommentsRef = useRef<any[]>([]);
+
+//     useEffect(() => {
+//         const handleClickOutside = () => setOpenMenuId(null);
+//         if (openMenuId) window.addEventListener('click', handleClickOutside);
+//         return () => window.removeEventListener('click', handleClickOutside);
+//     }, [openMenuId]);
+
+//     const loadData = useCallback(async () => {
+//         if (!projectId) return;
+//         setIsFetching(true);
+//         try {
+//             const res = await getComments(projectId);
+//             if (res.success) {
+//                 const serverData = Array.isArray(res.data) ? res.data : (res.data?.comments || []);
+//                 const serverCommentTexts = new Set(serverData.map((c: any) => c.comment));
+                
+//                 optimisticCommentsRef.current = optimisticCommentsRef.current.filter(oc => 
+//                     !serverCommentTexts.has(oc.comment)
+//                 );
+
+//                 const serverIds = new Set(serverData.map((c: any) => c.id));
+//                 const uniqueOptimistic = optimisticCommentsRef.current.filter(oc => !serverIds.has(oc.id));
+                
+//                 const combined = [...uniqueOptimistic, ...serverData].sort((a, b) => 
+//                     new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+//                 );
+//                 setComments(combined);
+//             }
+//         } finally {
+//             setIsFetching(false);
+//         }
+//     }, [projectId]);
+
+//     useEffect(() => { loadData(); }, [loadData]);
+
+//     const handleAddComment = async (text: string) => {
+//         if (!text.trim() || isPosting) return;
+        
+//         const optimisticId = `temp-${Date.now()}`;
+        
+//         // Handle name splitting from your realUser.fullName
+//         const fullName = realUser?.fullName || 'Me';
+//         const [fName, ...lNameParts] = fullName.split(' ');
+//         const lName = lNameParts.join(' ');
+
+//         const newComment = {
+//             id: optimisticId,
+//             comment: text,
+//             createdAt: new Date().toISOString(),
+//             user: { 
+//                 firstName: fName, 
+//                 lastName: lName 
+//             }
+//         };
+
+//         optimisticCommentsRef.current = [newComment, ...optimisticCommentsRef.current];
+//         setComments(prev => [newComment, ...prev]);
+//         setIsPosting(true);
+
+//         try {
+//             const res = await createComment({ projectId, userId: currentUserId, comment: text });
+//             if (res.success) {
+//                 toast.success("Comment added");
+//                 optimisticCommentsRef.current = [];
+//                 setTimeout(() => loadData(), 500);
+//             } else {
+//                 optimisticCommentsRef.current = optimisticCommentsRef.current.filter(c => c.id !== optimisticId);
+//                 setComments(prev => prev.filter(c => c.id !== optimisticId));
+//                 toast.error("Failed to post");
+//             }
+//         } catch (err) {
+//             setComments(prev => prev.filter(c => c.id !== optimisticId));
+//         } finally {
+//             setIsPosting(false);
+//         }
+//     };
+
+//     const handleSaveEdit = async (id: string) => {
+//         if (!editText.trim()) return;
+//         const originalComments = [...comments];
+//         setComments(prev => prev.map(c => c.id === id ? { ...c, comment: editText } : c));
+//         setEditingId(null);
+
+//         const res = await editComment({ id, comment: editText, projectId, userId: currentUserId });
+//         if (res.success) {
+//             toast.success("Comment updated");
+//             loadData();
+//         } else {
+//             setComments(originalComments);
+//             toast.error(res.message || "Failed to update");
+//         }
+//     };
+
+//     const handleDelete = async (id: string) => {
+//         if (!confirm("Delete this comment?")) return;
+//         const previousComments = [...comments];
+//         setComments(prev => prev.filter(c => c.id !== id));
+//         setOpenMenuId(null);
+//         const res = await deleteComment(id);
+//         if (res.success) {
+//             toast.success("Comment deleted");
+//         } else {
+//             setComments(previousComments);
+//             toast.error("Failed to delete");
+//         }
+//     };
+
+//     return (
+//         <div className='py-8 border-t border-gray-100 flex flex-col'>
+//             <div className='flex items-center justify-between mb-6'>
+//                 <h3 className='text-xl font-semibold text-gray-900'>Comments</h3>
+//                 {isFetching && <Loader2 size={16} className="animate-spin text-gray-400" />}
+//             </div>
+
+//             <div className='space-y-6 mb-8 order-first'>
+//                 {comments.map((comment) => (
+//                     <div key={comment.id} className='relative group flex items-start gap-4 animate-in fade-in'>
+//                         <div className="h-8 w-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center text-[10px] font-bold shrink-0 mt-1">
+//                             {comment.user?.firstName?.[0] || 'U'}
+//                         </div>
+//                         <div className='flex-1 min-w-0'>
+//                             <div className='flex items-center justify-between relative'>
+//                                 <div className='flex items-center gap-2'>
+//                                     <p className='text-sm font-semibold text-gray-900 truncate'>
+//                                         {comment.user ? `${comment.user.firstName || ''} ${comment.user.lastName || ''}`.trim() : 'User'}
+//                                     </p>
+//                                     <span className='text-[10px] text-gray-400'>
+//                                         • {new Date(comment.createdAt).toLocaleDateString()}
+//                                     </span>
+//                                 </div>
+                                
+//                                 <div className="relative" onClick={(e) => e.stopPropagation()}>
+//                                     <HydrationSafeButton 
+//                                         onClick={() => setOpenMenuId(openMenuId === comment.id ? null : comment.id)}
+//                                         className='p-1 text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 rounded'
+//                                     >
+//                                         <MoreVertical size={14} />
+//                                     </HydrationSafeButton>
+
+//                                     {openMenuId === comment.id && (
+//                                         <div className="absolute right-0 mt-1 w-32 bg-white border border-gray-100 shadow-lg rounded-lg z-50 py-1 overflow-hidden">
+//                                             <button 
+//                                                 onClick={() => {
+//                                                     setEditingId(comment.id);
+//                                                     setEditText(comment.comment);
+//                                                     setOpenMenuId(null);
+//                                                 }}
+//                                                 className="w-full text-left px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+//                                             >
+//                                                 <Edit2 size={12} /> Edit
+//                                             </button>
+//                                             <button 
+//                                                 onClick={() => handleDelete(comment.id)}
+//                                                 className="w-full text-left px-3 py-2 text-xs text-red-600 hover:bg-red-50 flex items-center gap-2 border-t border-gray-50"
+//                                             >
+//                                                 <Trash2 size={12} /> Delete
+//                                             </button>
+//                                         </div>
+//                                     )}
+//                                 </div>
+//                             </div>
+
+//                             {editingId === comment.id ? (
+//                                 <div className="mt-2 flex flex-col gap-2">
+//                                     <textarea
+//                                         value={editText}
+//                                         onChange={(e) => setEditText(e.target.value)}
+//                                         className="w-full p-2 text-sm border border-blue-200 rounded-lg focus:ring-1 focus:ring-blue-500 focus:outline-none bg-blue-50/30"
+//                                         rows={2}
+//                                         autoFocus
+//                                     />
+//                                     <div className="flex justify-end gap-2">
+//                                         <button onClick={() => setEditingId(null)} className="p-1.5 text-gray-400 hover:text-gray-600 rounded-md">
+//                                             <X size={16} />
+//                                         </button>
+//                                         <button onClick={() => handleSaveEdit(comment.id)} className="p-1.5 text-blue-600 hover:text-blue-700 rounded-md">
+//                                             <Check size={16} />
+//                                         </button>
+//                                     </div>
+//                                 </div>
+//                             ) : (
+//                                 <p className='text-sm text-gray-600 leading-relaxed break-words whitespace-pre-wrap mt-0.5'>
+//                                     {comment.comment}
+//                                 </p>
+//                             )}
+//                         </div>
+//                     </div>
+//                 ))}
+//             </div>
+            
+//             <div className="mt-auto sticky bottom-0 bg-white py-2">
+//                 <CommentInput onAddComment={handleAddComment} />
+//             </div>
+//         </div>
+//     );
+// }

@@ -1,261 +1,292 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { Search, X, Calendar } from 'lucide-react';
-import { motion } from 'framer-motion';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Search, Calendar, Loader2, AlertCircle, Briefcase } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import LeadsDetails from './LeadsDetails/LeadsDetails';
-import { Lead, mockLeads } from './MockData';  
+import toast from 'react-hot-toast';
 
-const USE_API = false;
+// --- API ACTIONS ---
+import { getRolesAction } from '@/actions/roles/getAllRoles';
+import { getUsersAction } from '@/actions/users/getAllUsers';
+import { getTasksAction } from '@/actions/tasks/getAllTask';
+import { getDepartmentsAction } from '@/actions/departments/getDepartment';
 
 const LeadsStatus: React.FC = () => {
-  const [leadsnames, setLeadsnames] = useState<Lead[]>([]);
+  const [users, setUsers] = useState<any[]>([]);
+  const [roles, setRoles] = useState<any[]>([]);
+  const [departments, setDepartments] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [isFilterOpen, setIsFilterOpen] = useState<boolean>(false);
-  const [filter, setFilter] = useState<string>('All');
-  const [selectedLeadId, setSelectedLeadId] = useState<number | null>(null);
-  const [timeFilter, setTimeFilter] = useState<string>('This Week'); 
+  
+  const [isRoleFilterOpen, setIsRoleFilterOpen] = useState<boolean>(false);
+  const [selectedRole, setSelectedRole] = useState<{id: string, name: string}>({ id: 'all', name: 'All Roles' });
+  
+  const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (USE_API) {
-      const fetchLeads = async () => {
-        try {
-          const response = await fetch('/api/leads');
-          if (!response.ok) throw new Error('Failed to fetch leads');
-          const data: Lead[] = await response.json();
-          setLeadsnames(data);
-        } catch (err) {
-          setError(err instanceof Error ? err.message : 'An error occurred');
-        } finally {
-          setLoading(false);
-        }
-      };
-      fetchLeads();
-    } else {
-      setLeadsnames(mockLeads);
+  // Fix: Type 'null' is not assignable to type 'string | undefined'
+  const ORGANIZATION_ID: string | undefined = undefined; 
+
+  const fetchData = useCallback(async (roleId?: string) => {
+    setLoading(true);
+    try {
+      const [roleRes, deptRes, userRes] = await Promise.all([
+        getRolesAction({ pageSize: 100, organizationId: ORGANIZATION_ID }),
+        getDepartmentsAction({ pageSize: 100 }),
+        getUsersAction({
+          organizationId: ORGANIZATION_ID,
+          pageSize: 50,
+          roleId: roleId === 'all' ? undefined : roleId,
+        })
+      ]);
+
+      const depts = deptRes.data || [];
+      const rolesData = roleRes.data?.roles || [];
+
+      // THE FIX: "as any" bypasses the 'never' error while keeping your array/object logic
+      const dataArray = Array.isArray(userRes.data) 
+        ? userRes.data 
+        : ((userRes.data as any)?.users || []);
+
+      const usersWithMetrics = await Promise.all(dataArray.map(async (user: any) => {
+        const taskRes = await getTasksAction({ assigneeId: user.id, pageSize: 100 });
+        const tasks = Array.isArray(taskRes.data) ? taskRes.data : [];
+        
+        // Completion Logic
+        const doneTasks = tasks.filter((t: any) => {
+          const status = (t.taskStatus || t.status || "").toUpperCase();
+          return status === 'DONE' || status === 'COMPLETED';
+        });
+
+        // Overdue Logic
+        const overdueCount = tasks.filter((t: any) => {
+          const status = (t.taskStatus || t.status || "").toUpperCase();
+          const isDone = status === 'DONE' || status === 'COMPLETED';
+          const deadline = t.dueDate || t.endDate || t.due_date;
+          if (isDone || !deadline) return false;
+          return new Date(deadline).getTime() < Date.now();
+        }).length;
+
+        const completionPct = tasks.length > 0 ? (doneTasks.length / tasks.length) * 100 : 0;
+        const activeProjects = new Set(tasks.map((t: any) => t.projectId).filter(Boolean)).size;
+        const dept = depts.find((d: any) => (d.id === user.departmentId || d.departmentId === user.departmentId));
+
+        return { 
+          ...user, 
+          overdue: overdueCount, 
+          completionRate: completionPct, 
+          activeProjects,
+          deptName: dept ? (dept.name || dept.departmentName) : 'General'
+        };
+      }));
+
+      setUsers(usersWithMetrics);
+      setRoles(rolesData);
+      setDepartments(depts);
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to sync performance data");
+    } finally {
       setLoading(false);
     }
-  }, []);
+  }, [ORGANIZATION_ID]);
 
-  const filteredLeads = leadsnames.filter((lead) => {
-    const matchesSearch = searchTerm === '' ||
-      lead.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      lead.role.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      lead.department.toLowerCase().includes(searchTerm.toLowerCase());  
-    const matchesFilter = filter === 'All' || lead.department === filter;  
-    return matchesSearch && matchesFilter;
-  });
+  useEffect(() => {
+    fetchData('all');
+  }, [fetchData]);
 
-  const numLeads = leadsnames.length;
-  const totalMembers = leadsnames.reduce((sum, lead) => sum + lead.members, 0);
-  const avgCompletion = leadsnames.length > 0 
-    ? (leadsnames.reduce((sum, lead) => sum + parseInt(lead.completionRate), 0) / leadsnames.length).toFixed(1) 
-    : '0';
-  const avgNum = parseFloat(avgCompletion);
-  let status = '';
-  let color = '';
-  if (avgNum >= 70) {
-    status = 'Above Target';
-    color = 'text-green-600';
-  } else if (avgNum >= 50) {
-    status = 'Average';
-    color = 'text-yellow-600';
-  } else {
-    status = 'Below Target';
-    color = 'text-red-600';
+  const handleRoleChange = (roleId: string, roleName: string) => {
+    setSelectedRole({ id: roleId, name: roleName });
+    setIsRoleFilterOpen(false);
+    fetchData(roleId);
+  };
+
+  const filteredUsers = useMemo(() => {
+    return users.filter((u) => {
+      const fullName = `${u.firstName || ''} ${u.lastName || ''}`.toLowerCase();
+      return fullName.includes(searchTerm.toLowerCase());
+    });
+  }, [users, searchTerm]);
+
+  const avgComp = filteredUsers.length > 0 
+    ? filteredUsers.reduce((acc, curr) => acc + curr.completionRate, 0) / filteredUsers.length 
+    : 0;
+
+  if (loading && users.length === 0) {
+    return (
+      <div className="h-96 flex flex-col items-center justify-center gap-4">
+        <Loader2 className="animate-spin text-blue-600" size={40} />
+        <p className="text-gray-400 font-bold uppercase tracking-widest text-xs">Syncing performance data...</p>
+      </div>
+    );
   }
-
-  if (loading) return <div className="p-4">Loading leads...</div>;
-  if (error) return <div className="p-4 text-red-500">Error: {error}</div>;
 
   return (
     <div className="bg-gray-50 rounded-xl relative min-h-screen">
-      {/* Summary Div - Now includes the Overview header */}
-      <div id='teamleads-overview' className="mb-8 bg-white border border-gray-100 rounded-lg p-4">
-        {/* Overview Header with dropdown in top right */}
+      {/* OVERVIEW SECTION */}
+      <div className="mb-8 bg-white border border-gray-100 rounded-lg p-4 shadow-sm">
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-xl md:text-2xl font-bold text-black">Overview</h2>
           <div className="relative">
-            <select
-              value={timeFilter}
-              onChange={(e) => setTimeFilter(e.target.value)}
-              className="appearance-none bg-white border border-gray-300 rounded-md px-3 py-2 pr-8 text-gray-700 cursor-pointer"
-            >
+            <select className="appearance-none bg-white border border-gray-300 rounded-md px-3 py-2 pr-8 text-sm text-gray-700 focus:outline-none cursor-pointer">
               <option>This Week</option>
               <option>This Month</option>
-              <option>This Year</option>
             </select>
-            <Calendar className="absolute right-2 top-1/2 transform -translate-y-1/2 w-4 h-4 pointer-events-none text-gray-500" />
+            <Calendar className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
           </div>
         </div>
 
-        {/* Summary Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="border border-blue-500 rounded-lg p-4 bg-blue-50 hover:bg-blue-100 transition-colors hover:scale-105">
-            <div className="flex items-center gap-2 mb-2"> 
-              <img 
-                src="/Calendar Mark-2.svg" 
-                className="w-5 h-5" 
-                alt="team leads icon" 
-              />
-              <h3 className="text-lg font-light text-gray-800 leading-none">
-                Team Leads
-              </h3>
+          <div className="border border-blue-500 rounded-lg p-4 bg-blue-50">
+            <div className="flex items-center gap-2 mb-2">
+              <img src="/Calendar Mark-2.svg" className="w-5 h-5" alt="icon" />
+              <h3 className="text-lg font-light text-gray-800 leading-none">Total Staff</h3>
             </div>
-            <p className="text-black font-bold text-2xl">{numLeads}</p>
-             <p className="text-gray-600">Managing {numLeads} team leads</p> 
+            <p className="text-black font-bold text-2xl">{filteredUsers.length}</p>
+            <p className="text-gray-600 text-xs font-medium">Active members in view</p>
           </div>
-          <div className="border border-green-500 rounded-lg p-4 bg-green-50  hover:bg-green-100 transition-colors hover:scale-105">
-              <div className='flex items-center gap-2 mb-2'>
-           <img src="/Calendar Mark-3.svg" 
-           className="w-5 h-5 md:w-5 md:h-5 mr-1" 
-           alt="team leads" 
-           />
-            <h3 className="text-lg font-light text-gray-800 leading-none">Average Completion Rate</h3>
+          <div className="border border-green-500 rounded-lg p-4 bg-green-50">
+            <div className="flex items-center gap-2 mb-2">
+              <img src="/Calendar Mark-3.svg" className="w-5 h-5" alt="icon" />
+              <h3 className="text-lg font-light text-gray-800 leading-none">Status Summary</h3>
             </div>
-            <p className="text-black font-bold text-2xl">{avgCompletion}%</p>
-            <p className={`font-medium ${color}`}>{status}</p>
+            <p className="text-black font-bold text-2xl">{Math.round(avgComp)}%</p>
+            <p className="text-green-600 font-bold text-xs uppercase tracking-tight">Average Completion</p>
           </div>
         </div>
       </div>
 
       <div className="bg-white rounded-lg shadow-sm p-4">
-
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-4 space-y-4 lg:space-y-0">
-          <h2 className="text-xl md:text-2xl font-bold text-black">Team Leads</h2>
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 space-y-4 lg:space-y-0">
+          <h2 className="text-xl font-bold text-black capitalize">
+            {selectedRole.id === 'all' ? 'Organization Staff' : selectedRole.name.replace(/_/g, ' ')}
+          </h2>
+          
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center space-y-2 sm:space-y-0 sm:space-x-2 w-full lg:w-auto">
             <div className="relative w-full">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
               <input
                 type="text"
-                placeholder="Search name, department, role..."
+                placeholder="Search staff names..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full py-3 pl-10 pr-10 text-sm border border-gray-200 rounded-lg bg-gray-50 text-gray-700 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full py-2.5 pl-10 pr-4 text-sm border border-gray-200 rounded-lg bg-gray-50 outline-none"
               />
             </div>
-            <div className="relative text-black">
+
+            <div className="relative">
               <button
-                onClick={() => setIsFilterOpen(!isFilterOpen)}
-                className="flex items-center px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 whitespace-nowrap w-full sm:w-auto justify-center text-black"
+                onClick={() => setIsRoleFilterOpen(!isRoleFilterOpen)}
+                className="flex items-center px-4 py-2.5 border border-gray-300 rounded-lg bg-gray-50 hover:bg-gray-100 min-w-[180px] justify-between text-sm font-medium text-black capitalize"
               >
-                All Departments ▼
+                {selectedRole.name.replace(/_/g, ' ')} <span className="text-[10px] opacity-50 ml-2">▼</span>
               </button>
-              {isFilterOpen && (
-                <div className="absolute top-full left-0 mt-1 w-full sm:w-56 bg-white border border-gray-300 rounded-lg shadow-lg z-10">
-                  <button className="block w-full px-4 py-2 text-left hover:bg-gray-100" onClick={() => { setFilter('All'); setIsFilterOpen(false); }}>All Departments</button>
-                  <button className="block w-full px-4 py-2 text-left hover:bg-gray-100" onClick={() => { setFilter('Development'); setIsFilterOpen(false); }}>Development</button>
-                  <button className="block w-full px-4 py-2 text-left hover:bg-gray-100" onClick={() => { setFilter('Design'); setIsFilterOpen(false); }}>Design</button>
-                  <button className="block w-full px-4 py-2 text-left hover:bg-gray-100" onClick={() => { setFilter('Marketing'); setIsFilterOpen(false); }}>Marketing</button>
-                  <button className="block w-full px-4 py-2 text-left hover:bg-gray-100" onClick={() => { setFilter('Operations'); setIsFilterOpen(false); }}>Operations</button>
-                  <button className="block w-full px-4 py-2 text-left hover:bg-gray-100" onClick={() => { setFilter('Human Resources'); setIsFilterOpen(false); }}>Human Resources</button> 
+              {isRoleFilterOpen && (
+                <div className="absolute top-full right-0 mt-1 w-full sm:w-64 bg-white border border-gray-200 rounded-xl shadow-xl z-50 max-h-72 overflow-y-auto p-1">
+                  <button 
+                    className="block w-full px-4 py-2 text-left hover:bg-blue-50 rounded-lg text-sm mb-1 font-bold text-blue-600"
+                    onClick={() => handleRoleChange('all', 'All Roles')}
+                  >
+                    All Roles
+                  </button>
+                  {roles.map((r) => (
+                    <button 
+                      key={r.id}
+                      className="block w-full px-4 py-2 text-left hover:bg-gray-50 rounded-lg text-sm text-gray-700 capitalize" 
+                      onClick={() => handleRoleChange(r.id, r.name)}
+                    >
+                      {r.name.replace(/_/g, ' ')}
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
           </div>
         </div>
-        <div id='profile'className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filteredLeads.map((lead) => (
-            <div key={lead.id} className="border border-gray-100 rounded-lg p-4 bg-white shadow-sm relative">  
-              <span className="absolute border top-2 right-2 text-xs text-gray-500 px-2 py-1 rounded font-medium  border-gray-300">
-                {lead.department}
-              </span>
-              <div className="flex items-start gap-3 mb-2">
-                <img 
-                  src={lead.image} 
-                  alt={`${lead.name} avatar`} 
-                  className="w-12 h-12 rounded-full object-cover shrink-0" 
-                />
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-800">{lead.name}</h3>
-                  <p className="text-gray-600">{lead.role}</p>
+
+        {/* STAFF CARDS */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {filteredUsers.map((user) => {
+            const roleData = roles.find(r => r.id === user.roleId);
+            return (
+              <div key={user.id} className="border border-gray-100 rounded-2xl p-6 bg-white shadow-sm relative hover:shadow-md transition-all duration-300">
+                <div className="absolute top-6 right-6 px-3 py-1 bg-gray-50 rounded-lg border border-gray-100 text-[10px] font-bold text-gray-400 uppercase">
+                  {user.deptName}
                 </div>
-              </div>
-              
-              <div id='teamleads-overview' className="flex flex-wrap items-center gap-2 text-gray-600 mb-2 text-sm">
-                {/* <span className="inline-flex items-center shrink-0">
-                  <img src="/Calendar Mark.svg" className="w-4 h-4 md:w-5 md:h-5 mr-1" alt="Calendar" />
-                  {lead.members} team members
-                </span> */}
-                <span className="border-l border-gray-400 h-4 hidden sm:block"></span>
-                <span className="inline-flex items-center shrink-0">
-                  <img src="/Calendar Mark.svg" className="w-4 h-4 md:w-5 md:h-5 mr-1" alt="Active" />
-                  {lead.activeProjects} active projects
-                </span>
-                <span className="border-l border-gray-400 h-4 hidden sm:block"></span>
-                <span className={`inline-flex items-center shrink-0 ${lead.projectsOverdue >= 1 ? 'text-red-600' : ''}`}>
-                  {lead.projectsOverdue >= 1 ? (
-                    <>
-                      <img src="/Danger-Triangle.svg" className="w-4 h-4 md:w-5 md:h-5 mr-1" alt="Danger" />
-                      <span className="text-red-600 mr-1"></span>
-                      {lead.projectsOverdue} overdue !
-                    </>
-                  ) : (
-                    <>
-                    <img src="/Alarm.svg" className="w-4 h-4 md:w-5 md:h-5 mr-1" alt="Danger" />
-                      {lead.projectsOverdue} overdue
-                    </>
-                  )}
-                </span>
-              </div>
-              <div className="mb-4">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <img src="/Bolt.svg" className="w-4 h-4 md:w-5 md:h-5" alt="Completion" />
-                    <p className="text-gray-600 text-sm">Completion Rate</p>
+
+                <div className="flex items-start gap-4 mb-6">
+                  <div className="w-14 h-14 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 font-bold text-xl uppercase shrink-0">
+                    {user.firstName?.[0]}{user.lastName?.[0]}
                   </div>
-                  <span
-                    className={`text-sm font-medium ${
-                      parseInt(lead.completionRate) < 50 ? 'text-red-600' : parseInt(lead.completionRate) >= 70 ? 'text-green-600' : 'text-yellow-600'
-                    }`}
-                  >
-                    {lead.completionRate}
+                  <div>
+                    <h3 className="text-lg font-bold text-gray-900 capitalize leading-none">{user.firstName} {user.lastName}</h3>
+                    <p className="text-blue-600 text-xs font-black uppercase tracking-wider mt-2">
+                      {roleData ? roleData.name.replace(/_/g, ' ') : 'Lead'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-6 text-gray-500 mb-6 text-[11px] font-bold">
+                  <span className="flex items-center gap-1.5 whitespace-nowrap">
+                    <Briefcase size={14} className="opacity-70" /> {user.activeProjects} Active Projects
+                  </span>
+                  <span className={`flex items-center gap-1.5 whitespace-nowrap ${user.overdue > 0 ? 'text-red-500' : ''}`}>
+                     <AlertCircle size={14} className={`opacity-70 ${user.overdue > 0 ? 'text-red-500' : ''}`} /> 
+                     {user.overdue} Overdue !
                   </span>
                 </div>
-                <div className="w-full bg-gray-200 rounded-full h-4 relative">
-                  {(() => {
-                    const rate = parseInt(lead.completionRate);
-                    return (
-                      <div
-                        className={`${rate < 50 ? 'bg-red-500' : 'bg-blue-500'} h-4 rounded-full`}
-                        style={{
-                          width: `${rate}%`,
-                          backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(255,255,255,0.3) 5px, rgba(255,255,255,0.3) 10px)'
-                        }}
-                      ></div>
-                    );
-                  })()}
+
+                <div className="mb-6">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <img src="/Bolt.svg" className="w-4 h-4" alt="Progress" />
+                      <p className="text-gray-500 text-xs font-bold">Completion Rate</p>
+                    </div>
+                    <span className={`text-sm font-bold ${user.completionRate >= 80 ? 'text-green-600' : 'text-blue-600'}`}>
+                      {Math.round(user.completionRate)}%
+                    </span>
+                  </div>
+                  <div className="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${user.completionRate}%` }}
+                      transition={{ duration: 1.2, ease: "easeOut" }}
+                      className="bg-blue-500 h-full rounded-full"
+                      style={{
+                        backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(255,255,255,0.2) 5px, rgba(255,255,255,0.2) 10px)'
+                      }}
+                    />
+                  </div>
                 </div>
+
+                <button
+                  onClick={() => setSelectedLeadId(user.id)}
+                  className="w-fit pr-4 py-2 text-blue-600 font-bold text-xs flex items-center justify-start transition-all hover:translate-x-1"
+                >
+                  View Profile Details
+                  <img src="/oui_arrow-right.svg" className="w-4 h-4 ml-2" alt="arrow" />
+                </button>
               </div>
-              <div id='teamleads-details'>
-              <button
-                onClick={() => setSelectedLeadId(lead.id)}
-                className="w-full sm:w-auto  py-2 text-blue-500 rounded-lg font-semibold text-md focus:outline-none focus:ring-2 inline-flex items-center shrink-0"
-              >
-                View More
-                <img src="/oui_arrow-right.svg" className="w-4 h-4 md:w-5 md:h-5 mr-1" alt="ViewMore" />
-              </button></div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
-      {selectedLeadId && (
-        <div className="fixed inset-0 backdrop-blur-sm z-40" onClick={() => setSelectedLeadId(null)} />
-      )}
 
-
-      {selectedLeadId && (
-        <motion.div
-          className="fixed top-0 right-0 w-full md:w-3/4 lg:w-2/3 h-screen bg-white p-4 md:p-6 rounded-xl text-black shadow-lg z-50 overflow-y-auto"
-          initial={{ x: '100%' }}
-          animate={{ x: 0 }}
-          transition={{ duration: 0.5, ease: 'easeOut' }}
-        >
-          <LeadsDetails leadId={selectedLeadId} onClose={() => setSelectedLeadId(null)} />
-        </motion.div>
-      )}
+      {/* SIDE PANEL */}
+      <AnimatePresence>
+        {selectedLeadId && (
+          <>
+            <div className="fixed inset-0 bg-black/10 backdrop-blur-[2px] z-40" onClick={() => setSelectedLeadId(null)} />
+            <motion.div
+              className="fixed top-0 right-0 w-full md:w-3/4 lg:w-2/3 h-screen bg-white shadow-2xl z-50 overflow-hidden"
+              initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
+              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+            >
+              <LeadsDetails leadId={selectedLeadId} onClose={() => setSelectedLeadId(null)} roles={roles} />
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

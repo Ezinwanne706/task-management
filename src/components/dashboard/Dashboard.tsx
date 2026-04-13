@@ -1,26 +1,53 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 'use client';
 
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Plus } from 'lucide-react';
+import { Plus, Loader2 } from 'lucide-react'; // Added Loader2 for better UX
 import DashboardHeader from './DashboardHeader';
 import OverviewSection from './OverviewSection';
 import TeamLeadsOverview from './TeamLeadsOverview';
 import TeamActivityFeed from './TeamActivityFeed';
 import DepartmentMetrics from './DepartmentMetrics';
+import { getDepartmentsAction } from '@/actions/departments/getDepartment';
 
 export default function Dashboard() {
-	//dummy new user to view empty dashboard
     const [hasData, setHasData] = useState(false);
-	
-	useEffect(() => {
-    const flag = localStorage.getItem('hasDepartments');
-    if (flag === 'true') {
-        setHasData(true);
+    const [isLoading, setIsLoading] = useState(true);
+    
+    useEffect(() => {
+        const checkDepartments = async () => {
+            try {
+                // Fetch actual departments from the system
+                const res = await getDepartmentsAction({ pageSize: 1 });
+                
+                if (res?.success && res.data && res.data.length > 0) {
+                    setHasData(true);
+                    // Keep localStorage in sync for other parts of the app if needed
+                    localStorage.setItem('hasDepartments', 'true');
+                } else {
+                    setHasData(false);
+                    localStorage.setItem('hasDepartments', 'false');
+                }
+            } catch (error) {
+                console.error("Failed to fetch departments:", error);
+                setHasData(false);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        checkDepartments();
+    }, []);
+
+    // Show a loading spinner while checking the database
+    if (isLoading) {
+        return (
+            <div className='min-h-screen bg-[#F9FAFB] flex items-center justify-center'>
+                <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+            </div>
+        );
     }
-}, []);
 
     if (!hasData) {
         return (
@@ -56,23 +83,22 @@ export default function Dashboard() {
         <div className='min-h-screen bg-[#F9FAFB] p-6 md:p-8 flex flex-col items-center'>
             {/* Max-width wrapper to keep everything centered and responsive */}
             <div className='w-full max-w-[1350px] space-y-8'>
-                <div id = 'dashboard'>
-                <DashboardHeader /></div>
+                <div id='dashboard'>
+                    <DashboardHeader />
+                </div>
                 <div id='dashboard_overview'>
-
-                <OverviewSection />
+                    <OverviewSection />
                 </div>
                 <div className='grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-6 items-start'>
                     <div id='dashboard_teamlead'>
-                    <TeamLeadsOverview />
+                        <TeamLeadsOverview />
                     </div>
                     <div id='dashboard_teamactivity'>
-                    <TeamActivityFeed />
+                        <TeamActivityFeed />
                     </div>
                 </div>
                 <div id='dashboard_performance'>
-
-                <DepartmentMetrics />
+                    <DepartmentMetrics />
                 </div>
             </div>
         </div>
