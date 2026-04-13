@@ -1,63 +1,106 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-// actions/roles/getRoles.ts
 
-'use server';
+import { fetchData } from "@/utils/fetchData";
 
-import { cookies } from 'next/headers';
-
-export interface Role {
-	id: string;
-	name: string;
-	organizationId: string;
+export interface GetRolesParams {
+    currentPage?: number;
+    pageSize?: number;
+    search?: string;
+    organizationId?: string | null; // Explicitly allow null
+    status?: 'PENDING' | 'INACTIVE' | 'ACTIVE' | 'SUSPENDED' | 'SUCCESSFUL' | 'FAILED' | string;
 }
 
-// The invite organization ID
-const INVITE_ORG_ID = 'OR-ASK0241SCP0HTF';
+export async function getRolesAction(params: GetRolesParams = {}) {
+    const reportingBase = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
+    const queryParams = new URLSearchParams();
+    
+    /**
+     * Build query parameters dynamically.
+     * We only append if the value is truthy (exists and isn't an empty string).
+     */
+    if (params.organizationId) {
+        queryParams.append('organizationId', params.organizationId);
+    }
+    
+    if (params.currentPage) {
+        queryParams.append('currentPage', params.currentPage.toString());
+    }
+    
+    if (params.pageSize) {
+        queryParams.append('pageSize', params.pageSize.toString());
+    }
+    
+    if (params.search) {
+        queryParams.append('search', params.search);
+    }
+    
+    if (params.status) {
+        queryParams.append('status', params.status);
+    }
 
-// Roles that work for invite
-const FALLBACK_ROLES: Role[] = [
-	{
-		id: 'R-5PSWC38EFH',  // MANAGEMENT role
-		name: 'MANAGEMENT',
-		organizationId: INVITE_ORG_ID,
-	},
-	{
-		id: 'R-PG65Z6XFAS',  // TEAM_LEAD role
-		name: 'TEAM_LEAD',
-		organizationId: INVITE_ORG_ID,
-	},
-];
+    const queryString = queryParams.toString();
+    const url = `${reportingBase}/api/v1/roles${queryString ? `?${queryString}` : ''}`;
 
-export const getRoles = async (): Promise<Role[]> => {
-	try {
-		const BASE_URL = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
+    try {
+        const response = await fetchData(url, {
+            method: 'GET',
+            headers: { 'Content-Type': 'application/json' },
+            cache: 'no-store' // Useful for reporting data to ensure freshness
+        });
 
-		if (!BASE_URL) {
-			console.warn('Reporting API base URL not configured');
-			return FALLBACK_ROLES;
-		}
+        return response; 
+    } catch (error: any) {
+        console.error("Get Roles Error:", error);
+        return { 
+            success: false, 
+            status: false,
+            message: error.message || "Failed to fetch roles" 
+        };
+    }
+}
+// import { fetchData } from "@/utils/fetchData";
 
-		// Fetch roles for the invite organization
-		const endpoint = `${BASE_URL}/api/v1/roles?organizationId=${INVITE_ORG_ID}`;
-		console.log('📍 Fetching roles for invite org:', INVITE_ORG_ID);
-		
-		const response = await fetch(endpoint, {
-			method: 'GET',
-			headers: { 'Content-Type': 'application/json' },
-		});
+// export interface GetRolesParams {
+//     currentPage?: number;
+//     pageSize?: number;
+//     search?: string;
+//     organizationId?: string;
+//     status?: 'PENDING' | 'INACTIVE' | 'ACTIVE' | 'SUSPENDED' | 'SUCCESSFUL' | 'FAILED' | string;
+// }
 
-		if (response.ok) {
-			const data = await response.json();
-			if (data?.status && data?.data?.roles && data.data.roles.length > 0) {
-				console.log(`✅ Fetched ${data.data.roles.length} roles`);
-				return data.data.roles;
-			}
-		}
+// export async function getRolesAction(params: GetRolesParams = {}) {
+//     const reportingBase = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
 
-		console.log('No roles from API, using fallback roles');
-		return FALLBACK_ROLES;
-	} catch (error: any) {
-		console.error('❌ Get roles error:', error.message);
-		return FALLBACK_ROLES;
-	}
-};
+//     const organisation_ID = "OR-ASK0241SCP0HTF"; 
+//      const queryParams = new URLSearchParams();
+    
+//     // Use the hardcoded ID, or fall back to params if you decide to change it later
+//     const orgId = params.organizationId || organisation_ID;
+//     queryParams.append('organizationId', orgId);
+    
+//     // Construct query parameters
+//     if (params.currentPage) queryParams.append('currentPage', params.currentPage.toString());
+//     if (params.pageSize) queryParams.append('pageSize', params.pageSize.toString());
+//     if (params.search) queryParams.append('search', params.search);
+//     if (params.organizationId) queryParams.append('organizationId', params.organizationId);
+//     if (params.status) queryParams.append('status', params.status);
+
+//     const queryString = queryParams.toString();
+//     const url = `${reportingBase}/api/v1/roles${queryString ? `?${queryString}` : ''}`;
+
+//     try {
+//         const response = await fetchData(url, {
+//             method: 'GET',
+//             headers: { 'Content-Type': 'application/json' },
+//         });
+
+//         // Assuming fetchData already parses JSON as per previous debugging
+//         return response; 
+//     } catch (error: any) {
+//         console.error("Get Roles Error:", error);
+//         return { 
+//             success: false, 
+//             status: false,
+//             message: error.message || "Failed to fetch roles" 
+//         };
+//     }
+// }
