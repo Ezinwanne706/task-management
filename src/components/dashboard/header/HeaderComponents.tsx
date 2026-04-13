@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 'use client';
 
@@ -153,6 +154,7 @@ export const ProfileMenu = () => {
         <HydrationSafeButton 
           onClick={() => setShowMenu(!showMenu)}
           className={`p-1.5 rounded-lg transition-all group relative z-50 ${shouldGlow ? 'bg-blue-600 text-white shadow-lg animate-pulse scale-110' : 'hover:bg-blue-50 text-gray-400 hover:text-blue-600'}`}
+          suppressHydrationWarning
         >
           <HelpCircle className={`w-5 h-5 md:w-6 md:h-6 ${shouldGlow ? 'fill-blue-400/20' : ''}`} />
         </HydrationSafeButton>
@@ -168,6 +170,7 @@ export const ProfileMenu = () => {
               <button 
                 onClick={handleStartTutorial}
                 className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 transition-colors group"
+                suppressHydrationWarning
               >
                 <PlayCircle size={18} className="text-blue-600" />
                 <div className="text-left">
@@ -179,6 +182,7 @@ export const ProfileMenu = () => {
               <button 
                 onClick={handleTourClick}
                 className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 transition-colors border-t border-gray-50 group"
+                suppressHydrationWarning
               >
                 <Footprints size={18} className="text-blue-600" />
                 <div className="text-left">

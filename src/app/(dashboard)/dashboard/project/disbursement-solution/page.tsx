@@ -38,7 +38,7 @@ export default function DisbursementSolutionPage() {
       </main>
 
       {/* RIGHT COLUMN - Sidebar Panel */}
-      <aside className="lg:w-[250px] xl:w-[250px] border-l border-gray-100 bg-white overflow-y-auto">
+      <aside className="lg:w-62.5 xl:w-62.5 border-l border-gray-100 bg-white overflow-y-auto">
         <div className="px-4 py-2 divide-y divide-gray-100">
           {/* Pass teamLeads prop */}
           <MembersSection projectId={project.id} />

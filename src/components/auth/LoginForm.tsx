@@ -16,6 +16,7 @@ import jwt from 'jsonwebtoken';
 export default function LoginForm() {
 	const router = useRouter();
 	const { showToast } = useToast();
+	const searchParams = useSearchParams(); // ✅ Moved to top level
 	const [showPassword, setShowPassword] = useState(false);
 	const [email, setEmail] = useState('');
 	const [password, setPassword] = useState('');
@@ -23,13 +24,12 @@ export default function LoginForm() {
 	const [error, setError] = useState('');
 
 	useEffect(() => {
-		const searchParams = useSearchParams();
-		const verified = searchParams.get('verified');
+		const verified = searchParams?.get('verified');
 		if (verified === 'true') {
 			showToast('Email verified! Please login.', 'success');
 		}
 
-		const accountCreated = searchParams.get('account');
+		const accountCreated = searchParams?.get('account');
 		if (accountCreated === 'created') {
 			showToast('Account created! Please verify your email first.', 'info');
 		}
@@ -44,7 +44,7 @@ export default function LoginForm() {
 				setPassword(tempPassword);
 			}
 		}
-	}, [showToast]);
+	}, [searchParams, showToast]);
 
 	const handleLogin = async (e: React.FormEvent) => {
 		e.preventDefault();
