@@ -30,7 +30,7 @@ export default function DisbursementSolutionPage() {
       <main className="flex-1 overflow-y-auto">
         <div className="border-b border-gray-100">
           {/* Pass the project prop */}
-          <ProjectHeader project={project} />
+<ProjectHeader project={project} projectId={String(project.id)} />
         </div>
         
         <div className="bg-gray-50/50 min-h-full">
@@ -45,7 +45,7 @@ export default function DisbursementSolutionPage() {
       <aside className="lg:w-[250px] xl:w-[250px] border-l border-gray-100 bg-white overflow-y-auto">
         <div className="px-4 py-2 divide-y divide-gray-100">
           {/* Pass teamLeads prop */}
-          <MembersSection teamLeads={project.teamLeads} />
+          <MembersSection teamLeads={project.teamLeads} projectId={''} />
           <div id="files-section">
             <FilesSection />
           </div>

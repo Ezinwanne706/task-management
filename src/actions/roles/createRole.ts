@@ -1,47 +1,52 @@
-// import Cookies from "js-cookie";
+/* eslint-disable @typescript-eslint/no-explicit-any */
+// actions/roles/createRole.ts
 
-// export const createRole = async (values: {
-//   merchantId: string;
-//   name: string;
-//   permissions: { permissionName: string }[];
-// }) => {
-//   const createRoleData = {
-//     ...values,
-//   };
+'use server';
 
-//   const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
+import { cookies } from 'next/headers';
 
-//   const endpoint = `${BASE_URL}/api/v1/UserManagement/role/create-role`;
+const INVITE_ORG_ID = 'OR-ASK0241SCP0HTF';
 
-//   const token = Cookies.get("accessToken");
+export const createRole = async (name: string): Promise<any> => {
+	try {
+		const cookieStore = await cookies();
+		const token = cookieStore.get('accessToken')?.value;
 
-//   const response = await fetch(endpoint, {
-//     method: "POST",
-//     headers: {
-//       "Content-Type": "application/json",
-//       Authorization: `Bearer ${token}`,
-//     },
-//     body: JSON.stringify(createRoleData),
-//   });
+		if (!token) {
+			throw new Error('No access token found');
+		}
 
-//   const contentType = response.headers.get("content-type");
-//   if (!response.ok) {
-//     if (contentType && contentType.includes("application/json")) {
-//       const text = await response.text();
-//       if (text) {
-//         const errorData = JSON.parse(text);
-//         throw new Error(errorData.message || "Something went wrong");
-//       }
-//     }
-//     throw new Error(`Error: ${response.statusText}`);
-//   }
+		const payload = {
+			orgId: INVITE_ORG_ID,
+			name: name.toUpperCase(),
+			permissions: [],
+		};
 
-//   if (contentType && contentType.includes("application/json")) {
-//     const text = await response.text();
-//     if (text) {
-//       return JSON.parse(text);
-//     }
-//   }
+		console.log('📦 Creating role for org:', INVITE_ORG_ID);
+		console.log('📦 Role name:', name);
 
-//   return null;
-// };
+		const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
+		const endpoint = `${BASE_URL}/api/v1/UserManagement/role/create-role`;
+
+		const response = await fetch(endpoint, {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				'Authorization': `Bearer ${token}`,
+			},
+			body: JSON.stringify(payload),
+		});
+
+		const data = await response.json();
+
+		if (!response.ok) {
+			throw new Error(data.message || 'Failed to create role');
+		}
+
+		console.log('✅ Role created:', data.data);
+		return data;
+	} catch (error: any) {
+		console.error('❌ Create role error:', error.message);
+		throw error;
+	}
+};

@@ -70,6 +70,7 @@ export interface GetUsersParams {
 }
 
 export interface User {
+  [x: string]: any;
   id: string;
   firstName: string;
   lastName: string;

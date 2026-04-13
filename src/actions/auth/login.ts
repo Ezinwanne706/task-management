@@ -1,8 +1,7 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { fetchData } from '@/utils/fetchData';
-import { getDeviceDetails, getLocationWithFallback, getIpAddress } from '@/utils/deviceDetails';
 import Cookies from 'js-cookie';
 import jwt from 'jsonwebtoken';
- 
 
 export interface LoginPayload {
 	email: string;
@@ -22,6 +21,12 @@ export interface LoginResponse {
 	};
 }
 
+// Known organization IDs from your system
+const KNOWN_ORG_IDS = {
+  DEFAULT: 'O-JJPHV78N8J',
+  ALTERNATE: 'OR-ASK0241SCP0HTF',
+};
+
 export const loginUser = async (
 	email: string,
 	password: string,
@@ -34,13 +39,11 @@ export const loginUser = async (
 
 		const endpoint = `${BASE_URL}/api/v1/Authentication/login`;
 
-		// Device info
 		const device =
 			typeof window !== 'undefined'
 				? navigator.userAgent.substring(0, 100)
 				: 'web-server';
 
-		// Location fallback
 		const location =
 			typeof window !== 'undefined' ? navigator.language || 'en' : 'unknown';
 
@@ -68,7 +71,6 @@ export const loginUser = async (
 
 		const { accessToken, refreshToken } = response.data;
 
-		// Store tokens
 		Cookies.set('accessToken', accessToken, {
 			expires: 7,
 			secure: true,
@@ -83,12 +85,13 @@ export const loginUser = async (
 			path: '/',
 		});
 
-		// Decode token and build clean fullName
 		const decoded: any = jwt.decode(accessToken);
-    console.log("=== COLLEAGUE TOKEN DEBUG ==="); console.log("aud:", decoded?.aud); console.log("iss:", decoded?.iss); console.log("scope:", decoded?.scope); console.log("client_id:", decoded?.client_id); console.log("Full decoded:", decoded); console.log("=== END TOKEN DEBUG ===");
- 
+		console.log("=== TOKEN DEBUG ===");
+		console.log("Full decoded:", decoded);
+		console.log("=== END TOKEN DEBUG ===");
 
 		let fullName = 'User';
+		let organizationId = '';
 
 		if (decoded?.fullName && typeof decoded.fullName === 'string') {
 			fullName = decoded.fullName.trim();
@@ -97,23 +100,50 @@ export const loginUser = async (
 		} else if (decoded?.firstName && decoded?.lastName) {
 			fullName = `${decoded.firstName} ${decoded.lastName}`.trim();
 		} else {
-			// Clean email fallback (e.g. onyekachi.ngwobia → Onyekachi Ngwobia)
 			fullName = email
 				.split('@')[0]
 				.replace(/[._-]/g, ' ')
 				.replace(/\b\w/g, (char) => char.toUpperCase());
 		}
 
+		// Try multiple possible field names for organization ID
+		organizationId = decoded?.organizationId || 
+						 decoded?.orgId || 
+						 decoded?.OrganizationId || 
+						 decoded?.organisationId ||
+						 '';
+
+		// If still no organization ID, check localStorage for existing one
+		if (!organizationId && typeof window !== 'undefined') {
+			organizationId = localStorage.getItem('organizationId') || '';
+		}
+
+		// If still no organization ID, use the default
+		if (!organizationId) {
+			console.warn('No organization ID found in token, using default ID');
+			organizationId = KNOWN_ORG_IDS.DEFAULT;
+		}
+
 		const userData = {
 			fullName: fullName,
-			role: decoded?.roleName || decoded?.role || 'Management',
+			role: decoded?.roleName || decoded?.role || decoded?.userRole || 'Management',
 			email: decoded?.email || email,
-			organizationId: decoded?.organizationId,
+			organizationId: organizationId,
 		};
 
 		localStorage.setItem('userData', JSON.stringify(userData));
 
-		console.log('✅ Saved clean user data:', userData);
+		// Store organization ID in both cookies and localStorage
+		Cookies.set('organizationId', organizationId, {
+			expires: 7,
+			secure: true,
+			sameSite: 'lax',
+			path: '/',
+		});
+		localStorage.setItem('organizationId', organizationId);
+
+		console.log('✅ Saved user data:', userData);
+		console.log('✅ Organization ID stored:', organizationId);
 
 		return response;
 	} catch (error: any) {

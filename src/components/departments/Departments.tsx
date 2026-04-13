@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -77,6 +78,7 @@ const DepartmentPage = () => {
   const [departmentName, setDepartmentName] = useState('');
   const [description, setDescription] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   
   // State for Edit/Actions
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -86,27 +88,58 @@ const DepartmentPage = () => {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [idToDelete, setIdToDelete] = useState<string | null>(null);
 
+  // Load departments on mount (client-side only)
   useEffect(() => {
-    const savedData = localStorage.getItem('organisation_departments');
-    const mockData: Department[] = [
-      {
-        departmentId: 'mock-1',
-        departmentName: 'Engineering',
-        description: 'Development of core infrastructure.',
-        createdBy: 'System Admin',
-        leadName: 'Sarah Jenkins',
-        status: 'active'
+    const loadDepartments = async () => {
+      setIsLoading(true);
+      try {
+        // Try to fetch from API first
+        const response = await fetch('/api/departments');
+        if (response.ok) {
+          const data = await response.json();
+          if (data && data.length > 0) {
+            const formattedDepts: Department[] = data.map((dept: any) => ({
+              departmentId: dept.id || dept.departmentId,
+              departmentName: dept.name || dept.departmentName,
+              description: dept.description || '',
+              createdBy: dept.createdBy || 'System',
+              leadName: dept.leadName || null,
+              status: dept.status || 'not_assigned'
+            }));
+            setDepartments(formattedDepts);
+            setView(formattedDepts.length > 0 ? 'table' : 'empty');
+            return;
+          }
+        }
+      } catch (error) {
+        console.error('API fetch failed, using localStorage:', error);
       }
-    ];
+      
+      // Fallback to localStorage
+      const savedData = localStorage.getItem('organisation_departments');
+      const mockData: Department[] = [
+        {
+          departmentId: 'mock-1',
+          departmentName: 'Engineering',
+          description: 'Development of core infrastructure.',
+          createdBy: 'System Admin',
+          leadName: 'Sarah Jenkins',
+          status: 'active'
+        }
+      ];
 
-    if (savedData) {
-      const parsed = JSON.parse(savedData);
-      setDepartments([...parsed, ...mockData]);
-      setView('table');
-    } else {
-      setDepartments(mockData);
-      setView('table');
-    }
+      if (savedData) {
+        const parsed = JSON.parse(savedData);
+        setDepartments([...parsed, ...mockData]);
+        setView('table');
+      } else {
+        setDepartments(mockData);
+        setView('table');
+      }
+      setIsLoading(false);
+    };
+
+    loadDepartments();
   }, []);
 
   const handleEdit = (dept: Department) => {
@@ -117,22 +150,18 @@ const DepartmentPage = () => {
     setActiveMenu(null);
   };
 
-  // Triggers the modal
   const openDeleteModal = (deptId: string) => {
     setIdToDelete(deptId);
     setIsDeleteModalOpen(true);
     setActiveMenu(null);
   };
 
-  // Final confirmation logic
   const confirmDelete = async () => {
     if (!idToDelete) return;
     setIsSubmitting(true);
     try {
-      // 1. API Call
       await deleteDepartmentAction(idToDelete);
       
-      // 2. Local State Update
       const updated = departments.filter(d => d.departmentId !== idToDelete);
       setDepartments(updated);
       
@@ -167,7 +196,17 @@ const DepartmentPage = () => {
         showToast("Department updated successfully", "success");
       } else {
         const response = await createDepartmentAction({ departmentName, description });
-        const newDeptId = response?.data?.id || Math.random().toString(36).substr(2, 9);
+        // Fix: Handle response structure properly
+        let newDeptId = '';
+        if (response?.data?.id) {
+          newDeptId = response.data.id;
+        } else if (response?.id) {
+          newDeptId = response.id;
+        } else if (response?.departmentId) {
+          newDeptId = response.departmentId;
+        } else {
+          newDeptId = Math.random().toString(36).substring(2, 11);
+        }
 
         const newDept: Department = {
           departmentId: newDeptId,
@@ -189,7 +228,8 @@ const DepartmentPage = () => {
       setEditingId(null);
       setView('table');
     } catch (error) {
-      showToast("Operation failed. Database sync error.", "error");
+      console.error('Operation failed:', error);
+      showToast("Operation failed. Please try again.", "error");
     } finally {
       setIsSubmitting(false);
     }
@@ -222,6 +262,14 @@ const DepartmentPage = () => {
         );
     }
   };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-[80vh] flex items-center justify-center">
+        <Loader2 className="animate-spin text-gray-500" size={40} />
+      </div>
+    );
+  }
 
   if (view === 'empty') {
     return (
@@ -309,7 +357,6 @@ const DepartmentPage = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-10 font-sans">
-      {/* Modals */}
       <DeleteDepartmentModal 
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
@@ -331,7 +378,7 @@ const DepartmentPage = () => {
         </button>
       </div>
 
-      <div className="bg-white border border-gray-200 rounded-[2rem] overflow-visible shadow-sm">
+      <div className="bg-white border border-gray-200 rounded-4xl overflow-visible shadow-sm">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="bg-gray-50/50 border-b border-gray-100 text-[11px] font-black text-gray-400 uppercase tracking-[0.15em]">
@@ -367,7 +414,7 @@ const DepartmentPage = () => {
                 <td className="px-5 py-7 text-right relative overflow-visible">
                     <button 
                         onClick={() => setActiveMenu(activeMenu === dept.departmentId ? null : dept.departmentId)}
-                        className=" hover:bg-gray-100 rounded-full transition-colors text-gray-500 hover:text-gray-900"
+                        className="hover:bg-gray-100 rounded-full transition-colors text-gray-500 hover:text-gray-900"
                     >
                         <MoreVertical size={20} strokeWidth={3}/>
                     </button>

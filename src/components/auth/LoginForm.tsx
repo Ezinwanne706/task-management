@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-/* eslint-disable react/no-unescaped-entities */
+ 
 'use client';
 
 import React, { useState } from 'react';
@@ -8,9 +8,13 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, Loader2, AlertCircle } from 'lucide-react';
 import { loginUser } from '@/actions/auth/login';
+import { setOrganizationId } from '@/utils/client-storage';
+import { useToast } from '@/components/ui/toast';
+import jwt from 'jsonwebtoken';
 
 export default function LoginForm() {
   const router = useRouter();
+  const { showToast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -29,29 +33,84 @@ export default function LoginForm() {
       
       console.log('✅ Login response:', response);
       
-      // Check if user needs to reset password (first time login)
-      // You can decode the token to check if password needs reset
-      // Or check if the response message indicates first login
-      const needsPasswordReset = response.message?.includes('reset') || 
-                                 response.message?.includes('first') ||
-                                 response.message?.includes('temporary') ||
-                                 false;
-      
-      if (needsPasswordReset) {
-        // Extract name from email for welcome message
-        const userName = email.split('@')[0].split('.')[0];
-        const capitalizedName = userName.charAt(0).toUpperCase() + userName.slice(1);
+      if (response.status) {
+        // Get the token from cookies (set by loginUser)
+        // Decode it to get user info
+        const token = document.cookie.match(/accessToken=([^;]+)/)?.[1];
         
-        // Redirect to new user setup page with email
-        router.push(`/new-user?email=${encodeURIComponent(email)}&name=${encodeURIComponent(capitalizedName)}`);
-      } else {
-        // Normal login - go to dashboard
+        if (token) {
+          const decoded: any = jwt.decode(token);
+          console.log('📦 Decoded token:', decoded);
+          
+          // Extract user information from token
+          let fullName = '';
+          let role = '';
+          let organizationId = '';
+          
+          // Try multiple possible field names from the token
+          if (decoded?.userName && Array.isArray(decoded.userName)) {
+            // Token has userName as array: ['email', 'Full Name']
+            fullName = decoded.userName[1] || decoded.userName[0]?.split('@')[0] || 'User';
+          } else if (decoded?.fullName) {
+            fullName = decoded.fullName;
+          } else if (decoded?.name) {
+            fullName = decoded.name;
+          } else {
+            // Fallback to email
+            fullName = email.split('@')[0].replace(/[._-]/g, ' ').replace(/\b\w/g, (char: string) => char.toUpperCase());
+          }
+          
+          // Extract role
+          if (decoded?.userRole && Array.isArray(decoded.userRole)) {
+            role = decoded.userRole[1] || decoded.userRole[0] || 'Management';
+          } else if (decoded?.role) {
+            role = decoded.role;
+          } else if (decoded?.roleName) {
+            role = decoded.roleName;
+          } else {
+            role = 'Management';
+          }
+          
+          // Extract organization ID
+          if (decoded?.organizationId) {
+            organizationId = decoded.organizationId;
+          } else if (decoded?.orgId) {
+            organizationId = decoded.orgId;
+          } else {
+            // Use the known org ID for invite
+            organizationId = 'OR-ASK0241SCP0HTF';
+          }
+          
+          // Store user data in localStorage
+          const userData = {
+            fullName: fullName,
+            role: role,
+            email: decoded?.userEmail || decoded?.email || email,
+            organizationId: organizationId,
+          };
+          
+          localStorage.setItem('userData', JSON.stringify(userData));
+          localStorage.setItem('userName', fullName);
+          localStorage.setItem('userRole', role);
+          localStorage.setItem('userEmail', decoded?.userEmail || decoded?.email || email);
+          localStorage.setItem('organizationId', organizationId);
+          
+          // Also set organization ID in cookie
+          setOrganizationId(organizationId);
+          
+          console.log('✅ User data stored:', userData);
+        }
+        
+        showToast(`Welcome back! You have successfully logged in.`, 'success');
+        
+        // Check if user has an organization (for first time setup)
+        // For now, redirect to dashboard
         router.push('/dashboard');
       }
-      
     } catch (err: any) {
       console.error('❌ Login error:', err);
       setError(err.message || 'Invalid email or password');
+      showToast(err.message || 'Login failed. Please check your credentials.', 'error');
     } finally {
       setIsLoading(false);
     }
@@ -154,13 +213,6 @@ export default function LoginForm() {
             )}
           </button>
         </form>
-{/* 
-        <p className='mt-8 text-sm font-bold text-gray-500'>
-          Don't have an account?{' '}
-          <Link href='/register' className='text-blue-600 hover:underline'>
-            Create One
-          </Link>
-        </p> */}
       </div>
     </div>
   );

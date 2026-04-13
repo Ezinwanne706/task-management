@@ -1,5 +1,4 @@
 import { fetchData } from '@/utils/fetchData';
-import { ApiResponse } from '@/utils/types';
 
 // Updated to include the actual data fields you are changing
 export interface EditDepartmentPayload {
@@ -7,6 +6,21 @@ export interface EditDepartmentPayload {
   description: string;
 }
 
+// This is what the API actually returns
+export interface DepartmentResponse {
+  id: string;
+  departmentName: string;
+  description: string;
+}
+
+export interface EditDepartmentApiResponse {
+  statusCode: number;
+  status: boolean;
+  message: string;
+  data: DepartmentResponse;
+}
+
+const BASE_URL = process.env.NEXT_PUBLIC_MIDDLEWARE_API_BASE_URL;
 
 /**
  * UPDATE an existing department
@@ -14,13 +28,10 @@ export interface EditDepartmentPayload {
 export const editDepartmentAction = async (
   departmentId: string, 
   values: EditDepartmentPayload
-): Promise<ApiResponse<any> | null> => {
-  
-const BASE_URL = process.env.NEXT_PUBLIC_MIDDLEWARE_API_BASE_URL;
-const endpoint = `${BASE_URL}/api/v1/departments/${departmentId}`;
+): Promise<EditDepartmentApiResponse | null> => {
+  const endpoint = `${BASE_URL}/api/v1/departments/${departmentId}`;
 
-
-  return fetchData<ApiResponse<any>>(endpoint, {
+  return fetchData<EditDepartmentApiResponse>(endpoint, {
     method: "PUT",
     headers: {
       'Content-Type': 'application/json',

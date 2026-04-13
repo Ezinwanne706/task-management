@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -201,7 +202,7 @@ export default function CreateProject() {
                                     searchQuery={searchQuery} 
                                     setSearchQuery={setSearchQuery} 
                                     handleToggleTeamLead={handleToggleTeamLead} 
-                                    handleRemoveTeamLead={handleRemoveTeamLead} 
+                                    handleRemoveTeamLeadAction={handleRemoveTeamLead} 
                                 />
                             )}
                             {currentStep === 3 && (

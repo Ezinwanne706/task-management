@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 export interface Task {
   id: number;
@@ -9,6 +10,10 @@ export interface Task {
 }
 
 export interface Project {
+  title: any;
+  slug: any;
+  createdBy: any;
+  status: string;
   id: number;
   name: string;
   description: string; 
@@ -71,18 +76,22 @@ export const mockLeads: Lead[] = [
         description: 'A comprehensive online shopping platform for RedTech Limited to enhance customer experience and sales.',
         people: ['Chinedum Odii', 'Busola Alao', 'David Akindele', 'Abigail Odutayo'],
         tasks: [
-          { id: 1, task: 'Set up project repository', status: 'Completed', priority: 'High', deadline: '2026-02-05', type:'Project' },
-          { id: 2, task: 'Design database schema', status: 'Completed', priority: 'High', deadline: '2026-09-10', type:'Project' },
-          { id: 3, task: 'Implement user authentication', status: 'In Progress', priority: 'Mid', deadline: '2026-02-05', type:'Project' },
-          { id: 4, task: 'Create product listing page', status: 'To-do', priority: 'Mid', deadline: '2026-02-06', type:'Project' },
-          { id: 5, task: 'Integrate payment gateway', status: 'To-do', priority: 'Low', deadline: '2026-10-01', type:'Project' },
-          { id: 6, task: 'Review Personal code standards', status: 'To-do', priority: 'Low', deadline: '2026-09-15', type: 'Personal' },  
-          { id: 7, task: 'Build ProTrack', status: 'In Progress', priority: 'Low', deadline: '2026-09-15', type: 'Personal' }  
+          { id: 1, task: 'Set up project repository', status: 'Completed', priority: 'High', deadline: '2026-02-05', type: 'Project' },
+          { id: 2, task: 'Design database schema', status: 'Completed', priority: 'High', deadline: '2026-09-10', type: 'Project' },
+          { id: 3, task: 'Implement user authentication', status: 'In Progress', priority: 'Mid', deadline: '2026-02-05', type: 'Project' },
+          { id: 4, task: 'Create product listing page', status: 'To-do', priority: 'Mid', deadline: '2026-02-06', type: 'Project' },
+          { id: 5, task: 'Integrate payment gateway', status: 'To-do', priority: 'Low', deadline: '2026-10-01', type: 'Project' },
+          { id: 6, task: 'Review Personal code standards', status: 'To-do', priority: 'Low', deadline: '2026-09-15', type: 'Personal' },
+          { id: 7, task: 'Build ProTrack', status: 'In Progress', priority: 'Low', deadline: '2026-09-15', type: 'Personal' }
         ],
         progress: 70,
         startDate: '2026-09-01',
         deadline: '2026-10-15',
-        priority: 'High' 
+        priority: 'High',
+        title: undefined,
+        slug: undefined,
+        createdBy: undefined,
+        status: ""
       },
       {
         id: 14,
@@ -90,18 +99,22 @@ export const mockLeads: Lead[] = [
         description: 'An extended version of the e-commerce platform with additional features for scalability.',
         people: ['Chinedum Odii', 'Busola Alao', 'David Akindele', 'Abigail Odutayo'],
         tasks: [
-          { id: 11, task: 'Set up project repository', status: 'Completed', priority: 'High', deadline: '2026-02-05', type:'Project' },
-          { id: 21, task: 'Design database schema', status: 'Completed', priority: 'High', deadline: '2026-09-10', type:'Project' },
-          { id: 31, task: 'Implement user authentication', status: 'In Progress', priority: 'Mid', deadline: '2026-02-05', type:'Project' },
-          { id: 41, task: 'Create product listing page', status: 'To-do', priority: 'Mid', deadline: '2026-02-06', type:'Project' },
-          { id: 51, task: 'Integrate payment gateway', status: 'To-do', priority: 'Low', deadline: '2026-10-01', type:'Project' },
-          { id: 61, task: 'Review Personal code standards', status: 'To-do', priority: 'Low', deadline: '2026-09-15', type: 'Personal' },  
-          { id: 71, task: 'Build ProTrack', status: 'In Progress', priority: 'Low', deadline: '2026-09-15', type: 'Personal' }  
+          { id: 11, task: 'Set up project repository', status: 'Completed', priority: 'High', deadline: '2026-02-05', type: 'Project' },
+          { id: 21, task: 'Design database schema', status: 'Completed', priority: 'High', deadline: '2026-09-10', type: 'Project' },
+          { id: 31, task: 'Implement user authentication', status: 'In Progress', priority: 'Mid', deadline: '2026-02-05', type: 'Project' },
+          { id: 41, task: 'Create product listing page', status: 'To-do', priority: 'Mid', deadline: '2026-02-06', type: 'Project' },
+          { id: 51, task: 'Integrate payment gateway', status: 'To-do', priority: 'Low', deadline: '2026-10-01', type: 'Project' },
+          { id: 61, task: 'Review Personal code standards', status: 'To-do', priority: 'Low', deadline: '2026-09-15', type: 'Personal' },
+          { id: 71, task: 'Build ProTrack', status: 'In Progress', priority: 'Low', deadline: '2026-09-15', type: 'Personal' }
         ],
         progress: 70,
         startDate: '2026-09-01',
         deadline: '2026-10-15',
-        priority: 'High' 
+        priority: 'High',
+        title: undefined,
+        slug: undefined,
+        createdBy: undefined,
+        status: ""
       }
     ],
     image: '/Profile-3.svg',
@@ -135,15 +148,19 @@ export const mockLeads: Lead[] = [
         description: 'Recruiting additional staff to support business growth.',
         people: ['Busola Alao', 'David Akindele', 'Abigail Odutayo'],
         tasks: [
-          { id: 1, task: 'Create Application', status: 'Completed', priority: 'High', deadline: '2026-09-08', type:'Personal' },
-          { id: 2, task: 'Send out Application', status: 'Completed', priority: 'Mid', deadline: '2026-09-12', type:'Project' },
-          { id: 3, task: 'Carry out interviews', status: 'In Progress', priority: 'High', deadline: '2026-09-22', type:'Personal' },
-          { id: 4, task: 'Carry out second interviews', status: 'To-do', priority: 'Low', deadline: '2026-09-28', type:'Project' }
+          { id: 1, task: 'Create Application', status: 'Completed', priority: 'High', deadline: '2026-09-08', type: 'Personal' },
+          { id: 2, task: 'Send out Application', status: 'Completed', priority: 'Mid', deadline: '2026-09-12', type: 'Project' },
+          { id: 3, task: 'Carry out interviews', status: 'In Progress', priority: 'High', deadline: '2026-09-22', type: 'Personal' },
+          { id: 4, task: 'Carry out second interviews', status: 'To-do', priority: 'Low', deadline: '2026-09-28', type: 'Project' }
         ],
         progress: 65,
         startDate: '2026-09-01',
         deadline: '2026-10-01',
-        priority: 'Mid' 
+        priority: 'Mid',
+        title: undefined,
+        slug: undefined,
+        createdBy: undefined,
+        status: ""
       }
     ],
     image: '/Profile.svg',
@@ -179,16 +196,20 @@ export const mockLeads: Lead[] = [
         description: 'Installing of security lights and other tools at Agbada well head.',
         people: ['David Akindele', 'Busola Alao', 'Chinedum Odii', 'Abigail Odutayo'],
         tasks: [
-          { id: 1, task: 'Design tools', status: 'Completed', priority: 'High', deadline: '2026-09-03', type:'Project' },
-          { id: 2, task: 'Scouting of Agbada site', status: 'Completed', priority: 'Mid', deadline: '2026-09-07', type:'Personal' },
-          { id: 3, task: 'Production of tools', status: 'In Progress', priority: 'Mid', deadline: '2026-09-18', type:'Project' },
-          { id: 4, task: 'Schedule implementation', status: 'To-do', priority: 'Low', deadline: '2026-09-25', type:'Personal'},
-          { id: 5, task: 'Implementation', status: 'To-do', priority: 'Low', deadline: '2026-10-05', type:'Project' }
+          { id: 1, task: 'Design tools', status: 'Completed', priority: 'High', deadline: '2026-09-03', type: 'Project' },
+          { id: 2, task: 'Scouting of Agbada site', status: 'Completed', priority: 'Mid', deadline: '2026-09-07', type: 'Personal' },
+          { id: 3, task: 'Production of tools', status: 'In Progress', priority: 'Mid', deadline: '2026-09-18', type: 'Project' },
+          { id: 4, task: 'Schedule implementation', status: 'To-do', priority: 'Low', deadline: '2026-09-25', type: 'Personal' },
+          { id: 5, task: 'Implementation', status: 'To-do', priority: 'Low', deadline: '2026-10-05', type: 'Project' }
         ],
         progress: 50,
         startDate: '2026-09-01',
         deadline: '2026-10-10',
-        priority: 'Mid' 
+        priority: 'Mid',
+        title: undefined,
+        slug: undefined,
+        createdBy: undefined,
+        status: ""
       }
     ],
     image: '/Profile-3.svg',
@@ -221,15 +242,19 @@ export const mockLeads: Lead[] = [
         description: 'Streamlining internal processes to improve efficiency and reduce operational costs.',
         people: ['Abigail Odutayo', 'Busola Alao', 'David Akindele', 'Chinedum Odii'],
         tasks: [
-          { id: 1, task: 'Audit current processes', status: 'Completed', priority: 'High', deadline: '2026-09-06', type:'Project' },
-          { id: 2, task: 'Identify bottlenecks', status: 'Completed', priority: 'Mid', deadline: '2026-09-11', type:'Project' },
-          { id: 3, task: 'Propose improvements', status: 'In Progress', priority: 'High', deadline: '2026-09-21', type:'Personal' },
-          { id: 4, task: 'Implement changes', status: 'To-do', priority: 'Mid', deadline: '2026-09-30', type:'Personal' }
+          { id: 1, task: 'Audit current processes', status: 'Completed', priority: 'High', deadline: '2026-09-06', type: 'Project' },
+          { id: 2, task: 'Identify bottlenecks', status: 'Completed', priority: 'Mid', deadline: '2026-09-11', type: 'Project' },
+          { id: 3, task: 'Propose improvements', status: 'In Progress', priority: 'High', deadline: '2026-09-21', type: 'Personal' },
+          { id: 4, task: 'Implement changes', status: 'To-do', priority: 'Mid', deadline: '2026-09-30', type: 'Personal' }
         ],
         progress: 80,
         startDate: '2026-09-01',
         deadline: '2026-10-05',
-        priority: 'High' 
+        priority: 'High',
+        title: undefined,
+        slug: undefined,
+        createdBy: undefined,
+        status: ""
       }
     ],
     image: '/Profile.svg',
@@ -264,17 +289,21 @@ export const mockLeads: Lead[] = [
         description: 'A comprehensive online shopping platform for RedTech Limited to enhance customer experience and sales.',
         people: ['Chinedum Odii', 'Busola Alao', 'David Akindele', 'Abigail Odutayo'],
         tasks: [
-          { id: 1, task: 'Set up project repository', status: 'Completed', priority: 'High', deadline: '2026-09-05', type:'Project' },
-          { id: 2, task: 'Design database schema', status: 'Completed', priority: 'High', deadline: '2026-09-10', type:'Project' },
-          { id: 3, task: 'Implement user authentication', status: 'In Progress', priority: 'Mid', deadline: '2026-09-20', type:'Project' },
-          { id: 4, task: 'Create product listing page', status: 'To-do', priority: 'Mid', deadline: '2026-09-25', type:'Project' },
-          { id: 5, task: 'Integrate payment gateway', status: 'To-do', priority: 'Low', deadline: '2026-10-01', type:'Project' },
-          { id: 6, task: 'Review Personal code standards', status: 'To-do', priority: 'Low', deadline: '2026-09-15', type: 'Personal' }  
+          { id: 1, task: 'Set up project repository', status: 'Completed', priority: 'High', deadline: '2026-09-05', type: 'Project' },
+          { id: 2, task: 'Design database schema', status: 'Completed', priority: 'High', deadline: '2026-09-10', type: 'Project' },
+          { id: 3, task: 'Implement user authentication', status: 'In Progress', priority: 'Mid', deadline: '2026-09-20', type: 'Project' },
+          { id: 4, task: 'Create product listing page', status: 'To-do', priority: 'Mid', deadline: '2026-09-25', type: 'Project' },
+          { id: 5, task: 'Integrate payment gateway', status: 'To-do', priority: 'Low', deadline: '2026-10-01', type: 'Project' },
+          { id: 6, task: 'Review Personal code standards', status: 'To-do', priority: 'Low', deadline: '2026-09-15', type: 'Personal' }
         ],
         progress: 70,
         startDate: '2026-09-01',
         deadline: '2026-10-15',
-        priority: 'High' 
+        priority: 'High',
+        title: undefined,
+        slug: undefined,
+        createdBy: undefined,
+        status: ""
       }
     ],
     image: '/Profile-3.svg',
@@ -308,15 +337,19 @@ export const mockLeads: Lead[] = [
         description: 'Revamping the company brand to improve visual identity and market positioning.',
         people: ['Busola Alao', 'David Akindele', 'Abigail Odutayo'],
         tasks: [
-          { id: 1, task: 'Research brand guidelines', status: 'Completed', priority: 'High', deadline: '2026-09-08', type:'Personal' },
-          { id: 2, task: 'Create mood boards', status: 'Completed', priority: 'Mid', deadline: '2026-09-12', type:'Project' },
-          { id: 3, task: 'Design logo variations', status: 'In Progress', priority: 'High', deadline: '2026-09-22', type:'Personal' },
-          { id: 4, task: 'Prepare presentation', status: 'To-do', priority: 'Low', deadline: '2026-09-28', type:'Project' }
+          { id: 1, task: 'Research brand guidelines', status: 'Completed', priority: 'High', deadline: '2026-09-08', type: 'Personal' },
+          { id: 2, task: 'Create mood boards', status: 'Completed', priority: 'Mid', deadline: '2026-09-12', type: 'Project' },
+          { id: 3, task: 'Design logo variations', status: 'In Progress', priority: 'High', deadline: '2026-09-22', type: 'Personal' },
+          { id: 4, task: 'Prepare presentation', status: 'To-do', priority: 'Low', deadline: '2026-09-28', type: 'Project' }
         ],
         progress: 65,
         startDate: '2026-09-01',
         deadline: '2026-10-01',
-        priority: 'Mid' 
+        priority: 'Mid',
+        title: undefined,
+        slug: undefined,
+        createdBy: undefined,
+        status: ""
       }
     ],
     image: '/Profile.svg',
