@@ -75,19 +75,31 @@ export default function SignupStaffForm() {
       // Signup staff with invitation code from URL
       const response = await signupStaff(invitationCode, password);
       
-      if (response.status && response.data) {
-        setEmail(response.data.email);
+      // ✅ Check if response.data exists before accessing email
+      if (response.status && response.data && response.data.email) {
+        const userEmail = response.data.email;
+        setEmail(userEmail);
         
         // Send verification email
-        await sendEmailVerification(response.data.email);
+        await sendEmailVerification(userEmail);
         
         setSuccess(true);
         showToast('Account created! Please verify your email.', 'success');
         
         // Redirect to verify email page after 2 seconds
         setTimeout(() => {
-          router.push(`/verify-email?email=${encodeURIComponent(response.data.email)}&type=staff`);
+          router.push(`/verify-email?email=${encodeURIComponent(userEmail)}&type=staff`);
         }, 2000);
+      } else if (response.status && response.data && !response.data.email) {
+        // Response has data but no email field
+        console.warn('Response data missing email:', response.data);
+        setSuccess(true);
+        showToast('Account created! Please check your email for verification.', 'success');
+        setTimeout(() => {
+          router.push('/login?verified=check-email');
+        }, 2000);
+      } else {
+        throw new Error(response.message || 'Signup failed');
       }
     } catch (err: any) {
       setError(err.message || 'Signup failed');
@@ -176,11 +188,13 @@ export default function SignupStaffForm() {
                 className="w-full p-4 pr-12 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:bg-white focus:border-gray-400 transition-all"
                 required
                 disabled={isLoading}
+                suppressHydrationWarning
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400"
+                suppressHydrationWarning
               >
                 {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
               </button>
@@ -201,11 +215,13 @@ export default function SignupStaffForm() {
                 className="w-full p-4 pr-12 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:bg-white focus:border-gray-400 transition-all"
                 required
                 disabled={isLoading}
+                suppressHydrationWarning
               />
               <button
                 type="button"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                 className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400"
+                suppressHydrationWarning
               >
                 {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
               </button>
@@ -216,6 +232,7 @@ export default function SignupStaffForm() {
             type="submit"
             disabled={isLoading || !invitationCode}
             className="w-full bg-[#1e1e1e] text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-black transition-all disabled:opacity-70 mt-6"
+            suppressHydrationWarning
           >
             {isLoading ? (
               <>
