@@ -1,5 +1,9 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+'use client';
+
 import { useState } from 'react';
-import { inviteTeamLead } from '../inviteTeamLead';
+import { inviteUser } from '@/actions/invite/inviteUser';
+// import { InviteUserResponse } from '@/actions/auth/inviteUser';
 import {
 	InviteTeamLeadFormData,
 	InviteTeamLeadResponse,
@@ -8,46 +12,59 @@ import {
 export const useInviteTeamLead = () => {
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const [success, setSuccess] = useState<InviteTeamLeadResponse | null>(null);
+	const [success, setSuccess] = useState<any | null>(null);
 
-	const inviteLead = async (formData: InviteTeamLeadFormData) => {
+	const inviteLead = async (formData: any) => {
 		setLoading(true);
 		setError(null);
 
 		try {
+			// Validate required fields
+			if (!formData.firstName?.trim()) {
+				throw new Error('First name is required');
+			}
+			if (!formData.lastName?.trim()) {
+				throw new Error('Last name is required');
+			}
+			if (!formData.email?.trim()) {
+				throw new Error('Email is required');
+			}
+			if (!formData.phoneNumber?.trim()) {
+				throw new Error('Phone number is required');
+			}
+			if (!formData.departmentId) {
+				throw new Error('Department is required');
+			}
+			if (!formData.roleId) {
+				throw new Error('Role is required');
+			}
+
 			const payload = {
-				firstName: formData.firstName,
-				lastName: formData.lastName,
-				email: formData.email,
+				firstName: formData.firstName.trim(),
+				lastName: formData.lastName.trim(),
+				email: formData.email.trim().toLowerCase(),
 				phoneNumber: formData.phoneNumber,
-				roleId: mapRoleToId(
-					formData.roleTitle || '',
-					formData.department || '',
-				),
+				departmentId: formData.departmentId,
+				roleId: formData.roleId,
 			};
 
-			console.log('Sending payload:', payload);
+			const response = await inviteUser(payload);
 
-			const response = await inviteTeamLead(payload);
-
-			if (response) {
-				setSuccess(response);
+			if (response?.status === true) {
+				console.log('✅ Invite successful:', response);
+				setSuccess(response as unknown as InviteTeamLeadResponse);
 				return { success: true, data: response };
+			} else {
+				throw new Error(response?.message || 'Failed to invite');
 			}
-		} catch (err) {
-			const errorMessage =
-				err instanceof Error ? err.message : 'Failed to invite team lead';
+		} catch (err: any) {
+			console.error('❌ Invite error:', err);
+			const errorMessage = err.message || 'Failed to invite';
 			setError(errorMessage);
 			return { success: false, error: errorMessage };
 		} finally {
 			setLoading(false);
 		}
-	};
-
-	// Temporary mapping - you'll get real roleIds from your API
-	const mapRoleToId = (title: string, department: string): string => {
-		console.log(`Mapping ${title} from ${department} to roleId`);
-		return 'role-id-placeholder'; // Replace with actual role ID from your roles API
 	};
 
 	return {

@@ -24,6 +24,7 @@ const navigationItems: NavigationItem[] = [
 ];
 
 const bottomItems: NavigationItem[] = [
+    { name: 'Roles & Permissions', icon: '/support.svg', href: '/dashboard/roles' },
     { name: 'Support', icon: '/support.svg', href: '/dashboard/support' },
     { name: 'Settings', icon: '/Settings1.svg', href: '/dashboard/settings' },
     { name: 'Logout', icon: '/Logout-5.svg', href: '/dashboard/logout' },
@@ -135,7 +136,7 @@ export default function Sidebar() {
     return (
         <>
             <button onClick={handleMobileToggle} className='md:hidden fixed top-4 left-4 z-50 p-2 bg-white rounded-lg shadow-lg border border-gray-200'>
-                <Menu className='w-6 h-6 text-gray-700' />
+                <Menu className='w-6 h-6 text-gray-700' suppressHydrationWarning/>
             </button>
 
             <aside

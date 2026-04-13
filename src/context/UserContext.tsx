@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
@@ -11,6 +12,12 @@ interface UserContextType {
   login: (email: string) => Promise<boolean>;
   logout: () => void;
   userEmail: string | null;
+  // NEW: Real user data from login (name + role)
+  realUser: {
+    fullName: string;
+    role: string;
+    email: string;
+  } | null;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -25,42 +32,54 @@ export const useUser = () => {
 
 export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<Member | null>(null);
+  const [realUser, setRealUser] = useState<{
+    fullName: string;
+    role: string;
+    email: string;
+  } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Load user from localStorage on initial mount
+  // Load both mock user and real user data on mount
   useEffect(() => {
-    const savedUser = localStorage.getItem('currentUser');
-    if (savedUser) {
+    // 1. Load mock user (your existing logic)
+    const savedMockUser = localStorage.getItem('currentUser');
+    if (savedMockUser) {
       try {
-        const parsedUser = JSON.parse(savedUser);
-        // Validate that the user still exists in mockLeads
-        if (userExists(parsedUser.email)) {
-          setCurrentUser(parsedUser);
+        const parsed = JSON.parse(savedMockUser);
+        if (userExists(parsed.email)) {
+          setCurrentUser(parsed);
         } else {
-          // If user doesn't exist, set default
-          const defaultUser = mockLeads.find(lead => lead.email === 'chinedu@example.com') || mockLeads[0];
+          const defaultUser = mockLeads[0];
           setCurrentUser(defaultUser);
           localStorage.setItem('currentUser', JSON.stringify(defaultUser));
         }
       } catch (e) {
-        console.error('Failed to parse user from localStorage', e);
         const defaultUser = mockLeads[0];
         setCurrentUser(defaultUser);
         localStorage.setItem('currentUser', JSON.stringify(defaultUser));
       }
     } else {
-      // For demo purposes, set a default user (Chinedum Odii)
-      const defaultUser = mockLeads.find(lead => lead.email === 'chinedu@example.com') || mockLeads[0];
+      const defaultUser = mockLeads[0];
       setCurrentUser(defaultUser);
       localStorage.setItem('currentUser', JSON.stringify(defaultUser));
     }
+
+    // 2. Load real user data from login (new)
+    const savedRealUser = localStorage.getItem('userData');
+    if (savedRealUser) {
+      try {
+        setRealUser(JSON.parse(savedRealUser));
+      } catch (e) {
+        console.error('Failed to parse real user data', e);
+      }
+    }
+
     setIsLoading(false);
   }, []);
 
-  // Login function
+  // Login function (mock)
   const login = async (email: string): Promise<boolean> => {
     setIsLoading(true);
-    // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 500));
     
     const user = getMemberByEmail(email);
@@ -74,24 +93,27 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return false;
   };
 
-  // Logout function
   const logout = () => {
     setCurrentUser(null);
+    setRealUser(null);
     localStorage.removeItem('currentUser');
+    localStorage.removeItem('userData');
   };
 
-  // Helper to get user email
-  const userEmail = currentUser?.email || null;
+  const userEmail = currentUser?.email || realUser?.email || null;
 
   return (
-    <UserContext.Provider value={{ 
-      currentUser, 
-      setCurrentUser, 
-      isLoading, 
-      login, 
-      logout,
-      userEmail
-    }}>
+    <UserContext.Provider 
+      value={{ 
+        currentUser, 
+        setCurrentUser, 
+        isLoading, 
+        login, 
+        logout,
+        userEmail,
+        realUser   // ← NEW: expose real user data
+      }}
+    >
       {children}
     </UserContext.Provider>
   );

@@ -1,228 +1,153 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-
-// import { getDeviceDetails, getLocationWithFallback, getIpAddress } from '@/utils/deviceDetails';
-// import Cookies from 'js-cookie';
-// import jwt from 'jsonwebtoken';
-
-// export interface LoginPayload {
-//   email: string;
-//   password: string;
-//   twoFactorToken?: string;
-//   ipAddress?: string;
-//   device?: string;
-//   location?: string;
-// }
-
-// export interface LoginResponse {
-//   statusCode: number;
-//   status: boolean;
-//   message: string;
-//   data: {
-//     accessToken: string;
-//     refreshToken: string;
-//   };
-// }
-
-// export const loginUser = async (email: string, password: string): Promise<LoginResponse> => {
-//   try {
-//     // Get device details
-//     const deviceDetails = getDeviceDetails();
-//     const location = await getLocationWithFallback();
-//     const ipAddress = await getIpAddress();
-
-//     const payload: LoginPayload = {
-//       email,
-//       password,
-//       twoFactorToken: "string",
-//       ipAddress: ipAddress || "0.0.0.0",
-//       device: deviceDetails.platform || "web",
-//       location: location ? `${location.latitude},${location.longitude}` : "0,0",
-//     };
-
-//     console.log('🔐 Login Payload:', { ...payload, password: '********' });
-
-//     const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
-//     const endpoint = `${BASE_URL}/api/v1/Authentication/login`;
-
-//     const controller = new AbortController();
-//     const timeoutId = setTimeout(() => controller.abort(), 15000);
-
-//     const response = await fetch(endpoint, {
-//       method: 'POST',
-//       headers: {
-//         'Content-Type': 'application/json',
-//         'Accept': 'application/json',
-//       },
-//       body: JSON.stringify(payload),
-//       signal: controller.signal,
-//     });
-
-//     clearTimeout(timeoutId);
-
-//     const data = await response.json();
-
-//     if (!response.ok) {
-//       throw new Error(data.message || 'Login failed');
-//     }
-
-//     if (!data.status) {
-//       throw new Error(data.message || 'Login failed');
-//     }
-
-//     // Store tokens
-//     const accessToken = data.data.accessToken;
-//     const refreshToken = data.data.refreshToken;
-
-//     // Decode token to get user info
-//     const decodedToken: any = jwt.decode(accessToken);
-    
-//     // Store tokens in cookies
-//     Cookies.set('accessToken', accessToken, {
-//       expires: 7,
-//       secure: true,
-//       sameSite: 'lax',
-//       path: '/',
-//     });
-
-//     Cookies.set('refreshToken', refreshToken, {
-//       expires: 7,
-//       secure: true,
-//       sameSite: 'lax',
-//       path: '/',
-//     });
-
-//     // Store user info
-//     if (decodedToken) {
-//       localStorage.setItem('userEmail', decodedToken.userEmail || email);
-//       localStorage.setItem('userName', decodedToken.userName || '');
-//       if (decodedToken.organisationId) {
-//         Cookies.set('organisationId', decodedToken.organisationId);
-//       }
-//     }
-
-//     console.log('✅ Login successful, token stored');
-    
-//     return data;
-
-//   } catch (error: any) {
-//     console.error('❌ Login error:', error);
-    
-//     if (error.name === 'AbortError') {
-//       throw new Error('Request timeout. Please check your connection.');
-//     }
-//     if (error.message.includes('Failed to fetch')) {
-//       throw new Error('Network error. Cannot reach authentication server.');
-//     }
-    
-//     throw error;
-//   }
-// };
-
-import { fetchData } from '../fetchData';
-import { getDeviceDetails, getLocationWithFallback, getIpAddress } from '@/utils/deviceDetails';
+import { fetchData } from '@/utils/fetchData';
 import Cookies from 'js-cookie';
 import jwt from 'jsonwebtoken';
 
 export interface LoginPayload {
-  email: string;
-  password: string;
-  twoFactorToken?: string;
-  ipAddress?: string;
-  device?: string;
-  location?: string;
+	email: string;
+	password: string;
+	device: string;
+	location: string;
+	ipAddress?: string;
 }
 
 export interface LoginResponse {
-  statusCode: number;
-  status: boolean;
-  message: string;
-  data: {
-    accessToken: string;
-    refreshToken: string;
-  };
+	statusCode: number;
+	status: boolean;
+	message: string;
+	data: {
+		accessToken: string;
+		refreshToken: string;
+	};
 }
 
-export const loginUser = async (email: string, password: string): Promise<LoginResponse> => {
-  try {
-    // Get device details
-    const deviceDetails = getDeviceDetails();
-    const location = await getLocationWithFallback();
-    const ipAddress = await getIpAddress();
+// Known organization IDs from your system
+const KNOWN_ORG_IDS = {
+  DEFAULT: 'O-JJPHV78N8J',
+  ALTERNATE: 'OR-ASK0241SCP0HTF',
+};
 
-    const payload: LoginPayload = {
-      email,
-      password,
-      twoFactorToken: "string",
-      ipAddress: ipAddress || "0.0.0.0",
-      device: deviceDetails.platform || "web",
-      location: location ? `${location.latitude},${location.longitude}` : "0,0",
-    };
+export const loginUser = async (
+	email: string,
+	password: string,
+): Promise<LoginResponse> => {
+	try {
+		const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
+		if (!BASE_URL) {
+			throw new Error('Authentication API base URL not configured');
+		}
 
-    console.log('🔐 Login Payload:', { ...payload, password: '********' });
+		const endpoint = `${BASE_URL}/api/v1/Authentication/login`;
 
-    const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
-    
-    if (!BASE_URL) {
-      throw new Error('Authentication API base URL not configured');
-    }
+		const device =
+			typeof window !== 'undefined'
+				? navigator.userAgent.substring(0, 100)
+				: 'web-server';
 
-    const endpoint = `${BASE_URL}/api/v1/Authentication/login`;
-    console.log('📍 Endpoint:', endpoint);
+		const location =
+			typeof window !== 'undefined' ? navigator.language || 'en' : 'unknown';
 
-    // Use fetchData - public endpoint (no auth needed for login)
-    const response = await fetchData<LoginResponse>(endpoint, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
+		const payload: LoginPayload = {
+			email,
+			password,
+			device,
+			location,
+			ipAddress: '0.0.0.0',
+		};
 
-    if (!response) {
-      throw new Error('No response received from server');
-    }
+		console.log('🔐 Login Payload:', {
+			...payload,
+			password: '********',
+		});
 
-    // Store tokens
-    const accessToken = response.data.accessToken;
-    const refreshToken = response.data.refreshToken;
+		const response = await fetchData<LoginResponse>(endpoint, {
+			method: 'POST',
+			body: JSON.stringify(payload),
+		});
 
-    // Decode token to get user info
-    const decodedToken: any = jwt.decode(accessToken);
-    
-    // Store tokens in cookies
-    Cookies.set('accessToken', accessToken, {
-      expires: 7,
-      secure: true,
-      sameSite: 'lax',
-      path: '/',
-    });
+		if (!response?.status) {
+			throw new Error(response?.message || 'Login failed');
+		}
 
-    Cookies.set('refreshToken', refreshToken, {
-      expires: 7,
-      secure: true,
-      sameSite: 'lax',
-      path: '/',
-    });
+		const { accessToken, refreshToken } = response.data;
 
-    // Store user info
-    if (decodedToken) {
-      localStorage.setItem('userEmail', decodedToken.userEmail || email);
-      localStorage.setItem('userName', decodedToken.userName || '');
-      if (decodedToken.organisationId) {
-        Cookies.set('organisationId', decodedToken.organisationId);
-      }
-    }
+		Cookies.set('accessToken', accessToken, {
+			expires: 7,
+			secure: true,
+			sameSite: 'lax',
+			path: '/',
+		});
 
-    console.log('✅ Login successful, token stored');
-    return response;
+		Cookies.set('refreshToken', refreshToken, {
+			expires: 7,
+			secure: true,
+			sameSite: 'lax',
+			path: '/',
+		});
 
-  } catch (error: any) {
-    console.error('❌ Login error:', error);
-    
-    if (error.message?.includes('timeout')) {
-      throw new Error('Request timeout. Please check your connection.');
-    }
-    if (error.message?.includes('Failed to fetch')) {
-      throw new Error('Network error. Cannot reach authentication server.');
-    }
-    
-    throw error;
-  }
+		const decoded: any = jwt.decode(accessToken);
+		console.log("=== TOKEN DEBUG ===");
+		console.log("Full decoded:", decoded);
+		console.log("=== END TOKEN DEBUG ===");
+
+		let fullName = 'User';
+		let organizationId = '';
+
+		if (decoded?.fullName && typeof decoded.fullName === 'string') {
+			fullName = decoded.fullName.trim();
+		} else if (decoded?.userName && typeof decoded.userName === 'string') {
+			fullName = decoded.userName.trim();
+		} else if (decoded?.firstName && decoded?.lastName) {
+			fullName = `${decoded.firstName} ${decoded.lastName}`.trim();
+		} else {
+			fullName = email
+				.split('@')[0]
+				.replace(/[._-]/g, ' ')
+				.replace(/\b\w/g, (char) => char.toUpperCase());
+		}
+
+		// Try multiple possible field names for organization ID
+		organizationId = decoded?.organizationId || 
+						 decoded?.orgId || 
+						 decoded?.OrganizationId || 
+						 decoded?.organisationId ||
+						 '';
+
+		// If still no organization ID, check localStorage for existing one
+		if (!organizationId && typeof window !== 'undefined') {
+			organizationId = localStorage.getItem('organizationId') || '';
+		}
+
+		// If still no organization ID, use the default
+		if (!organizationId) {
+			console.warn('No organization ID found in token, using default ID');
+			organizationId = KNOWN_ORG_IDS.DEFAULT;
+		}
+
+		const userData = {
+			fullName: fullName,
+			role: decoded?.roleName || decoded?.role || decoded?.userRole || 'Management',
+			email: decoded?.email || email,
+			organizationId: organizationId,
+		};
+
+		localStorage.setItem('userData', JSON.stringify(userData));
+
+		// Store organization ID in both cookies and localStorage
+		Cookies.set('organizationId', organizationId, {
+			expires: 7,
+			secure: true,
+			sameSite: 'lax',
+			path: '/',
+		});
+		localStorage.setItem('organizationId', organizationId);
+
+		console.log('✅ Saved user data:', userData);
+		console.log('✅ Organization ID stored:', organizationId);
+
+		return response;
+	} catch (error: any) {
+		console.error('❌ Login error:', error);
+		throw error;
+	}
 };
