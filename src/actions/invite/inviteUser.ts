@@ -3,117 +3,100 @@
 
 'use server';
 
-import { cookies } from 'next/headers';
+import { fetchData } from '../../utils/fetchData';
+import Cookies from 'js-cookie';
 
-const INVITE_ORG_ID = 'OR-ASK0241SCP0HTF';
+export interface InviteUserPayload {
+	firstName: string;
+	lastName: string;
+	email: string;
+	phoneNumber: string;
+	organizationId: string;
+	departmentId: string;
+	roleId: string;
+}
 
-export const inviteUser = async (payload: any): Promise<any> => {
+export interface InviteUserResponse {
+	statusCode: number;
+	status: boolean;
+	message: string;
+	data: {
+		id: string;
+		firstName: string;
+		lastName: string;
+		email: string;
+		organizationId: string;
+		phoneNumber: string;
+		organizationName: string;
+		roleId: string;
+		invitationCode?: string;
+	} | null;
+}
+
+export const inviteUser = async (
+	payload: Omit<InviteUserPayload, 'organizationId'>,
+): Promise<InviteUserResponse> => {
 	try {
-		const cookieStore = await cookies();
+		// Get organizationId from cookie
+		let organizationId = '';
 
-		// Get token from cookie
-		let token: string | null | undefined =
-			cookieStore.get('accessToken')?.value;
-
-		// Also try to get from localStorage via the request (for client-side)
-		if (!token && typeof window !== 'undefined') {
-			token = localStorage.getItem('accessToken');
+		if (typeof window !== 'undefined') {
+			organizationId =
+				Cookies.get('organizationId') ||
+				localStorage.getItem('organizationId') ||
+				'';
 		}
 
-		console.log('🔑 Token found:', !!token);
-		console.log(
-			'🔑 Token preview:',
-			token ? `${token.substring(0, 50)}...` : 'No token',
-		);
-
-		if (!token) {
-			throw new Error('No access token found. Please log in again.');
+		if (!organizationId) {
+			throw new Error('Organization ID not found. Please log in again.');
 		}
 
-		if (!payload.roleId) {
-			throw new Error('RoleId is required. Please select a role.');
-		}
-
-		if (!payload.departmentId) {
-			throw new Error('DepartmentId is required. Please select a department.');
-		}
-
-		// Format phone number
-		let phoneNumber = payload.phoneNumber;
-		phoneNumber = phoneNumber.replace(/\s/g, '');
-		if (phoneNumber.startsWith('0') && phoneNumber.length === 10) {
-			phoneNumber = '+234' + phoneNumber.slice(1);
-		}
-		if (!phoneNumber.startsWith('+')) {
-			phoneNumber = '+' + phoneNumber;
-		}
-
-		const requestBody = {
-			firstName: payload.firstName,
-			lastName: payload.lastName,
-			email: payload.email,
-			phoneNumber: phoneNumber,
-			organizationId: INVITE_ORG_ID,
-			departmentId: payload.departmentId,
-			roleId: payload.roleId,
+		const fullPayload: InviteUserPayload = {
+			...payload,
+			organizationId,
 		};
 
-		console.log(
-			'📧 Final invite payload:',
-			JSON.stringify(requestBody, null, 2),
-		);
+		console.log('📧 Inviting user:', payload.email);
+		console.log('📦 Using organizationId:', organizationId);
+		console.log('📦 Full payload:', fullPayload);
 
 		const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
+
+		if (!BASE_URL) {
+			throw new Error('Authentication API base URL not configured');
+		}
+
 		const endpoint = `${BASE_URL}/api/v1/Authentication/invitation/invite-user`;
 		console.log('📍 Endpoint:', endpoint);
 
-		const response = await fetch(endpoint, {
+		const response = await fetchData<InviteUserResponse>(endpoint, {
 			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-				Accept: 'application/json',
-				Authorization: `Bearer ${token}`,
-			},
-			body: JSON.stringify(requestBody),
+			body: JSON.stringify(fullPayload),
 		});
 
-		console.log('📡 Response status:', response.status);
-
-		const responseText = await response.text();
-		console.log('📡 Response body:', responseText || '(empty)');
-
-		let data;
-		try {
-			data = responseText ? JSON.parse(responseText) : {};
-		} catch (parseError) {
-			console.error('Failed to parse response:', parseError);
-			data = { message: responseText || 'Empty response from server' };
+		if (!response) {
+			throw new Error('No response received from server');
 		}
 
-		if (!response.ok) {
-			// Handle specific status codes
-			if (response.status === 401) {
-				throw new Error('Your session has expired. Please log in again.');
+		if (!response.status) {
+			// Handle specific error messages
+			if (response.message?.includes('already been invited')) {
+				throw new Error(
+					'This user has already been invited. Please check your existing invitations.',
+				);
 			}
-			if (response.status === 403) {
-				throw new Error('You do not have permission to invite users.');
+			if (response.message?.includes('already registered')) {
+				throw new Error(
+					'This user is already registered. Please ask them to login directly.',
+				);
 			}
-			const errorMsg = data.message || data.error || `HTTP ${response.status}`;
-			console.error('Server error:', {
-				status: response.status,
-				message: errorMsg,
-			});
-			throw new Error(errorMsg);
+			throw new Error(response.message || 'Failed to invite user');
 		}
 
-		if (data.status === false) {
-			throw new Error(data.message || 'Invitation failed');
-		}
-
-		console.log('✅ Invite successful!');
-		return data;
+		console.log('✅ User invited successfully');
+		return response;
 	} catch (error: any) {
-		console.error('❌ Invite error:', error.message);
+		console.error('❌ Invite user error:', error);
 		throw error;
 	}
 };

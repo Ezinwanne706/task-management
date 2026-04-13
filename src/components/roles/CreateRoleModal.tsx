@@ -60,10 +60,13 @@ export default function CreateRoleModal({ isOpen, onClose, onSuccess }: CreateRo
 
 	return (
 		<div className='fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm'>
-			<div className='bg-white rounded-2xl shadow-2xl w-full max-w-md'>
-				<div className='border-b p-6 flex justify-between items-center'>
+			<div className='bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto'>
+				<div className='sticky top-0 bg-white border-b p-6 flex justify-between items-center rounded-t-2xl'>
 					<h2 className='text-2xl font-bold text-gray-900'>Create New Role</h2>
-					<button onClick={onClose} className='p-2 hover:bg-gray-100 rounded-full'>
+					<button
+						onClick={onClose}
+						className='p-2 hover:bg-gray-100 rounded-full transition-colors'
+					>
 						<X size={20} />
 					</button>
 				</div>

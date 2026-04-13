@@ -4,6 +4,7 @@
 
 import { fetchData } from '../../utils/fetchData';
 
+
 export interface SendVerificationPayload {
 	email: string;
 }
@@ -38,7 +39,7 @@ export const sendEmailVerification = async (
 
 		const payload: SendVerificationPayload = { email };
 
-		// Use fetchData - public endpoint
+		// Use fetchData - public endpoint (no auth needed)
 		const response = await fetchData<SendVerificationResponse>(endpoint, {
 			method: 'POST',
 			body: JSON.stringify(payload),
@@ -46,6 +47,10 @@ export const sendEmailVerification = async (
 
 		if (!response) {
 			throw new Error('No response received from server');
+		}
+
+		if (!response.status) {
+			throw new Error(response.message || 'Failed to send verification email');
 		}
 
 		console.log('✅ Verification email sent successfully');

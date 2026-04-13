@@ -1,11 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-// actions/invite/hooks/useInviteTeamLead.ts
-
 'use client';
 
 import { useState } from 'react';
-import { inviteUser } from '../inviteUser';
-// import { useToast } from '@/components/ui/toast';
+import { inviteUser } from '@/actions/invite/inviteUser';
+// import { InviteUserResponse } from '@/actions/auth/inviteUser';
+import {
+	InviteTeamLeadFormData,
+	InviteTeamLeadResponse,
+} from '@/components/teamleads/team.types';
 
 export const useInviteTeamLead = () => {
 	const [loading, setLoading] = useState(false);
@@ -17,9 +19,7 @@ export const useInviteTeamLead = () => {
 		setError(null);
 
 		try {
-			console.log('📤 Form data received:', formData);
-
-			// Validate all required fields
+			// Validate required fields
 			if (!formData.firstName?.trim()) {
 				throw new Error('First name is required');
 			}
@@ -36,7 +36,7 @@ export const useInviteTeamLead = () => {
 				throw new Error('Department is required');
 			}
 			if (!formData.roleId) {
-				throw new Error('Role is required. Please select a role.');
+				throw new Error('Role is required');
 			}
 
 			const payload = {
@@ -48,12 +48,11 @@ export const useInviteTeamLead = () => {
 				roleId: formData.roleId,
 			};
 
-			console.log('📤 Sending to inviteUser:', payload);
-
 			const response = await inviteUser(payload);
 
 			if (response?.status === true) {
-				setSuccess(response);
+				console.log('✅ Invite successful:', response);
+				setSuccess(response as unknown as InviteTeamLeadResponse);
 				return { success: true, data: response };
 			} else {
 				throw new Error(response?.message || 'Failed to invite');

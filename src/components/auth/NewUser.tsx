@@ -11,6 +11,7 @@ import { useToast } from '../ui/toast';
 
 type SetupStep = 'signup' | 'verify';
 
+
 export default function NewUser() {
 	const router = useRouter();
 	const searchParams = useSearchParams();
