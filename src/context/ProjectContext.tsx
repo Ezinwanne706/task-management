@@ -16,7 +16,7 @@ export interface Project {
   id: string;
   title: string;
   description?: string;
-  priority: "High" | "Mid" | "Low" | string;
+  projectPriority: "High" | "Mid" | "Low" | string;
   progress: number;
   slug: string;
   deadline?: string;

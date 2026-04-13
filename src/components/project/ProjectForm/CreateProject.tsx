@@ -10,6 +10,7 @@ import AddMembersStep from './AddMembersStep';
 import ReviewStep from './ReviewStep';
 
 import { useProjects } from '@/context/ProjectContext';
+import { useUser } from '@/context/UserContext'; // Import the User Context
 import { createProject, CreateProjectPayload } from '@/actions/projects/createProject';
 import { getUsersAction, User } from '@/actions/users/getAllUsers';
 
@@ -24,6 +25,8 @@ type FormData = {
 export default function CreateProject() {
     const router = useRouter();
     const { addProject } = useProjects();
+    const { realUser } = useUser(); // Get the authenticated user
+    
     const [currentStep, setCurrentStep] = useState(1);
     const [searchQuery, setSearchQuery] = useState('');
     
@@ -88,22 +91,35 @@ export default function CreateProject() {
     };
 
     const handleSubmit = async () => {
+        if (!realUser?.userId) {
+            toast.error("User session not found. Please log in again.");
+            return;
+        }
+
         setIsSubmitting(true);
         try {
+            /**
+             * Ensure the creator's ID is included in the project members.
+             * We use a Set to prevent duplicate IDs if the user selected themselves in Step 2.
+             */
+            const combinedUserIds = Array.from(
+                new Set([...formData.teamLeads, realUser.userId])
+            );
+
             const payload: CreateProjectPayload = {
                 title: formData.title,
                 description: formData.description || " ",
                 deadline: new Date(formData.deadline).toISOString(),
                 dueDate: new Date(formData.deadline).toISOString(),
                 organizationId: "OR-ASK0241SCP0HTF",
-                userIds: formData.teamLeads,
+                userIds: combinedUserIds, // Updated with current user ID
                 projectPriority: formData.priority === 'mid' ? 'MEDIUM' : formData.priority.toUpperCase() as 'LOW' | 'HIGH'
             };
 
             const response = await createProject(payload);
 
             if (response && response.status) {
-                // --- SLUG GUARD START ---
+                // Generate a fallback slug if the backend doesn't return one
                 const generatedSlug = formData.title
                     .toLowerCase()
                     .replace(/\s+/g, '-')
@@ -112,24 +128,21 @@ export default function CreateProject() {
                 const finalProjectData = {
                     ...response.data,
                     slug: response.data?.slug || generatedSlug,
-                    teamLeads: formData.teamLeads,
+                    teamLeads: combinedUserIds, 
                     title: formData.title, 
-                    priority: formData.priority.toUpperCase(), 
+                    projectPriority: payload.projectPriority, 
                     progress: 0, 
                     tasks: {
                         completed: 0,
                         total: 0,
                         dueSoon: 0
                     },
-                
-    };
-                // --- SLUG GUARD END ---
+                };
 
                 addProject(finalProjectData); 
                 toast.success('Project created successfully!');
                 setIsSuccess(true);
 
-                // Navigate using the guarded slug
                 setTimeout(() => {
                     router.push(`/dashboard/projects/${finalProjectData.slug}`);
                 }, 1500);
@@ -162,7 +175,7 @@ export default function CreateProject() {
             <Toaster position="top-right" />
             <div className='flex flex-col lg:flex-row h-full min-h-screen'>
                 {/* Sidebar Navigation */}
-                <div className='lg:w-1/4 p-12 bg-white  border-gray-100'>
+                <div className='lg:w-1/4 p-12 bg-white border-r border-gray-100'>
                     <nav>
                         <ol className='space-y-0'>
                             {steps.map((step) => (
@@ -236,7 +249,7 @@ export default function CreateProject() {
                                     {isSubmitting ? (
                                         <>
                                             <Loader2 className="animate-spin h-4 w-4" />
-                                            <span>Processing...</span>
+                                            <span>Launching...</span>
                                         </>
                                     ) : (
                                         <span>{currentStep < 3 ? 'Proceed to Next' : 'Launch Project'}</span>
