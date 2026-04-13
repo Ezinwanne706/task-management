@@ -12,7 +12,7 @@ export const deleteComment = async (id: string) => {
 
     return {
       success: !!response,
-      message: response?.message || "Comment deleted",
+      message: response?.message ,
     };
   } catch (error: any) {
     return { success: false, message: error.message };

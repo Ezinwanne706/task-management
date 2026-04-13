@@ -15,9 +15,9 @@ export const editComment = async ({ id, comment, userId, projectId }: EditCommen
     const response = await fetchData<any>(url, {
       method: "PUT",
       body: JSON.stringify({
-        userId,     // Added
-        projectId,  // Added
-        comment,    // The actual edit
+        userId,     
+        projectId, 
+        comment,    
       }),
       cache: "no-store",
     });
@@ -25,13 +25,13 @@ export const editComment = async ({ id, comment, userId, projectId }: EditCommen
     return {
       success: !!response,
       data: response?.data || response,
-      message: response?.message || "Comment updated successfully",
+      message: response?.message ,
     };
   } catch (error: any) {
     console.error("Edit Comment Error:", error);
     return {
       success: false,
-      message: error.message || "Failed to update comment",
+      message: error.message ,
     };
   }
 };

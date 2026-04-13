@@ -19,8 +19,7 @@ export async function deleteProject(projectId: string) {
         return { 
             status: false, 
             success: false,
-            // If it's a 401/403/500, fetchData might throw an error with a message
-            message: error.message || "Failed to delete project"
+            message: error.message 
         };
     }
 }
