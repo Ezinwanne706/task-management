@@ -32,7 +32,7 @@ export interface Project {
 
 interface ProjectContextType {
   projects: Project[];
-  loading: boolean;
+  isLoading: boolean;
   addProject: (newProject: Project) => void;
   updateProject: (id: string, updatedData: Partial<Project>) => void;
   removeProject: (id: string) => void;
@@ -44,7 +44,7 @@ export const ProjectContext = createContext<ProjectContextType | undefined>(unde
 
 export const ProjectProvider = ({ children }: { children: React.ReactNode }) => {
   const [projects, setProjects] = useState<Project[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [isLoading, setLoading] = useState(true);
 
   const fetchInitialProjects = useCallback(async () => {
     setLoading(true);
@@ -145,7 +145,7 @@ export const ProjectProvider = ({ children }: { children: React.ReactNode }) => 
   };
 
   return (
-    <ProjectContext.Provider value={{ projects, loading, addProject, updateProject, removeProject, getProjectBySlug, refreshProjects: fetchInitialProjects }}>
+    <ProjectContext.Provider value={{ projects, isLoading, addProject, updateProject, removeProject, getProjectBySlug, refreshProjects: fetchInitialProjects }}>
       {children}
     </ProjectContext.Provider>
   );

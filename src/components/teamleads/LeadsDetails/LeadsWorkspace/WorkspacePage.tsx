@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -5,42 +6,49 @@ import {
   ChevronDown, 
   ChevronRight, 
   Calendar, 
-  AlarmClock, 
   Flag,
   Loader2,
-  Folder
+  Folder,
+  Clock
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getTasksAction } from "@/actions/tasks/getAllTask";
 import { getDepartmentsAction } from '@/actions/departments/getDepartment';
-import { Task } from "@/utils/types";
 
 // --- 1. Progress Bar Component ---
 const WorkspaceProgressBar: React.FC<{
   label: string;
   countText: string;
   progress: number;
-}> = ({ label, countText, progress }) => {
+  isExpandable?: boolean;
+  isExpanded?: boolean;
+  onToggle?: () => void;
+}> = ({ label, countText, progress, isExpandable, isExpanded, onToggle }) => {
   return (
-    <div className="mb-8">
-      <div className="flex justify-between items-end mb-3">
-        <div>
-          <h2 className='text-sm font-bold text-gray-800 tracking-tight'>{label}</h2>
-          <p className='text-[11px] text-gray-400 font-bold uppercase tracking-wider'>{countText}</p>
-        </div>
-        <span className='text-sm font-black text-green-500'>{progress || 0}%</span>
+    <div className="mb-6">
+      <div className="flex justify-between items-center mb-2">
+        <h2 className='text-[14px] font-medium text-[#344054]'>{label}</h2>
+        <span className='text-[14px] font-bold text-[#12B76A]'>{progress || 0}%</span>
       </div>
-      <div className="w-full bg-gray-100 rounded-full h-3.5 overflow-hidden">
+      <div className="w-full bg-[#F2F4F7] rounded-full h-2.5 overflow-hidden">
         <motion.div 
           initial={{ width: 0 }}
           animate={{ width: `${progress}%` }}
-          transition={{ duration: 1.5, ease: "easeOut" }}
-          className="h-full rounded-full bg-blue-500" 
-          style={{ 
-            backgroundImage: `linear-gradient(45deg, rgba(255,255,255,0.2) 25%, transparent 25%, transparent 50%, rgba(255,255,255,0.2) 50%, rgba(255,255,255,0.2) 75%, transparent 75%, transparent)`,
-            backgroundSize: '15px 15px'
-          }}
-        ></motion.div>
+          transition={{ duration: 1.2, ease: "easeOut" }}
+          className="h-full rounded-full bg-[#6172F3]" 
+        />
+      </div>
+      <div 
+        className={`flex items-center justify-between mt-2 ${isExpandable ? 'cursor-pointer' : ''}`}
+        onClick={() => isExpandable && onToggle?.()}
+      >
+        <p className='text-[13px] text-[#667085]'>{countText}</p>
+        {isExpandable && (
+          <ChevronDown 
+            size={18} 
+            className={`text-[#667085] transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} 
+          />
+        )}
       </div>
     </div>
   );
@@ -48,22 +56,22 @@ const WorkspaceProgressBar: React.FC<{
 
 // --- 2. Main Workspace Component ---
 const WorkspacePage: React.FC<{ project: any; leadId: string; expanded: boolean; onToggle: () => void }> = ({ project, leadId, expanded, onToggle }) => {
-  const [personalTasks, setPersonalTasks] = useState<Task[]>([]);
+  const [personalTasks, setPersonalTasks] = useState<any[]>([]);
   const [departments, setDepartments] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [showTaskTable, setShowTaskTable] = useState(true); 
   
   const [personalStats, setPersonalStats] = useState({ completed: 0, total: 0, progress: 0 });
   const [overallStats, setOverallStats] = useState({ completed: 0, total: 0, progress: 0 });
 
   const formatDate = (dateStr: string) => {
     if (!dateStr) return 'TBD';
-    return new Date(dateStr).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    const date = new Date(dateStr);
+    return date.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
   };
 
   useEffect(() => {
-    if (expanded) {
-      fetchWorkspaceData();
-    }
+    if (expanded) fetchWorkspaceData();
   }, [expanded, leadId, project.id]);
 
   const fetchWorkspaceData = async () => {
@@ -90,72 +98,56 @@ const WorkspacePage: React.FC<{ project: any; leadId: string; expanded: boolean;
         setOverallStats({ completed: done, total: tasks.length, progress: tasks.length > 0 ? Math.round((done / tasks.length) * 100) : 0 });
       }
     } catch (e) {
-      console.error("Workspace Data Fetch Error:", e);
+      console.error(e);
     } finally {
       setLoading(false);
     }
   };
 
   const getDeptName = (deptId: string | null) => {
-    if (!deptId) return "General"; 
-    const dept = departments.find(d => d.id === deptId || d.departmentId === deptId);
+    if (!deptId) return "General";
+    const dept = departments.find(d => String(d.id) === String(deptId) || String(d.departmentId) === String(deptId));
     return dept ? (dept.name || dept.departmentName) : "General";
   };
 
-  const getStatusDisplay = (task: any) => {
-    const isCompleted = ['DONE', 'COMPLETED'].includes(task.taskStatus?.toUpperCase());
-    const isOverdue = !isCompleted && task.deadline && new Date(task.deadline) < new Date();
-
-    if (isOverdue) {
-      return { label: "OVERDUE", classes: "bg-red-50 text-red-600 border-red-100" };
+  // --- COLOR CONFIGURATION LOGIC ---
+  const getPriorityTheme = (priority: string) => {
+    const p = (priority || 'LOW').toUpperCase();
+    if (p === 'HIGH') {
+        return { bg: 'bg-[#FEF3F2]', text: 'text-[#B42318]', border: 'border-[#FECDCA]', icon: 'text-[#D92D20]' };
     }
-
-    switch (task.taskStatus?.toUpperCase()) {
-      case 'DONE':
-      case 'COMPLETED':
-        return { label: 'COMPLETED', classes: 'bg-green-50 text-green-600 border-green-100' };
-      case 'IN_PROGRESS':
-        return { label: 'IN PROGRESS', classes: 'bg-blue-50 text-blue-600 border-blue-100' };
-      default:
-        return { label: 'TO DO', classes: 'bg-gray-50 text-gray-600 border-gray-100' };
+    if (p === 'MEDIUM' || p === 'MID') {
+        return { bg: 'bg-[#FFFAEB]', text: 'text-[#B54708]', border: 'border-[#FEDF89]', icon: 'text-[#F79009]' };
     }
+    // LOW Priority
+    return { bg: 'bg-[#ECFDF3]', text: 'text-[#027A48]', border: 'border-[#ABEFC6]', icon: 'text-[#12B76A]' };
   };
 
-  const getPriorityDisplay = (priority: string) => {
-    const p = priority?.toUpperCase();
-    switch (p) {
-      case 'HIGH':
-        return { color: 'text-red-600', bg: 'bg-red-50', border: 'border-red-100', label: 'HIGH' };
-      case 'MEDIUM':
-      case 'MID':
-        return { color: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-100', label: 'MID' };
-      default:
-        return { color: 'text-green-600', bg: 'bg-green-50', border: 'border-green-100', label: 'LOW' };
-    }
-  };
-
-  // Resolve project priority styles for the header
-  const projPriority = getPriorityDisplay(project.projectPriority || 'low');
+  const projectTheme = getPriorityTheme(project.projectPriority);
 
   return (
-    <div className="mb-4 bg-white border border-gray-100 rounded-2xl overflow-hidden">
-      {/* Header */}
-      <div className="p-6 flex items-center bg-gray-100 justify-between cursor-pointer transition-colors" onClick={onToggle}>
+    <div className="mb-4 bg-white border border-[#EAECF0] rounded-xl overflow-hidden shadow-sm">
+      {/* Accordion Header */}
+      <div className="p-4 flex items-center justify-between cursor-pointer hover:bg-gray-50/50 transition-all" onClick={onToggle}>
         <div className="flex items-center gap-4">
-          <div className="text-gray-300">{expanded ? <ChevronDown size={22} /> : <ChevronRight size={22} />}</div>
-          <div className="w-12 h-12 flex items-center justify-center">
-             <Folder size={24} className="text-amber-500" fill="currentColor" />
-          </div>
-          <div>
-            <h3 className="text-lg font-black text-gray-900 tracking-tight capitalize">{project?.title}</h3>
-            <p className="text-sm text-gray-400 font-medium line-clamp-1">{project?.description}</p>
+          <div className="text-[#98A2B3]">{expanded ? <ChevronDown size={20} /> : <ChevronRight size={20} />}</div>
+          <div className="relative">
+             <div className="w-1 absolute left-0 top-0 bottom-0 bg-[#D81D9D] rounded-full" />
+             <div className="flex items-center gap-3 pl-3">
+                <div className="w-10 h-10 rounded-lg flex items-center justify-center">
+                    <Folder size={30} className="text-[#FDB022]" fill="#FDB022" />
+                </div>
+                <div>
+                    <h3 className="text-[16px] font-semibold text-[#101828] capitalize">{project?.title || "Project"}</h3>
+                    <p className="text-[13px] text-[#667085] line-clamp-1">{project?.description}</p>
+                </div>
+             </div>
           </div>
         </div>
         
-        {/* Project Priority Flag - Replacing the Status Badge */}
-        <div className={`px-4 py-1.5 rounded-full border text-[10px] font-black uppercase tracking-widest flex items-center gap-2 ${projPriority.bg} ${projPriority.color} ${projPriority.border}`}>
-           <Flag size={12} fill="currentColor" />
-           <span>{projPriority.label} </span>
+        <div className={`px-3 py-1 rounded-full border text-[12px] font-medium flex items-center gap-2 ${projectTheme.bg} ${projectTheme.text} ${projectTheme.border}`}>
+           <Flag size={14} className={projectTheme.icon} fill="currentColor" />
+           <span className="capitalize">{project.projectPriority || 'Low'} Priority</span>
         </div>
       </div>
 
@@ -164,24 +156,22 @@ const WorkspacePage: React.FC<{ project: any; leadId: string; expanded: boolean;
           <motion.div 
             initial={{ height: 0, opacity: 0 }} 
             animate={{ height: 'auto', opacity: 1 }} 
-            exit={{ height: 0, opacity: 0 }} 
-            className="overflow-hidden border-t border-gray-50"
+            exit={{ height: 0, opacity: 0 }}
           >
-            <div className="p-8 bg-white">
-              {/* Team Members Section */}
-              <div className="mb-10">
-                <p className="text-[11px] font-bold text-gray-400 uppercase mb-5 tracking-[0.2em]">Team Leads</p>
+            <div className="px-6 pb-6 pt-2 border-t border-[#EAECF0]">
+              
+              {/* Team Leads Section */}
+              <div className="mt-6 mb-8">
+                <p className="text-[14px] font-medium text-[#667085] mb-4">Team Leads</p>
                 <div className="flex flex-wrap gap-4">
                   {project.members?.map((member: any, idx: number) => (
-                    <div key={idx} className="flex items-center gap-3 p-4 border border-gray-100 rounded-2xl bg-white shadow-sm min-w-[210px]">
-                      <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-bold uppercase shadow-inner">
-                        {(member.firstName?.[0] || member.name?.[0])}{(member.lastName?.[0] || "")}
+                    <div key={idx} className="flex items-center gap-3 p-3 border border-[#EAECF0] rounded-xl bg-white w-full max-w-[240px]">
+                      <div className="w-10 h-10 rounded-full bg-[#F2F4F7] flex items-center justify-center text-[#475467] font-bold text-xs flex-shrink-0">
+                         {member.firstName?.[0] || member.name?.[0]}{member.lastName?.[0] || ""}
                       </div>
-                      <div>
-                        <p className="text-sm font-black text-gray-800 leading-none">{member.name || `${member.firstName} ${member.lastName}`}</p>
-                        <p className="text-[10px] text-gray-400 font-bold tracking-tight mt-1">
-                          {getDeptName(member.departmentId)} 
-                        </p>
+                      <div className="min-w-0">
+                        <p className="text-[14px] font-semibold text-[#101828] truncate">{member.name || `${member.firstName} ${member.lastName}`}</p>
+                        <p className="text-[12px] text-[#667085] truncate">{getDeptName(member.departmentId)}</p>
                       </div>
                     </div>
                   ))}
@@ -189,72 +179,90 @@ const WorkspacePage: React.FC<{ project: any; leadId: string; expanded: boolean;
               </div>
 
               {/* Personal Progress Section */}
-              <div className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm mb-8">
+              <div className="border border-[#EAECF0] rounded-2xl p-6 mb-8">
                 <WorkspaceProgressBar 
                   label="Personal Progress"
                   countText={`${personalStats.completed} of ${personalStats.total} tasks completed`}
                   progress={personalStats.progress}
+                  isExpandable={true}
+                  isExpanded={showTaskTable}
+                  onToggle={() => setShowTaskTable(!showTaskTable)}
                 />
+
+                <AnimatePresence>
+                  {showTaskTable && (
+                    <motion.div 
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      className="mt-6 overflow-hidden"
+                    >
+                      <table className="w-full text-left text-[14px]">
+                        <thead className="text-[#101828] border-b border-[#EAECF0]">
+                          <tr>
+                            <th className="px-4 py-3 font-semibold">Task Title</th>
+                            <th className="px-4 py-3 font-semibold">Status</th>
+                            <th className="px-4 py-3 font-semibold">Priority</th>
+                            <th className="px-4 py-3 font-semibold">Deadline</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#EAECF0]">
+                          {loading ? (
+                            <tr><td colSpan={4} className="p-8 text-center"><Loader2 className="animate-spin inline text-blue-500" /></td></tr>
+                          ) : personalTasks.length === 0 ? (
+                            <tr><td colSpan={4} className="p-8 text-center text-[#667085]">No tasks found</td></tr>
+                          ) : personalTasks.map((task: any) => {
+                            const isDone = ['DONE', 'COMPLETED'].includes(task.taskStatus?.toUpperCase());
+                            const taskTheme = getPriorityTheme(task.taskPriority);
+                            
+                            return (
+                              <tr key={task.id}>
+                                <td className="px-4 py-4 text-[#344054]">{task.title}</td>
+                                <td className="px-4 py-4">
+                                  <span className={`px-2.5 py-1 rounded-lg text-[12px] font-medium border ${isDone ? 'bg-[#ECFDF3] text-[#027A48] border-[#ABEFC6]' : 'bg-[#EFF8FF] text-[#175CD3] border-[#B2DDFF]'}`}>
+                                    {isDone ? 'Completed' : 'In Progress'}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-4">
+                                    <div className={`flex items-center gap-2 ${taskTheme.text}`}>
+                                        <Flag size={14} className={taskTheme.icon} fill="currentColor" />
+                                        <span className="capitalize">{task.taskPriority?.toLowerCase() || 'low'}</span>
+                                    </div>
+                                </td>
+                                <td className="px-4 py-4">
+                                    <span className={`${taskTheme.text} flex items-center gap-2`}>
+                                        {formatDate(task.deadline)}
+                                        {task.taskPriority?.toUpperCase() === 'HIGH' && <Clock size={14} />}
+                                    </span>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
 
-              {/* Task Table */}
-              <div className="rounded-2xl border border-gray-100 overflow-hidden mb-10 bg-white shadow-sm">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="bg-gray-50/50 border-b border-gray-100">
-                      <th className="p-5 font-bold text-gray-400 uppercase tracking-wider">Task Title</th>
-                      <th className="p-5 font-bold text-gray-400 uppercase tracking-wider">Status</th>
-                      <th className="p-5 font-bold text-gray-400 uppercase tracking-wider">Priority</th>
-                      <th className="p-5 font-bold text-gray-400 uppercase tracking-wider">Deadline</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-50">
-                    {loading ? (
-                      <tr><td colSpan={4} className="p-12 text-center"><Loader2 className="animate-spin inline text-blue-500" /></td></tr>
-                    ) : personalTasks.length === 0 ? (
-                      <tr><td colSpan={4} className="p-10 text-center text-gray-400 font-bold uppercase">No tasks assigned</td></tr>
-                    ) : personalTasks.map((task: any) => {
-                      const status = getStatusDisplay(task);
-                      const priority = getPriorityDisplay(task.taskPriority);
-                      
-                      return (
-                        <tr key={task.id} className="hover:bg-gray-50/30 transition-colors">
-                          <td className="p-5 font-bold text-gray-800">{task.title}</td>
-                          <td className="p-5">
-                            <span className={`px-3 py-1.5 rounded-lg font-black text-[10px] border uppercase tracking-tighter ${status.classes}`}>
-                              {status.label}
-                            </span>
-                          </td>
-                          <td className="p-5">
-                              <div className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border font-black text-[10px] uppercase tracking-tighter ${priority.bg} ${priority.color} ${priority.border}`}>
-                                  <Flag size={10} fill="currentColor" />
-                                  <span>{priority.label}</span>
-                              </div>
-                          </td>
-                          <td className="p-5 font-bold text-gray-400">{formatDate(task.deadline)}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Overall Project Progress Section */}
-              <div className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
+              {/* Overall Progress Section */}
+              <div className="border border-[#EAECF0] rounded-2xl p-6 mb-6">
                 <WorkspaceProgressBar 
                   label="Project Progress (Overall)"
-                  countText={`${overallStats.completed} of ${overallStats.total} total project tasks completed`}
+                  countText={`${overallStats.completed} of ${overallStats.total} tasks completed across all collaborators`}
                   progress={overallStats.progress}
                 />
               </div>
 
-              {/* Start & End Dates Footer */}
-              <div className="mt-10 pt-8 border-t border-gray-200 flex justify-between text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">
-                <div className="flex items-center gap-2 text-blue-500/70">
-                    <Calendar size={16} /> Start Date – {formatDate(project.createdAt)}
+              {/* Footer Dates */}
+              <div className="flex items-center justify-between pt-4 text-[13px] text-[#667085]">
+                <div className="flex items-center gap-2">
+                    <Calendar size={18} className="text-[#98A2B3]" />
+                    <span>Start Date – {formatDate(project.createdAt)}</span>
                 </div>
-                <div className="flex items-center gap-2 text-red-500/70">
-                    <AlarmClock size={16} /> Deadline – {formatDate(project.deadline)}
+                <div className="flex items-center gap-2">
+                    <Clock size={18} className="text-[#98A2B3]" />
+                    <span>Deadline – {formatDate(project.deadline)}</span>
                 </div>
               </div>
             </div>

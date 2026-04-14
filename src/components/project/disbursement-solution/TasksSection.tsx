@@ -2,15 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import {
-  ListTodo,
-  Plus,
-  MoreVertical,
-  Flag,
-  Trash2,
-  Edit2,
-  Search,
-  X,
-  Loader2,
+  ListTodo,Plus,MoreVertical,Flag,Trash2,Edit2,Search,X,Loader2,
 } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { usePathname } from "next/navigation";
@@ -25,10 +17,12 @@ import { assignTaskAction } from "@/actions/tasks/assignTask";
 import { getMembers } from "@/actions/members/getMembers";
 import { getUsersAction, User } from "@/actions/users/getAllUsers";
 import { getTasksByUserAction } from "@/actions/tasks/getUserTasks";
+import { useUser } from "@/context/UserContext"; 
 
 export default function TasksSection({ projectId }: { projectId: string }) {
   const { showToast } = useToast();
   const pathname = usePathname();
+  const { realUser } = useUser(); // Get authenticated user
 
   const [tasks, setTasks] = useState<any[]>([]);
   const [systemUsers, setSystemUsers] = useState<User[]>([]);
@@ -40,11 +34,12 @@ export default function TasksSection({ projectId }: { projectId: string }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [showOnlyMyTasks, setShowOnlyMyTasks] = useState(false);
 
-  const currentUserId = "U-JDY12J1WRDXF7H"; 
+  // Use the ID from context instead of hardcoded string
+  const currentUserId = realUser?.userId; 
 
   const loadData = useCallback(
     async (isSilent = false) => {
-      if (!projectId) return;
+      if (!projectId || !currentUserId) return; // Wait for userId before loading
       if (!isSilent) setIsLoading(true);
       try {
         const [usersRes, membersRes] = await Promise.all([
@@ -78,7 +73,6 @@ export default function TasksSection({ projectId }: { projectId: string }) {
             return {
               id: userId,
               name: `${fName} ${lName}`.trim() || m.email || "Unknown Member",
-              // avatar: userMatch?.avatar || null,
             };
           });
           setProjectMembers(mappedMembers);
@@ -89,7 +83,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
         setIsLoading(false);
       }
     },
-    [projectId, showOnlyMyTasks]
+    [projectId, showOnlyMyTasks, currentUserId]
   );
 
   useEffect(() => {
@@ -99,10 +93,8 @@ export default function TasksSection({ projectId }: { projectId: string }) {
   const hydratedTasks = useMemo(() => {
     const me = systemUsers.find(u => u.id === currentUserId);
     const myName = me ? `${me.firstName} ${me.lastName}` : "Me";
-    // const myAvatar = me?.avatar || null;
 
     return tasks.map((task) => {
-      // Robust ID check: Looks for common API patterns
       const assigneeId =
         task.assigneeId || 
         task.userId || 
@@ -113,7 +105,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
 
       let owner = { name: "Unassigned", avatar: null };
       
-      if (showOnlyMyTasks || assigneeId === currentUserId) {
+      if (currentUserId && assigneeId === currentUserId) {
         owner = { name: myName, avatar: null };
       } else if (assigneeId) {
         const match = projectMembers.find((m) => m.id === assigneeId) || 
@@ -126,7 +118,6 @@ export default function TasksSection({ projectId }: { projectId: string }) {
         }
       }
       
-      // If still unassigned but we have a user object inside the task, use it
       if (owner.name === "Unassigned" && task.user) {
         owner = {
             name: `${task.user.firstName || ''} ${task.user.lastName || ''}`.trim() || task.user.name || "Member",
@@ -136,22 +127,14 @@ export default function TasksSection({ projectId }: { projectId: string }) {
 
       return { ...task, owner };
     });
-  }, [tasks, projectMembers, systemUsers, showOnlyMyTasks]);
-
-  const handleDelete = async (taskId: string) => {
-    if (!confirm("Delete this task?")) return;
-    try {
-      const res = await deleteTaskAction(taskId);
-      if (res?.message || res?.status) {
-        showToast("Task deleted", "success");
-        loadData(true);
-      }
-    } catch (error) {
-      showToast("Error deleting", "error");
-    }
-  };
+  }, [tasks, projectMembers, systemUsers, currentUserId]);
 
   const handleFormSubmit = async (data: any, selectedUserIds?: string[]) => {
+    if (!currentUserId) {
+        showToast("Session expired. Please log in.", "error");
+        return;
+    }
+
     try {
       const payload: CreateTaskPayload = {
         ...data,
@@ -159,6 +142,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
         projectId,
         taskType: "PROJECT",
         taskStatus: editingTask ? data.taskStatus : "TO_DO",
+        createdBy: currentUserId, 
       };
 
       const res: any = editingTask 
@@ -167,9 +151,16 @@ export default function TasksSection({ projectId }: { projectId: string }) {
 
       if (res?.success || res?.status) {
         const finalId = res.data?.id || editingTask?.id;
-        if (finalId && selectedUserIds?.length) {
-          await assignTaskAction(finalId, selectedUserIds, pathname);
+        
+        // If creating a new task and no assignees selected, assign to self
+        const assignees = selectedUserIds?.length 
+            ? selectedUserIds 
+            : [currentUserId];
+
+        if (finalId) {
+          await assignTaskAction(finalId, assignees, pathname);
         }
+
         showToast("Success", "success");
         setIsModalOpen(false);
         setEditingTask(null);
@@ -179,7 +170,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
       showToast("Error saving task", "error");
     }
   };
-
+  
   const filteredTasks = hydratedTasks.filter((task) =>
     task.title?.toLowerCase().includes(searchQuery.toLowerCase())
   );
@@ -202,15 +193,28 @@ export default function TasksSection({ projectId }: { projectId: string }) {
     }
   };
 
+  const handleDelete = async (taskId: string) => {
+    if (!confirm("Delete this task?")) return;
+    try {
+      const res = await deleteTaskAction(taskId);
+      if (res?.message || res?.status) {
+        showToast("Task deleted", "success");
+        loadData(true);
+      }
+    } catch (error) {
+      showToast("Error deleting", "error");
+    }
+  };
+
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden mt-8">
+    <div className="bg-white border border-white overflow-hidden ">
       <div className="p-6">
         <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-[#3B82F6] rounded-lg text-white">
               <ListTodo size={20} />
             </div>
-            <h2 className="text-xl font-bold text-[#101828]">Project Tasks</h2>
+            <h2 className="text-xl font-bold text-[#101828]">All Tasks</h2>
           </div>
 
           <div className="flex items-center gap-3 w-full sm:w-auto">
