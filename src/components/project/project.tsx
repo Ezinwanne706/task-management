@@ -11,8 +11,7 @@ import { useProjects } from '@/context/ProjectContext';
 import { useUser } from '@/context/UserContext';
 
 function ProjectContent() {
-  const { projects, loading: projectsLoading } = useProjects();
-  // FIXED: Renaming realUser to currentUser to match your component logic
+  const { projects, isLoading: projectsLoading } = useProjects();
   const { realUser: currentUser, isLoading: userLoading } = useUser();
   
   const searchParams = useSearchParams(); 

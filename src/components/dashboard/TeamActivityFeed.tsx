@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
@@ -43,52 +42,48 @@ export default function TeamActivityFeed() {
         setIsLoading(true);
         try {
             const [taskRes, userRes] = await Promise.all([
-                // REMOVED unsupported sortBy and sortOrder to fix build error
-                getTasksAction({ 
-                    pageSize: 15, // Fetch slightly more to ensure we have recent items
-                }),
+                getTasksAction({ pageSize: 15 }),
                 getUsersAction({ pageSize: 100 }) 
             ]);
 
             const rawTasks = Array.isArray(taskRes.data) ? taskRes.data : [];
             const allUsers = Array.isArray(userRes.data) ? userRes.data : [];
 
-            // --- MANUAL SORTING ---
-            // Sort by createdAt in frontend since API doesn't support sortBy
+            // 1. Sort tasks by newest first
             const tasks = [...rawTasks].sort((a: any, b: any) => {
-                const dateA = new Date(a.createdAt || a.createdAtDate || 0).getTime();
-                const dateB = new Date(b.createdAt || b.createdAtDate || 0).getTime();
-                return dateB - dateA; // Newest first
-            }).slice(0, 6); // Take top 6 for the feed
+                const dateA = new Date(a.createdAt || 0).getTime();
+                const dateB = new Date(b.createdAt || 0).getTime();
+                return dateB - dateA;
+            }).slice(0, 6);
 
             const mappedActivities = tasks.map((task: any) => {
-                const aId = task.assigneeId;
-                const user = allUsers.find((u: any) => 
-                    String(u.id) === String(aId) || 
-                    String(u.userId) === String(aId)
-                );
+                // FIX: Check assigneeIds array first, then fallback to assigneeId
+                // This ensures Chigozim's ID is picked up correctly
+                const targetId = task.assigneeIds?.[0] || task.assigneeId;
 
-                const status = (task.taskStatus || task.status || "").toUpperCase();
-                let action = 'added a new task';
-                
-                if (status === 'DONE' || status === 'COMPLETED') {
-                    action = 'completed task';
-                } else if (status === 'IN_PROGRESS') {
-                    action = 'started working on';
-                }
+                // FIX: Strict user finding to prevent "First User" fallback
+                const user = allUsers.find((u: any) => {
+                    const uId = String(u.id || u.userId);
+                    return targetId && uId === String(targetId);
+                });
 
-                const fName = user?.firstName || "";
-                const lName = user?.lastName || "";
+                // Determine Action Text based on Status
+                const status = (task.taskStatus || "").toUpperCase();
+                let actionLabel = 'added a new task';
+                if (status === 'COMPLETED' || status === 'DONE') actionLabel = 'completed task';
+                if (status === 'IN_PROGRESS') actionLabel = 'started working on';
+
+                // Handle Names safely
+                const fName = user?.firstName;
+                const lName = user?.lastName;
                 
-                const fullName = (fName || lName) ? `${fName} ${lName}`.trim() : 'Team Member';
-                const initials = (fName && lName) 
-                    ? `${fName[0]}${lName[0]}` 
-                    : fName ? fName.substring(0, 2) : "TM";
+                const fullName = fName ? `${fName} ${lName || ''}`.trim() : 'Team Member';
+                const initials = fName ? `${fName[0]}${lName?.[0] || ''}` : "TM";
 
                 return {
                     name: fullName,
-                    action: action,
-                    task: task.title || task.name || 'Untitled Task',
+                    action: actionLabel,
+                    task: task.title || 'Untitled Task',
                     time: task.createdAt ? formatTimeAgo(new Date(task.createdAt)) : 'Just now',
                     initials: initials.toUpperCase()
                 };
@@ -143,12 +138,13 @@ export default function TeamActivityFeed() {
                     <div className="flex-1 flex items-center justify-center">
                         <Loader2 className="animate-spin text-blue-600 w-8 h-8" />
                     </div>
+                ) : activities.length === 0 ? (
+                    <div className="flex-1 flex flex-col items-center justify-center text-gray-400">
+                        <p className="text-sm">No recent activity</p>
+                    </div>
                 ) : (
                     activities.map((activity, idx) => (
-                        <ActivityItem
-                            key={idx}
-                            {...activity}
-                        />
+                        <ActivityItem key={idx} {...activity} />
                     ))
                 )}
             </div>

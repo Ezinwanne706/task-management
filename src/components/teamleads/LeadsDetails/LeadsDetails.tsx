@@ -140,7 +140,7 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose, roles }) =
               </button>
             </div>
             <nav className="flex items-center gap-2 text-sm">
-              <span onClick={onClose} className="text-gray-400 cursor-pointer hover:text-gray-600">Staff Directory</span>
+              <span onClick={onClose} className="text-gray-400 cursor-pointer hover:text-gray-600">Team Leads</span>
               <span className="text-gray-300">/</span>
               <span className={currentView === "profile" ? "text-gray-900 font-medium" : "text-gray-400 capitalize"}>{lead?.name}</span>
               {currentView !== "profile" && (
@@ -161,7 +161,7 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose, roles }) =
           <div className="flex flex-col items-center md:items-start">
             <h3 className="text-xl md:text-xl font-bold text-gray-900 leading-tight capitalize">{lead?.name}</h3>
             <div className="flex flex-wrap justify-center md:justify-start items-center gap-x-2 text-gray-500 text-xs md:text-sm mt-1">
-              <span className="uppercase font-semibold text-blue-600">{lead?.role?.replace(/_/g, ' ')}</span>
+              <span className="uppercase text-gray-500">{lead?.role?.replace(/_/g, ' ')}</span>
               <span className="text-gray-300">•</span>
               <span className="uppercase">{lead?.department}</span>
               <span className="text-gray-300">•</span>

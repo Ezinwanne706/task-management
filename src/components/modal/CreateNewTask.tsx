@@ -253,7 +253,7 @@ export default function CreateTaskModal({
                   <label className="block text-sm font-bold text-gray-700 mb-2">Priority</label>
                   <select value={taskPriority} onChange={(e) => setTaskPriority(e.target.value as any)} className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl text-sm bg-white outline-none appearance-none">
                       <option value="LOW">Low</option>
-                      <option value="MID">Medium</option>
+                      <option value="MEDIUM">Medium</option>
                       <option value="HIGH">High</option>
                   </select>
                   <Flag className="absolute left-4 bottom-3.5 w-4 h-4 text-green-600 fill-green-600" />

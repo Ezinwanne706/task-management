@@ -11,7 +11,7 @@ import AddMembersStep from './AddMembersStep';
 import ReviewStep from './ReviewStep';
 
 import { useProjects } from '@/context/ProjectContext';
-import { useUser } from '@/context/UserContext'; // Import the User Context
+import { useUser } from '@/context/UserContext'; 
 import { createProject, CreateProjectPayload } from '@/actions/projects/createProject';
 import { getUsersAction, User } from '@/actions/users/getAllUsers';
 

@@ -43,7 +43,7 @@ export default function DisbursementSolutionPage() {
           {/* Pass teamLeads prop */}
           <MembersSection projectId={project.id} />
           <div id="files-section">
-            <FilesSection />
+            <FilesSection projectId={project.id} />
           </div>
           <div id="comments-section">
             <CommentsSection projectId={project.id} 
