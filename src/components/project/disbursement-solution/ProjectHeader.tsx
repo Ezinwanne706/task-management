@@ -1,15 +1,13 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
 import {
     ChevronDown,
-    ChevronUp,
     MessageSquare,
     Bell,
     MoreHorizontal,
-    CheckCircle2,
     Calendar,
-    AlertCircle,
     User2,
     Flag,
     Pencil,
@@ -17,14 +15,16 @@ import {
     X,
     Loader2,
     AlertTriangle,
+    CheckCircle2
 } from 'lucide-react';
 import { useRouter } from 'next/navigation'; 
-import HydrationSafeButton from '@/components/ui/HydrationSafeButton';
 import { Project, useProjects } from '@/context/ProjectContext'; 
 import { useToast } from '@/components/ui/toast'; 
-import ProjectDetailsStep from '../ProjectForm/ProjectDetailsStep'; 
 import { editProject } from '@/actions/projects/editProjects';
 import { deleteProject } from '@/actions/projects/deleteProject';
+import { getUsersAction, User } from '@/actions/users/getAllUsers';
+import { getTasksAction } from '@/actions/tasks/getAllTask'; 
+import ProjectDetailsStep from '../ProjectForm/ProjectDetailsStep';
 
 interface ProjectHeaderProps {
     project: Project;
@@ -39,287 +39,241 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
-    const [isDeleting, setIsDeleting] = useState(false);
-    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-    const [animatedProgress, setAnimatedProgress] = useState(0);
-    const [imageError, setImageError] = useState(false);
+    const [isVerifying, setIsVerifying] = useState(false);
     
-    const menuRef = useRef<HTMLDivElement>(null);
-
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [showWarningModal, setShowWarningModal] = useState(false);
+    
     const [editFormData, setEditFormData] = useState({
-        title: project.title ,
+        title: project.title || '',
         description: project.description || '',
         deadline: project.deadline ? new Date(project.deadline).toISOString().split('T')[0] : '',
-        priority: project.priority || 'low',
     });
+
+    const [animatedProgress, setAnimatedProgress] = useState(0);
+    const [creatorName, setCreatorName] = useState('Loading...');
+    const menuRef = useRef<HTMLDivElement>(null);
+
+    const totalTasks = project.tasks?.total || 0;
+    const completedTasks = project.tasks?.completed || 0;
+    const ongoingTasksCount = totalTasks - completedTasks;
+    const tasksDueSoon = project.tasks?.dueSoon || 0;
 
     useEffect(() => {
         setEditFormData({
-            title: project.title ,
+            title: project.title || '',
             description: project.description || '',
             deadline: project.deadline ? new Date(project.deadline).toISOString().split('T')[0] : '',
-            priority: project.priority || 'low',
         });
+        setAnimatedProgress(project.progress || 0);
     }, [project]);
 
     useEffect(() => {
-        const timer = setTimeout(() => setAnimatedProgress(project.progress || 0), 100);
-        return () => clearTimeout(timer);
-    }, [project.progress]);
-
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-                setIsMenuOpen(false);
+        const fetchCreator = async () => {
+            if (!project.createdBy) return setCreatorName('System');
+            const res = await getUsersAction({ pageSize: 100 });
+            if (res.success) {
+                const match = res.data.find((u: User) => u.id === project.createdBy);
+                if (match) setCreatorName(`${match.firstName} ${match.lastName}`);
             }
         };
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
+        fetchCreator();
+    }, [project.createdBy]);
 
-    const handleEditInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-        const { name, value } = e.target;
-        setEditFormData(prev => ({ ...prev, [name]: value }));
-    };
-
-    const handleSave = async (e?: React.MouseEvent) => {
-        if (e) e.preventDefault(); 
-        if (!project.id) {
-            showToast("Project ID is missing", "error");
-            return;
-        }
-
-        setIsSaving(true);
+    // RESTORED DELETE LOGIC: Verifies task status before showing modal
+    const initiateDelete = async () => {
+        setIsMenuOpen(false);
+        setIsVerifying(true);
         try {
-            const isoDate = editFormData.deadline 
-                ? new Date(editFormData.deadline).toISOString() 
-                : new Date().toISOString();
-
-            const response = await editProject(project.id, {
-                title: editFormData.title,
-                description: editFormData.description,
-                deadline: isoDate,
-                dueDate: isoDate,
-            });
-
-            if (response?.status) {
-                const newSlug = editFormData.title.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '');
-                updateProject(project.id, {
-                    ...project,
-                    title: editFormData.title,
-                    description: editFormData.description,
-                    deadline: isoDate,
-                    priority: editFormData.priority as any,
-                    slug: newSlug
-                });
-
-                showToast(response.message || "Project updated!", "success");
-                setIsEditing(false);
-
-                if (newSlug !== project.slug) {
-                    router.push(`/dashboard/projects/${newSlug}`);
+            const res = await getTasksAction({ projectId: project.id });
+            if (res.success && res.data) {
+                const hasInProgress = res.data.some((task: any) => task.taskStatus === 'IN_PROGRESS');
+                if (hasInProgress) {
+                    setShowWarningModal(true);
                 } else {
-                    router.refresh(); 
+                    setShowDeleteModal(true);
                 }
             } else {
-                showToast(response?.message || "Update failed", "error");
+                // Fallback to local count if API call fails
+                if (ongoingTasksCount > 0) setShowWarningModal(true);
+                else setShowDeleteModal(true);
             }
-        } catch (error: any) {
-            showToast(error.message || "An error occurred", "error");
+        } catch (error) {
+            showToast("Failed to verify task statuses", "error");
+        } finally {
+            setIsVerifying(false);
+        }
+    };
+
+    const confirmDelete = async () => {
+    try {
+        const res = await deleteProject(project.id);
+        console.log("Delete response:", res);
+        if (res && res.status === true) {
+            showToast("Project deleted successfully", "success");
+            removeProject(project.id);
+            setShowDeleteModal(false);
+            router.push('/dashboard/projects');
+            router.refresh();
+        } else {
+            showToast(res?.message || "Delete failed", "error");
+        }
+    } catch (error) {
+        console.error("Delete error:", error);
+        showToast("An unexpected error occurred", "error");
+    }
+};
+
+    const handleSaveEdit = async () => {
+        setIsSaving(true);
+        try {
+            const formattedDate = new Date(editFormData.deadline).toISOString();
+            const res = await editProject(project.id, {
+                title: editFormData.title,
+                description: editFormData.description.trim() || " ", 
+                deadline: formattedDate,
+                dueDate: formattedDate,
+            });
+
+            if (res) {
+                const updatedData = res.data || res;
+                updateProject(project.id, updatedData);
+                setIsEditing(false);
+                showToast("Project updated successfully", "success");
+                router.refresh();
+            }
+        } catch (error) {
+            showToast("Update failed", "error");
         } finally {
             setIsSaving(false);
         }
     };
 
-    const handleConfirmDelete = async () => {
-        setIsDeleting(true);
-        try {
-            const response = await deleteProject(project.id);
-            if (response.status || response.success) {
-                showToast("Project deleted successfully", "success");
-                removeProject(project.id);
-                router.push('/dashboard/project');
-            } else {
-                showToast(response.message || "Failed to delete project", "error");
-            }
-        } catch (error: any) {
-            showToast("Network error occurred", "error");
-        } finally {
-            setIsDeleting(false);
-            setShowDeleteConfirm(false);
-        }
-    };
-
-    // --- Dynamic Color Logic (Synced with ProjectCard) ---
-    const getPriorityColor = (priority: string) => {
-        switch (priority?.toLowerCase()) {
-            case 'high': return 'bg-red-50 text-red-600 border-red-100';
-            case 'mid': return 'bg-amber-50 text-amber-600 border-amber-100';
-            default: return 'bg-green-50 text-green-600 border-green-100';
-        }
-    };
-
-    const getProgressTheme = (val: number) => {
-        if (val < 30) return { color: '#EF4444' }; // Red
-        if (val < 80) return { color: '#D97706' }; // Amber
-        return { color: '#16A34A' }; // Green
-    };
-
-    const theme = getProgressTheme(project.progress || 0);
-
-    const createdByName = project.createdBy?.name || 'Unknown User';
-    const createdByAvatar = project.createdBy?.avatar || '/Profile.svg';
-
     return (
-        <header id='project-summary' className='p-6 sm:p-8 bg-white transition-all duration-300'>
-            {/* ... Top Navigation Row ... */}
-            <div className='flex justify-between items-center relative'>
+        <header className='p-6 sm:p-10 bg-white border-b border-gray-100 relative'>
+            <div className='flex justify-between items-start mb-10'>
                 <div className='flex items-center gap-4'>
-                    <div className='bg-blue-600 p-2 rounded-xl text-white font-bold text-xl w-12 h-12 flex items-center justify-center shadow-sm'>
-                        {(project.title || "U").charAt(0).toUpperCase()}
+                    <div className='bg-[#4F46E5] p-2 rounded-xl text-white font-bold text-xl w-14 h-14 flex items-center justify-center shadow-md'>
+                        {(project.title || "P").charAt(0).toUpperCase()}
                     </div>
-                    <HydrationSafeButton onClick={() => setIsOpen(!isOpen)} className='flex items-center gap-2 group text-left'>
-                        <h1 className='text-2xl md:text-3xl font-bold text-gray-900'>{project.title || "Untitled Project"}</h1>
-                        {isOpen ? <ChevronUp className='text-gray-400 shrink-0' size={24} /> : <ChevronDown className='text-gray-400 shrink-0' size={24} />}
-                    </HydrationSafeButton>
+                    <button onClick={() => setIsOpen(!isOpen)} className='flex items-center gap-2 outline-none group text-left'>
+                        <h1 className='text-3xl font-extrabold text-[#101828]'>{project.title}</h1>
+                        <ChevronDown className={`text-gray-400 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} size={28} />
+                    </button>
                 </div>
 
-                <div className='flex items-center gap-3'>
-                    <HydrationSafeButton className='p-2.5 text-gray-500 hover:bg-gray-50 rounded-xl'><MessageSquare size={22} /></HydrationSafeButton>
-                    <div className='relative'><HydrationSafeButton className='p-2.5 text-gray-500 hover:bg-gray-50 rounded-xl relative'><Bell size={22} /><span className='absolute top-2 right-2 bg-blue-600 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center border-2 border-white font-bold'>{project.tasks?.dueSoon || 0}</span></HydrationSafeButton></div>
+                <div className='flex items-center gap-4'>
+                    <button className='p-3 text-gray-400 hover:bg-gray-50 rounded-2xl transition-all relative'>
+                        {isVerifying && <Loader2 className="absolute inset-0 m-auto animate-spin text-blue-600" size={20} />}
+                        <MessageSquare size={24} className={isVerifying ? 'opacity-20' : ''} />
+                    </button>
+                    <button className='p-3 text-gray-400 hover:bg-gray-50 rounded-2xl relative transition-all'>
+                        <Bell size={24} />
+                        <span className='absolute top-2 right-2 bg-blue-600 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center border-2 border-white font-bold'>{tasksDueSoon}</span>
+                    </button>
                     <div className='relative' ref={menuRef}>
-                        <HydrationSafeButton onClick={() => setIsMenuOpen(!isMenuOpen)} className={`p-2.5 rounded-xl transition-all ${isMenuOpen ? 'bg-gray-100' : 'text-gray-500 hover:bg-gray-50'}`}><MoreHorizontal size={22} /></HydrationSafeButton>
+                        <button onClick={() => setIsMenuOpen(!isMenuOpen)} className='p-3 text-gray-500 hover:bg-gray-50 rounded-2xl transition-all'><MoreHorizontal size={24} /></button>
                         {isMenuOpen && (
-                            <div className='absolute right-0 mt-2 w-48 bg-white border border-gray-100 rounded-2xl shadow-xl z-50 py-2'>
-                                <button onClick={() => { setIsMenuOpen(false); setIsEditing(true); }} className='w-full flex items-center gap-3 px-4 py-3 text-sm font-bold text-gray-600 hover:bg-gray-50 transition-colors'><Pencil size={18} className='text-blue-500' /> Edit Project</button>
-                                <div className='h-px bg-gray-50 mx-2' />
-                                <button onClick={() => { setIsMenuOpen(false); setShowDeleteConfirm(true); }} className='w-full flex items-center gap-3 px-4 py-3 text-sm font-bold text-red-600 hover:bg-red-50 transition-colors'><Trash2 size={18} className='text-red-500' /> Delete Project</button>
+                            <div className='absolute right-0 mt-3 w-52 bg-white border border-gray-100 rounded-2xl shadow-2xl z-50 py-2'>
+                                <button onClick={() => { setIsEditing(true); setIsMenuOpen(false); }} className='w-full flex items-center gap-3 px-5 py-3 text-sm font-bold text-gray-700 hover:bg-gray-50 text-left transition-colors'>
+                                    <Pencil size={18} /> Edit Project
+                                </button>
+                                <button onClick={initiateDelete} disabled={isVerifying} className='w-full flex items-center gap-3 px-5 py-3 text-sm font-bold text-red-600 hover:bg-red-50 text-left transition-colors'>
+                                    {isVerifying ? <Loader2 size={18} className="animate-spin" /> : <Trash2 size={18} />} Delete Project
+                                </button>
                             </div>
                         )}
                     </div>
                 </div>
             </div>
 
-            <div className={`transition-all duration-500 ease-in-out overflow-hidden ${isOpen ? 'max-h-[2000px] mt-10 opacity-100' : 'max-h-0 opacity-0'}`}>
-                {/* ... Details Row ... */}
-                <div className='mb-10'>
-                    <p className='text-[11px] font-bold text-gray-400 tracking-widest mb-6 uppercase'>Details</p>
-                    <div className='flex flex-wrap gap-8 md:gap-16'>
-                        <div className='flex items-center gap-4'>
-                            <div className='w-12 h-12 flex items-center justify-center bg-yellow-50/50 rounded-xl text-yellow-500'><CheckCircle2 size={24} /></div>
-                            <div className='flex flex-col gap-1'>
-                                <p className='text-xs text-gray-400 font-medium'>Status</p>
-                                <span className='w-fit text-[11px] px-3 py-1 bg-blue-50 text-blue-600 rounded-full font-bold'>{project.status || 'In Progress'}</span>
-                            </div>
-                        </div>
-
-                        <div className='flex items-center gap-4'>
-                            <div className='w-12 h-12 flex items-center justify-center bg-purple-50/50 rounded-xl text-purple-500'><Calendar size={24} /></div>
-                            <div>
-                                <p className='text-xs text-gray-400 font-medium'>Deadline</p>
-                                <p className='text-sm font-bold text-gray-700'>{project.deadline ? new Date(project.deadline).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) : 'No deadline'}</p>
-                            </div>
-                        </div>
-
-                        <div className='flex items-center gap-4'>
-                            <div className='w-12 h-12 flex items-center justify-center bg-cyan-50/50 rounded-xl text-cyan-500'><AlertCircle size={24} /></div>
-                            <div>
-                                <p className='text-xs text-gray-400 font-medium'>Priority</p>
-                                <div className={`flex items-center gap-1.5 px-3 py-1 border rounded-full text-[11px] font-bold ${getPriorityColor(project.priority)}`}><Flag size={12} fill='currentColor' /> {project.priority || 'Low'}</div>
-                            </div>
-                        </div>
-
-                        <div className='flex items-center gap-4'>
-                            <div className='w-12 h-12 flex items-center justify-center bg-pink-50/50 rounded-xl text-pink-500'><User2 size={24} /></div>
-                            <div>
-                                <p className='text-xs text-gray-400 font-medium'>Created By</p>
-                                <div className='flex items-center gap-2'>
-                                    <div className='w-6 h-6 rounded-full overflow-hidden bg-gray-100'>
-                                        {!imageError ? <img src={createdByAvatar} alt={createdByName} className='w-full h-full object-cover' onError={() => setImageError(true)} /> : <div className='w-full h-full bg-blue-500 flex items-center justify-center text-white text-[10px] font-bold'>{createdByName.charAt(0)}</div>}
-                                    </div>
-                                    <p className='text-sm font-bold text-gray-700'>{createdByName}</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+            <div className={`transition-all duration-500 overflow-hidden ${isOpen ? 'max-h-[2000px] opacity-100' : 'max-h-0 opacity-0'}`}>
+                <h3 className='text-[11px] font-black text-gray-400 uppercase tracking-[0.15em] mb-4'>Details</h3>
+                <div className='grid grid-cols-2 lg:grid-cols-4 gap-8 mb-12'>
+                    <DetailItem label="Status" value="In Progress" type="status" icon={<CheckCircle2 size={20} className="text-[#EAAA08]" />} bg="bg-[#FEF9C3]" />
+                    <DetailItem label="Deadline" value={project.deadline ? new Date(project.deadline).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : 'N/A'} icon={<Calendar size={20} className="text-[#7C3AED]" />} bg="bg-[#F5F3FF]" />
+                    <DetailItem label="Priority" value={project.projectPriority || "High"} type="priority" icon={<AlertTriangle size={20} className="text-[#0086C9]" />} bg="bg-[#F0F9FF]" />
+                    <DetailItem label="Created By" value={creatorName} icon={<User2 size={20} className="text-[#E11D48]" />} bg="bg-[#FFF1F2]" />
                 </div>
+
+                <h3 className='text-[11px] font-black text-gray-400 uppercase tracking-[0.15em] mb-4'>Description</h3>
+                <p className='text-[15px] text-gray-600 leading-relaxed max-w-5xl mb-12'>{project.description}</p>
 
                 <div className='mb-12'>
-                    <p className='text-[11px] font-bold text-gray-400 tracking-widest mb-3 uppercase'>Description</p>
-                    <p className='text-base text-gray-600 max-w-5xl leading-relaxed'>{project.description }</p>
-                </div>
-
-                {/* --- STRIPED PROGRESS BAR (Calculated Like Card) --- */}
-                <div>
-                    <div className='flex justify-between items-center mb-4'>
-                        <h2 className='text-[11px] font-bold text-gray-400 tracking-widest uppercase'>
-                            Progress 
-                            <span className='font-bold ml-1' style={{ color: theme.color }}>
-                                ({project.tasks?.completed || 0}/{project.tasks?.total || 0})
-                            </span>
-                        </h2>
-                        <span className='text-sm font-black' style={{ color: theme.color }}>
-                            {project.progress || 0}%
-                        </span>
+                    <div className='flex justify-between items-end mb-4'>
+                        <h3 className='text-[11px] font-black text-gray-400 uppercase tracking-[0.15em]'>
+                            Progress <span className='text-red-500 ml-1'>({completedTasks}/{totalTasks})</span>
+                        </h3>
+                        <span className='text-lg font-bold text-red-500'>{project.progress || 0}%</span>
                     </div>
-                    <div className='w-full h-3.5 bg-gray-100 rounded-full mb-10 overflow-hidden'>
+                    <div className='w-full h-2.5 bg-gray-100 rounded-full overflow-hidden'>
                         <div 
-                            className='h-full rounded-full transition-all duration-1000' 
+                            className='h-full bg-[#D92D20] transition-all duration-1000' 
                             style={{ 
-                                width: `${animatedProgress}%`, 
-                                backgroundColor: theme.color,
-                                backgroundImage: `linear-gradient(45deg, rgba(255,255,255,0.35) 25%, transparent 25%, transparent 50%, rgba(255,255,255,0.35) 50%, rgba(255,255,255,0.35) 75%, transparent 75%, transparent)`,
-                                backgroundSize: '18px 18px'
+                                width: `${animatedProgress}%`,
+                                backgroundImage: `linear-gradient(45deg, rgba(255,255,255,0.2) 25%, transparent 25%, transparent 50%, rgba(255,255,255,0.2) 50%, rgba(255,255,255,0.2) 75%, transparent 75%, transparent)`,
+                                backgroundSize: '12px 12px'
                             }} 
                         />
                     </div>
                 </div>
+
+                <div className='grid grid-cols-1 md:grid-cols-3 gap-6'>
+                    <StatCard label="Completed Tasks" value={completedTasks} />
+                    <StatCard label="Ongoing Tasks" value={ongoingTasksCount} />
+                    <StatCard label="Due Soon" value={tasksDueSoon} />
+                </div>
             </div>
 
-            {/* ... Modals (Edit/Delete) ... */}
-            {isEditing && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-                    <div className="bg-white w-full max-w-2xl rounded-[32px] shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in duration-200">
-                        <div className="p-8 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
-                            <h2 className="text-xl font-black text-gray-900">Update Project</h2>
-                            <button onClick={() => setIsEditing(false)} className="p-2 hover:bg-white rounded-full transition-all border border-transparent hover:border-gray-200"><X size={20} /></button>
+            {/* RESTORED WARNING MODAL (STYLING MATCHED TO IMAGES) */}
+            {showWarningModal && (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+                    <div className="bg-white rounded-[40px] p-10 max-w-md w-full text-center shadow-2xl">
+                        <div className="w-20 h-20 bg-amber-50 text-amber-500 rounded-full flex items-center justify-center mx-auto mb-6">
+                            <AlertTriangle size={40} />
                         </div>
-                        <div className="p-8 overflow-y-auto max-h-[60vh]">
-                            <ProjectDetailsStep formData={editFormData} handleInputChange={handleEditInputChange} />
+                        <h3 className="text-2xl font-bold text-gray-900 mb-3">Deletion Blocked</h3>
+                        <p className="text-sm text-gray-500 leading-relaxed mb-8">
+                            You cannot delete <span className="font-bold text-gray-900">"{project.title}"</span> while tasks are currently <span className="text-[#B54708] font-bold underline">In Progress</span>. 
+                        </p>
+                        <button onClick={() => setShowWarningModal(false)} className="w-full py-4 bg-gray-900 text-white rounded-2xl font-bold hover:bg-black transition-all">
+                            Back to Project
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            {/* RESTORED DELETE CONFIRMATION MODAL */}
+            {showDeleteModal && (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+                    <div className="bg-white rounded-[40px] p-10 max-w-md w-full text-center shadow-2xl">
+                        <div className="w-20 h-20 bg-red-50 text-red-600 rounded-full flex items-center justify-center mx-auto mb-6">
+                            <Trash2 size={40} />
                         </div>
-                        <div className="p-8 bg-gray-50 border-t border-gray-100 flex gap-4">
-                            <button onClick={() => setIsEditing(false)} className="flex-1 py-4 text-sm font-bold text-gray-500 bg-white border border-gray-200 rounded-2xl">Cancel</button>
-                            <button onClick={handleSave} disabled={isSaving} className="flex-1 py-4 text-sm font-bold bg-black text-white rounded-2xl flex items-center justify-center gap-2 transition-all active:scale-95 disabled:bg-gray-400">{isSaving ? <Loader2 className="animate-spin" size={18} /> : 'Save Changes'}</button>
+                        <h3 className="text-2xl font-bold text-gray-900 mb-3">Delete Project?</h3>
+                        <p className="text-sm text-gray-500 leading-relaxed mb-8">
+                            This action is permanent. All history for <span className="font-bold">"{project.title}"</span> will be lost forever.
+                        </p>
+                        <div className="flex gap-4">
+                            <button onClick={() => setShowDeleteModal(false)} className="flex-1 py-4 bg-gray-100 text-gray-600 rounded-2xl font-bold hover:bg-gray-200 transition-all">Cancel</button>
+                            <button onClick={confirmDelete} className="flex-1 py-4 bg-red-600 text-white rounded-2xl font-bold hover:bg-red-700 transition-all shadow-lg shadow-red-200">Yes, Delete</button>
                         </div>
                     </div>
                 </div>
             )}
 
-            {showDeleteConfirm && (
-                <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-                    <div className="bg-white w-full max-w-md rounded-[32px] shadow-2xl p-8 animate-in fade-in zoom-in duration-200">
-                        <div className="flex flex-col items-center text-center">
-                            <div className="w-20 h-20 bg-red-50 text-red-500 rounded-3xl flex items-center justify-center mb-6">
-                                <AlertTriangle size={40} />
-                            </div>
-                            <h2 className="text-2xl font-black text-gray-900 mb-2">Delete Project?</h2>
-                            <p className="text-gray-500 mb-8 font-medium italic">This action is permanent and will delete all associated tasks. Are you sure you want to proceed?</p>
-                            
-                            <div className="flex w-full gap-3">
-                                <button 
-                                    onClick={() => setShowDeleteConfirm(false)}
-                                    className="flex-1 py-4 text-sm font-bold text-gray-500 bg-gray-50 rounded-2xl hover:bg-gray-100 transition-all"
-                                >
-                                    No, Keep it
-                                </button>
-                                <button 
-                                    onClick={handleConfirmDelete}
-                                    disabled={isDeleting}
-                                    className="flex-1 py-4 text-sm font-bold bg-red-600 text-white rounded-2xl hover:bg-red-700 transition-all flex items-center justify-center gap-2"
-                                >
-                                    {isDeleting ? <Loader2 className="animate-spin" size={18} /> : 'Yes, Delete'}
-                                </button>
-                            </div>
+            {/* EDIT MODAL */}
+            {isEditing && (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+                    <div className="bg-white rounded-[40px] p-10 w-full max-w-2xl shadow-2xl relative max-h-[90vh] overflow-y-auto">
+                        <button onClick={() => setIsEditing(false)} className="absolute top-8 right-8 text-gray-400 hover:text-gray-900"><X size={24} /></button>
+                        <h2 className="text-3xl font-extrabold text-gray-900 mb-10">Edit Project</h2>
+                        <ProjectDetailsStep formData={editFormData} handleInputChange={(e: any) => setEditFormData(prev => ({ ...prev, [e.target.name]: e.target.value }))} />
+                        <div className="mt-12 flex gap-4">
+                            <button onClick={() => setIsEditing(false)} className="flex-1 py-4 bg-gray-100 rounded-2xl font-bold">Cancel</button>
+                            <button onClick={handleSaveEdit} disabled={isSaving} className="flex-1 py-4 bg-[#4F46E5] text-white rounded-2xl font-bold flex items-center justify-center">
+                                {isSaving ? <Loader2 className="animate-spin" size={20} /> : 'Update Project'}
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -327,323 +281,37 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
         </header>
     );
 }
-// 'use client';
 
-// import { useState, useEffect } from 'react';
-// import {
-// 	ChevronDown,
-// 	ChevronUp,
-// 	MessageSquare,
-// 	Bell,
-// 	MoreHorizontal,
-// 	CheckCircle2,
-// 	Calendar,
-// 	AlertCircle,
-// 	User2,
-// 	Flag,
-// } from 'lucide-react';
-// import HydrationSafeButton from '@/components/ui/HydrationSafeButton';
-// import { Project } from '@/context/ProjectContext';
+function StatCard({ label, value }: { label: string; value: number }) {
+    return (
+        <div className='flex items-center justify-between p-6 bg-[#F9FAFB] border border-[#EAECF0] rounded-[24px]'>
+            <div className='flex items-center gap-4'>
+                <div className="w-10 h-10  flex items-center justify-center">
+                    <CheckCircle2 size={30} className="text-[#EAAA08]" />
+                </div>
+                <span className='text-[16px] font-bold text-[#344054]'>{label}</span>
+            </div>
+            <span className='text-3xl font-black text-[#101828]'>{String(value).padStart(2, '0')}</span>
+        </div>
+    );
+}
 
-// interface ProjectHeaderProps {
-// 	project: Project;
-// }
-
-// export default function ProjectHeader({ project }: ProjectHeaderProps) {
-// 	const [isOpen, setIsOpen] = useState(true);
-// 	const [animatedProgress, setAnimatedProgress] = useState(0);
-// 	const [imageError, setImageError] = useState(false);
-
-// 	useEffect(() => {
-// 		const timer = setTimeout(() => {
-// 			setAnimatedProgress(project.progress);
-// 		}, 100);
-// 		return () => clearTimeout(timer);
-// 	}, [project.progress]);
-
-// 	const scrollToComments = () => {
-// 		const commentsSection = document.getElementById('comments-section');
-// 		if (commentsSection) {
-// 			commentsSection.scrollIntoView({ behavior: 'smooth' });
-// 		}
-// 	};
-
-// 	const getPriorityColor = (priority: string) => {
-// 		switch (priority) {
-// 			case 'high':
-// 				return 'bg-red-50 text-red-600 border-red-100';
-// 			case 'mid':
-// 				return 'bg-amber-50 text-amber-600 border-amber-100';
-// 			case 'low':
-// 				return 'bg-green-50 text-green-600 border-green-100';
-// 			default:
-// 				return 'bg-gray-50 text-gray-600 border-gray-100';
-// 		}
-// 	};
-
-// 	const getProgressColor = (progress: number) => {
-// 		if (progress >= 90) return '#22C55E'; // Green
-// 		if (progress >= 30) return '#F59E0B'; // Amber
-// 		return '#EF4444'; // Red
-// 	};
-
-// 	const getProgressStripeColor = (progress: number) => {
-// 		if (progress >= 90) return 'rgba(255,255,255,0.3)';
-// 		if (progress >= 30) return 'rgba(255,255,255,0.3)';
-// 		return 'rgba(255,255,255,0.3)';
-// 	};
-
-// 	const formattedDeadline = project.deadline
-// 		? new Date(project.deadline).toLocaleDateString('en-US', {
-// 				day: 'numeric',
-// 				month: 'short',
-// 				year: 'numeric',
-// 			})
-// 		: 'No deadline';
-
-// 	const projectInitial = project.projectName
-// 		? project.projectName.charAt(0).toUpperCase()
-// 		: 'P';
-
-// 	// Safely access createdBy with fallbacks
-// 	const createdByName = project.createdBy?.name || 'Unknown User';
-// 	const createdByAvatar = project.createdBy?.avatar || '/Profile.svg';
-
-// 	return (
-// 		<header id='project-summary' className='p-6 sm:p-8 bg-white transition-all duration-300'>
-// 			{/* Top Bar */}
-// 			<div className='flex justify-between items-center'>
-// 				<div className='flex items-center gap-4'>
-// 					<div className='bg-blue-600 p-2 rounded-xl text-white font-bold text-xl w-12 h-12 flex items-center justify-center shadow-sm'>
-// 						{projectInitial}
-// 					</div>
-
-// 					<HydrationSafeButton
-// 						onClick={() => setIsOpen(!isOpen)}
-// 						className='flex items-center gap-2 group'
-// 					>
-// 						<h1 className='text-2xl md:text-3xl font-bold text-gray-900'>
-// 							{project.title|| 'Untitled Project'}
-// 						</h1>
-// 						{isOpen ? (
-// 							<ChevronUp
-// 								className='text-gray-400'
-// 								size={24}
-// 							/>
-// 						) : (
-// 							<ChevronDown
-// 								className='text-gray-400'
-// 								size={24}
-// 							/>
-// 						)}
-// 					</HydrationSafeButton>
-// 				</div>
-
-// 				<div className='flex items-center gap-3'>
-// 					<HydrationSafeButton
-// 						onClick={scrollToComments}
-// 						className='p-2.5 text-gray-500 hover:bg-gray-50 rounded-xl transition-colors'
-// 						aria-label='Scroll to comments'
-// 					>
-// 						<MessageSquare size={22} />
-// 					</HydrationSafeButton>
-
-// 					<div className='relative'>
-// 						<HydrationSafeButton
-// 							className='p-2.5 text-gray-500 hover:bg-gray-50 rounded-xl transition-colors relative'
-// 							aria-label='Notifications'
-// 						>
-// 							<Bell size={22} />
-// 							<span className='absolute top-2 right-2 bg-blue-600 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center border-2 border-white font-bold'>
-// 								{project.tasks?.dueSoon || 0}
-// 							</span>
-// 						</HydrationSafeButton>
-// 					</div>
-
-// 					<HydrationSafeButton
-// 						className='p-2.5 text-gray-500 hover:bg-gray-50 rounded-xl transition-colors'
-// 						aria-label='More options'
-// 					>
-// 						<MoreHorizontal size={22} />
-// 					</HydrationSafeButton>
-// 				</div>
-// 			</div>
-
-// 			{/* Collapsible Content */}
-// 			<div
-// 				className={`transition-all duration-500 ease-in-out overflow-hidden ${
-// 					isOpen ? 'max-h-[1000px] mt-10 opacity-100' : 'max-h-0 opacity-0'
-// 				}`}
-// 			>
-// 				{/* Details Row */}
-// 				<div className='mb-10'>
-// 					<p className='text-[11px] font-bold text-gray-400 tracking-widest mb-6 uppercase'>
-// 						Details
-// 					</p>
-// 					<div className='flex flex-wrap gap-8 md:gap-16'>
-// 						{/* Status */}
-// 						<div className='flex items-center gap-4'>
-// 							<div className='w-12 h-12 flex items-center justify-center bg-yellow-50/50 rounded-xl text-yellow-500'>
-// 								<CheckCircle2 size={24} />
-// 							</div>
-// 							<div className='flex flex-col gap-1'>
-// 								<p className='text-xs text-gray-400 font-medium'>Status</p>
-// 								<span className='w-fit text-[11px] px-3 py-1 bg-blue-50 text-blue-600 rounded-full font-bold'>
-// 									{project.status || 'In Progress'}
-// 								</span>
-// 							</div>
-// 						</div>
-
-// 						{/* Deadline */}
-// 						<div className='flex items-center gap-4'>
-// 							<div className='w-12 h-12 flex items-center justify-center bg-purple-50/50 rounded-xl text-purple-500'>
-// 								<Calendar size={24} />
-// 							</div>
-// 							<div>
-// 								<p className='text-xs text-gray-400 font-medium'>Deadline</p>
-// 								<p className='text-sm font-bold text-gray-700'>
-// 									{formattedDeadline}
-// 								</p>
-// 							</div>
-// 						</div>
-
-// 						{/* Priority */}
-// 						<div className='flex items-center gap-4'>
-// 							<div className='w-12 h-12 flex items-center justify-center bg-cyan-50/50 rounded-xl text-cyan-500'>
-// 								<AlertCircle size={24} />
-// 							</div>
-// 							<div>
-// 								<p className='text-xs text-gray-400 font-medium'>Priority</p>
-// 								<div
-// 									className={`flex items-center gap-1.5 px-3 py-1 border rounded-full text-[11px] font-bold ${getPriorityColor(project.priority)}`}
-// 								>
-// 									<Flag
-// 										size={12}
-// 										fill='currentColor'
-// 									/>
-// 									{project.priority
-// 										? project.priority.charAt(0).toUpperCase() +
-// 											project.priority.slice(1)
-// 										: 'Low'}
-// 								</div>
-// 							</div>
-// 						</div>
-
-// 						{/* Created By */}
-// 						<div className='flex items-center gap-4'>
-// 							<div className='w-12 h-12 flex items-center justify-center bg-pink-50/50 rounded-xl text-pink-500'>
-// 								<User2 size={24} />
-// 							</div>
-// 							<div>
-// 								<p className='text-xs text-gray-400 font-medium'>Created By</p>
-// 								<div className='flex items-center gap-2'>
-// 									<div className='w-6 h-6 rounded-full overflow-hidden bg-gray-100'>
-// 										{!imageError ? (
-// 											<img
-// 												src={createdByAvatar}
-// 												alt={createdByName}
-// 												className='w-full h-full object-cover'
-// 												onError={() => setImageError(true)}
-// 											/>
-// 										) : (
-// 											<div className='w-full h-full bg-blue-500 flex items-center justify-center text-white text-xs font-bold'>
-// 												{createdByName.charAt(0)}
-// 											</div>
-// 										)}
-// 									</div>
-// 									<p className='text-sm font-bold text-gray-700'>
-// 										{createdByName}
-// 									</p>
-// 								</div>
-// // 							</div>
-// // 						</div>
-// 					</div>
-// 				</div>
-
-// 				{/* Description */}
-// 				<div className='mb-12'>
-// 					<p className='text-[11px] font-bold text-gray-400 tracking-widest mb-3 uppercase'>
-// 						Description
-// 					</p>
-// 					<p className='text-base text-gray-600 max-w-5xl leading-relaxed'>
-// 						{project.description || 'No description provided.'}
-// 					</p>
-// 				</div>
-
-// 				{/* Progress Section */}
-// 				<div>
-// 					<div className='flex justify-between items-center mb-4'>
-// 						<h2 className='text-[11px] font-bold text-gray-400 tracking-widest uppercase'>
-// 							Progress{' '}
-// 							<span className='text-red-500 font-bold'>
-// 								({project.tasks?.completed || 0}/{project.tasks?.total || 0})
-// 							</span>
-// 						</h2>
-// 						<span className='text-sm font-black text-red-500'>
-// 							{project.progress || 0}%
-// 						</span>
-// 					</div>
-
-// 					{/* FIXED: Animated striped progress bar */}
-// 					<div className='progress-bar-container w-full h-3 bg-gray-100 rounded-full mb-10 overflow-hidden'>
-// 						<div
-// 							className='h-full rounded-full animate-striped-move'
-// 							style={{
-// 								width: `${animatedProgress}%`,
-// 								backgroundColor: getProgressColor(project.progress || 0),
-// 								backgroundImage: `linear-gradient(45deg, ${getProgressStripeColor(project.progress || 0)} 25%, transparent 25%, transparent 50%, ${getProgressStripeColor(project.progress || 0)} 50%, ${getProgressStripeColor(project.progress || 0)} 75%, transparent 75%, transparent)`,
-// 								backgroundSize: '20px 20px',
-// 								transition: 'width 1.2s cubic-bezier(0.4, 0, 0.2, 1)',
-// 							}}
-// 						/>
-// 					</div>
-
-// 					{/* Stat Cards */}
-// 					<div className='grid grid-cols-1 md:grid-cols-3 gap-6'>
-// 						<div className='flex items-center justify-between p-5 bg-gray-50/40 border border-gray-100 rounded-[24px] transition-all duration-300 ease-out hover:shadow-lg hover:bg-yellow-50 hover:shadow-gray-200/50 hover:-translate-y-1 group cursor-default'>
-// 							<div className='flex items-center gap-4'>
-// 								<div className='text-yellow-500 p-2 rounded-full shadow-sm transition-transform duration-300 group-hover:scale-110'>
-// 									<CheckCircle2 size={25} />
-// 								</div>
-// 								<span className='text-sm font-bold text-gray-600'>
-// 									Completed Tasks
-// 								</span>
-// 							</div>
-// 							<span className='text-3xl font-black text-gray-900'>
-// 								{(project.tasks?.completed || 0).toString().padStart(2, '0')}
-// 							</span>
-// 						</div>
-
-// 						<div className='flex items-center justify-between p-5 bg-gray-50/40 border border-gray-100 rounded-[24px] transition-all duration-300 ease-out hover:shadow-lg hover:bg-yellow-50 hover:shadow-gray-200/50 hover:-translate-y-1 group cursor-default'>
-// 							<div className='flex items-center gap-4'>
-// 								<div className='text-yellow-500 p-2 rounded-full shadow-sm transition-transform duration-300 group-hover:scale-110'>
-// 									<CheckCircle2 size={25} />
-// 								</div>
-// 								<span className='text-sm font-bold text-gray-600'>
-// 									Ongoing Tasks
-// 								</span>
-// 							</div>
-// 							<span className='text-3xl font-black text-gray-900'>
-// 								{(project.tasks?.ongoing || 0).toString().padStart(2, '0')}
-// 							</span>
-// 						</div>
-
-// 						<div className='flex items-center justify-between p-5 bg-gray-50/40 border border-gray-100 rounded-[24px] transition-all duration-300 ease-out hover:shadow-lg hover:bg-yellow-50 hover:shadow-gray-200/50 hover:-translate-y-1 group cursor-default'>
-// 							<div className='flex items-center gap-4'>
-// 								<div className='text-yellow-500 p-2 rounded-full shadow-sm transition-transform duration-300 group-hover:scale-110'>
-// 									<CheckCircle2 size={25} />
-// 								</div>
-// 								<span className='text-sm font-bold text-gray-600'>
-// 									Due Soon
-// 								</span>
-// 							</div>
-// 							<span className='text-3xl font-black text-gray-900'>
-// 								{(project.tasks?.dueSoon || 0).toString().padStart(2, '0')}
-// 							</span>
-// 						</div>
-// 					</div>
-// 				</div>
-// 			</div>
-// 		</header>
-// 	);
-// }
+function DetailItem({ label, value, type, icon, bg }: any) {
+    return (
+        <div className='flex items-center gap-4'>
+            <div className={`w-12 h-12 flex items-center justify-center ${bg} rounded-2xl`}>{icon}</div>
+            <div>
+                <p className='text-[10px] text-gray-400 font-black uppercase tracking-[0.1em] mb-1'>{label}</p>
+                {type === 'status' ? (
+                    <span className='text-[12px] font-bold text-blue-700 bg-blue-50 px-3 py-1 rounded-full border border-blue-100'>{value}</span>
+                ) : type === 'priority' ? (
+                    <span className='text-[12px] font-bold flex items-center gap-1.5 px-4 py-1 rounded-full bg-red-50 text-red-600 border border-red-100'>
+                        <Flag size={12} fill="currentColor" /> {value}
+                    </span>
+                ) : (
+                    <p className='text-[15px] font-extrabold text-[#101828]'>{value}</p>
+                )}
+            </div>
+        </div>
+    );
+}

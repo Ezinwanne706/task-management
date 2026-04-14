@@ -16,9 +16,9 @@ export const getProjectsAction = async () => {
     });
 
     return {
-      success: response?.status ?? false,
-      data: response?.data?.projects || response?.data || [], 
-      message: response?.message || "Projects fetched successfully",
+      success: response?.status ,
+      data: response?.data?.projects , 
+      message: response?.message ,
     };
   } catch (error: any) {
     console.error("getProjectsAction Error:", error);

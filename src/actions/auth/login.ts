@@ -24,7 +24,7 @@ export interface LoginResponse {
 // Known organization IDs from your system
 const KNOWN_ORG_IDS = {
   DEFAULT: 'O-JJPHV78N8J',
-  ALTERNATE: 'OR-ASK0241SCP0HTF',
+  ALTERNATE: 'OR-ASK0241SCP0HTF',  // ✅ This is the one with roles
 };
 
 export const loginUser = async (
@@ -118,10 +118,17 @@ export const loginUser = async (
 			organizationId = localStorage.getItem('organizationId') || '';
 		}
 
-		// If still no organization ID, use the default
+		// ✅ IMPORTANT: Use ALTERNATE org ID (OR-ASK0241SCP0HTF) because roles exist there
+		// The DEFAULT org ID (O-JJPHV78N8J) doesn't have the roles
 		if (!organizationId) {
-			console.warn('No organization ID found in token, using default ID');
-			organizationId = KNOWN_ORG_IDS.DEFAULT;
+			console.warn('No organization ID found in token, using ALTERNATE ID (with roles)');
+			organizationId = KNOWN_ORG_IDS.ALTERNATE;
+		}
+
+		// ✅ Also override if it's the DEFAULT ID (since roles don't exist there)
+		if (organizationId === KNOWN_ORG_IDS.DEFAULT) {
+			console.warn('Organization ID was DEFAULT, switching to ALTERNATE (with roles)');
+			organizationId = KNOWN_ORG_IDS.ALTERNATE;
 		}
 
 		const userData = {

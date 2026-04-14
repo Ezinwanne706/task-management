@@ -2,10 +2,10 @@
 import { fetchData } from "@/utils/fetchData";
 
 export interface editProjectPayload {
-  title: string;
-  description: string;
-  deadline: string;
-  dueDate: string;
+  title?: string;
+  description?: string;
+  deadline?: string;
+  dueDate?: string;
 }
 
 export const editProject = async (projectId: string, payload: editProjectPayload) => {

@@ -7,8 +7,6 @@ import {
   Lock, Unlock, Loader2 
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-
-// --- API ACTIONS ---
 import { getRolesAction } from '@/actions/roles/getAllRoles';
 
 interface Permission {
@@ -54,12 +52,6 @@ const RoleManagement = () => {
       const res = await getRolesAction({ pageSize: 50 });
       
       if (res.success || res.status) {
-        /**
-         * Logic to extract the array regardless of API nesting:
-         * 1. If res.data is the array directly
-         * 2. If it's wrapped in res.data.roles
-         * 3. If it's wrapped in res.data.content (Common in Java/Spring)
-         */
         const extractedData = res.data;
         let rolesArray: Role[] = [];
 
@@ -97,7 +89,7 @@ const RoleManagement = () => {
       }
       resetForm();
       setView('table');
-      fetchRoles(); // Refresh after save
+      fetchRoles(); 
     } catch (err) {
       toast.error("Failed to save role");
     } finally {
@@ -127,7 +119,6 @@ const RoleManagement = () => {
     );
   };
 
-  // UI: Loading State (Only show if we have no roles yet)
   if (loading && roles.length === 0) {
     return (
       <div className="h-96 flex flex-col items-center justify-center gap-4">

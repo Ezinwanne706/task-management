@@ -1,17 +1,12 @@
 "use client";
 
-import React from "react";
-
-interface ProjectProgress {
-  name: string;
-  progress: number;
-}
-
-const projects: ProjectProgress[] = [
-  { name: "Redpay Mobile App", progress: 82 },
-  { name: "Marketing Revamp", progress: 40 },
-  { name: "Internal Audit", progress: 10 },
-];
+import React, { useEffect, useState, useMemo } from "react";
+import { useUser } from "@/context/UserContext";
+import { getProjectsAction } from "@/actions/projects/getProject";
+import { getTasksAction } from "@/actions/tasks/getAllTask";
+import { getMembers } from "@/actions/members/getMembers";
+import { getUsersAction } from "@/actions/users/getAllUsers";
+import { Loader2 } from "lucide-react";
 
 const getProgressColor = (progress: number) => {
   if (progress >= 70) return "#22C556"; // Green
@@ -20,21 +15,102 @@ const getProgressColor = (progress: number) => {
 };
 
 export const ProjectInsightsCard = () => {
+  const { realUser } = useUser();
+  const [projects, setProjects] = useState<any[]>([]);
+  const [allTasks, setAllTasks] = useState<any[]>([]);
+  const [projectMembersMap, setProjectMembersMap] = useState<Record<string, string[]>>({});
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchAllData = async () => {
+      if (!realUser?.userId) return;
+      setIsLoading(true);
+      try {
+        const [projRes, taskRes, _usersRes] = await Promise.all([
+          getProjectsAction(),
+          getTasksAction({}),
+          getUsersAction(),
+        ]);
+
+        if (projRes.success && projRes.data) {
+          const projectList = projRes.data;
+          setProjects(projectList);
+          
+          const memberPromises = projectList.map((p: any) => getMembers(p.id));
+          const memberResults = await Promise.all(memberPromises);
+          
+          const newMap: Record<string, string[]> = {};
+          projectList.forEach((p: any, index: number) => {
+            const res = memberResults[index];
+            newMap[p.id] = res?.success 
+                ? res.data.map((m: any) => m.userId || m.id) 
+                : [];
+          });
+          
+          setProjectMembersMap(newMap);
+        }
+
+        if (taskRes.success) setAllTasks(taskRes.data);
+      } catch (error) {
+        console.error("Error fetching project insights:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchAllData();
+  }, [realUser?.userId]);
+
+  const projectProgressData = useMemo(() => {
+    if (!realUser?.userId) return [];
+
+    return projects
+      .filter((project) => {
+        const memberIds = projectMembersMap[project.id] || [];
+        return memberIds.includes(realUser.userId);
+      })
+      .map((project) => {
+        const projectTasks = allTasks.filter((t) => t.projectId === project.id);
+        const totalTasks = projectTasks.length;
+        const completedTasks = projectTasks.filter(
+          (t) => t.taskStatus === "COMPLETED"
+        ).length;
+
+        const progress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+
+        return {
+          id: project.id,
+          // Prioritizing the 'title' field from your DB
+          displayTitle: project.title || project.projectName || project.name || "Untitled Project",
+          progress,
+        };
+      })
+      .slice(0, 3);
+  }, [projects, allTasks, projectMembersMap, realUser?.userId]);
+
+  if (isLoading) {
+    return (
+      <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm w-full h-[300px] flex items-center justify-center">
+        <Loader2 className="animate-spin text-blue-500" />
+      </div>
+    );
+  }
+
   return (
-    <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm w-full max-w-md">
+    <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm w-full flex flex-col h-full">
       <h3 className="text-[18px] font-medium text-[#3D3D3D] mb-8">
         Project-Level Insights
       </h3>
 
       <div className="space-y-6">
-        {projects.map((project) => (
-          <div key={project.name} className="flex items-center justify-between gap-4">
-            {/* Project name - No truncation, sufficient width to show fully */}
-            <span className="text-[14px] font-medium text-[#5D5D5D] whitespace-nowrap min-w-[150px]">
-              {project.name}
+        {projectProgressData.map((project) => (
+          <div key={project.id} className="flex items-center justify-between gap-4">
+            {/* Project Title fetched from DB */}
+            <span className="text-[14px] font-medium text-[#5D5D5D] whitespace-nowrap min-w-[150px] truncate">
+              {project.displayTitle}
             </span>
 
-            {/* Progress bar container - Fixed width to match the screenshot look */}
+            {/* Progress bar with maintained color logic */}
             <div className="w-32 bg-[#F3F4F6] rounded-full h-[8px] overflow-hidden shrink-0">
               <div
                 className="h-full rounded-full transition-all duration-500 ease-out"
@@ -51,6 +127,10 @@ export const ProjectInsightsCard = () => {
             </span>
           </div>
         ))}
+        
+        {projectProgressData.length === 0 && (
+          <p className="text-gray-400 text-sm py-4 text-center">No projects assigned to you.</p>
+        )}
       </div>
     </div>
   );
