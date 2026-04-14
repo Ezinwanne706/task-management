@@ -42,16 +42,14 @@ function formatPhoneNumber(phone: string): string {
 	return phone.replace(/\s/g, '');
 }
 
-export const inviteUser = async (
-	payload: any
-): Promise<InviteUserResponse> => {
+export const inviteUser = async (payload: any): Promise<InviteUserResponse> => {
 	try {
 		console.log('========== INVITE USER DEBUG START ==========');
 		console.log('📌 Received payload:', JSON.stringify(payload, null, 2));
 
 		let roleId = payload.roleId;
 		console.log('📌 Original roleId:', roleId);
-		
+
 		// Map to valid role IDs
 		if (roleId === 'R-PYX2FN80SN') {
 			roleId = VALID_ROLE_IDS.TEAM_LEAD;
@@ -63,7 +61,7 @@ export const inviteUser = async (
 			roleId = VALID_ROLE_IDS.TEAM_LEAD;
 			console.log('🔄 Using TEAM_LEAD:', roleId);
 		}
-		
+
 		if (!roleId) {
 			roleId = VALID_ROLE_IDS.MANAGEMENT;
 			console.log('🔄 Defaulting to MANAGEMENT:', roleId);
@@ -71,9 +69,9 @@ export const inviteUser = async (
 
 		const formattedPhone = formatPhoneNumber(payload.phoneNumber);
 		console.log('📞 Formatted phone:', formattedPhone);
-		
+
 		let token = '';
-		
+
 		try {
 			const cookieStore = await cookies();
 			const tokenCookie = cookieStore.get('accessToken');
@@ -101,32 +99,28 @@ export const inviteUser = async (
 			roleId: roleId,
 		};
 
-		console.log('📦 Final payload being sent:', JSON.stringify(fullPayload, null, 2));
+		console.log(
+			'📦 Final payload being sent:',
+			JSON.stringify(fullPayload, null, 2),
+		);
 
 		const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
-		
+
 		if (!BASE_URL) {
 			throw new Error('BASE_URL is not configured. Check your .env.local file');
 		}
-		
+
 		const endpoint = `${BASE_URL}/api/v1/Authentication/invitation/invite-user`;
 		console.log('📍 Endpoint:', endpoint);
-		console.log('📍 BASE_URL:', BASE_URL);
 
-		let response;
-		try {
-			response = await fetch(endpoint, {
-				method: 'POST',
-				headers: {
-					'Content-Type': 'application/json',
-					'Authorization': `Bearer ${token}`,
-				},
-				body: JSON.stringify(fullPayload),
-			});
-		} catch (fetchError: any) {
-			console.error('❌ FETCH FAILED:', fetchError.message);
-			throw new Error(`Network error: ${fetchError.message}. Please check if the API server is reachable.`);
-		}
+		const response = await fetch(endpoint, {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				Authorization: `Bearer ${token}`,
+			},
+			body: JSON.stringify(fullPayload),
+		});
 
 		const responseText = await response.text();
 		console.log('📡 Response status:', response.status);
@@ -139,7 +133,7 @@ export const inviteUser = async (
 			console.error('Failed to parse JSON:', e);
 			throw new Error(`Invalid response: ${responseText}`);
 		}
-		
+
 		console.log('📡 Parsed response:', data);
 
 		if (data.status === true) {
@@ -150,7 +144,6 @@ export const inviteUser = async (
 
 		console.error('❌ API returned error:', data.message);
 		throw new Error(data.message || 'Failed to invite user');
-		
 	} catch (error: any) {
 		console.error('❌ Invite error:', error);
 		console.log('========== INVITE USER DEBUG END ==========');
