@@ -1,9 +1,5 @@
-<<<<<<< HEAD
 /* eslint-disable @typescript-eslint/no-explicit-any */
-'use client';
-=======
 "use client";
->>>>>>> origin/chigozim-track
 
 import React, {
   createContext,

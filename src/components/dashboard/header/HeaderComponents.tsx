@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 'use client';
 
@@ -194,29 +195,21 @@ export const ProfileMenu = () => {
         </AnimatePresence>
       </div>
 
-<<<<<<< HEAD
       {/* Notifications */}
       <button 
         className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
         suppressHydrationWarning
       >
-=======
-      <button className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors">
->>>>>>> origin/chigozim-track
         <div className="relative w-6 h-6 md:w-8 md:h-8">
           <Image src="/Notification (3).svg" alt="Notifications" fill className="object-contain" />
         </div>
       </button>
 
-<<<<<<< HEAD
       {/* Profile - Dynamic with real user */}
       <button 
         className="flex items-center space-x-2 md:space-x-3 cursor-pointer group p-1.5 rounded-lg hover:bg-gray-50 transition-colors"
         suppressHydrationWarning
       >
-=======
-      <button className="flex items-center space-x-2 md:space-x-3 cursor-pointer group p-1.5 rounded-lg hover:bg-gray-50 transition-colors">
->>>>>>> origin/chigozim-track
         <div className="relative w-6 h-6 md:w-8 md:h-8">
           <Image src="/Avatar (3).svg" alt="User Avatar" fill className="rounded-full object-cover" />
         </div>

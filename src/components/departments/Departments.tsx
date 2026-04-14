@@ -54,7 +54,6 @@ const DepartmentPage = () => {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
   
   const [departmentName, setDepartmentName] = useState('');
   const [description, setDescription] = useState('');
@@ -63,74 +62,6 @@ const DepartmentPage = () => {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [idToDelete, setIdToDelete] = useState<string | null>(null);
 
-<<<<<<< HEAD
-  // Load departments on mount (client-side only)
-  useEffect(() => {
-    const loadDepartments = async () => {
-      setIsLoading(true);
-      try {
-        // Try to fetch from API first
-        const response = await fetch('/api/departments');
-        if (response.ok) {
-          const data = await response.json();
-          if (data && data.length > 0) {
-            const formattedDepts: Department[] = data.map((dept: any) => ({
-              departmentId: dept.id || dept.departmentId,
-              departmentName: dept.name || dept.departmentName,
-              description: dept.description || '',
-              createdBy: dept.createdBy || 'System',
-              leadName: dept.leadName || null,
-              status: dept.status || 'not_assigned'
-            }));
-            setDepartments(formattedDepts);
-            setView(formattedDepts.length > 0 ? 'table' : 'empty');
-            return;
-          }
-        }
-      } catch (error) {
-        console.error('API fetch failed, using localStorage:', error);
-      }
-      
-      // Fallback to localStorage
-      const savedData = localStorage.getItem('organisation_departments');
-      const mockData: Department[] = [
-        {
-          departmentId: 'mock-1',
-          departmentName: 'Engineering',
-          description: 'Development of core infrastructure.',
-          createdBy: 'System Admin',
-          leadName: 'Sarah Jenkins',
-          status: 'active'
-        }
-      ];
-
-      if (savedData) {
-        const parsed = JSON.parse(savedData);
-        setDepartments([...parsed, ...mockData]);
-        setView('table');
-      } else {
-        setDepartments(mockData);
-        setView('table');
-      }
-      setIsLoading(false);
-    };
-
-    loadDepartments();
-  }, []);
-
-  const handleEdit = (dept: Department) => {
-    setEditingId(dept.departmentId);
-    setDepartmentName(dept.departmentName);
-    setDescription(dept.description);
-    setView('form');
-    setActiveMenu(null);
-  };
-
-  const openDeleteModal = (deptId: string) => {
-    setIdToDelete(deptId);
-    setIsDeleteModalOpen(true);
-    setActiveMenu(null);
-=======
   // --- DATA FETCHING & USER MAPPING ---
   const loadData = async () => {
     setIsLoading(true);
@@ -189,33 +120,17 @@ const DepartmentPage = () => {
     } finally {
       setIsSubmitting(false);
     }
->>>>>>> origin/chigozim-track
   };
 
   const confirmDelete = async () => {
     if (!idToDelete) return;
     setIsSubmitting(true);
     try {
-<<<<<<< HEAD
-      await deleteDepartmentAction(idToDelete);
-      
-      const updated = departments.filter(d => d.departmentId !== idToDelete);
-      setDepartments(updated);
-      
-      const toStore = updated.filter(d => d.departmentId !== 'mock-1');
-      localStorage.setItem('organisation_departments', JSON.stringify(toStore));
-      
-      showToast("Department deleted successfully", "success");
-      if (updated.length === 0) setView('empty');
-    } catch (error) {
-      showToast("Failed to delete department", "error");
-=======
       const res = await deleteDepartmentAction(idToDelete);
       if (res?.message) {
         showToast("Department deleted", "success");
         await loadData();
       }
->>>>>>> origin/chigozim-track
     } finally {
       setIsSubmitting(false);
       setIsDeleteModalOpen(false);
@@ -223,65 +138,6 @@ const DepartmentPage = () => {
     }
   };
 
-<<<<<<< HEAD
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-
-    try {
-      if (editingId) {
-        await editDepartmentAction(editingId, { departmentName, description });
-
-        const updatedDepts = departments.map(d => 
-          d.departmentId === editingId ? { ...d, departmentName, description } : d
-        );
-        
-        setDepartments(updatedDepts);
-        localStorage.setItem('organisation_departments', JSON.stringify(updatedDepts.filter(d => d.departmentId !== 'mock-1')));
-        showToast("Department updated successfully", "success");
-      } else {
-        const response = await createDepartmentAction({ departmentName, description });
-        // Fix: Handle response structure properly
-        let newDeptId = '';
-        if (response?.data?.id) {
-          newDeptId = response.data.id;
-        } else if (response?.id) {
-          newDeptId = response.id;
-        } else if (response?.departmentId) {
-          newDeptId = response.departmentId;
-        } else {
-          newDeptId = Math.random().toString(36).substring(2, 11);
-        }
-
-        const newDept: Department = {
-          departmentId: newDeptId,
-          departmentName,
-          description,
-          createdBy: loggedInUser.name, 
-          leadName: null,
-          status: 'not_assigned'
-        };
-        
-        const existing = JSON.parse(localStorage.getItem('organisation_departments') || '[]');
-        localStorage.setItem('organisation_departments', JSON.stringify([newDept, ...existing]));
-        setDepartments([newDept, ...departments]);
-        showToast(`${departmentName} created successfully.`, 'success');
-      }
-
-      setDepartmentName('');
-      setDescription('');
-      setEditingId(null);
-      setView('table');
-    } catch (error) {
-      console.error('Operation failed:', error);
-      showToast("Operation failed. Please try again.", "error");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-=======
->>>>>>> origin/chigozim-track
   const renderStatusBadge = (dept: Department) => {
     switch (dept.status) {
       case 'active':
@@ -297,21 +153,6 @@ const DepartmentPage = () => {
     }
   };
 
-<<<<<<< HEAD
-  if (isLoading) {
-    return (
-      <div className="min-h-[80vh] flex items-center justify-center">
-        <Loader2 className="animate-spin text-gray-500" size={40} />
-      </div>
-    );
-  }
-
-  if (view === 'empty') {
-    return (
-      <div className="min-h-[80vh] flex flex-col items-center justify-center p-6 text-center font-sans">
-        <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mb-6">
-          <Building2 size={40} className="text-gray-400" />
-=======
   if (isLoading) return (
     <div className="min-h-[80vh] flex flex-col items-center justify-center">
       <Loader2 className="animate-spin text-blue-600 mb-4" size={40} />
@@ -336,7 +177,6 @@ const DepartmentPage = () => {
         <div className="flex items-center gap-3 mb-1">
           <Image src="/Ferris Wheel.svg" alt="icon" width={32} height={32} />
           <h1 className="text-2xl font-bold text-gray-900">{editingId ? 'Edit' : 'Create'} Department</h1>
->>>>>>> origin/chigozim-track
         </div>
         <p className="text-gray-500 font-medium">Define department details and description.</p>
       </div>
@@ -369,20 +209,9 @@ const DepartmentPage = () => {
   );
 
   return (
-<<<<<<< HEAD
-    <div className="max-w-7xl mx-auto px-6 py-10 font-sans">
-      <DeleteDepartmentModal 
-        isOpen={isDeleteModalOpen}
-        onClose={() => setIsDeleteModalOpen(false)}
-        onConfirm={confirmDelete}
-        isLoading={isSubmitting}
-      />
-
-=======
     <div className="max-w-7xl mx-auto px-6 py-10">
       <DeleteDepartmentModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} onConfirm={confirmDelete} isLoading={isSubmitting} />
       
->>>>>>> origin/chigozim-track
       <div className="flex justify-between items-end mb-10">
         <div>
           <h1 className="text-4xl font-extrabold text-gray-900 tracking-tight">Departments</h1>
@@ -417,34 +246,6 @@ const DepartmentPage = () => {
                 </td>
                 <td className="px-10 py-7">{renderStatusBadge(dept)}</td>
                 <td className="px-5 py-7 text-right relative overflow-visible">
-<<<<<<< HEAD
-                    <button 
-                        onClick={() => setActiveMenu(activeMenu === dept.departmentId ? null : dept.departmentId)}
-                        className="hover:bg-gray-100 rounded-full transition-colors text-gray-500 hover:text-gray-900"
-                    >
-                        <MoreVertical size={20} strokeWidth={3}/>
-                    </button>
-                    
-                    {activeMenu === dept.departmentId && (
-                        <>
-                            <div className="fixed inset-0 z-10" onClick={() => setActiveMenu(null)} />
-                            <div className="absolute right-10 top-12 w-40 bg-white border border-gray-100 rounded-xl shadow-2xl z-20 py-1.5 overflow-hidden">
-                                <button 
-                                    onClick={() => handleEdit(dept)}
-                                    className="w-full flex items-center gap-3 px-4 py-3 text-xs font-bold text-gray-700 hover:bg-gray-50 transition-colors"
-                                >
-                                    <Pencil size={15} className="text-gray-400" /> Edit Details
-                                </button>
-                                <button 
-                                    onClick={() => openDeleteModal(dept.departmentId)}
-                                    className="w-full flex items-center gap-3 px-4 py-3 text-xs font-bold text-red-600 hover:bg-red-50 transition-colors"
-                                >
-                                    <Trash2 size={15} /> Delete
-                                </button>
-                            </div>
-                        </>
-                    )}
-=======
                   <button onClick={() => setActiveMenu(activeMenu === dept.departmentId ? null : dept.departmentId)} className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-500 hover:text-gray-900">
                     <MoreVertical size={20} strokeWidth={3}/>
                   </button>
@@ -461,7 +262,6 @@ const DepartmentPage = () => {
                       </div>
                     </>
                   )}
->>>>>>> origin/chigozim-track
                 </td>
               </tr>
             ))}
