@@ -44,7 +44,6 @@ export const TaskTrendsChart = ({ userId }: TaskTrendsChartProps) => {
             if (!userId) return;
             setIsLoading(true);
             try {
-                // Using assigneeId to match your GetTasksParams interface
                 const res = await getTasksAction({ assigneeId: userId });
                 
                 if (res.success) {
@@ -60,9 +59,6 @@ export const TaskTrendsChart = ({ userId }: TaskTrendsChartProps) => {
     }, [userId]);
 
     const chartData = useMemo(() => {
-        // Filter tasks based on status
-        // Note: For 'OVERDUE', you might want custom logic, 
-        // but this filters by the taskStatus string directly.
         const filteredTasks = tasks.filter((task) => {
             return task.taskStatus?.toUpperCase() === filter.toUpperCase();
         });
@@ -75,7 +71,7 @@ export const TaskTrendsChart = ({ userId }: TaskTrendsChartProps) => {
             const end = view === 'weekly' ? endOfWeek(date) : endOfMonth(date);
             
             const count = filteredTasks.filter((task) => {
-                // Use updatedAt (completion date) or createdAt as fallback
+                
                 const rawDate = task.updatedAt || task.createdAt;
                 if (!rawDate) return false;
                 
@@ -90,7 +86,6 @@ export const TaskTrendsChart = ({ userId }: TaskTrendsChartProps) => {
             };
         });
 
-        // Sort chronologically (oldest to newest)
         return generatedData.sort((a, b) => a.sortKey.getTime() - b.sortKey.getTime());
     }, [view, tasks, filter]);
 

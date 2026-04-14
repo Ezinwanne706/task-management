@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
@@ -17,7 +16,7 @@ export default function ProjectDetailPage() {
   const params = useParams();
   const router = useRouter();
   
-  // 1. Destructure 'isLoading' (or whatever your context naming is) from useProjects
+
   const { getProjectBySlug, projects, isLoading: projectsLoading } = useProjects();
   const { realUser, isLoading: authLoading } = useUser();
   

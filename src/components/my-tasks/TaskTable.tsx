@@ -10,7 +10,7 @@ import { Task } from '@/utils/types';
 interface TableProps {
   title: string; 
   tasks: Task[]; 
-  count?: number; // <--- ADD THIS: Global count prop
+  count?: number; 
   isExpanded: boolean; 
   onToggleExpansion: () => void;
   openMenuId: string | null; 
