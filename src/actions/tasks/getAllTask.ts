@@ -9,6 +9,7 @@ export interface GetTasksParams {
   taskStatus?: 'TO_DO' | 'IN_PROGRESS' | 'DONE';
   taskPriority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
   taskType?: 'PERSONAL' | 'TEAM' | 'CLIENT';
+  assigneeId?: string;
 }
 
 export async function getTasksAction(params: GetTasksParams) {

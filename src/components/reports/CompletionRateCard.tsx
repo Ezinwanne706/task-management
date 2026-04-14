@@ -1,87 +1,141 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
-
-const completionData = [
-  { name: "Before deadline", value: 15, color: "#16A343" },
-  { name: "On deadline", value: 6, color: "#656A75" },
-  { name: "After deadline", value: 3, color: "#DC2626" },
-];
+import { useUser } from "@/context/UserContext";
+import { getTasksAction } from "@/actions/tasks/getAllTask";
+import { getUsersAction } from "@/actions/users/getAllUsers";
+import { Loader2 } from "lucide-react";
+import { isBefore, isAfter, isSameDay, startOfDay } from "date-fns";
 
 export const CompletionRateCard = () => {
-  const total = completionData.reduce((sum, item) => sum + item.value, 0);
-  const completed = completionData[0].value + completionData[1].value;
-  const percentage = Math.round((completed / total) * 100);
-
+  const { realUser } = useUser();
+  const [allTasks, setAllTasks] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
+    const fetchData = async () => {
+      setIsLoading(true);
+      try {
+        const [taskRes] = await Promise.all([
+          getTasksAction({}),
+          getUsersAction()
+        ]);
+
+        if (taskRes.success) {
+          setAllTasks(taskRes.data);
+        }
+      } catch (error) {
+        console.error("Error fetching completion data:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
   }, []);
 
+  const stats = useMemo(() => {
+    if (!realUser?.userId || !allTasks.length) {
+      return { completionData: [], total: 0, percentage: 0 };
+    }
+
+    // 1. UPDATED FILTER: Check if user is in the 'assignees' array and task 'isCompleted' is true
+    const userCompletedTasks = allTasks.filter((t) => {
+      const isAssigned = t.assignees?.some((a: any) => (a.userId || a.id) === realUser.userId);
+      // Using isCompleted boolean based on your JSON structure
+      return isAssigned && t.isCompleted === true;
+    });
+
+    let before = 0;
+    let onTime = 0;
+    let after = 0;
+
+    userCompletedTasks.forEach((task) => {
+      if (!task.deadline) return;
+
+      const deadline = startOfDay(new Date(task.deadline));
+      // In your JSON, modifiedAt or createdAt is the most likely "finished" timestamp 
+      // since taskStatus is updated then.
+      const completionDate = startOfDay(new Date(task.modifiedAt || task.createdAt));
+
+      if (isSameDay(completionDate, deadline)) {
+        onTime++;
+      } else if (isBefore(completionDate, deadline)) {
+        before++;
+      } else {
+        after++;
+      }
+    });
+
+    const completionData = [
+      { name: "Before deadline", value: before, color: "#16A343" },
+      { name: "On deadline", value: onTime, color: "#656A75" },
+      { name: "After deadline", value: after, color: "#DC2626" },
+    ];
+
+    const totalCount = before + onTime + after;
+    const percentage = totalCount > 0 ? Math.round(((before + onTime) / totalCount) * 100) : 0;
+
+    return { completionData, total: totalCount, percentage };
+  }, [allTasks, realUser?.userId]);
+
+  if (isLoading) {
+    return (
+      <div className="bg-white p-6 rounded-xl shadow h-[250px] flex items-center justify-center">
+        <Loader2 className="animate-spin text-blue-500" />
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white p-6 rounded-xl shadow">
       <h3 className="text-[18px] font-medium text-[#3D3D3D]">
         Completion Rate
       </h3>
-      <p className="text-[16px] font-semibold mt-1 text-brandBlue">
-        {percentage}%
+      <p className="text-[16px] font-semibold mt-1 text-[#6366F1]">
+        {stats.percentage}%
       </p>
 
       <div className="mt-2 flex items-center w-full">
-        {/* Donut */}
-        {/* <div className="w-32 h-32 shrink-0 mb-2"> */}
         <div className="w-32 h-32 min-w-[128px] min-h-[128px] shrink-0 mb-2">
-           {mounted && (
-          <ResponsiveContainer width="100%" height="100%" minHeight={128}>
-            <PieChart>
-              <Pie
-                data={completionData}
-                innerRadius={35}
-                outerRadius={60}
-                paddingAngle={3}
-                dataKey="value"
-              >
-                {completionData.map((entry, index) => (
-                  <Cell key={index} fill={entry.color} />
-                ))}
-              </Pie>
-            </PieChart>
-          </ResponsiveContainer>
-            )}
+          {mounted && (
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={stats.completionData}
+                  innerRadius={35}
+                  outerRadius={60}
+                  paddingAngle={3}
+                  dataKey="value"
+                >
+                  {stats.completionData.map((entry, index) => (
+                    <Cell key={index} fill={entry.color} />
+                  ))}
+                </Pie>
+              </PieChart>
+            </ResponsiveContainer>
+          )}
         </div>
-        
 
-        {/* Legend + Values */}
         <div className="flex flex-1 items-start ml-6">
-          {/* Legend labels (close to donut) */}
           <div className="space-y-2">
-            {completionData.map((item) => (
+            {stats.completionData.map((item) => (
               <div key={item.name} className="flex items-center gap-2 text-sm">
-                <span
-                  className="w-4 h-1 rounded-md"
-                  style={{ backgroundColor: item.color }}
-                />
-                <span className="text-[#5D5D5D] text-[12px]">{item.name}</span>
+                <span className="w-4 h-1 rounded-md" style={{ backgroundColor: item.color }} />
+                <span className="text-[#5D5D5D] text-[12px] whitespace-nowrap">{item.name}</span>
               </div>
             ))}
           </div>
 
-          {/* Push values to the right */}
           <div className="ml-auto relative">
-            {/* Tasks label */}
-            <p className="absolute -top-5 right-0 text-[12px] font-medium text-brandBlue">
+            <p className="absolute -top-5 right-0 text-[12px] font-medium text-[#6366F1]">
               Tasks
             </p>
-
             <div className="space-y-2">
-              {completionData.map((item) => (
-                <div
-                  key={item.name}
-                  className="text-[13px] font-medium text-right text-[#5D5D5D]"
-                >
+              {stats.completionData.map((item) => (
+                <div key={item.name} className="text-[13px] font-medium text-right text-[#5D5D5D]">
                   {item.value}
                 </div>
               ))}
@@ -92,5 +146,3 @@ export const CompletionRateCard = () => {
     </div>
   );
 };
-
-

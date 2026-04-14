@@ -4,25 +4,28 @@ import { useState, useRef, useEffect, Suspense } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { ChevronDown, ListFilter } from 'lucide-react';
+import { ChevronDown, ListFilter, Loader2 } from 'lucide-react';
 import ProjectDashboard from './project/ProjectDashboard';
 
 import { useProjects } from '@/context/ProjectContext';
 import { useUser } from '@/context/UserContext';
 
 function ProjectContent() {
-  const { projects } = useProjects();
-  const { currentUser, isLoading } = useUser();
+  const { projects, isLoading: projectsLoading } = useProjects();
+  const { realUser: currentUser, isLoading: userLoading } = useUser();
+  
   const searchParams = useSearchParams(); 
   const router = useRouter(); 
 
   const [activeTab, setActiveTab] = useState<'all' | 'my'>('all');
-  const [hasProjects, setHasProjects] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
   const [roleOpen, setRoleOpen] = useState(false);
 
   const statusRef = useRef<HTMLDivElement>(null);
   const roleRef = useRef<HTMLDivElement>(null);
+
+  // Combine loading states
+  const isInitialLoading = userLoading || projectsLoading;
 
   useEffect(() => {
     const action = searchParams.get('action');
@@ -30,10 +33,6 @@ function ProjectContent() {
       router.push('/dashboard/project/create-project');
     }
   }, [searchParams, router]);
-
-  useEffect(() => {
-    setHasProjects(projects.length > 0);
-  }, [projects]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -48,21 +47,22 @@ function ProjectContent() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  if (isLoading) {
+  // Show loading state while fetching user OR projects
+  if (isInitialLoading) {
     return (
-      <div className='min-h-screen bg-gray-50 flex items-center justify-center'>
-        <div className='text-center'>
-          <div className='animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto'></div>
-          <p className='mt-4 text-gray-600'>Loading...</p>
-        </div>
+      <div className='min-h-screen bg-gray-50 flex flex-col items-center justify-center gap-4'>
+        <Loader2 className="animate-spin text-blue-600" size={40} />
+        <p className='text-sm font-bold text-gray-400 uppercase tracking-widest'>Syncing Workspace...</p>
       </div>
     );
   }
 
-  if (hasProjects && currentUser) {
+  // If we have projects and a valid user, show the dashboard
+  if (projects.length > 0 && currentUser) {
     return <ProjectDashboard activeTab={activeTab} setActiveTab={setActiveTab} />;
   }
 
+  // Fallback to Empty State
   return (
     <div className='min-h-screen bg-gray-50 py-6 sm:px-6 md:px-8 lg:px-10'>
       <div className='mx-auto max-w-7xl'>
@@ -134,6 +134,11 @@ function ProjectContent() {
           </div>
           <h2 className='text-base font-semibold text-gray-900'>There is no ongoing project yet</h2>
           <p className='mt-2 max-w-sm text-sm text-gray-500'>Projects will be shown here once created</p>
+          <Link href='/dashboard/project/create-project' className='mt-6'>
+            <button className='bg-black text-white px-6 py-3 rounded-lg text-sm font-medium hover:bg-gray-800 transition-all'>
+              + Create Your First Project
+            </button>
+          </Link>
         </div>
       </div>
     </div>

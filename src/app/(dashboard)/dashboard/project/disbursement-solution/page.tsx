@@ -9,51 +9,56 @@ import MembersSection from '@/components/project/disbursement-solution/SidebarSe
 import FilesSection from '@/components/project/disbursement-solution/SidebarSections/FilesSection';
 import CommentsSection from '@/components/project/disbursement-solution/SidebarSections/CommentsSection';
 import { notFound } from 'next/navigation';
+import { useUser } from '@/context/UserContext';
 
 export default function DisbursementSolutionPage() {
-  const params = useParams();
-  const { getProjectBySlug } = useProjects();
-  
-  // Get the project slug from the URL
-  // This page is for a specific project, so we need to get the slug
-  // If you're using dynamic routes like [slug], use params.slug
-  // For now, let's use a hardcoded slug since this is a specific page
-  const project = getProjectBySlug('disbursement-solution');
+	const params = useParams();
+	const { getProjectBySlug } = useProjects();
+	const { realUser } = useUser();
+	const currentUserId = realUser?.userId || 'guest-id';
 
-  if (!project) {
-    return notFound();
-  }
+	const project = getProjectBySlug('disbursement-solution');
 
-  return (
-    <div className="min-h-screen bg-white flex flex-col lg:flex-row">
-      {/* LEFT COLUMN - Main Content Area */}
-      <main className="flex-1 overflow-y-auto">
-        <div className="border-b border-gray-100">
-          {/* Pass the project prop */}
-<ProjectHeader project={project} projectId={String(project.id)} />
-        </div>
-        
-        <div className="bg-gray-50/50 min-h-full">
-          <div className="p-4 sm:p-6 md:p-8">
-            {/* Pass the projectId prop */}
-            <TasksSection projectId={project.id} />
-          </div>
-        </div>
-      </main>
+	if (
+		!project ||
+		!project.createdBy ||
+		!project.status ||
+		!project.name ||
+		!project.people
+	) {
+		return notFound();
+	}
 
-      {/* RIGHT COLUMN - Sidebar Panel */}
-      <aside className="lg:w-62.5 xl:w-62.5 border-l border-gray-100 bg-white overflow-y-auto">
-        <div className="px-4 py-2 divide-y divide-gray-100">
-          {/* Pass teamLeads prop */}
-          <MembersSection teamLeads={project.teamLeads} projectId={''} />
-          <div id="files-section">
-            <FilesSection />
-          </div>
-          <div id="comments-section">
-            <CommentsSection />
-          </div>
-        </div>
-      </aside>
-    </div>
-  );
+	return (
+		<div className='min-h-screen bg-white flex flex-col lg:flex-row'>
+			<main className='flex-1 overflow-y-auto'>
+				<div className='border-b border-gray-100'>
+					<ProjectHeader project={project} />
+				</div>
+
+				<div className='bg-gray-50/50 min-h-full'>
+					<div className='p-4 sm:p-6 md:p-8'>
+						<TasksSection projectId={project.id} />
+					</div>
+				</div>
+			</main>
+
+			{/* RIGHT COLUMN - Sidebar Panel */}
+			<aside className='lg:w-62.5 xl:w-62.5 border-l border-gray-100 bg-white overflow-y-auto'>
+				<div className='px-4 py-2 divide-y divide-gray-100'>
+					{/* Pass teamLeads prop */}
+					<MembersSection projectId={project.id} />
+					<div id='files-section'>
+						<FilesSection projectId={project.id} />
+					</div>
+					<div id='comments-section'>
+						<CommentsSection
+							projectId={project.id}
+							currentUserId={currentUserId}
+						/>
+					</div>
+				</div>
+			</aside>
+		</div>
+	);
 }

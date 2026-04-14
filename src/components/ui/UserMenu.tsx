@@ -6,7 +6,7 @@ import { useUser } from '@/context/UserContext';
 import { LogOut, User, Settings, ChevronDown } from 'lucide-react';
 
 export default function UserMenu() {
-  const { currentUser } = useUser();
+  const { realUser } = useUser();
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -20,7 +20,7 @@ export default function UserMenu() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  if (!currentUser) return null;
+  if (!realUser) return null;
 
   return (
     <div className="relative" ref={menuRef}>
@@ -29,12 +29,12 @@ export default function UserMenu() {
         className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
       >
         <img
-          src={currentUser.avatar}
-          alt={currentUser.name}
+          //src={realUser.avatar}
+          alt={realUser.fullName}
           className="w-8 h-8 rounded-full"
         />
         <span className="text-sm font-medium text-gray-700 hidden md:block">
-          {currentUser.name}
+          {realUser.fullName}
         </span>
         <ChevronDown size={16} className="text-gray-400" />
       </button>
@@ -44,7 +44,7 @@ export default function UserMenu() {
           <div className="px-4 py-2 border-b border-gray-100">
             <p className="text-xs text-gray-500">Signed in as</p>
             <p className="text-sm font-semibold text-gray-900 truncate">
-              {currentUser.email}
+              {realUser.email}
             </p>
           </div>
           
