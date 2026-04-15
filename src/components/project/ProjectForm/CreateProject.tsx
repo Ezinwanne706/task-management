@@ -218,7 +218,7 @@ export default function CreateProject() {
                                     searchQuery={searchQuery} 
                                     setSearchQuery={setSearchQuery} 
                                     handleToggleTeamLead={handleToggleTeamLead} 
-                                    handleRemoveTeamLeadAction={handleRemoveTeamLead} 
+                                    handleRemoveTeamLead={handleRemoveTeamLead} 
                                 />
                             )}
                             {currentStep === 3 && (

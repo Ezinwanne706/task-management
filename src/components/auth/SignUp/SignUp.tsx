@@ -72,8 +72,8 @@ export default function SignupStaffForm() {
     setIsLoading(true);
 
     try {
-      // Signup staff with invitation code from URL
-      const response = await signupStaff(invitationCode, password);
+      // ✅ Pass confirmPassword as third parameter (3 arguments total)
+      const response = await signupStaff(invitationCode, password, confirmPassword);
       
       // ✅ Check if response.data exists before accessing email
       if (response.status && response.data && response.data.email) {
@@ -177,7 +177,7 @@ export default function SignupStaffForm() {
         <form onSubmit={handleSubmit} className="w-full space-y-5">
           <div className="space-y-2">
             <label className="text-sm font-bold text-gray-900 ml-1">
-              Password <span className="text-red-500">*</span>
+              Password <span className='text-red-500'>*</span>
             </label>
             <div className="relative">
               <input
@@ -204,7 +204,7 @@ export default function SignupStaffForm() {
 
           <div className="space-y-2">
             <label className="text-sm font-bold text-gray-900 ml-1">
-              Confirm Password <span className="text-red-500">*</span>
+              Confirm Password <span className='text-red-500'>*</span>
             </label>
             <div className="relative">
               <input

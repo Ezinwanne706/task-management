@@ -9,6 +9,7 @@ import Cookies from 'js-cookie';
 export interface SignupStaffPayload {
 	invitationCode: string;
 	password: string;
+	confirmPassword: string;
 }
 
 export interface SignupStaffResponse {
@@ -26,6 +27,7 @@ export interface SignupStaffResponse {
 export const signupStaff = async (
 	invitationCode: string,
 	password: string,
+	confirmPassword: string,
 ): Promise<SignupStaffResponse> => {
 	try {
 		console.log('📝 Signing up staff with invitation:', invitationCode);
@@ -39,7 +41,11 @@ export const signupStaff = async (
 		const endpoint = `${BASE_URL}/api/v1/Authentication/signup-staff`;
 		console.log('📍 Endpoint:', endpoint);
 
-		const payload: SignupStaffPayload = { invitationCode, password };
+		const payload: SignupStaffPayload = {
+			invitationCode,
+			password,
+			confirmPassword,
+		};
 
 		const response = await fetchData<SignupStaffResponse>(endpoint, {
 			method: 'POST',

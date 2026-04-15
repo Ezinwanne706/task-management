@@ -1,25 +1,23 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  // Enable React strict mode for better development
   reactStrictMode: true,
   
-  // Turbopack configuration for development
-  experimental: {
-    // You can add turbopack specific config if needed
+  async rewrites() {
+    return [
+      {
+        source: '/api/reporting/:path*',
+        destination: 'https://protrack-reporting.staging.redpay.africa/api/v1/:path*',
+      },
+      {
+        source: '/api/auth/:path*',
+        destination: 'https://protrack-auth-service.staging.redpay.africa/api/v1/:path*',
+      },
+    ];
   },
   
-  // Images configuration if you're using next/image with external domains
   images: {
     domains: ['redpay-merchant-documents.s3.eu-west-2.amazonaws.com'],
-    // Uncomment if you need to add more domains
-    // remotePatterns: [
-    //   {
-    //     protocol: 'https',
-    //     hostname: '**',
-    //   },
-    // ],
   },
 };
 

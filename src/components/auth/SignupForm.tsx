@@ -90,7 +90,8 @@ export default function SignupForm() {
     setIsLoading(true);
 
     try {
-      const response = await signupStaff(invitationCode, password);
+      // ✅ Pass confirmPassword as third parameter
+      const response = await signupStaff(invitationCode, password, confirmPassword);
       
       console.log('📥 Signup response:', response);
       
@@ -183,7 +184,7 @@ export default function SignupForm() {
   if (step === 'success') {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white p-6">
-        <div className="w-full max-w-[440px] flex flex-col items-center text-center animate-in fade-in zoom-in-95 duration-500">
+        <div className="w-full max-w-110 flex flex-col items-center text-center animate-in fade-in zoom-in-95 duration-500">
           <div className="mb-6 p-4 bg-green-100 rounded-full w-20 h-20 mx-auto flex items-center justify-center">
             <CheckCircle2 className="text-green-600" size={40} />
           </div>
@@ -198,7 +199,7 @@ export default function SignupForm() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-white p-6 relative">
-      <div className="w-full max-w-[440px] flex flex-col items-center">
+      <div className="w-full max-w-110 flex flex-col items-center">
         <div className="mb-8">
           <Image src="/Protrack.svg" alt="ProTrack Logo" width={50} height={50} priority />
         </div>
@@ -246,6 +247,7 @@ export default function SignupForm() {
                   required
                   readOnly={!!invitationCodeFromUrl}
                   className={`w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:ring-4 focus:ring-gray-50 transition-all text-gray-800 font-medium uppercase tracking-wider ${invitationCodeFromUrl ? 'bg-gray-100' : ''}`}
+                  suppressHydrationWarning
                 />
                 {invitationCodeFromUrl && (
                   <p className="text-xs text-gray-400 text-center">Invitation code automatically applied from your invitation link</p>
@@ -262,8 +264,9 @@ export default function SignupForm() {
                     placeholder="Create a password"
                     required 
                     className="w-full p-4 bg-white border border-gray-200 rounded-2xl outline-none focus:ring-4 focus:ring-gray-50 transition-all text-gray-800 font-medium pr-12" 
+                    suppressHydrationWarning
                   />
-                  <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400">
+                  <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400" suppressHydrationWarning>
                     {showPass ? <EyeOff size={20} /> : <Eye size={20} />}
                   </button>
                 </div>
@@ -280,8 +283,9 @@ export default function SignupForm() {
                     placeholder="Confirm password" 
                     required 
                     className={`w-full p-4 bg-white border rounded-2xl outline-none focus:ring-4 transition-all text-gray-800 font-medium pr-12 ${passwordError ? 'border-red-500 focus:ring-red-50' : 'border-gray-200 focus:ring-gray-50'}`} 
+                    suppressHydrationWarning
                   />
-                  <button type="button" onClick={() => setShowConfirmPass(!showConfirmPass)} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400">
+                  <button type="button" onClick={() => setShowConfirmPass(!showConfirmPass)} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400" suppressHydrationWarning>
                     {showConfirmPass ? <EyeOff size={20} /> : <Eye size={20} />}
                   </button>
                 </div>
@@ -298,6 +302,7 @@ export default function SignupForm() {
                 type="submit"
                 disabled={isLoading}
                 className="w-full bg-[#1e1e1e] text-white py-4 rounded-2xl font-bold shadow-xl hover:bg-black transition-all disabled:opacity-50"
+                suppressHydrationWarning
               >
                 {isLoading ? <Loader2 className="animate-spin mx-auto" size={20} /> : "Sign Up"}
               </button>
@@ -336,6 +341,7 @@ export default function SignupForm() {
                     ${digit !== '' ? 'bg-gray-50 border-gray-900 text-gray-900' : 'border-gray-200 text-gray-900 focus:border-gray-900'}
                     ${otpError ? 'border-red-500 bg-red-50' : ''}`}
                   disabled={isLoading}
+                  suppressHydrationWarning
                 />
               ))}
             </div>
@@ -346,7 +352,7 @@ export default function SignupForm() {
                 {countdown > 0 ? (
                   <span className="text-gray-400">Resend in {countdown}s</span>
                 ) : (
-                  <button type="button" onClick={handleResendCode} className="text-blue-600 hover:underline font-bold">Click here to resend</button>
+                  <button type="button" onClick={handleResendCode} className="text-blue-600 hover:underline font-bold" suppressHydrationWarning>Click here to resend</button>
                 )}
               </p>
             </div>
@@ -355,6 +361,7 @@ export default function SignupForm() {
               onClick={handleVerifyEmail}
               disabled={isLoading || otp.some(v => v === '')}
               className="w-full bg-[#1e1e1e] text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-black transition-all disabled:opacity-50"
+              suppressHydrationWarning
             >
               {isLoading ? <><Loader2 className="animate-spin" size={20} /> Verifying...</> : 'Verify Email'}
             </button>
