@@ -5,7 +5,7 @@ export interface GetRolesParams {
     currentPage?: number;
     pageSize?: number;
     search?: string;
-    organizationId?: string | null; // Explicitly allow null
+    organizationId?: string | null; 
     status?: 'PENDING' | 'INACTIVE' | 'ACTIVE' | 'SUSPENDED' | 'SUCCESSFUL' | 'FAILED' | string;
 }
 
@@ -13,10 +13,7 @@ export async function getRolesAction(params: GetRolesParams = {}) {
     const reportingBase = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
     const queryParams = new URLSearchParams();
     
-    /**
-     * Build query parameters dynamically.
-     * We only append if the value is truthy (exists and isn't an empty string).
-     */
+    
     if (params.organizationId) {
         queryParams.append('organizationId', params.organizationId);
     }

@@ -232,7 +232,7 @@ const Tasks: React.FC<TasksProps> = ({ assigneeID, userName }) => {
       <div className="flex justify-between items-center mb-6">
         <div>
           <h2 className="text-2xl font-bold text-gray-800">Tasks Overview</h2>
-          {userName && <p className="text-xs text-gray-500 font-semibold uppercase tracking-wider">Assignee: {userName}</p>}
+          {/* {userName && <p className="text-xs text-gray-500 font-semibold uppercase tracking-wider">Assignee: {userName}</p>} */}
         </div>
         <div className="relative">
           <button 

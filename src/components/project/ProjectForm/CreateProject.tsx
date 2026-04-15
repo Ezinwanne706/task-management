@@ -26,7 +26,7 @@ type FormData = {
 export default function CreateProject() {
     const router = useRouter();
     const { addProject } = useProjects();
-    const { realUser } = useUser(); // Get the authenticated user
+    const { realUser } = useUser(); 
     
     const [currentStep, setCurrentStep] = useState(1);
     const [searchQuery, setSearchQuery] = useState('');
@@ -68,9 +68,13 @@ export default function CreateProject() {
                 toast.error('Please fill in required fields.');
                 return;
             }
-        } else if (currentStep === 2 && formData.teamLeads.length === 0) {
-            toast.error('Please select at least one team lead.');
-            return;
+        } else if (currentStep === 2) {
+            // Logic updated: Allow next if the current user exists, 
+            // even if they haven't picked others yet.
+            if (formData.teamLeads.length === 0 && !realUser?.userId) {
+                toast.error('Please select at least one team lead.');
+                return;
+            }
         }
         if (currentStep < 3) setCurrentStep(currentStep + 1);
     };
@@ -92,19 +96,18 @@ export default function CreateProject() {
     };
 
     const handleSubmit = async () => {
-        if (!realUser?.userId) {
+        const creatorId = realUser?.userId;
+        
+        if (!creatorId) {
             toast.error("User session not found. Please log in again.");
             return;
         }
 
         setIsSubmitting(true);
         try {
-            /**
-             * Ensure the creator's ID is included in the project members.
-             * We use a Set to prevent duplicate IDs if the user selected themselves in Step 2.
-             */
+            // Automatically ensure creator is in the array and remove duplicates
             const combinedUserIds = Array.from(
-                new Set([...formData.teamLeads, realUser.userId])
+                new Set([...formData.teamLeads, creatorId])
             );
 
             const payload: CreateProjectPayload = {
@@ -113,14 +116,13 @@ export default function CreateProject() {
                 deadline: new Date(formData.deadline).toISOString(),
                 dueDate: new Date(formData.deadline).toISOString(),
                 organizationId: "OR-ASK0241SCP0HTF",
-                userIds: combinedUserIds, // Updated with current user ID
-                projectPriority: formData.priority === 'mid' ? 'MEDIUM' : formData.priority.toUpperCase() as 'LOW' | 'HIGH'
+                userIds: combinedUserIds, 
+                projectPriority: formData.priority === 'mid' ? 'MEDIUM' : (formData.priority.toUpperCase() as 'LOW' | 'HIGH')
             };
 
             const response = await createProject(payload);
 
             if (response && response.status) {
-                // Generate a fallback slug if the backend doesn't return one
                 const generatedSlug = formData.title
                     .toLowerCase()
                     .replace(/\s+/g, '-')
@@ -171,12 +173,15 @@ export default function CreateProject() {
         );
     }
 
+    // Helper to pass to ReviewStep so it shows the creator as a member automatically
+    const previewTeamLeads = Array.from(new Set([...formData.teamLeads, realUser?.userId || '']));
+
     return (
         <div className='min-h-screen bg-white'>
             <Toaster position="top-right" />
             <div className='flex flex-col lg:flex-row h-full min-h-screen'>
                 {/* Sidebar Navigation */}
-                <div className='lg:w-1/4 p-12 bg-white border-r border-gray-100'>
+                <div className='lg:w-1/4 p-12 bg-white  border-gray-100'>
                     <nav>
                         <ol className='space-y-0'>
                             {steps.map((step) => (
@@ -218,11 +223,14 @@ export default function CreateProject() {
                                     searchQuery={searchQuery} 
                                     setSearchQuery={setSearchQuery} 
                                     handleToggleTeamLead={handleToggleTeamLead} 
-                                    handleRemoveTeamLeadAction={handleRemoveTeamLead} 
+                                    handleRemoveTeamLead={handleRemoveTeamLead} 
                                 />
                             )}
                             {currentStep === 3 && (
-                                <ReviewStep formData={formData} users={allUsers} />
+                                <ReviewStep 
+                                    formData={{...formData, teamLeads: previewTeamLeads}} 
+                                    users={allUsers} 
+                                />
                             )}
                         </div>
 

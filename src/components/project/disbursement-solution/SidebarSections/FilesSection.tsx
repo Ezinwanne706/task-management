@@ -70,23 +70,15 @@ export default function FilesSection({ projectId, hideHeader = false }: FilesSec
         fetchFiles();
     }, [projectId]);
 
-    const handleDownload = async (url: string, fileName: string) => {
-        try {
-            const response = await fetch(url);
-            if (!response.ok) throw new Error('Network response was not ok');
-            const blob = await response.blob();
-            const blobUrl = window.URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = blobUrl;
-            link.download = fileName;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            window.URL.revokeObjectURL(blobUrl);
-        } catch (error) {
-            console.error("Download failed", error);
-            window.open(url, '_blank');
-        }
+    // --- DUMMY DOWNLOAD HANDLER ---
+    const handleDownload = (url: string, fileName: string) => {
+        const link = document.createElement('a');
+        link.href = url;
+        link.setAttribute('download', fileName);
+        link.setAttribute('target', '_blank');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
     };
 
     const handleFileSelect = async (fileList: FileList | null) => {
@@ -145,7 +137,6 @@ export default function FilesSection({ projectId, hideHeader = false }: FilesSec
 
     return (
         <div className={`${hideHeader ? 'py-0' : 'py-8 border-t border-gray-100'}`}>
-            {/* Header logic */}
             {!hideHeader && (
                 <div className="flex justify-between items-center mb-6">
                     <h3 className='text-xl font-bold text-[#101828]'>Files</h3>
@@ -169,7 +160,6 @@ export default function FilesSection({ projectId, hideHeader = false }: FilesSec
 
             {hideHeader && !showAddFile && (
                 <div className="flex justify-between items-center mb-4">
-                     {/* <p className='text-[10px] text-gray-400 font-bold uppercase tracking-widest'>Project Assets</p> */}
                      <button 
                         onClick={() => setShowAddFile(true)}
                         className="p-1.5 bg-gray-200 text-gray-500 rounded-sm shadow-sm"
@@ -230,8 +220,18 @@ export default function FilesSection({ projectId, hideHeader = false }: FilesSec
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-1">
-                                    <button onClick={() => handleDownload(file.fileUrl, file.fileName)} className="p-2 text-gray-400 hover:text-gray-900"><Download size={20} strokeWidth={1.5} /></button>
-                                    <button onClick={() => handleDelete(file.id)} className="p-2 text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100"><X size={20} /></button>
+                                    <button 
+                                        onClick={() => handleDownload(file.fileUrl, file.fileName)} 
+                                        className="p-2 text-gray-400 hover:text-gray-900"
+                                    >
+                                        <Download size={20} strokeWidth={1.5} />
+                                    </button>
+                                    <button 
+                                        onClick={() => handleDelete(file.id)} 
+                                        className={`p-2 text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity ${deletingId === file.id ? 'opacity-100' : ''}`}
+                                    >
+                                        {deletingId === file.id ? <Loader2 size={16} className="animate-spin" /> : <X size={20} />}
+                                    </button>
                                 </div>
                             </div>
                         ))}

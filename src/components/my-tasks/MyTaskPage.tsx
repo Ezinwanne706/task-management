@@ -9,6 +9,7 @@ import {
   ListFilter,
   Loader2,
   AlertCircle,
+  Search
 } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { useUser } from "@/context/UserContext";
@@ -27,9 +28,6 @@ import { updateTaskStatusAction } from "@/actions/tasks/updateTaskStatus";
 import { getTasksAction } from "@/actions/tasks/getAllTask";
 import { getUsersAction, User } from "@/actions/users/getAllUsers";
 
-/**
- * Internal Delete Confirmation Modal Component
- */
 function DeleteTaskModal({
   isOpen,
   onClose,
@@ -92,8 +90,12 @@ export default function MyTasksPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [isProcessingId, setIsProcessingId] = useState<string | null>(null);
 
+  // -- Filter & Search Logic --
   const [taskType, setTaskType] = useState<"all" | "personal" | "project">("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [taskStatus, setTaskStatus] = useState("");
+  const [taskPriority, setTaskPriority] = useState("");
+  const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
 
   const [thisWeeksExpanded, setThisWeeksExpanded] = useState(true);
   const [otherTasksExpanded, setOtherTasksExpanded] = useState(true);
@@ -116,12 +118,23 @@ export default function MyTasksPage() {
     if (!authLoading) verifyAndLoadUsers();
   }, [realUser, authLoading]);
 
-  // 2. Fetch Tasks
+  // 2. Fetch Tasks with combined Search and Filter queries
   const fetchTasks = useCallback(async () => {
     if (!verifiedUserId) return;
     try {
       setIsLoading(true);
-      const result = await getTasksAction({ pageSize: 100, assigneeId: verifiedUserId });
+      const params: any = { 
+        pageSize: 100, 
+        assigneeId: verifiedUserId,
+        currentPage 
+      };
+
+      if (searchQuery) params.search = searchQuery;
+      if (taskStatus) params.taskStatus = taskStatus;
+      if (taskPriority) params.taskPriority = taskPriority;
+      if (taskType !== "all") params.taskType = taskType.toUpperCase();
+
+      const result = await getTasksAction(params);
       if (result.success) {
         setTasks(result.data);
       }
@@ -131,10 +144,13 @@ export default function MyTasksPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [verifiedUserId, showToast]);
+  }, [verifiedUserId, searchQuery, taskStatus, taskPriority, taskType, currentPage, showToast]);
 
   useEffect(() => {
-    fetchTasks();
+    const handler = setTimeout(() => {
+      fetchTasks();
+    }, 400);
+    return () => clearTimeout(handler);
   }, [fetchTasks]);
 
   // 3. Name Resolution
@@ -221,15 +237,9 @@ export default function MyTasksPage() {
     }
   };
 
-  // 5. Filtering & Sorting
+  // 5. Weekly Grouping
   const { thisWeeksTasks, otherTasks, totalThisWeekCount, totalOthersCount } = useMemo(() => {
-    const filteredResults = hydratedTasks.filter((t) => {
-      const matchesType = taskType === "all" || t.taskType?.toUpperCase() === taskType.toUpperCase();
-      const matchesSearch = t.title.toLowerCase().includes(searchQuery.toLowerCase());
-      return matchesType && matchesSearch;
-    });
-
-    const sortedResults = [...filteredResults].sort((a, b) => {
+    const sortedResults = [...hydratedTasks].sort((a, b) => {
       if (!a.deadline) return 1;
       if (!b.deadline) return -1;
       return new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
@@ -248,16 +258,13 @@ export default function MyTasksPage() {
     });
     const others = sortedResults.filter((t) => !weekly.some((w) => w.id === t.id));
 
-    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-    const paginatedSlice = sortedResults.slice(startIndex, startIndex + ITEMS_PER_PAGE);
-
     return {
-      thisWeeksTasks: paginatedSlice.filter((t) => weekly.some((w) => w.id === t.id)),
-      otherTasks: paginatedSlice.filter((t) => others.some((o) => o.id === t.id)),
+      thisWeeksTasks: weekly,
+      otherTasks: others,
       totalThisWeekCount: weekly.length,
       totalOthersCount: others.length,
     };
-  }, [hydratedTasks, taskType, searchQuery, currentPage]);
+  }, [hydratedTasks]);
 
   const tasksCreated = tasks.length;
   const completedCount = tasks.filter((t) => t?.taskStatus === "COMPLETED" ).length;
@@ -316,11 +323,69 @@ export default function MyTasksPage() {
                 ))}
               </nav>
 
-              <div className="flex gap-3">
-                <button className="inline-flex items-center gap-2 bg-white px-4 py-2 rounded-xl text-sm font-bold border border-gray-100 shadow-sm">
+              <div className="flex gap-3 relative">
+                <button 
+                  onClick={() => setIsFilterDropdownOpen(!isFilterDropdownOpen)}
+                  className={`inline-flex items-center gap-2 bg-white px-4 py-2 rounded-xl text-sm font-bold border shadow-sm transition-all ${isFilterDropdownOpen ? 'border-blue-500 ring-2 ring-blue-50' : 'border-gray-100'}`}
+                >
                   <ListFilter size={20} className="text-gray-500" />
                   <span>Filter</span>
                 </button>
+
+                {/* Combined Search & Filter Dropdown */}
+                {isFilterDropdownOpen && (
+                  <div className="absolute right-0 top-full mt-2 w-72 bg-white border border-gray-100 rounded-2xl shadow-xl z-[120] p-4 space-y-4 animate-in fade-in zoom-in duration-150">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+                      <input 
+                        type="text"
+                        placeholder="Search by name..."
+                        className="w-full pl-10 pr-4 py-2 bg-gray-50 border-none rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-100"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        autoFocus
+                      />
+                    </div>
+
+                    <div className="space-y-3">
+                      <div className="flex flex-col gap-1">
+                        <span className="text-[10px] font-bold text-gray-400 uppercase ml-1">Status</span>
+                        <select 
+                          className="w-full p-2 bg-gray-50 border-none rounded-xl text-xs font-bold outline-none"
+                          value={taskStatus}
+                          onChange={(e) => setTaskStatus(e.target.value)}
+                        >
+                          <option value="">All Statuses</option>
+                          <option value="TO_DO">To Do</option>
+                          <option value="IN_PROGRESS">In Progress</option>
+                          <option value="DONE">Done</option>
+                        </select>
+                      </div>
+
+                      <div className="flex flex-col gap-1">
+                        <span className="text-[10px] font-bold text-gray-400 uppercase ml-1">Priority</span>
+                        <select 
+                          className="w-full p-2 bg-gray-50 border-none rounded-xl text-xs font-bold outline-none"
+                          value={taskPriority}
+                          onChange={(e) => setTaskPriority(e.target.value)}
+                        >
+                          <option value="">All Priorities</option>
+                          <option value="LOW">Low</option>
+                          <option value="MEDIUM">Medium</option>
+                          <option value="HIGH">High</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <button 
+                      onClick={() => { setSearchQuery(""); setTaskStatus(""); setTaskPriority(""); }}
+                      className="w-full py-2 text-xs font-bold text-red-500 hover:bg-red-50 rounded-xl transition-colors"
+                    >
+                      Reset All
+                    </button>
+                  </div>
+                )}
+
                 <button
                   onClick={() => { setEditingTask(null); setIsModalOpen(true); }}
                   className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold bg-black text-white"
@@ -333,7 +398,7 @@ export default function MyTasksPage() {
         </header>
 
         <main className="max-w-7xl mx-auto w-full p-8 flex-1">
-          {isLoading ? (
+          {isLoading && tasks.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20">
               <Loader2 className="w-10 h-10 animate-spin text-blue-600 mb-4" />
               <p className="text-gray-500 font-medium">Loading tasks...</p>
