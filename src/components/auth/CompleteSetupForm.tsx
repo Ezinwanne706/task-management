@@ -87,7 +87,8 @@ export default function CompleteSetupForm() {
 		setIsLoading(true);
 
 		try {
-			const response = await signupStaff(invitationCode, password);
+			// ✅ Pass confirmPassword as third parameter
+			const response = await signupStaff(invitationCode, password, confirmPassword);
 
 			if (response.status && response.data) {
 				setEmail(response.data.email);

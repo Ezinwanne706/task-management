@@ -1,5 +1,3 @@
-// actions/department/getDepartments.ts
-
 'use server';
 
 import { fetchData } from '../../utils/fetchData';
