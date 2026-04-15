@@ -76,9 +76,13 @@ jobs:
           ignore-unfixed: true
           version: v0.69.3
 
-      - name: Build Docker image
+      - name: Build Docker image (debug)
         run: |
-          docker build -t task-management-service:${{ github.run_number }} .
+          docker build \
+            --no-cache \
+            --progress=plain \
+            -t task-management-service:${{ github.run_number }} .
+
       - name: Tag Docker image
         run: |
           docker tag task-management-service:${{ github.run_number }} ${{ github.ref == 'refs/heads/main' && secrets.AWS_ACCOUNT_ID  || secrets.AWS_ACCOUNT_ID_STAGING }}.dkr.ecr.${{ secrets.AWS_DEFAULT_REGION }}.amazonaws.com/task-management-service:${{ github.run_number }}
