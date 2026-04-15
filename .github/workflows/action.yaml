@@ -80,6 +80,7 @@ jobs:
           docker build \
             --no-cache \
             --progress=plain \
+            --build-arg NEXT_PUBLIC_API_URL=${{ secrets.NEXT_PUBLIC_API_URL }} \
             -t task-management-service:${{ github.run_number }} .
 
       - name: Tag Docker image
