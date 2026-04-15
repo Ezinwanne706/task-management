@@ -1,10 +1,10 @@
-
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   Plus, Building2, ArrowRight, Clock, CheckCircle2, 
-  Send, Loader2, MoreVertical, Pencil, Trash2, AlertCircle 
+  Send, Loader2, MoreVertical, Pencil, Trash2, AlertCircle,
+  ChevronLeft, ChevronRight, Search, X
 } from 'lucide-react';
 import Image from 'next/image';
 import { useToast } from '../ui/toast'; 
@@ -14,6 +14,7 @@ import { editDepartmentAction } from '@/actions/departments/editDepartment';
 import { deleteDepartmentAction } from '@/actions/departments/deleteDepartment';
 import { getDepartmentsAction } from '@/actions/departments/getDepartment';
 import { getUsersAction } from '@/actions/users/getAllUsers'; 
+import { getDepartmentLeadsAction } from '@/actions/departments/getDepartmentLeads';
 
 type LeadStatus = 'not_assigned' | 'invite_sent' | 'active';
 
@@ -21,7 +22,6 @@ interface Department {
   departmentId: string;
   departmentName: string; 
   description: string;
-  createdBy: string; // Will store the Name after mapping
   leadName: string | null;
   status: LeadStatus;
 }
@@ -36,7 +36,7 @@ function DeleteDepartmentModal({ isOpen, onClose, onConfirm, isLoading }: any) {
           <AlertCircle className="w-6 h-6 text-red-600" />
         </div>
         <h3 className="mb-2 text-xl font-bold text-center text-gray-900">Delete Department?</h3>
-        <p className="mb-6 text-sm text-center text-gray-500 text-pretty">This will permanently remove the department. This action cannot be undone.</p>
+        <p className="mb-6 text-sm text-center text-gray-500 text-pretty">This action cannot be undone.</p>
         <div className="flex gap-3">
           <button onClick={onClose} disabled={isLoading} className="flex-1 px-4 py-2 text-sm font-bold text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors">Cancel</button>
           <button onClick={onConfirm} disabled={isLoading} className="flex-1 px-4 py-2 text-sm font-bold text-white bg-red-600 rounded-xl hover:bg-red-700 transition-colors flex items-center justify-center gap-2">
@@ -55,50 +55,76 @@ const DepartmentPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
+  const [searchTerm, setSearchTerm] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+  const pageSize = 10;
+  
   const [departmentName, setDepartmentName] = useState('');
   const [description, setDescription] = useState('');
+  const [currentLeadName, setCurrentLeadName] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [idToDelete, setIdToDelete] = useState<string | null>(null);
 
-  // --- DATA FETCHING & USER MAPPING ---
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [deptRes, userRes] = await Promise.all([
-        getDepartmentsAction({ pageSize: 100 }),
-        getUsersAction()
+      const [deptRes, userRes, leadRes] = await Promise.all([
+        getDepartmentsAction({ currentPage, pageSize, search: searchTerm }),
+        getUsersAction({ pageSize: 100 }),
+        getDepartmentLeadsAction({ pageSize: 100 }) 
       ]);
 
       const userList = userRes?.data || [];
+      const leadList = leadRes?.success ? leadRes.data : [];
 
       if (deptRes.success) {
+        setTotalItems(deptRes.total || deptRes.data.length);
+
         const normalized: Department[] = deptRes.data.map((item: any) => {
-          // Find the user object where the ID matches the department's createdBy ID
-          const creator = userList.find((u: any) => u.id === item.createdBy || u.userId === item.createdBy);
+          const deptLeadEntry = leadList.find((l: any) => l.departmentId === item.id);
           
+          let foundLeadName = null;
+          let calculatedStatus: LeadStatus = 'not_assigned';
+
+          if (deptLeadEntry) {
+            const leadUser = userList.find((u: any) => (u.id === deptLeadEntry.userId || u.userId === deptLeadEntry.userId));
+            if (leadUser) {
+              foundLeadName = `${leadUser.firstName || ''} ${leadUser.lastName || ''}`.trim();
+
+              const rawStatus = leadUser.status?.toLowerCase() || '';
+              calculatedStatus = rawStatus === 'active' ? 'active' : 'invite_sent';
+            } else {
+              calculatedStatus = 'invite_sent';
+            }
+          }
+
           return {
             departmentId: item.id,
             departmentName: item.name,
             description: item.description || '',
-            createdBy: creator ? `${creator.firstName || ''} ${creator.lastName || ''}`.trim() : "Unknown User",
-            leadName: item.leadName || null,
-            status: item.status || 'not_assigned'
+            leadName: foundLeadName,
+            status: calculatedStatus
           };
         });
 
         setDepartments(normalized);
-        setView(normalized.length > 0 ? 'table' : 'empty');
+        if (normalized.length === 0 && currentPage === 1 && searchTerm === '') setView('empty');
+        else setView('table');
       }
     } catch (err) {
-      showToast("Data synchronization failed", "error");
+      showToast("Sync failed", "error");
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [currentPage, searchTerm, showToast]);
 
-  useEffect(() => { loadData(); }, []);
+  useEffect(() => {
+    const timer = setTimeout(() => { loadData(); }, 400);
+    return () => clearTimeout(timer);
+  }, [searchTerm, currentPage, loadData]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -110,13 +136,13 @@ const DepartmentPage = () => {
       
       const res = await action;
       if (res?.message) {
-        showToast(`Department ${editingId ? 'updated' : 'created'} successfully`, "success");
-        setDepartmentName(''); setDescription(''); setEditingId(null);
+        showToast(`Department ${editingId ? 'updated' : 'created'}`, "success");
+        setDepartmentName(''); setDescription(''); setEditingId(null); setCurrentLeadName(null);
         await loadData();
         setView('table');
       }
     } catch (error) {
-      showToast("Could not save department", "error");
+      showToast("Save failed", "error");
     } finally {
       setIsSubmitting(false);
     }
@@ -141,35 +167,17 @@ const DepartmentPage = () => {
   const renderStatusBadge = (dept: Department) => {
     switch (dept.status) {
       case 'active':
-        return <span className="flex items-center gap-1.5 px-3 py-1 bg-green-50 text-green-700 text-[10px] font-black uppercase rounded-full border border-green-200"><CheckCircle2 size={12} /> Active</span>;
+        return <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-green-50 text-green-700 text-[9px] font-black uppercase rounded-md border border-green-200/50"><CheckCircle2 size={10} /> Active</span>;
       case 'invite_sent':
-        return <span className="flex items-center gap-1.5 px-3 py-1 bg-amber-50 text-amber-700 text-[10px] font-black uppercase rounded-full border border-amber-200"><Clock size={12} /> Invite Sent</span>;
+        return <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 text-amber-700 text-[9px] font-black uppercase rounded-md border border-amber-200/50"><Clock size={10} /> Invite Sent</span>;
       default:
         return (
-          <Link href={`/dashboard/teamleads?deptId=${dept.departmentId}&autoOpen=true`} className="flex items-center gap-2 px-4 py-2 bg-[#1A1C1E] text-white text-[11px] font-bold uppercase rounded-xl hover:bg-black transition-all shadow-sm active:scale-95">
-            <Send size={12} /> Send Invite
+          <Link href={`/dashboard/teamleads?deptId=${dept.departmentId}&autoOpen=true`} className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#1A1C1E] text-white text-[10px] font-bold uppercase rounded-lg hover:bg-black transition-all shadow-sm active:scale-95">
+            <Send size={10} /> Invite
           </Link>
         );
     }
   };
-
-  if (isLoading) return (
-    <div className="min-h-[80vh] flex flex-col items-center justify-center">
-      <Loader2 className="animate-spin text-blue-600 mb-4" size={40} />
-      <p className="text-sm font-bold text-gray-400 uppercase tracking-widest">Fetching Data...</p>
-    </div>
-  );
-
-  if (view === 'empty') return (
-    <div className="min-h-[80vh] flex flex-col items-center justify-center p-6 text-center">
-      <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mb-6"><Building2 size={40} className="text-gray-400" /></div>
-      <h2 className="text-2xl font-bold text-gray-900 mb-2">No departments found</h2>
-      <p className="text-gray-500 mb-8 max-w-sm">Start by creating the first department for your organization.</p>
-      <button onClick={() => setView('form')} className="flex items-center gap-2 px-8 py-4 bg-black text-white rounded-2xl font-bold hover:bg-gray-800 transition-all shadow-xl active:scale-95">
-        Create Department <Plus size={20} />
-      </button>
-    </div>
-  );
 
   if (view === 'form') return (
     <div className="max-w-5xl mx-auto px-6 py-12">
@@ -178,7 +186,11 @@ const DepartmentPage = () => {
           <Image src="/Ferris Wheel.svg" alt="icon" width={32} height={32} />
           <h1 className="text-2xl font-bold text-gray-900">{editingId ? 'Edit' : 'Create'} Department</h1>
         </div>
-        <p className="text-gray-500 font-medium">Define department details and description.</p>
+        {editingId && currentLeadName ? (
+           <p className="text-blue-600 font-bold text-sm mt-1 uppercase tracking-tight">Led by {currentLeadName}</p>
+        ) : (
+          <p className="text-gray-500 font-medium text-sm mt-1">Define department details and description.</p>
+        )}
       </div>
       <form onSubmit={handleSubmit} className="space-y-10">
         <div className="space-y-3">
@@ -199,7 +211,7 @@ const DepartmentPage = () => {
           />
         </div>
         <div className="flex justify-end items-center gap-6">
-          <button type="button" onClick={() => setView('table')} className="font-bold text-gray-500 hover:text-gray-800">Cancel</button>
+          <button type="button" onClick={() => { setView('table'); setEditingId(null); }} className="font-bold text-gray-500 hover:text-gray-800 transition-colors">Cancel</button>
           <button type="submit" disabled={isSubmitting} className="px-10 py-4 bg-black text-white rounded-2xl font-bold flex items-center gap-2 shadow-lg hover:bg-gray-800 transition-all active:scale-95">
             {isSubmitting ? <Loader2 className="animate-spin" size={20} /> : <>{editingId ? 'Update' : 'Proceed'} <ArrowRight size={20} /></>}
           </button>
@@ -212,61 +224,105 @@ const DepartmentPage = () => {
     <div className="max-w-7xl mx-auto px-6 py-10">
       <DeleteDepartmentModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} onConfirm={confirmDelete} isLoading={isSubmitting} />
       
-      <div className="flex justify-between items-end mb-10">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
         <div>
           <h1 className="text-4xl font-extrabold text-gray-900 tracking-tight">Departments</h1>
           <p className="text-sm text-gray-500 mt-2 font-medium">Manage all organizational units</p>
         </div>
-        <button onClick={() => { setEditingId(null); setDepartmentName(''); setDescription(''); setView('form'); }} className="flex items-center gap-2 px-6 py-3.5 bg-black text-white rounded-xl font-bold hover:bg-gray-800 transition-all shadow-md active:scale-95">
-          <Plus size={18} /> Create Department
-        </button>
+
+        <div className="flex items-center gap-3 flex-1 max-w-2xl justify-end">
+          <div className="relative flex-1 max-w-md">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
+              placeholder="Search..."
+              className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 text-sm font-medium shadow-sm"
+            />
+          </div>
+          <button onClick={() => { setEditingId(null); setDepartmentName(''); setDescription(''); setCurrentLeadName(null); setView('form'); }} className="flex items-center gap-2 px-6 py-3.5 bg-black text-white rounded-xl font-bold hover:bg-gray-800 transition-all shadow-md active:scale-95 text-sm whitespace-nowrap">
+            <Plus size={18} /> Create Department
+          </button>
+        </div>
       </div>
 
-      <div className="bg-white border border-gray-200 rounded-[2rem] overflow-visible shadow-sm">
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="bg-gray-50/50 border-b border-gray-100 text-[11px] font-black text-gray-400 uppercase tracking-[0.15em]">
-              <th className="px-10 py-5">Department Name</th>
-              <th className="px-10 py-5">Created By</th>
-              <th className="px-10 py-5">Lead</th>
-              <th className="px-10 py-5">Status</th>
-              <th className="px-5 py-5 text-right w-16"></th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {departments.map((dept) => (
-              <tr key={dept.departmentId} className="hover:bg-gray-50/40 transition-colors group">
-                <td className="px-10 py-7">
-                  <span className="font-bold text-gray-900 block text-base group-hover:text-blue-600 transition-colors">{dept.departmentName}</span>
-                  <span className="text-xs text-gray-400 font-medium mt-1 block max-w-xs truncate">{dept.description}</span>
-                </td>
-                <td className="px-10 py-7 text-gray-600 font-semibold text-sm">{dept.createdBy}</td>
-                <td className="px-10 py-7 text-sm">
-                  {dept.leadName ? <span className="font-bold text-gray-900">{dept.leadName}</span> : <span className="text-gray-400 italic font-medium">Not Assigned</span>}
-                </td>
-                <td className="px-10 py-7">{renderStatusBadge(dept)}</td>
-                <td className="px-5 py-7 text-right relative overflow-visible">
-                  <button onClick={() => setActiveMenu(activeMenu === dept.departmentId ? null : dept.departmentId)} className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-500 hover:text-gray-900">
-                    <MoreVertical size={20} strokeWidth={3}/>
-                  </button>
-                  {activeMenu === dept.departmentId && (
-                    <>
-                      <div className="fixed inset-0 z-10" onClick={() => setActiveMenu(null)} />
-                      <div className="absolute right-10 top-12 w-40 bg-white border border-gray-100 rounded-xl shadow-2xl z-20 py-1.5">
-                        <button onClick={() => { setEditingId(dept.departmentId); setDepartmentName(dept.departmentName); setDescription(dept.description); setView('form'); setActiveMenu(null); }} className="w-full flex items-center gap-3 px-4 py-3 text-xs font-bold text-gray-700 hover:bg-gray-50 transition-colors">
-                          <Pencil size={15} className="text-gray-400" /> Edit Details
-                        </button>
-                        <button onClick={() => { setIdToDelete(dept.departmentId); setIsDeleteModalOpen(true); setActiveMenu(null); }} className="w-full flex items-center gap-3 px-4 py-3 text-xs font-bold text-red-600 hover:bg-red-50 transition-colors">
-                          <Trash2 size={15} /> Delete
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </td>
+      <div className="bg-white border border-gray-200 rounded-[2rem] overflow-hidden shadow-sm flex flex-col">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-gray-50/50 border-b border-gray-100 text-[11px] font-black text-gray-400 uppercase tracking-[0.15em]">
+                <th className="px-10 py-5">Department Name</th>
+                <th className="px-10 py-5">Lead</th>
+                <th className="px-10 py-5">Status</th>
+                <th className="px-5 py-5 text-right w-16"></th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {departments.map((dept) => (
+                <tr key={dept.departmentId} className="hover:bg-gray-50/40 transition-colors group">
+                  <td className="px-10 py-7">
+                    <span className="font-bold text-gray-900 block text-base group-hover:text-blue-600 transition-colors">{dept.departmentName}</span>
+                    <span className="text-xs text-gray-400 font-medium mt-1 block max-w-xs truncate">{dept.description}</span>
+                  </td>
+                  <td className="px-10 py-7 text-sm font-bold text-gray-900">
+                    {dept.leadName || <span className="text-gray-400 italic font-medium">Not Assigned</span>}
+                  </td>
+                  <td className="px-10 py-7">{renderStatusBadge(dept)}</td>
+                  <td className="px-5 py-7 text-right relative overflow-visible">
+                    <button onClick={() => setActiveMenu(activeMenu === dept.departmentId ? null : dept.departmentId)} className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-500 hover:text-gray-900">
+                      <MoreVertical size={20} strokeWidth={3}/>
+                    </button>
+                    {activeMenu === dept.departmentId && (
+                      <>
+                        <div className="fixed inset-0 z-10" onClick={() => setActiveMenu(null)} />
+                        <div className="absolute right-10 top-12 w-40 bg-white border border-gray-100 rounded-xl shadow-2xl z-20 py-1.5">
+                          <button onClick={() => { 
+                            setEditingId(dept.departmentId); 
+                            setDepartmentName(dept.departmentName); 
+                            setDescription(dept.description); 
+                            setCurrentLeadName(dept.leadName);
+                            setView('form'); 
+                            setActiveMenu(null); 
+                          }} className="w-full flex items-center gap-3 px-4 py-3 text-xs font-bold text-gray-700 hover:bg-gray-50 transition-colors">
+                            <Pencil size={15} className="text-gray-400" /> Edit Details
+                          </button>
+                          <button onClick={() => { setIdToDelete(dept.departmentId); setIsDeleteModalOpen(true); setActiveMenu(null); }} className="w-full flex items-center gap-3 px-4 py-3 text-xs font-bold text-red-600 hover:bg-red-50 transition-colors">
+                            <Trash2 size={15} /> Delete
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {totalItems > pageSize && (
+          <div className="px-10 py-6 border-t border-gray-100 flex items-center justify-between bg-white rounded-b-[2rem]">
+             <p className="text-sm text-gray-500 font-medium italic">
+              Showing <span className="text-gray-900 font-bold">{(currentPage - 1) * pageSize + 1} - {Math.min(currentPage * pageSize, totalItems)}</span> of <span className="text-gray-900 font-bold">{totalItems}</span>
+            </p>
+            <div className="flex items-center gap-3">
+              <button 
+                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                disabled={currentPage === 1 || isLoading}
+                className="p-2 border border-gray-200 rounded-xl disabled:opacity-30 transition-all active:scale-95"
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <button 
+                onClick={() => setCurrentPage(prev => Math.min(prev + 1, Math.ceil(totalItems / pageSize)))}
+                disabled={currentPage === Math.ceil(totalItems / pageSize) || isLoading}
+                className="p-2 bg-[#1A1C1E] text-white rounded-xl disabled:bg-gray-200 shadow-md active:scale-95"
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

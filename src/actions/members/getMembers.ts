@@ -34,7 +34,7 @@ export const getMembers = async (params: Partial<GetMembersParams>) => {
 
     return {
       success: !!response && (response.status === true || response.statusCode === 200),
-      data: response?.data?.items || [], 
+      data: response?.data?.projectMembers || response?.data || [], 
       total: response?.data?.total || 0
     };
   } catch (error: any) {

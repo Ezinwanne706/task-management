@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Search, Calendar, Loader2, AlertCircle, Briefcase } from 'lucide-react';
+import { Search, Calendar, Loader2, AlertCircle, Briefcase, FolderOpenDot, AlertTriangle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import LeadsDetails from './LeadsDetails/LeadsDetails';
 import toast from 'react-hot-toast';
@@ -11,6 +11,7 @@ import { getRolesAction } from '@/actions/roles/getAllRoles';
 import { getUsersAction } from '@/actions/users/getAllUsers';
 import { getTasksAction } from '@/actions/tasks/getAllTask';
 import { getDepartmentsAction } from '@/actions/departments/getDepartment';
+import { getProjectsAction } from '@/actions/projects/getProject';
 
 const LeadsStatus: React.FC = () => {
   const [users, setUsers] = useState<any[]>([]);
@@ -21,10 +22,8 @@ const LeadsStatus: React.FC = () => {
   
   const [isRoleFilterOpen, setIsRoleFilterOpen] = useState<boolean>(false);
   const [selectedRole, setSelectedRole] = useState<{id: string, name: string}>({ id: 'all', name: 'All Roles' });
-  
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
 
-  // Fix: Type 'null' is not assignable to type 'string | undefined'
   const ORGANIZATION_ID: string | undefined = undefined; 
 
   const fetchData = useCallback(async (roleId?: string) => {
@@ -37,45 +36,49 @@ const LeadsStatus: React.FC = () => {
           organizationId: ORGANIZATION_ID,
           pageSize: 50,
           roleId: roleId === 'all' ? undefined : roleId,
-        })
+        }),
       ]);
 
       const depts = deptRes.data || [];
       const rolesData = roleRes.data?.roles || [];
-
-      // THE FIX: "as any" bypasses the 'never' error while keeping your array/object logic
       const dataArray = Array.isArray(userRes.data) 
         ? userRes.data 
         : ((userRes.data as any)?.users || []);
 
       const usersWithMetrics = await Promise.all(dataArray.map(async (user: any) => {
+        // 1. Fetch all tasks assigned to this user
         const taskRes = await getTasksAction({ assigneeId: user.id, pageSize: 100 });
         const tasks = Array.isArray(taskRes.data) ? taskRes.data : [];
         
-        // Completion Logic
+        // 2. Calculate Task Metrics
         const doneTasks = tasks.filter((t: any) => {
           const status = (t.taskStatus || t.status || "").toUpperCase();
           return status === 'DONE' || status === 'COMPLETED';
         });
 
-        // Overdue Logic
         const overdueCount = tasks.filter((t: any) => {
           const status = (t.taskStatus || t.status || "").toUpperCase();
           const isDone = status === 'DONE' || status === 'COMPLETED';
-          const deadline = t.dueDate || t.endDate || t.due_date;
+          const deadline = t.dueDate || t.endDate || t.due_date || t.deadline;
           if (isDone || !deadline) return false;
           return new Date(deadline).getTime() < Date.now();
         }).length;
 
         const completionPct = tasks.length > 0 ? (doneTasks.length / tasks.length) * 100 : 0;
-        const activeProjects = new Set(tasks.map((t: any) => t.projectId).filter(Boolean)).size;
-        const dept = depts.find((d: any) => (d.id === user.departmentId || d.departmentId === user.departmentId));
+
+        const uniqueProjectIds = new Set(
+          tasks
+            .map((t: any) => t.projectId || t.project_id)
+            .filter((id) => id !== null && id !== undefined)
+        );
+
+        const dept = depts.find((d: any) => String(d.id) === String(user.departmentId));
 
         return { 
           ...user, 
           overdue: overdueCount, 
           completionRate: completionPct, 
-          activeProjects,
+          activeProjects: uniqueProjectIds.size, 
           deptName: dept ? (dept.name || dept.departmentName) : 'General'
         };
       }));
@@ -84,7 +87,7 @@ const LeadsStatus: React.FC = () => {
       setRoles(rolesData);
       setDepartments(depts);
     } catch (err) {
-      console.error(err);
+      console.error("Fetch error:", err);
       toast.error("Failed to sync performance data");
     } finally {
       setLoading(false);
@@ -123,7 +126,7 @@ const LeadsStatus: React.FC = () => {
 
   return (
     <div className="bg-gray-50 rounded-xl relative min-h-screen">
-      {/* OVERVIEW SECTION */}
+      {/* Overview */}
       <div className="mb-8 bg-white border border-gray-100 rounded-lg p-4 shadow-sm">
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-xl md:text-2xl font-bold text-black">Overview</h2>
@@ -204,7 +207,6 @@ const LeadsStatus: React.FC = () => {
           </div>
         </div>
 
-        {/* STAFF CARDS */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {filteredUsers.map((user) => {
             const roleData = roles.find(r => r.id === user.roleId);
@@ -220,18 +222,19 @@ const LeadsStatus: React.FC = () => {
                   </div>
                   <div>
                     <h3 className="text-lg font-bold text-gray-900 capitalize leading-none">{user.firstName} {user.lastName}</h3>
-                    <p className="text-blue-600 text-xs font-black uppercase tracking-wider mt-2">
+                    <p className="text-gray-400 text-xs font-black uppercase tracking-wider mt-2">
                       {roleData ? roleData.name.replace(/_/g, ' ') : 'Lead'}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-6 text-gray-500 mb-6 text-[11px] font-bold">
+                <div className="flex items-center gap-6 text-gray-500 mb-6 text-sm font-bold">
                   <span className="flex items-center gap-1.5 whitespace-nowrap">
-                    <Briefcase size={14} className="opacity-70" /> {user.activeProjects} Active Projects
+                    <FolderOpenDot size={14} className="opacity-70" /> {user.activeProjects} Active Projects 
                   </span>
+                   <span className=" gap-0.5 ">|</span>
                   <span className={`flex items-center gap-1.5 whitespace-nowrap ${user.overdue > 0 ? 'text-red-500' : ''}`}>
-                     <AlertCircle size={14} className={`opacity-70 ${user.overdue > 0 ? 'text-red-500' : ''}`} /> 
+                     <AlertTriangle size={14} className={`opacity-70 ${user.overdue > 0 ? 'text-red-500' : ''}`} /> 
                      {user.overdue} Overdue !
                   </span>
                 </div>
@@ -272,7 +275,6 @@ const LeadsStatus: React.FC = () => {
         </div>
       </div>
 
-      {/* SIDE PANEL */}
       <AnimatePresence>
         {selectedLeadId && (
           <>

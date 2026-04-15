@@ -7,8 +7,9 @@ import { getUsersAction, User } from '@/actions/users/getAllUsers';
 interface RealUser {
   userId: string;
   fullName: string;
-  roleId: string; // Updated from 'role' to 'roleId'
+  roleId: string; 
   email?: string;
+  dateRegistered?: string;
 }
 
 interface UserContextType {
@@ -43,14 +44,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const storedFullName = parsed.fullName; // "First Last"
       const storedEmail = parsed.email;
 
-      // 1. Fetch users from DB
       const response = await getUsersAction({ pageSize: 100 });
 
       if (response.success && storedFullName) {
-        /**
-         * 2. BINDING LOGIC
-         * We combine DB firstName and lastName to match the LocalStorage fullName string.
-         */
         const match = response.data.find((u: User) => {
           const dbFullName = `${u.firstName} ${u.lastName}`.trim().toLowerCase();
           return dbFullName === storedFullName.trim().toLowerCase();
@@ -63,6 +59,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
             // Accessing roleId from the User object
             roleId: (match as any).roleId || 'default-role-id', 
             email: storedEmail,
+            dateRegistered: (match as any).createdAt || (match as any).dateRegistered || new Date().toISOString(),
           };
           
           setRealUser(userData);

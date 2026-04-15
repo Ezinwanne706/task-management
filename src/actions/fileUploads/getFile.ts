@@ -7,11 +7,11 @@ export const getProjectFiles = async (
   try {
     const reportingBase = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
     
-    // Create URLSearchParams to handle the query parameters correctly
     const params = new URLSearchParams({
       projectId,
-      ...(options.currentPage && { currentPage: options.currentPage.toString() }),
-      ...(options.pageSize && { pageSize: options.pageSize.toString() }),
+      // Default to page 1 and a healthy page size if not provided
+      currentPage: (options.currentPage || 1).toString(),
+      pageSize: (options.pageSize || 100).toString(),
       ...(options.organizationId && { organizationId: options.organizationId }),
       ...(options.uploadedBy && { uploadedBy: options.uploadedBy }),
     });
@@ -25,11 +25,13 @@ export const getProjectFiles = async (
     });
 
     return {
-      success: !!response,
-      data: response?.data || [],
+      success: !!response && (response.status === true || response.statusCode === 200),
+      // FIX: Check for 'projectFiles' key, then fallback to 'items', then 'data'
+      data: response?.data?.projectFiles || response?.data?.items || response?.data || [],
+      total: response?.data?.total || 0
     };
   } catch (error: any) {
     console.error("Error fetching project files:", error);
-    return { success: false, data: [] };
+    return { success: false, data: [], total: 0 };
   }
 };

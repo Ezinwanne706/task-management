@@ -1,7 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-/* eslint-disable @typescript-eslint/no-explicit-any */
-// actions/invite/hooks/useInviteTeamLead.ts
-
 'use client';
 
 import { useState } from 'react';
