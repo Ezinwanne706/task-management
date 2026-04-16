@@ -103,7 +103,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
         task.assignees?.[0]?.id ||
         task.creatorId; 
 
-      let owner = { name: "Unassigned", avatar: null };
+      let owner = { name: "You", avatar: null };
       
       if (currentUserId && assigneeId === currentUserId) {
         owner = { name: myName, avatar: null };

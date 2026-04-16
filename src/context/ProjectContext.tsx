@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+
 "use client";
 
 import React, {
@@ -17,7 +17,7 @@ export interface Project {
   id: string;
   title: string;
   description?: string;
-  projectPriority: "High" | "Mid" | "Low" | string;
+  projectPriority: "HIGH" | "MEDIUM" | "LOW" | string;
   progress: number;
   slug: string;
   deadline?: string;

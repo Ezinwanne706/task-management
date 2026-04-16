@@ -1,14 +1,31 @@
-// src/actions/projects/getProject.ts
 'use client';
 
 import { fetchData } from "@/utils/fetchData";
 
-export const getProjectsAction = async () => { 
+interface GetProjectsParams {
+  currentPage?: number;
+  pageSize?: number;
+  status?: string;
+  assigneeId?: string;
+  departmentId?: string;
+  search?: string;
+  deadlineFrom?: string;
+  deadlineTo?: string;
+}
+
+export const getProjectsAction = async (params: GetProjectsParams = {}) => { 
   try {
     const reportingBase = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
-    const url = `${reportingBase}/api/v1/projects`; 
+    
+    const url = new URL(`${reportingBase}/api/v1/projects`);
 
-    const response = await fetchData<any>(url, {
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        url.searchParams.append(key, value.toString());
+      }
+    });
+
+    const response = await fetchData<any>(url.toString(), {
       method: "GET",
       headers: {
         "accept": "*/*",
@@ -16,9 +33,10 @@ export const getProjectsAction = async () => {
     });
 
     return {
-      success: response?.status ,
-      data: response?.data?.projects , 
-      message: response?.message ,
+      success: response?.status,
+      data: response?.data?.projects || [], 
+      pagination: response?.data?.pagination || null,
+      message: response?.message,
     };
   } catch (error: any) {
     console.error("getProjectsAction Error:", error);

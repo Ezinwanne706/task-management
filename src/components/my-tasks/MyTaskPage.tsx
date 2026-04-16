@@ -358,7 +358,7 @@ export default function MyTasksPage() {
                           <option value="">All Statuses</option>
                           <option value="TO_DO">To Do</option>
                           <option value="IN_PROGRESS">In Progress</option>
-                          <option value="DONE">Done</option>
+                          <option value="COMPLETED">Completed</option>
                         </select>
                       </div>
 
@@ -438,6 +438,7 @@ export default function MyTasksPage() {
             <div className="flex-1 flex flex-col items-center justify-center py-20">
               <Image src="/not-found.svg" alt="No tasks" width={280} height={280} />
               <h2 className="text-xl font-bold text-gray-800 mt-4">No tasks found</h2>
+              <p>Create a New task</p>
               <button
                 onClick={() => { setEditingTask(null); setIsModalOpen(true); }}
                 className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-black text-white shadow-lg hover:bg-gray-800 transition-all active:scale-95"

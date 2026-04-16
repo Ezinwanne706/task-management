@@ -17,16 +17,23 @@ const ProjectCard = ({ project }: ProjectCardProps) => {
     useEffect(() => { setIsClient(true); }, []);
     if (!project) return null;
 
-    const { title, priority, progress, slug, teamLeads = [], tasks, deadline, description } = project;
-    const normalizedPriority = priority ? (priority.charAt(0).toUpperCase() + priority.slice(1).toLowerCase()) : 'Low';
+    // ✅ Fix 1: Destructure projectPriority, not priority
+    const { title, projectPriority, progress, slug, teamLeads = [], tasks, deadline, description } = project;
+
+    // ✅ Fix 2: Use projectPriority for normalization
+    const normalizedPriority = projectPriority 
+        ? (projectPriority.charAt(0).toUpperCase() + projectPriority.slice(1).toLowerCase()) 
+        : 'Low';
 
     const getPriorityStyles = (p: string) => {
-        switch (p) {
-            case 'High': return 'bg-red-50 text-red-600 border-red-100';
-            case 'Mid': return 'bg-orange-50 text-orange-500 border-orange-100';
+        switch (p.toUpperCase()) { // Convert to upper to be safe
+            case 'HIGH': return 'bg-red-50 text-red-600 border-red-100';
+            case 'MEDIUM': 
+            case 'MID': return 'bg-orange-50 text-orange-500 border-orange-100';
             default: return 'bg-green-50 text-green-600 border-green-100';
         }
     };
+    
 
     const getProgressColor = (val: number) => {
         if (val < 30) return '#EF4444'; 

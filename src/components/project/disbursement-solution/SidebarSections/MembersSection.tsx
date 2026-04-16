@@ -35,7 +35,6 @@ export default function MembersSection({
   const [systemUsers, setSystemUsers] = useState<User[]>([]);
   const [departments, setDepartments] = useState<any[]>([]);
 
-  // 1. Load system users and departments
   useEffect(() => {
     async function loadData() {
       const [userRes, deptRes] = await Promise.all([
@@ -49,7 +48,6 @@ export default function MembersSection({
     loadData();
   }, []);
 
-  // 2. Load members belonging to this specific project
   const loadProjectMembers = useCallback(async () => {
     if (!projectId) {
       setIsFetchingMembers(false);
@@ -73,13 +71,11 @@ export default function MembersSection({
     loadProjectMembers();
   }, [loadProjectMembers]);
 
-  // 3. FILTER LOGIC: Users NOT already in the project
   const availableUsers = useMemo(() => {
     const existingUserIds = projectMembers.map(m => m.userId);
     return systemUsers.filter(u => !existingUserIds.includes(u.id) && !existingUserIds.includes(u.userId));
   }, [systemUsers, projectMembers]);
 
-  // 4. MAPPING LOGIC: Map raw data to UI Member type
   const allMembersData = useMemo(() => {
     return projectMembers.map((m) => {
       const userMatch = systemUsers.find((u) => u.id === m.userId || u.userId === m.userId);
@@ -96,7 +92,7 @@ export default function MembersSection({
       }
 
       return {
-        id: m.userId, // This is the ID we use for deletion
+        id: m.userId, 
         name: fullName,
         role: deptName,
         avatar: avatarUrl,
@@ -107,7 +103,6 @@ export default function MembersSection({
   const displayedMembers = showAll ? allMembersData : allMembersData.slice(0, maxDisplay);
   const remainingCount = allMembersData.length - maxDisplay;
 
-  // 5. Actions: Add and Delete
   const handleAddMember = async () => {
     const input = userInput.trim();
     if (!input) return;
@@ -140,9 +135,8 @@ export default function MembersSection({
   };
 
   const handleDelete = async (userId: string) => {
-    if (!confirm("Remove this member from the project?")) return;
-    
     setIsDeletingId(userId);
+    
     try {
       const response = await deleteMember(projectId, { userIds: [userId] });
       if (response.status || response.success || response.statusCode === 200) {
@@ -153,6 +147,7 @@ export default function MembersSection({
         toast.error(response.message || "Delete failed");
       }
     } catch (error) {
+      console.error("Delete error:", error);
       toast.error("An error occurred");
     } finally {
       setIsDeletingId(null);

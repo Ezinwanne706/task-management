@@ -81,7 +81,6 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
         fetchCreator();
     }, [project.createdBy]);
 
-    // RESTORED DELETE LOGIC: Verifies task status before showing modal
     const initiateDelete = async () => {
         setIsMenuOpen(false);
         setIsVerifying(true);
@@ -95,7 +94,6 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
                     setShowDeleteModal(true);
                 }
             } else {
-                // Fallback to local count if API call fails
                 if (ongoingTasksCount > 0) setShowWarningModal(true);
                 else setShowDeleteModal(true);
             }
@@ -193,7 +191,7 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
                 <div className='grid grid-cols-2 lg:grid-cols-4 gap-8 mb-12'>
                     <DetailItem label="Status" value="In Progress" type="status" icon={<CheckCircle2 size={20} className="text-[#EAAA08]" />} bg="bg-[#FEF9C3]" />
                     <DetailItem label="Deadline" value={project.deadline ? new Date(project.deadline).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : 'N/A'} icon={<Calendar size={20} className="text-[#7C3AED]" />} bg="bg-[#F5F3FF]" />
-                    <DetailItem label="Priority" value={project.projectPriority || "High"} type="priority" icon={<AlertTriangle size={20} className="text-[#0086C9]" />} bg="bg-[#F0F9FF]" />
+                    <DetailItem label="Priority" value={project.projectPriority || "High"} type="priority" icon={<AlertTriangle size={20} className="text-gray-500" />} bg="bg-gray-50" />
                     <DetailItem label="Created By" value={creatorName} icon={<User2 size={20} className="text-[#E11D48]" />} bg="bg-[#FFF1F2]" />
                 </div>
 
@@ -244,7 +242,6 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
                 </div>
             )}
 
-            {/* RESTORED DELETE CONFIRMATION MODAL */}
             {showDeleteModal && (
                 <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
                     <div className="bg-white rounded-[40px] p-10 max-w-md w-full text-center shadow-2xl">
@@ -298,6 +295,21 @@ function StatCard({ label, value }: { label: string; value: number }) {
 }
 
 function DetailItem({ label, value, type, icon, bg }: any) {
+    const getPriorityBadgeStyles = (priority: string) => {
+        const p = String(priority).toUpperCase();
+        switch (p) {
+            case 'HIGH':
+                return 'bg-red-50 text-red-600 border-red-100';
+            case 'MEDIUM':
+            case 'MID':
+                return 'bg-orange-50 text-orange-500 border-orange-100';
+            case 'LOW':
+                return 'bg-green-50 text-green-600 border-green-100';
+            default:
+                return 'bg-gray-50 text-gray-600 border-gray-100';
+        }
+    };
+
     return (
         <div className='flex items-center gap-4'>
             <div className={`w-12 h-12 flex items-center justify-center ${bg} rounded-2xl`}>{icon}</div>
@@ -306,7 +318,7 @@ function DetailItem({ label, value, type, icon, bg }: any) {
                 {type === 'status' ? (
                     <span className='text-[12px] font-bold text-blue-700 bg-blue-50 px-3 py-1 rounded-full border border-blue-100'>{value}</span>
                 ) : type === 'priority' ? (
-                    <span className='text-[12px] font-bold flex items-center gap-1.5 px-4 py-1 rounded-full bg-red-50 text-red-600 border border-red-100'>
+                    <span className={`text-[12px] font-bold flex items-center gap-1.5 px-4 py-1 rounded-full border ${getPriorityBadgeStyles(value)}`}>
                         <Flag size={12} fill="currentColor" /> {value}
                     </span>
                 ) : (

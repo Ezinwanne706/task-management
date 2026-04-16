@@ -6,9 +6,9 @@ export interface GetTasksParams {
   search?: string;
   id?: string; 
   projectId?: string;
-  taskStatus?: 'TO_DO' | 'IN_PROGRESS' | 'DONE';
-  taskPriority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
-  taskType?: 'PERSONAL' | 'TEAM' | 'CLIENT';
+  taskStatus?: 'TO_DO' | 'IN_PROGRESS' | 'COMPLETED';
+  taskPriority?: 'LOW' | 'MEDIUM' | 'HIGH' ;
+  taskType?: 'PERSONAL' | 'PROJECT';
   assigneeId?: string;
 }
 
