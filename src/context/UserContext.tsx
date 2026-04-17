@@ -3,7 +3,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { getUsersAction, User } from '@/actions/users/getAllUsers';
 
-// This matches the structure we want to use throughout the app
 interface RealUser {
   userId: string;
   fullName: string;
@@ -49,14 +48,14 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (response.success && storedFullName) {
         const match = response.data.find((u: User) => {
           const dbFullName = `${u.firstName} ${u.lastName}`.trim().toLowerCase();
-          return dbFullName === storedFullName.trim().toLowerCase();
+          const targetName = Array.isArray(storedFullName) ? storedFullName[1] : storedFullName;
+          return dbFullName === String(targetName || '').trim().toLowerCase();
         });
 
         if (match) {
           const userData: RealUser = {
             userId: match.id,
             fullName: `${match.firstName} ${match.lastName}`,
-            // Accessing roleId from the User object
             roleId: (match as any).roleId || 'default-role-id', 
             email: storedEmail,
             dateRegistered: (match as any).createdAt || (match as any).dateRegistered || new Date().toISOString(),
@@ -64,7 +63,6 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
           
           setRealUser(userData);
           
-          // 3. Sync LocalStorage so it now contains the discovered userId
           localStorage.setItem('userData', JSON.stringify(userData));
         } else {
           console.warn("UserProvider: No database match found for name:", storedFullName);
@@ -84,7 +82,6 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = () => {
     setRealUser(null);
     localStorage.removeItem('userData');
-    // Also clear the old mock key if it exists
     localStorage.removeItem('currentUser');
     window.location.href = '/login';
   };

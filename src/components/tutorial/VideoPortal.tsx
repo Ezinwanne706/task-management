@@ -294,12 +294,12 @@ export default function VideoPortal() {
                                 >
                                     <PlayCircle size={20} /> Watch Video Tour
                                 </button>
-                                <button
+                                {/* <button
                                     onClick={handleInteractiveTour}
                                     className='w-full bg-blue-50 text-blue-600 font-bold py-4 md:py-5 rounded-xl md:rounded-2xl flex items-center justify-center gap-3 border border-blue-100 hover:bg-blue-100 transition-colors'
                                 >
                                     <Footprints size={20} /> Step-by-Step Tour
-                                </button>
+                                </button> */}
                                 <button
                                     onClick={handleDecline}
                                     className='w-full bg-white text-gray-400 font-bold py-4 md:py-5 rounded-xl md:rounded-2xl border border-gray-100 hover:bg-gray-50 transition-colors'

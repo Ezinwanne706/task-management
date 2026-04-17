@@ -1,160 +1,117 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import { fetchData } from '@/utils/fetchData';
-import Cookies from 'js-cookie';
-import jwt from 'jsonwebtoken';
-
+import Cookies from "js-cookie";
+import jwt from "jsonwebtoken";
+import {
+  getDeviceDetails,
+  getLocationWithFallback,
+  getIpAddress,
+} from "@/utils/deviceDetails";
 export interface LoginPayload {
-	email: string;
-	password: string;
-	device: string;
-	location: string;
-	ipAddress?: string;
+  email: string;
+  password: string;
+  twoFactorToken?: string[];
+  device: undefined | string;
+  location: string | null;
+  ipAddress: string | null;
 }
-
 export interface LoginResponse {
-	statusCode: number;
-	status: boolean;
-	message: string;
-	data: {
-		accessToken: string;
-		refreshToken: string;
-	};
+  statusCode: number;
+  status: boolean;
+  message: string;
+  data: {
+    accessToken: string;
+    refreshToken: string;
+  };
 }
-
-// Known organization IDs from your system
-const KNOWN_ORG_IDS = {
-  DEFAULT: 'O-JJPHV78N8J',
-  ALTERNATE: 'OR-ASK0241SCP0HTF',  // ✅ This is the one with roles
+export const loginUser = async (values: {
+  email: string;
+  password: string;
+  twoFactorToken?: string[];
+}): Promise<LoginResponse> => {
+  const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
+  if (!BASE_URL) {
+    throw new Error("Authentication API base URL is not configured");
+  }
+  const deviceDetails = getDeviceDetails();
+  const location = await getLocationWithFallback();
+  const ipAddress = await getIpAddress();
+  const payload: LoginPayload = {
+    ...values,
+    device: deviceDetails.platform,
+    location: location ? `${location.latitude},${location.longitude}` : null,
+    ipAddress,
+  };
+  const endpoint = `${BASE_URL}/api/v1/Authentication/login`;
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+  const responseData: LoginResponse = await response.json().catch(() => {
+    throw new Error("Server returned an invalid response");
+  });
+  if (!response.ok || !responseData?.status) {
+    throw new Error(responseData?.message);
+  }
+  const accessToken = String(responseData.data.accessToken);
+  const refreshToken = String(responseData.data.refreshToken);
+  const decodedToken = jwt.decode(accessToken);
+  if (!decodedToken || typeof decodedToken === "string") {
+    throw new Error("Invalid token format");
+  }
+  if (!decodedToken.exp) {
+    throw new Error("Token does not contain an expiration time");
+  }
+  const expiryHours = Math.ceil(
+    (new Date(decodedToken.exp * 1000).getTime() - Date.now()) /
+      (1000 * 60 * 60),
+  );
+  Cookies.set("accessToken", accessToken, {
+    expires: expiryHours,
+    secure: true,
+    sameSite: "strict",
+    path: "/",
+  });
+  Cookies.set("refreshToken", refreshToken, {
+    secure: true,
+    sameSite: "strict",
+    path: "/",
+  });
+  const organizationId =
+    decodedToken.organizationId ||
+    decodedToken.orgId ||
+    decodedToken.OrganizationId ||
+    decodedToken.organisationId ||
+    null;
+  const fullName =
+    decodedToken.fullName ||
+    decodedToken.userName ||
+    (decodedToken.firstName && decodedToken.lastName
+      ? `${decodedToken.firstName} ${decodedToken.lastName}`.trim()
+      : null);
+  const userData = {
+    fullName,
+    role:
+      decodedToken.roleName ||
+      decodedToken.role ||
+      decodedToken.userRole ||
+      null,
+    email: decodedToken.email || values.email,
+    organizationId,
+  };
+  if (typeof window !== "undefined") {
+    localStorage.setItem("userData", JSON.stringify(userData));
+    if (organizationId) {
+      localStorage.setItem("organizationId", organizationId);
+      Cookies.set("organizationId", organizationId, {
+        secure: true,
+        sameSite: "strict",
+        path: "/",
+      });
+    }
+  }
+  return responseData;
 };
 
-export const loginUser = async (
-	email: string,
-	password: string,
-): Promise<LoginResponse> => {
-	try {
-		const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
-		if (!BASE_URL) {
-			throw new Error('Authentication API base URL not configured');
-		}
-
-		const endpoint = `${BASE_URL}/api/v1/Authentication/login`;
-
-		const device =
-			typeof window !== 'undefined'
-				? navigator.userAgent.substring(0, 100)
-				: 'web-server';
-
-		const location =
-			typeof window !== 'undefined' ? navigator.language || 'en' : 'unknown';
-
-		const payload: LoginPayload = {
-			email,
-			password,
-			device,
-			location,
-			ipAddress: '0.0.0.0',
-		};
-
-		console.log('🔐 Login Payload:', {
-			...payload,
-			password: '********',
-		});
-
-		const response = await fetchData<LoginResponse>(endpoint, {
-			method: 'POST',
-			body: JSON.stringify(payload),
-		});
-
-		if (!response?.status) {
-			throw new Error(response?.message || 'Login failed');
-		}
-
-		const { accessToken, refreshToken } = response.data;
-
-		Cookies.set('accessToken', accessToken, {
-			expires: 7,
-			secure: true,
-			sameSite: 'lax',
-			path: '/',
-		});
-
-		Cookies.set('refreshToken', refreshToken, {
-			expires: 7,
-			secure: true,
-			sameSite: 'lax',
-			path: '/',
-		});
-
-		const decoded: any = jwt.decode(accessToken);
-		console.log("=== TOKEN DEBUG ===");
-		console.log("Full decoded:", decoded);
-		console.log("=== END TOKEN DEBUG ===");
-
-		let fullName = 'User';
-		let organizationId = '';
-
-		if (decoded?.fullName && typeof decoded.fullName === 'string') {
-			fullName = decoded.fullName.trim();
-		} else if (decoded?.userName && typeof decoded.userName === 'string') {
-			fullName = decoded.userName.trim();
-		} else if (decoded?.firstName && decoded?.lastName) {
-			fullName = `${decoded.firstName} ${decoded.lastName}`.trim();
-		} else {
-			fullName = email
-				.split('@')[0]
-				.replace(/[._-]/g, ' ')
-				.replace(/\b\w/g, (char) => char.toUpperCase());
-		}
-
-		// Try multiple possible field names for organization ID
-		organizationId = decoded?.organizationId || 
-						 decoded?.orgId || 
-						 decoded?.OrganizationId || 
-						 decoded?.organisationId ||
-						 '';
-
-		// If still no organization ID, check localStorage for existing one
-		if (!organizationId && typeof window !== 'undefined') {
-			organizationId = localStorage.getItem('organizationId') || '';
-		}
-
-		// ✅ IMPORTANT: Use ALTERNATE org ID (OR-ASK0241SCP0HTF) because roles exist there
-		// The DEFAULT org ID (O-JJPHV78N8J) doesn't have the roles
-		if (!organizationId) {
-			console.warn('No organization ID found in token, using ALTERNATE ID (with roles)');
-			organizationId = KNOWN_ORG_IDS.ALTERNATE;
-		}
-
-		// ✅ Also override if it's the DEFAULT ID (since roles don't exist there)
-		if (organizationId === KNOWN_ORG_IDS.DEFAULT) {
-			console.warn('Organization ID was DEFAULT, switching to ALTERNATE (with roles)');
-			organizationId = KNOWN_ORG_IDS.ALTERNATE;
-		}
-
-		const userData = {
-			fullName: fullName,
-			role: decoded?.roleName || decoded?.role || decoded?.userRole || 'Management',
-			email: decoded?.email || email,
-			organizationId: organizationId,
-		};
-
-		localStorage.setItem('userData', JSON.stringify(userData));
-
-		// Store organization ID in both cookies and localStorage
-		Cookies.set('organizationId', organizationId, {
-			expires: 7,
-			secure: true,
-			sameSite: 'lax',
-			path: '/',
-		});
-		localStorage.setItem('organizationId', organizationId);
-
-		console.log('✅ Saved user data:', userData);
-		console.log('✅ Organization ID stored:', organizationId);
-
-		return response;
-	} catch (error: any) {
-		console.error('❌ Login error:', error);
-		throw error;
-	}
-};
+ 
