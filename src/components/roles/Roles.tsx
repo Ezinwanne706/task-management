@@ -1,6 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-/* eslint-disable react/no-unescaped-entities */
-/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -26,6 +23,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Cookies from 'js-cookie';
+
 
 interface Permission {
 	id: string;

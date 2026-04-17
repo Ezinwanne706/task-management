@@ -355,7 +355,7 @@ export default function MyTasksPage() {
                           value={taskStatus}
                           onChange={(e) => setTaskStatus(e.target.value)}
                         >
-                          <option value="">All Statuses</option>
+                          <option value="">Status</option>
                           <option value="TO_DO">To Do</option>
                           <option value="IN_PROGRESS">In Progress</option>
                           <option value="DONE">Done</option>
@@ -369,7 +369,7 @@ export default function MyTasksPage() {
                           value={taskPriority}
                           onChange={(e) => setTaskPriority(e.target.value)}
                         >
-                          <option value="">All Priorities</option>
+                          <option value="">Priority</option>
                           <option value="LOW">Low</option>
                           <option value="MEDIUM">Medium</option>
                           <option value="HIGH">High</option>

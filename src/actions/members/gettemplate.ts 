@@ -1,0 +1,51 @@
+import { AllTransactionData } from "@/types";
+import Cookies from "js-cookie";
+
+export const getAllTransactions = async (values: {
+  merchantId?: string | undefined;
+  pagenumber?: number;
+  pagesize?: number;
+  filters: { [key: string]: string | boolean };
+}): Promise<AllTransactionData> => {
+  const { merchantId, pagenumber, pagesize, filters } = values;
+  const BASE_URL = process.env.NEXT_PUBLIC_REPORTS_API_BASE_URL;
+
+  const queryParams = new URLSearchParams({
+    merchantId: String(merchantId),
+    pagenumber: String(pagenumber),
+    pagesize: String(pagesize),
+    ...filters,
+  });
+  const query = queryParams.toString();
+
+  if (filters) {
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value) {
+        queryParams.append(key, value.toString());
+      }
+    });
+  }
+
+  const endpoint = `${BASE_URL}/api/v1/Reports/transaction/merchant/filtered?${query}`;
+
+
+  const token = Cookies.get("accessToken");
+
+  const response = await fetch(endpoint, {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || `Error: ${response.statusText}`);
+  }
+
+  const { data } = await response.json();
+  return data;
+};
+
+ 

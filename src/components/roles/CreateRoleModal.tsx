@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-// components/role/CreateRoleModal.tsx
 
 'use client';
 

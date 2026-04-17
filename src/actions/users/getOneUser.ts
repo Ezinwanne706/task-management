@@ -1,9 +1,5 @@
 import { fetchData } from "@/utils/fetchData";
 
-/**
- * Fetches a single user's details by their unique ID.
- * API Endpoint: GET /api/v1/users/{id}
- */
 export async function getOneUserAction(userId: string) {
     const reportingBase = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { Search, ChevronDown, ListFilter, Menu, HelpCircle, X, PlayCircle, Footprints, Loader2 } from 'lucide-react';
+import { Search, ChevronDown, ListFilter, Menu, HelpCircle, X, PlayCircle, Footprints, Loader2, ArrowRight } from 'lucide-react';
 import Image from 'next/image';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -10,6 +10,7 @@ import { useNextStep } from 'nextstepjs';
 import { useUser } from '@/context/UserContext';
 import { getRolesAction } from '@/actions/roles/getAllRoles';
 import { getTasksAction } from '@/actions/tasks/getAllTask';
+  import Link from 'next/link'; 
 
 export const SearchInput = () => {
   const { realUser } = useUser();
@@ -47,34 +48,55 @@ export const SearchInput = () => {
     return () => clearTimeout(timer);
   }, [searchTerm, handleSearch]);
 
-  const ResultsDropdown = () => (
-    <AnimatePresence>
-      {searchTerm.length > 0 && (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 5 }}
-          className="absolute top-full left-0 right-0 mt-2 bg-white border border-gray-100 rounded-xl shadow-2xl z-50 overflow-hidden"
-        >
-          {isSearching ? (
-            <div className="p-4 flex justify-center"><Loader2 className="animate-spin text-blue-600" size={18} /></div>
-          ) : results.length > 0 ? (
-            <div className="py-2">
+const ResultsDropdown = () => (
+  <AnimatePresence>
+    {searchTerm.length > 0 && (
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: 5 }}
+        className="absolute top-full left-0 right-0 mt-2 bg-white border border-gray-100 rounded-xl shadow-2xl z-50 overflow-hidden"
+      >
+        {isSearching ? (
+          <div className="p-4 flex justify-center">
+            <Loader2 className="animate-spin text-blue-600" size={18} />
+          </div>
+        ) : results.length > 0 ? (
+          <div className="flex flex-col">
+            <div className="py-1 max-h-[300px] overflow-y-auto">
               {results.map((task) => (
-                <div key={task.id} className="px-4 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-50 last:border-0">
-                  <p className="text-sm font-bold text-gray-900 truncate">{task.title}</p>
-                  <p className="text-[10px] text-gray-600 font-bold uppercase mt-1">{task.taskStatus?.replace(/_/g, ' ')}</p>
+                <div
+                  key={task.id}
+                  className="px-4 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-50 last:border-0 group transition-colors"
+                >
+                  <p className="text-sm font-bold text-gray-900 truncate group-hover:text-blue-600">
+                    {task.title}
+                  </p>
+                  <p className="text-[10px] text-gray-500 font-bold uppercase mt-1">
+                    {task.taskStatus?.replace(/_/g, ' ')}
+                  </p>
                 </div>
               ))}
             </div>
-          ) : (
-            <div className="p-4 text-center text-xs text-gray-400">No tasks found</div>
-          )}
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
 
+            {/* View All Button */}
+            <Link 
+              href="/dashboard/my-tasks"
+              className="flex items-center justify-center gap-2 py-3 bg-gray-50 hover:bg-black hover:text-white text-gray-900 text-[11px] font-black uppercase tracking-wider transition-all border-t border-gray-100"
+            >
+              View All Tasks
+              <ArrowRight size={14} />
+            </Link>
+          </div>
+        ) : (
+          <div className="p-4 text-center text-xs text-gray-400 font-medium">
+            No tasks found
+          </div>
+        )}
+      </motion.div>
+    )}
+  </AnimatePresence>
+);
   return (
     <>
       <button
@@ -224,13 +246,13 @@ export const ProfileMenu = () => {
                 </div>
               </button>
 
-              <button onClick={handleTourClick} className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 transition-colors border-t border-gray-50 group">
+              {/* <button onClick={handleTourClick} className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 transition-colors border-t border-gray-50 group">
                 <Footprints size={18} className="text-blue-600" />
                 <div className="text-left">
                   <p className="font-semibold text-gray-900">Tour: {currentPageName}</p>
                   <p className="text-[10px] text-gray-500">Interactive step-by-step</p>
                 </div>
-              </button>
+              </button> */}
             </motion.div>
           )}
         </AnimatePresence>

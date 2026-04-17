@@ -1,4 +1,3 @@
-'use server';
 
 import { fetchData } from '@/utils/fetchData';
 import { ApiResponse, Task } from '@/utils/types';
