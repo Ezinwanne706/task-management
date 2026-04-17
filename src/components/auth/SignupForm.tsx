@@ -95,14 +95,20 @@ export default function SignupForm() {
       
       console.log('📥 Signup response:', response);
       
-      if (response.status && response.data) {
-        setEmail(response.data.email);
+      // ✅ The API returns email in the message field
+      if (response.status) {
+        // Get email from message field (API returns email as message)
+        const userEmail = response.message;
         
-        await sendEmailVerification(response.data.email);
-        
-        setStep('verify');
-        setCountdown(60);
-        showToast('Verification code sent to your email!', 'success');
+        if (userEmail && userEmail.includes('@')) {
+          setEmail(userEmail);
+          await sendEmailVerification(userEmail);
+          setStep('verify');
+          setCountdown(60);
+          showToast('Verification code sent to your email!', 'success');
+        } else {
+          throw new Error('Invalid email returned from server');
+        }
       } else {
         throw new Error(response.message || 'Signup failed');
       }
@@ -184,7 +190,7 @@ export default function SignupForm() {
   if (step === 'success') {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white p-6">
-        <div className="w-full max-w-110 flex flex-col items-center text-center animate-in fade-in zoom-in-95 duration-500">
+        <div className="w-full max-w-[440px] flex flex-col items-center text-center animate-in fade-in zoom-in-95 duration-500">
           <div className="mb-6 p-4 bg-green-100 rounded-full w-20 h-20 mx-auto flex items-center justify-center">
             <CheckCircle2 className="text-green-600" size={40} />
           </div>
@@ -199,7 +205,7 @@ export default function SignupForm() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-white p-6 relative">
-      <div className="w-full max-w-110 flex flex-col items-center">
+      <div className="w-full max-w-[440px] flex flex-col items-center">
         <div className="mb-8">
           <Image src="/Protrack.svg" alt="ProTrack Logo" width={50} height={50} priority />
         </div>

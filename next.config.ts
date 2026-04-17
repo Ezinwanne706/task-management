@@ -16,8 +16,16 @@ const nextConfig: NextConfig = {
     ];
   },
   
+  // ✅ Updated from deprecated 'domains' to 'remotePatterns'
   images: {
-    domains: ['redpay-merchant-documents.s3.eu-west-2.amazonaws.com'],
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'redpay-merchant-documents.s3.eu-west-2.amazonaws.com',
+        port: '',
+        pathname: '/**',
+      },
+    ],
   },
 };
 

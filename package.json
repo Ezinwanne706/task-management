@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "clean": "rmdir /s /q .next 2>nul || true",
+    "prebuild": "npm run clean",
     "dev": "next dev --experimental-https",
     "build": "next build",
     "start": "next start",

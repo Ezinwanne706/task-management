@@ -1,14 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-
-
 'use server';
 
 import { fetchData } from '@/utils/fetchData';
-
-export interface VerifyEmailPayload {
-	email: string;
-	token: string;
-}
 
 export interface VerifyEmailResponse {
 	statusCode: number;
@@ -22,31 +15,23 @@ export const verifyEmail = async (
 	token: string,
 ): Promise<VerifyEmailResponse> => {
 	try {
-		const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
-
-		if (!BASE_URL) {
+		const BASE_URL =
+			process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL ??
+			'https://protrack-reporting.staging.redpay.africa';
+		if (!BASE_URL)
 			throw new Error('Authentication API base URL not configured');
-		}
 
 		const endpoint = `${BASE_URL}/api/v1/Authentication/verify-email`;
-		console.log('📍 Verifying email:', email);
-
-		const payload: VerifyEmailPayload = { email, token };
 
 		const response = await fetchData<VerifyEmailResponse>(endpoint, {
 			method: 'POST',
-			body: JSON.stringify(payload),
+			body: JSON.stringify({ email, token }),
 		});
 
-		if (!response) {
-			throw new Error('No response received from server');
+		if (!response || !response.status) {
+			throw new Error(response?.message || 'Invalid verification code');
 		}
 
-		if (!response.status) {
-			throw new Error(response.message || 'Invalid verification code');
-		}
-
-		console.log('✅ Email verified successfully');
 		return response;
 	} catch (error: any) {
 		console.error('❌ Verify email error:', error);
