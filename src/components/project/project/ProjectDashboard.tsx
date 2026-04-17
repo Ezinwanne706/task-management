@@ -1,7 +1,6 @@
 'use client';
 
 import { ChevronDown, ListFilter, Users, ChevronLeft, ChevronRight, Check } from 'lucide-react';
-import { ChevronDown, ListFilter, Users, ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import ProjectCard from './projectCard';
 import Link from 'next/link';
 import Image from 'next/image';

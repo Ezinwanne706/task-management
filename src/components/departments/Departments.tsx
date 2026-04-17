@@ -181,13 +181,13 @@ const DepartmentPage = () => {
 
   if (view === 'form') return (
     <div className="max-w-5xl mx-auto px-6 py-12">
-      <div className="mb-10 p-6 bg-[#F9FAFB] rounded-lg">
+      <div className="mb-10 p-6 border-gray-200 bg-gray-200 rounded-lg">
         <div className="flex items-center gap-3 mb-1">
           <Image src="/Ferris Wheel.svg" alt="icon" width={32} height={32} />
-          <h1 className="text-2xl font-bold text-gray-900">{editingId ? 'Edit' : 'Create'} Department</h1>
+          <h1 className="text-2xl font-bold  text-gray-900">{editingId ? 'Edit' : 'Create'} Department</h1>
         </div>
         {editingId && currentLeadName ? (
-           <p className="text-blue-600 font-bold text-sm mt-1 uppercase tracking-tight">Led by {currentLeadName}</p>
+           <p className="text-gray-600 font-bold text-sm mt-1 uppercase tracking-tight">Led by {currentLeadName}</p>
         ) : (
           <p className="text-gray-500 font-medium text-sm mt-1">Define department details and description.</p>
         )}
@@ -247,7 +247,7 @@ const DepartmentPage = () => {
         </div>
       </div>
 
-      <div className="bg-white border border-gray-200 rounded-[2rem] overflow-hidden shadow-sm flex flex-col">
+      <div className="bg-white border border-gray-200 rounded-[2rem] overflow-hidden shadow-sm flex flex-col min-h-[400px]">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -258,50 +258,67 @@ const DepartmentPage = () => {
                 <th className="px-5 py-5 text-right w-16"></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
-              {departments.map((dept) => (
-                <tr key={dept.departmentId} className="hover:bg-gray-50/40 transition-colors group">
-                  <td className="px-10 py-7">
-                    <span className="font-bold text-gray-900 block text-base group-hover:text-blue-600 transition-colors">{dept.departmentName}</span>
-                    <span className="text-xs text-gray-400 font-medium mt-1 block max-w-xs truncate">{dept.description}</span>
-                  </td>
-                  <td className="px-10 py-7 text-sm font-bold text-gray-900">
-                    {dept.leadName || <span className="text-gray-400 italic font-medium">Not Assigned</span>}
-                  </td>
-                  <td className="px-10 py-7">{renderStatusBadge(dept)}</td>
-                  <td className="px-5 py-7 text-right relative overflow-visible">
-                    <button onClick={() => setActiveMenu(activeMenu === dept.departmentId ? null : dept.departmentId)} className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-500 hover:text-gray-900">
-                      <MoreVertical size={20} strokeWidth={3}/>
-                    </button>
-                    {activeMenu === dept.departmentId && (
-                      <>
-                        <div className="fixed inset-0 z-10" onClick={() => setActiveMenu(null)} />
-                        <div className="absolute right-10 top-12 w-40 bg-white border border-gray-100 rounded-xl shadow-2xl z-20 py-1.5">
-                          <button onClick={() => { 
-                            setEditingId(dept.departmentId); 
-                            setDepartmentName(dept.departmentName); 
-                            setDescription(dept.description); 
-                            setCurrentLeadName(dept.leadName);
-                            setView('form'); 
-                            setActiveMenu(null); 
-                          }} className="w-full flex items-center gap-3 px-4 py-3 text-xs font-bold text-gray-700 hover:bg-gray-50 transition-colors">
-                            <Pencil size={15} className="text-gray-400" /> Edit Details
-                          </button>
-                          <button onClick={() => { setIdToDelete(dept.departmentId); setIsDeleteModalOpen(true); setActiveMenu(null); }} className="w-full flex items-center gap-3 px-4 py-3 text-xs font-bold text-red-600 hover:bg-red-50 transition-colors">
-                            <Trash2 size={15} /> Delete
-                          </button>
-                        </div>
-                      </>
-                    )}
+            <tbody className="divide-y divide-gray-100 relative">
+              {isLoading ? (
+                <tr>
+                  <td colSpan={4} className="py-24">
+                    <div className="flex flex-col items-center justify-center gap-4 animate-pulse">
+                      <div className="p-4 bg-gray-50 rounded-full">
+                         <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
+                      </div>
+                      <p className="text-sm font-bold text-gray-400 uppercase tracking-widest">Loading Records...</p>
+                    </div>
                   </td>
                 </tr>
-              ))}
+              ) : departments.length > 0 ? (
+                departments.map((dept) => (
+                  <tr key={dept.departmentId} className="hover:bg-gray-50/40 transition-colors group">
+                    <td className="px-10 py-7">
+                      <span className="font-bold text-gray-900 block text-base group-hover:text-blue-600 transition-colors">{dept.departmentName}</span>
+                      <span className="text-xs text-gray-400 font-medium mt-1 block max-w-xs truncate">{dept.description}</span>
+                    </td>
+                    <td className="px-10 py-7 text-sm font-bold text-gray-900">
+                      {dept.leadName || <span className="text-gray-400 italic font-medium">Not Assigned</span>}
+                    </td>
+                    <td className="px-10 py-7">{renderStatusBadge(dept)}</td>
+                    <td className="px-5 py-7 text-right relative overflow-visible">
+                      <button onClick={() => setActiveMenu(activeMenu === dept.departmentId ? null : dept.departmentId)} className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-500 hover:text-gray-900">
+                        <MoreVertical size={20} strokeWidth={3}/>
+                      </button>
+                      {activeMenu === dept.departmentId && (
+                        <>
+                          <div className="fixed inset-0 z-10" onClick={() => setActiveMenu(null)} />
+                          <div className="absolute right-10 top-12 w-40 bg-white border border-gray-100 rounded-xl shadow-2xl z-20 py-1.5">
+                            <button onClick={() => { 
+                              setEditingId(dept.departmentId); 
+                              setDepartmentName(dept.departmentName); 
+                              setDescription(dept.description); 
+                              setCurrentLeadName(dept.leadName);
+                              setView('form'); 
+                              setActiveMenu(null); 
+                            }} className="w-full flex items-center gap-3 px-4 py-3 text-xs font-bold text-gray-700 hover:bg-gray-50 transition-colors">
+                              <Pencil size={15} className="text-gray-400" /> Edit Details
+                            </button>
+                            <button onClick={() => { setIdToDelete(dept.departmentId); setIsDeleteModalOpen(true); setActiveMenu(null); }} className="w-full flex items-center gap-3 px-4 py-3 text-xs font-bold text-red-600 hover:bg-red-50 transition-colors">
+                              <Trash2 size={15} /> Delete
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={4} className="py-20 text-center text-gray-400 font-medium">No departments found matching your criteria.</td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
 
         {totalItems > pageSize && (
-          <div className="px-10 py-6 border-t border-gray-100 flex items-center justify-between bg-white rounded-b-[2rem]">
+          <div className="px-10 py-6 border-t border-gray-100 flex items-center justify-between bg-white rounded-b-[2rem] mt-auto">
              <p className="text-sm text-gray-500 font-medium italic">
               Showing <span className="text-gray-900 font-bold">{(currentPage - 1) * pageSize + 1} - {Math.min(currentPage * pageSize, totalItems)}</span> of <span className="text-gray-900 font-bold">{totalItems}</span>
             </p>
