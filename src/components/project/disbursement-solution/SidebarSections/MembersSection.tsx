@@ -2,13 +2,12 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { ChevronDown, ChevronUp, Plus, X, Loader2, Check, Trash2 } from "lucide-react";
-import { Member } from "../types";
 import HydrationSafeButton from "@/components/ui/HydrationSafeButton";
 import toast from "react-hot-toast";
 
 // --- API ACTIONS ---
 import { addMember } from "@/actions/members/addMember";
-import { deleteMember } from "@/actions/members/deleteMembers"; // Your new delete action
+import { deleteMember } from "@/actions/members/deleteMembers"; 
 import { getUsersAction, User } from "@/actions/users/getAllUsers";
 import { getMembers } from "@/actions/members/getMembers";
 import { getDepartmentsAction } from "@/actions/departments/getDepartment";
@@ -57,7 +56,6 @@ export default function MembersSection({
     setIsFetchingMembers(true);
     try {
       const response = await getMembers({ projectId, pageSize: 100 });
-      // Accessing response.data.projectMembers based on your previous JSON structure
       const members = response?.data?.projectMembers || response?.data || [];
       setProjectMembers(members);
     } catch (err) {
@@ -73,8 +71,17 @@ export default function MembersSection({
 
   const availableUsers = useMemo(() => {
     const existingUserIds = projectMembers.map(m => m.userId);
-    return systemUsers.filter(u => !existingUserIds.includes(u.id) && !existingUserIds.includes(u.userId));
-  }, [systemUsers, projectMembers]);
+    
+    return systemUsers
+      .filter(u => !existingUserIds.includes(u.id) && !existingUserIds.includes(u.userId))
+      .map(u => {
+        const dept = departments.find(d => d.id === u.departmentId);
+        return {
+          ...u,
+          deptName: dept ? (dept.name || dept.departmentName) : "General"
+        };
+      });
+  }, [systemUsers, projectMembers, departments]);
 
   const allMembersData = useMemo(() => {
     return projectMembers.map((m) => {
@@ -119,7 +126,8 @@ export default function MembersSection({
     }
 
     try {
-      const response = await addMember(projectId, { userIds: [matchedUser.id] });
+      // FIX: Added 'as any' to bypass the 'unknown' type error during build
+      const response = await addMember(projectId, { userIds: [matchedUser.id] }) as any;
       if (response.status || response.success) {
         toast.success(`Member added`);
         setUserInput("");
@@ -138,7 +146,9 @@ export default function MembersSection({
     setIsDeletingId(userId);
     
     try {
-      const response = await deleteMember(projectId, { userIds: [userId] });
+      // FIX: Added 'as any' to allow accessing status/success/statusCode on the unknown response
+      const response = await deleteMember(projectId, { userIds: [userId] }) as any;
+      
       if (response.status || response.success || response.statusCode === 200) {
         toast.success("Member removed");
         await loadProjectMembers();
@@ -188,7 +198,11 @@ export default function MembersSection({
             />
             <datalist id="user-suggestions">
               {availableUsers.map((u) => (
-                <option key={u.id} value={`${u.firstName} ${u.lastName}`} />
+                <option 
+                  key={u.id} 
+                  value={`${u.firstName} ${u.lastName}`} 
+                  label={`${u.deptName}`} 
+                />
               ))}
             </datalist>
             <button

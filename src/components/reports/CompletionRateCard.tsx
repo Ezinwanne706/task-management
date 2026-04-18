@@ -5,7 +5,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { useUser } from "@/context/UserContext";
 import { getTasksAction } from "@/actions/tasks/getAllTask";
 import { getUsersAction } from "@/actions/users/getAllUsers";
-import { Loader2 } from "lucide-react";
+import { Loader2, ClipboardList } from "lucide-react"; 
 import { isBefore, isAfter, isSameDay, startOfDay } from "date-fns";
 
 export const CompletionRateCard = () => {
@@ -41,10 +41,8 @@ export const CompletionRateCard = () => {
       return { completionData: [], total: 0, percentage: 0 };
     }
 
-    // 1. UPDATED FILTER: Check if user is in the 'assignees' array and task 'isCompleted' is true
     const userCompletedTasks = allTasks.filter((t) => {
       const isAssigned = t.assignees?.some((a: any) => (a.userId || a.id) === realUser.userId);
-      // Using isCompleted boolean based on your JSON structure
       return isAssigned && t.isCompleted === true;
     });
 
@@ -56,8 +54,6 @@ export const CompletionRateCard = () => {
       if (!task.deadline) return;
 
       const deadline = startOfDay(new Date(task.deadline));
-      // In your JSON, modifiedAt or createdAt is the most likely "finished" timestamp 
-      // since taskStatus is updated then.
       const completionDate = startOfDay(new Date(task.modifiedAt || task.createdAt));
 
       if (isSameDay(completionDate, deadline)) {
@@ -89,8 +85,24 @@ export const CompletionRateCard = () => {
     );
   }
 
+  if (stats.total === 0) {
+    return (
+      <div className="bg-white p-6 rounded-xl shadow h-[250px] flex flex-col items-center justify-center text-center">
+        <div className="bg-gray-50 p-4 rounded-full mb-3">
+          <ClipboardList className="text-gray-300 w-8 h-8" />
+        </div>
+        <h3 className="text-[16px] font-medium text-[#3D3D3D]">
+          You don&apos;t have any tasks yet
+        </h3>
+        <p className="text-[13px] text-[#667085] mt-1 max-w-[220px]">
+          Once you complete assigned tasks, your completion rate will appear here.
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <div className="bg-white p-6 rounded-xl shadow">
+    <div className="bg-white p-6 rounded-xl shadow min-h-[250px]">
       <h3 className="text-[18px] font-medium text-[#3D3D3D]">
         Completion Rate
       </h3>

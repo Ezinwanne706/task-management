@@ -5,6 +5,7 @@ import { getUsersAction, User } from '@/actions/users/getAllUsers';
 
 interface RealUser {
   userId: string;
+  organizationId: string;
   fullName: string;
   roleId: string; 
   email?: string;
@@ -55,6 +56,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (match) {
           const userData: RealUser = {
             userId: match.id,
+            organizationId: match.organizationId || parsed.organizationId || '',
             fullName: `${match.firstName} ${match.lastName}`,
             roleId: (match as any).roleId || 'default-role-id', 
             email: storedEmail,

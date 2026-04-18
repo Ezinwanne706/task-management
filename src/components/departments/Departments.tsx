@@ -2,9 +2,9 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { 
-  Plus, Building2, ArrowRight, Clock, CheckCircle2, 
+  Plus, ArrowRight, Clock, CheckCircle2, 
   Send, Loader2, MoreVertical, Pencil, Trash2, AlertCircle,
-  ChevronLeft, ChevronRight, Search, X
+  ChevronLeft, ChevronRight, Search
 } from 'lucide-react';
 import Image from 'next/image';
 import { useToast } from '../ui/toast'; 
@@ -14,7 +14,6 @@ import { editDepartmentAction } from '@/actions/departments/editDepartment';
 import { deleteDepartmentAction } from '@/actions/departments/deleteDepartment';
 import { getDepartmentsAction } from '@/actions/departments/getDepartment';
 import { getUsersAction } from '@/actions/users/getAllUsers'; 
-import { getDepartmentLeadsAction } from '@/actions/departments/getDepartmentLeads';
 
 type LeadStatus = 'not_assigned' | 'invite_sent' | 'active';
 
@@ -26,7 +25,6 @@ interface Department {
   status: LeadStatus;
 }
 
-// --- DELETE MODAL ---
 function DeleteDepartmentModal({ isOpen, onClose, onConfirm, isLoading }: any) {
   if (!isOpen) return null;
   return (
@@ -71,38 +69,35 @@ const DepartmentPage = () => {
   const loadData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [deptRes, userRes, leadRes] = await Promise.all([
+      // We only need Departments and Users now
+      const [deptRes, userRes] = await Promise.all([
         getDepartmentsAction({ currentPage, pageSize, search: searchTerm }),
-        getUsersAction({ pageSize: 100 }),
-        getDepartmentLeadsAction({ pageSize: 100 }) 
+        getUsersAction({ pageSize: 100 }), 
       ]);
 
       const userList = userRes?.data || [];
-      const leadList = leadRes?.success ? leadRes.data : [];
 
       if (deptRes.success) {
-        setTotalItems(deptRes.total || deptRes.data.length);
+        setTotalItems(deptRes.total || 0);
 
         const normalized: Department[] = deptRes.data.map((item: any) => {
-          const deptLeadEntry = leadList.find((l: any) => l.departmentId === item.id);
-          
+          const deptId = item.id; 
+          const teamLeadUser = userList.find((u: any) => 
+            u.departmentId === deptId && 
+            (u.userType === 'TEAMLEAD' || u.role === 'TEAMLEAD')
+          );
+
           let foundLeadName = null;
           let calculatedStatus: LeadStatus = 'not_assigned';
 
-          if (deptLeadEntry) {
-            const leadUser = userList.find((u: any) => (u.id === deptLeadEntry.userId || u.userId === deptLeadEntry.userId));
-            if (leadUser) {
-              foundLeadName = `${leadUser.firstName || ''} ${leadUser.lastName || ''}`.trim();
-
-              const rawStatus = leadUser.status?.toLowerCase() || '';
-              calculatedStatus = rawStatus === 'active' ? 'active' : 'invite_sent';
-            } else {
-              calculatedStatus = 'invite_sent';
-            }
+          if (teamLeadUser) {
+            foundLeadName = `${teamLeadUser.firstName || ''} ${teamLeadUser.lastName || ''}`.trim();
+            const rawStatus = teamLeadUser.status?.toLowerCase() || '';
+            calculatedStatus = rawStatus === 'active' ? 'active' : 'invite_sent';
           }
 
           return {
-            departmentId: item.id,
+            departmentId: deptId,
             departmentName: item.name,
             description: item.description || '',
             leadName: foundLeadName,
@@ -173,7 +168,7 @@ const DepartmentPage = () => {
       default:
         return (
           <Link href={`/dashboard/teamleads?deptId=${dept.departmentId}&autoOpen=true`} className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#1A1C1E] text-white text-[10px] font-bold uppercase rounded-lg hover:bg-black transition-all shadow-sm active:scale-95">
-            <Send size={10} /> Invite
+            <Send size={10} /> Invite Lead
           </Link>
         );
     }
@@ -184,7 +179,7 @@ const DepartmentPage = () => {
       <div className="mb-10 p-6 border-gray-200 bg-gray-200 rounded-lg">
         <div className="flex items-center gap-3 mb-1">
           <Image src="/Ferris Wheel.svg" alt="icon" width={32} height={32} />
-          <h1 className="text-2xl font-bold  text-gray-900">{editingId ? 'Edit' : 'Create'} Department</h1>
+          <h1 className="text-2xl font-bold text-gray-900">{editingId ? 'Edit' : 'Create'} Department</h1>
         </div>
         {editingId && currentLeadName ? (
            <p className="text-gray-600 font-bold text-sm mt-1 uppercase tracking-tight">Led by {currentLeadName}</p>
@@ -199,7 +194,7 @@ const DepartmentPage = () => {
             type="text" required value={departmentName} 
             onChange={(e) => setDepartmentName(e.target.value)} 
             placeholder="e.g. Engineering" 
-            className="w-full px-5 py-4 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-blue-50 focus:border-blue-500 outline-none transition-all font-medium" 
+            className="w-full px-5 py-4 border border-gray-200 rounded-2xl outline-none font-medium" 
           />
         </div>
         <div className="space-y-3">
@@ -207,7 +202,7 @@ const DepartmentPage = () => {
           <textarea 
             value={description} onChange={(e) => setDescription(e.target.value)} 
             placeholder="Describe the department's purpose..." rows={6} 
-            className="w-full px-5 py-4 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-blue-50 focus:border-blue-500 outline-none resize-none font-medium" 
+            className="w-full px-5 py-4 border border-gray-200 rounded-2xl outline-none resize-none font-medium" 
           />
         </div>
         <div className="flex justify-end items-center gap-6">
@@ -238,7 +233,7 @@ const DepartmentPage = () => {
               value={searchTerm}
               onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
               placeholder="Search..."
-              className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 text-sm font-medium shadow-sm"
+              className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-xl outline-none text-sm font-medium shadow-sm"
             />
           </div>
           <button onClick={() => { setEditingId(null); setDepartmentName(''); setDescription(''); setCurrentLeadName(null); setView('form'); }} className="flex items-center gap-2 px-6 py-3.5 bg-black text-white rounded-xl font-bold hover:bg-gray-800 transition-all shadow-md active:scale-95 text-sm whitespace-nowrap">
@@ -261,13 +256,8 @@ const DepartmentPage = () => {
             <tbody className="divide-y divide-gray-100 relative">
               {isLoading ? (
                 <tr>
-                  <td colSpan={4} className="py-24">
-                    <div className="flex flex-col items-center justify-center gap-4 animate-pulse">
-                      <div className="p-4 bg-gray-50 rounded-full">
-                         <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
-                      </div>
-                      <p className="text-sm font-bold text-gray-400 uppercase tracking-widest">Loading Records...</p>
-                    </div>
+                  <td colSpan={4} className="py-24 text-center">
+                    <Loader2 className="w-8 h-8 text-blue-600 animate-spin mx-auto" />
                   </td>
                 </tr>
               ) : departments.length > 0 ? (
@@ -281,7 +271,7 @@ const DepartmentPage = () => {
                       {dept.leadName || <span className="text-gray-400 italic font-medium">Not Assigned</span>}
                     </td>
                     <td className="px-10 py-7">{renderStatusBadge(dept)}</td>
-                    <td className="px-5 py-7 text-right relative overflow-visible">
+                    <td className="px-5 py-7 text-right relative">
                       <button onClick={() => setActiveMenu(activeMenu === dept.departmentId ? null : dept.departmentId)} className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-500 hover:text-gray-900">
                         <MoreVertical size={20} strokeWidth={3}/>
                       </button>
@@ -310,7 +300,7 @@ const DepartmentPage = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={4} className="py-20 text-center text-gray-400 font-medium">No departments found matching your criteria.</td>
+                  <td colSpan={4} className="py-20 text-center text-gray-400 font-medium">No records found.</td>
                 </tr>
               )}
             </tbody>

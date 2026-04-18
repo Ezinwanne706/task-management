@@ -14,6 +14,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { getTasksAction } from "@/actions/tasks/getAllTask";
 import { getDepartmentsAction } from '@/actions/departments/getDepartment';
+import { getUsersAction } from '@/actions/users/getAllUsers';
 
 // --- 1. Progress Bar Component ---
 const WorkspaceProgressBar: React.FC<{
@@ -58,6 +59,7 @@ const WorkspaceProgressBar: React.FC<{
 const WorkspacePage: React.FC<{ project: any; leadId: string; expanded: boolean; onToggle: () => void }> = ({ project, leadId, expanded, onToggle }) => {
   const [personalTasks, setPersonalTasks] = useState<any[]>([]);
   const [departments, setDepartments] = useState<any[]>([]);
+  const [users, setUsers] = useState<any[]>([]); 
   const [loading, setLoading] = useState(false);
   const [showTaskTable, setShowTaskTable] = useState(true); 
   
@@ -77,13 +79,15 @@ const WorkspacePage: React.FC<{ project: any; leadId: string; expanded: boolean;
   const fetchWorkspaceData = async () => {
     setLoading(true);
     try {
-      const [pRes, oRes, deptRes] = await Promise.all([
+      const [pRes, oRes, deptRes, userRes] = await Promise.all([
         getTasksAction({ projectId: project.id, assigneeId: leadId, pageSize: 100 }),
         getTasksAction({ projectId: project.id, pageSize: 100 }),
-        getDepartmentsAction({}) 
+        getDepartmentsAction({ pageSize: 100 }),
+        getUsersAction({ pageSize: 100 }) 
       ]);
 
       if (deptRes?.success) setDepartments(deptRes.data || []);
+      if (userRes?.success) setUsers(userRes.data || []);
 
       if (pRes?.success) {
         const tasks = pRes.data || [];
@@ -104,22 +108,27 @@ const WorkspacePage: React.FC<{ project: any; leadId: string; expanded: boolean;
     }
   };
 
-  const getDeptName = (deptId: string | null) => {
-    if (!deptId) return "General";
-    const dept = departments.find(d => String(d.id) === String(deptId) || String(d.departmentId) === String(deptId));
-    return dept ? (dept.name || dept.departmentName) : "General";
+  // --- CROSS-CHECK LOGIC ---
+  const getDeptNameFromUser = (memberId: string) => {
+    if (!memberId) return "General";
+    const userInDb = users.find(u => u.id === memberId || u.userId === memberId);
+    
+    if (userInDb && userInDb.departmentId) {
+      const targetDeptId = userInDb.departmentId;
+      const dept = departments.find(d => 
+          String(d.id) === String(targetDeptId) || 
+          String(d.departmentId) === String(targetDeptId)
+      );
+
+      if (dept) return dept.name || dept.departmentName;
+    }
+    return "General";
   };
 
-  // --- COLOR CONFIGURATION LOGIC ---
   const getPriorityTheme = (priority: string) => {
     const p = (priority || 'LOW').toUpperCase();
-    if (p === 'HIGH') {
-        return { bg: 'bg-[#FEF3F2]', text: 'text-[#B42318]', border: 'border-[#FECDCA]', icon: 'text-[#D92D20]' };
-    }
-    if (p === 'MEDIUM' || p === 'MID') {
-        return { bg: 'bg-[#FFFAEB]', text: 'text-[#B54708]', border: 'border-[#FEDF89]', icon: 'text-[#F79009]' };
-    }
-    // LOW Priority
+    if (p === 'HIGH') return { bg: 'bg-[#FEF3F2]', text: 'text-[#B42318]', border: 'border-[#FECDCA]', icon: 'text-[#D92D20]' };
+    if (p === 'MEDIUM' || p === 'MID') return { bg: 'bg-[#FFFAEB]', text: 'text-[#B54708]', border: 'border-[#FEDF89]', icon: 'text-[#F79009]' };
     return { bg: 'bg-[#ECFDF3]', text: 'text-[#027A48]', border: 'border-[#ABEFC6]', icon: 'text-[#12B76A]' };
   };
 
@@ -127,7 +136,6 @@ const WorkspacePage: React.FC<{ project: any; leadId: string; expanded: boolean;
 
   return (
     <div className="mb-4 bg-white border border-[#EAECF0] rounded-xl overflow-hidden shadow-sm">
-      {/* Accordion Header */}
       <div className="p-4 flex items-center justify-between cursor-pointer hover:bg-gray-50/50 transition-all" onClick={onToggle}>
         <div className="flex items-center gap-4">
           <div className="text-[#98A2B3]">{expanded ? <ChevronDown size={20} /> : <ChevronRight size={20} />}</div>
@@ -153,16 +161,11 @@ const WorkspacePage: React.FC<{ project: any; leadId: string; expanded: boolean;
 
       <AnimatePresence>
         {expanded && (
-          <motion.div 
-            initial={{ height: 0, opacity: 0 }} 
-            animate={{ height: 'auto', opacity: 1 }} 
-            exit={{ height: 0, opacity: 0 }}
-          >
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}>
             <div className="px-6 pb-6 pt-2 border-t border-[#EAECF0]">
               
-              {/* Team Leads Section */}
               <div className="mt-6 mb-8">
-                <p className="text-[14px] font-medium text-[#667085] mb-4">Team Leads</p>
+                <p className="text-[14px] font-medium text-[#667085] mb-4">Team Members</p>
                 <div className="flex flex-wrap gap-4">
                   {project.members?.map((member: any, idx: number) => (
                     <div key={idx} className="flex items-center gap-3 p-3 border border-[#EAECF0] rounded-xl bg-white w-full max-w-[240px]">
@@ -171,14 +174,13 @@ const WorkspacePage: React.FC<{ project: any; leadId: string; expanded: boolean;
                       </div>
                       <div className="min-w-0">
                         <p className="text-[14px] font-semibold text-[#101828] truncate">{member.name || `${member.firstName} ${member.lastName}`}</p>
-                        <p className="text-[12px] text-[#667085] truncate">{getDeptName(member.departmentId)}</p>
+                        <p className="text-[12px] text-[#667085] truncate">{getDeptNameFromUser(member.id || member.userId)}</p>
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
 
-              {/* Personal Progress Section */}
               <div className="border border-[#EAECF0] rounded-2xl p-6 mb-8">
                 <WorkspaceProgressBar 
                   label="Personal Progress"
@@ -191,12 +193,7 @@ const WorkspacePage: React.FC<{ project: any; leadId: string; expanded: boolean;
 
                 <AnimatePresence>
                   {showTaskTable && (
-                    <motion.div 
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: 'auto', opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      className="mt-6 overflow-hidden"
-                    >
+                    <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="mt-6 overflow-hidden">
                       <table className="w-full text-left text-[14px]">
                         <thead className="text-[#101828] border-b border-[#EAECF0]">
                           <tr>
@@ -212,15 +209,22 @@ const WorkspacePage: React.FC<{ project: any; leadId: string; expanded: boolean;
                           ) : personalTasks.length === 0 ? (
                             <tr><td colSpan={4} className="p-8 text-center text-[#667085]">No tasks found</td></tr>
                           ) : personalTasks.map((task: any) => {
-                            const isDone = ['DONE', 'COMPLETED'].includes(task.taskStatus?.toUpperCase());
+                            const statusStr = (task.taskStatus || 'TODO').toUpperCase();
+                            const isDone = ['DONE', 'COMPLETED'].includes(statusStr);
+                            const isInProgress = statusStr === 'IN_PROGRESS' || statusStr === 'IN PROGRESS';
                             const taskTheme = getPriorityTheme(task.taskPriority);
                             
                             return (
                               <tr key={task.id}>
                                 <td className="px-4 py-4 text-[#344054]">{task.title}</td>
                                 <td className="px-4 py-4">
-                                  <span className={`px-2.5 py-1 rounded-lg text-[12px] font-medium border ${isDone ? 'bg-[#ECFDF3] text-[#027A48] border-[#ABEFC6]' : 'bg-[#EFF8FF] text-[#175CD3] border-[#B2DDFF]'}`}>
-                                    {isDone ? 'Completed' : 'In Progress'}
+                                  {/* FIX: Use capitalize instead of lowerCase for fallback status */}
+                                  <span className={`px-2.5 py-1 rounded-lg text-[12px] font-medium border capitalize ${
+                                    isDone ? 'bg-[#ECFDF3] text-[#027A48] border-[#ABEFC6]' : 
+                                    isInProgress ? 'bg-[#EFF8FF] text-[#175CD3] border-[#B2DDFF]' : 
+                                    'bg-[#F9FAFB] text-[#344054] border-[#EAECF0]'
+                                  }`}>
+                                    {isDone ? 'Completed' : isInProgress ? 'In Progress' : statusStr.replace('_', ' ').toLowerCase()}
                                   </span>
                                 </td>
                                 <td className="px-4 py-4">
@@ -229,10 +233,10 @@ const WorkspacePage: React.FC<{ project: any; leadId: string; expanded: boolean;
                                         <span className="capitalize">{task.taskPriority?.toLowerCase() || 'low'}</span>
                                     </div>
                                 </td>
-                                <td className="px-4 py-4">
-                                    <span className={`${taskTheme.text} flex items-center gap-2`}>
+                                <td className="px-4 py-4 text-[#667085]">
+                                    <span className="flex items-center gap-2">
                                         {formatDate(task.deadline)}
-                                        {task.taskPriority?.toUpperCase() === 'HIGH' && <Clock size={14} />}
+                                        {task.taskPriority?.toUpperCase() === 'HIGH' && <Clock size={14} className="text-[#F04438]" />}
                                     </span>
                                 </td>
                               </tr>
@@ -245,7 +249,6 @@ const WorkspacePage: React.FC<{ project: any; leadId: string; expanded: boolean;
                 </AnimatePresence>
               </div>
 
-              {/* Overall Progress Section */}
               <div className="border border-[#EAECF0] rounded-2xl p-6 mb-6">
                 <WorkspaceProgressBar 
                   label="Project Progress (Overall)"
@@ -254,7 +257,6 @@ const WorkspacePage: React.FC<{ project: any; leadId: string; expanded: boolean;
                 />
               </div>
 
-              {/* Footer Dates */}
               <div className="flex items-center justify-between pt-4 text-[13px] text-[#667085]">
                 <div className="flex items-center gap-2">
                     <Calendar size={18} className="text-[#98A2B3]" />

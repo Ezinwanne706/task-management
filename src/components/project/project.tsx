@@ -47,7 +47,6 @@ function ProjectContent() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Show loading state while fetching user OR projects
   if (isInitialLoading) {
     return (
       <div className='min-h-screen bg-gray-50 flex flex-col items-center justify-center gap-4'>
@@ -57,12 +56,10 @@ function ProjectContent() {
     );
   }
 
-  // If we have projects and a valid user, show the dashboard
   if (projects.length > 0 && currentUser) {
     return <ProjectDashboard activeTab={activeTab} setActiveTab={setActiveTab} />;
   }
 
-  // Fallback to Empty State
   return (
     <div className='min-h-screen bg-gray-50 py-6 sm:px-6 md:px-8 lg:px-10'>
       <div className='mx-auto max-w-7xl'>
@@ -86,14 +83,14 @@ function ProjectContent() {
               </button>
               {statusOpen && (
                 <div className='absolute right-0 z-20 mt-2 w-48 rounded-lg border border-gray-200 bg-white py-1 shadow-lg'>
-                  {['Active', 'Pending', 'Completed'].map((s) => (
+                  {['All','High', 'Medium', 'Low'].map((s) => (
                     <button key={s} onClick={() => setStatusOpen(false)} className='w-full px-4 py-2 text-left text-sm hover:bg-gray-50'>{s}</button>
                   ))}
                 </div>
               )}
             </div>
 
-            <div ref={roleRef} className='relative w-full sm:w-auto'>
+            {/* <div ref={roleRef} className='relative w-full sm:w-auto'>
               <button onClick={() => setRoleOpen((prev) => !prev)} className='flex w-full items-center justify-between gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50'>
                 <span className='flex items-center gap-2'><ListFilter className='h-4 w-4' />Role</span>
                 <ChevronDown className={`h-4 w-4 transition-transform ${roleOpen ? 'rotate-180' : ''}`} />
@@ -105,7 +102,7 @@ function ProjectContent() {
                   ))}
                 </div>
               )}
-            </div>
+            </div> */}
 
             <Link href='/dashboard/project/create-project'>
               <button className='flex w-full items-center justify-center gap-2 rounded-lg bg-black px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-gray-800'>
@@ -121,10 +118,10 @@ function ProjectContent() {
             All Projects
             {activeTab === 'all' && <div className='absolute bottom-0 left-0 w-full h-0.5 bg-blue-600' />}
           </button>
-          <button onClick={() => setActiveTab('my')} className={`pb-3 text-sm font-semibold relative ${activeTab === 'my' ? 'text-blue-600' : 'text-gray-500'}`}>
+          {/* <button onClick={() => setActiveTab('my')} className={`pb-3 text-sm font-semibold relative ${activeTab === 'my' ? 'text-blue-600' : 'text-gray-500'}`}>
             My Projects
             {activeTab === 'my' && <div className='absolute bottom-0 left-0 w-full h-0.5 bg-blue-600' />}
-          </button>
+          </button> */}
         </div>
 
         {/* Empty State */}

@@ -80,7 +80,6 @@ export const ProjectInsightsCard = () => {
 
         return {
           id: project.id,
-          // Prioritizing the 'title' field from your DB
           displayTitle: project.title || project.projectName || project.name || "Untitled Project",
           progress,
         };

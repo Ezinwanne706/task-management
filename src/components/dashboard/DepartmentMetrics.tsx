@@ -1,33 +1,36 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import Card from './Card';
 import Calendar from '../ui/Calendar';
 
-// --- API ACTIONS ---
 import { getDepartmentsAction } from '@/actions/departments/getDepartment';
 import { getTasksAction } from '@/actions/tasks/getAllTask';
 
 export default function DepartmentMetrics() {
     const [departments, setDepartments] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    
+    // --- Pagination State ---
+    const [currentPage, setCurrentPage] = useState(1);
+    const [totalDepartments, setTotalDepartments] = useState(0);
+    const pageSize = 5; 
 
     const fetchDepartmentMetrics = useCallback(async () => {
         setIsLoading(true);
         try {
-            // Fetch departments and all tasks in parallel to avoid N+1 query issues
             const [deptRes, taskRes] = await Promise.all([
-                getDepartmentsAction({ pageSize: 100 }),
-                getTasksAction({ pageSize: 100 }) // Fetching bulk to filter locally
+                getDepartmentsAction({ currentPage, pageSize }),
+                getTasksAction({ pageSize: 100 }) 
             ]);
 
             const deptData = deptRes.data || [];
             const allTasks = Array.isArray(taskRes.data) ? taskRes.data : [];
+            
+            setTotalDepartments(deptRes.total || 0);
 
-            // Process metrics locally to satisfy GetTasksParams type constraints
             const metrics = deptData.map((dept: any) => {
-                // Filter tasks belonging to this department ID
                 const tasks = allTasks.filter((t: any) => t.departmentId === dept.id);
 
                 const totalTasks = tasks.length;
@@ -59,11 +62,20 @@ export default function DepartmentMetrics() {
         } finally {
             setIsLoading(false);
         }
-    }, []);
+    }, [currentPage, pageSize]); // Re-fetch whenever currentPage changes
 
     useEffect(() => {
         fetchDepartmentMetrics();
     }, [fetchDepartmentMetrics]);
+
+    // --- Pagination Logic ---
+    const totalPages = Math.ceil(totalDepartments / pageSize);
+
+    const handlePageChange = (newPage: number) => {
+        if (newPage >= 1 && newPage <= totalPages) {
+            setCurrentPage(newPage);
+        }
+    };
 
     return (
         <Card
@@ -116,6 +128,50 @@ export default function DepartmentMetrics() {
                     ))
                 )}
             </div>
+
+            {/* --- Pagination Controls --- */}
+            {!isLoading && totalPages > 1 && (
+                <div className='flex items-center justify-between pt-10 mt-10 border-t border-[#F2F4F7]'>
+                    <button
+                        onClick={() => handlePageChange(currentPage - 1)}
+                        disabled={currentPage === 1}
+                        className='flex items-center gap-2 px-4 py-2 text-sm font-semibold text-[#344054] bg-white border border-[#D0D5DD] rounded-lg shadow-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all'
+                    >
+                        <ChevronLeft size={18} />
+                        Previous
+                    </button>
+
+                    <div className='hidden sm:flex items-center gap-2'>
+                        {/* Show simple pagination numbers */}
+                        {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+                            <button
+                                key={pageNum}
+                                onClick={() => handlePageChange(pageNum)}
+                                className={`w-10 h-10 text-sm font-medium rounded-lg transition-all ${
+                                    currentPage === pageNum
+                                        ? 'bg-[#F9FAFB] text-[#1D58D8] border border-[#1D58D8]'
+                                        : 'text-[#475467] hover:bg-gray-50'
+                                }`}
+                            >
+                                {pageNum}
+                            </button>
+                        ))}
+                    </div>
+
+                    <span className='sm:hidden text-sm text-[#344054] font-medium'>
+                        Page {currentPage} of {totalPages}
+                    </span>
+
+                    <button
+                        onClick={() => handlePageChange(currentPage + 1)}
+                        disabled={currentPage === totalPages}
+                        className='flex items-center gap-2 px-4 py-2 text-sm font-semibold text-[#344054] bg-white border border-[#D0D5DD] rounded-lg shadow-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all'
+                    >
+                        Next
+                        <ChevronRight size={18} />
+                    </button>
+                </div>
+            )}
         </Card>
     );
 }
