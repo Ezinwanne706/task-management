@@ -13,7 +13,7 @@ export const deleteMember = async (projectId: string, payload: deleteMemberPaylo
   
   const url = `${BASE_URL}/api/v1/projects/${projectId}/members`;
 
-  return await fetchData<any>(url, {
+  return await fetchData<unknown>(url, {
     method: "DELETE",
     headers: {
       "Content-Type": "application/json",
