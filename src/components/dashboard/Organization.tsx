@@ -128,7 +128,7 @@ const CreateOrganizationModal = ({ isOpen, onClose, onSuccess }: CreateOrganizat
                     type="text" name="adminFirstName" required 
                     value={formData.adminFirstName} onChange={handleChange}
                     placeholder="John" 
-                    className="w-full px-6 py-4 border-2 border-gray-100 rounded-2xl focus:border-black outline-none transition-all font-bold text-gray-900" 
+                    className="w-full px-6 py-4 border-2 border-gray-100 rounded-2xl focus:border-black outline-none transition-all font-bold text-gray-900 placeholder:text-gray-300" 
                   />
                 </div>
                 <div className="space-y-3">
@@ -139,7 +139,7 @@ const CreateOrganizationModal = ({ isOpen, onClose, onSuccess }: CreateOrganizat
                     type="text" name="adminLastName" required 
                     value={formData.adminLastName} onChange={handleChange}
                     placeholder="Doe" 
-                    className="w-full px-6 py-4 border-2 border-gray-100 rounded-2xl focus:border-black outline-none transition-all font-bold text-gray-900" 
+                    className="w-full px-6 py-4 border-2 border-gray-100 rounded-2xl focus:border-black outline-none transition-all font-bold text-gray-900 placeholder:text-gray-300" 
                   />
                 </div>
               </div>
@@ -154,7 +154,7 @@ const CreateOrganizationModal = ({ isOpen, onClose, onSuccess }: CreateOrganizat
                     type="email" name="contactEmail" required 
                     value={formData.contactEmail} onChange={handleChange}
                     placeholder="admin@business.com" 
-                    className="w-full px-6 py-4 border-2 border-gray-100 rounded-2xl focus:border-black outline-none transition-all font-bold text-gray-900" 
+                    className="w-full px-6 py-4 border-2 border-gray-100 rounded-2xl focus:border-black outline-none transition-all font-bold text-gray-900 placeholder:text-gray-300" 
                   />
                 </div>
                 <div className="space-y-3">
@@ -165,7 +165,7 @@ const CreateOrganizationModal = ({ isOpen, onClose, onSuccess }: CreateOrganizat
                     type="tel" name="contactPhone" required 
                     value={formData.contactPhone} onChange={handleChange}
                     placeholder="+234..." 
-                    className="w-full px-6 py-4 border-2 border-gray-100 rounded-2xl focus:border-black outline-none transition-all font-bold text-gray-900" 
+                    className="w-full px-6 py-4 border-2 border-gray-100 rounded-2xl focus:border-black outline-none transition-all font-bold text-gray-900 placeholder:text-gray-300" 
                   />
                 </div>
               </div>
@@ -173,8 +173,6 @@ const CreateOrganizationModal = ({ isOpen, onClose, onSuccess }: CreateOrganizat
               {/* Footer Actions */}
               <div className="flex items-center justify-between pt-6 border-t border-gray-50">
                 <div className="flex items-center gap-2 text-gray-400">
-                  <ShieldCheck size={18} />
-                  <span className="text-[10px] font-black uppercase tracking-tighter">Secure Registration</span>
                 </div>
                 <div className="flex items-center gap-6">
                   <button 
@@ -192,7 +190,7 @@ const CreateOrganizationModal = ({ isOpen, onClose, onSuccess }: CreateOrganizat
                     {isSubmitting ? (
                       <Loader2 className="animate-spin" size={18} />
                     ) : (
-                      <>Initialize <ArrowRight size={18} /></>
+                      <>Create<ArrowRight size={18} /></>
                     )}
                   </button>
                 </div>
