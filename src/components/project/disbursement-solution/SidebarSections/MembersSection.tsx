@@ -2,13 +2,12 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { ChevronDown, ChevronUp, Plus, X, Loader2, Check, Trash2 } from "lucide-react";
-import { Member } from "../types";
 import HydrationSafeButton from "@/components/ui/HydrationSafeButton";
 import toast from "react-hot-toast";
 
 // --- API ACTIONS ---
 import { addMember } from "@/actions/members/addMember";
-import { deleteMember } from "@/actions/members/deleteMembers"; // Your new delete action
+import { deleteMember } from "@/actions/members/deleteMembers"; 
 import { getUsersAction, User } from "@/actions/users/getAllUsers";
 import { getMembers } from "@/actions/members/getMembers";
 import { getDepartmentsAction } from "@/actions/departments/getDepartment";
@@ -57,7 +56,6 @@ export default function MembersSection({
     setIsFetchingMembers(true);
     try {
       const response = await getMembers({ projectId, pageSize: 100 });
-      // Accessing response.data.projectMembers based on your previous JSON structure
       const members = response?.data?.projectMembers || response?.data || [];
       setProjectMembers(members);
     } catch (err) {
@@ -73,8 +71,18 @@ export default function MembersSection({
 
   const availableUsers = useMemo(() => {
     const existingUserIds = projectMembers.map(m => m.userId);
-    return systemUsers.filter(u => !existingUserIds.includes(u.id) && !existingUserIds.includes(u.userId));
-  }, [systemUsers, projectMembers]);
+    
+    return systemUsers
+      .filter(u => !existingUserIds.includes(u.id) && !existingUserIds.includes(u.userId))
+      .map(u => {
+        // Find the department for this user
+        const dept = departments.find(d => d.id === u.departmentId);
+        return {
+          ...u,
+          deptName: dept ? (dept.name || dept.departmentName) : "General"
+        };
+      });
+  }, [systemUsers, projectMembers, departments]);
 
   const allMembersData = useMemo(() => {
     return projectMembers.map((m) => {
@@ -108,6 +116,7 @@ export default function MembersSection({
     if (!input) return;
 
     setIsLoading(true);
+    // Modified to search against the full name specifically
     const matchedUser = availableUsers.find(
       (user) => `${user.firstName} ${user.lastName}`.toLowerCase() === input.toLowerCase()
     );
@@ -186,9 +195,14 @@ export default function MembersSection({
               placeholder="Search available staff..."
               className="flex-1 bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs outline-none"
             />
+            {/* ENRICHED DATALIST */}
             <datalist id="user-suggestions">
               {availableUsers.map((u) => (
-                <option key={u.id} value={`${u.firstName} ${u.lastName}`} />
+                <option 
+                  key={u.id} 
+                  value={`${u.firstName} ${u.lastName}`} 
+                  label={`${u.deptName}`} 
+                />
               ))}
             </datalist>
             <button

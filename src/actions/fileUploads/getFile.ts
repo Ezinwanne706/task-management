@@ -9,7 +9,6 @@ export const getProjectFiles = async (
     
     const params = new URLSearchParams({
       projectId,
-      // Default to page 1 and a healthy page size if not provided
       currentPage: (options.currentPage || 1).toString(),
       pageSize: (options.pageSize || 100).toString(),
       ...(options.organizationId && { organizationId: options.organizationId }),
@@ -26,7 +25,6 @@ export const getProjectFiles = async (
 
     return {
       success: !!response && (response.status === true || response.statusCode === 200),
-      // FIX: Check for 'projectFiles' key, then fallback to 'items', then 'data'
       data: response?.data?.projectFiles || response?.data?.items || response?.data || [],
       total: response?.data?.total || 0
     };

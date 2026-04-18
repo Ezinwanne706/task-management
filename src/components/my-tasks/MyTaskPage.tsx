@@ -437,8 +437,8 @@ export default function MyTasksPage() {
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center py-20">
               <Image src="/not-found.svg" alt="No tasks" width={280} height={280} />
-              <h2 className="text-xl font-bold text-gray-800 mt-4">No tasks found</h2>
-              <p>Create a New task</p>
+              <h3 className="text-xl font-bold text-gray-800 mt-4">You don’t have any tasks yet</h3>
+              <p>Your tasks will appear here once you create them</p>
               <button
                 onClick={() => { setEditingTask(null); setIsModalOpen(true); }}
                 className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-black text-white shadow-lg hover:bg-gray-800 transition-all active:scale-95"

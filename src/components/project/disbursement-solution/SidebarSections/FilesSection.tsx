@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -9,6 +8,7 @@ import { useUser } from '@/context/UserContext';
 import { useToast } from '@/components/ui/toast';
 import { uploadProjectFiles } from '@/actions/fileUploads/uploadFile'; 
 import { getProjectFiles } from '@/actions/fileUploads/getFile'; 
+import { getProjectFilesUploaded } from '@/actions/fileUploads/getFileUpload'; 
 import { deleteProjectFile } from '@/actions/fileUploads/deleteFile';
 
 interface FileItem {
@@ -18,12 +18,7 @@ interface FileItem {
     projectId: string;
 }
 
-interface FilesSectionProps {
-    projectId: string;
-    hideHeader?: boolean; 
-}
-
-export default function FilesSection({ projectId, hideHeader = false }: FilesSectionProps) {
+export default function FilesSection({ projectId, hideHeader = false }: { projectId: string; hideHeader?: boolean }) {
     const { realUser } = useUser(); 
     const { showToast } = useToast();
     
@@ -33,33 +28,39 @@ export default function FilesSection({ projectId, hideHeader = false }: FilesSec
     const [showAddFile, setShowAddFile] = useState(false);
     const [uploading, setUploading] = useState(false);
     const [deletingId, setDeletingId] = useState<string | null>(null);
+    const [downloadingId, setDownloadingId] = useState<string | null>(null); 
     const [dragActive, setDragActive] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
+    // Helper to extract clean filename from S3 path
+    const extractFileName = (path: string): string => {
+        if (!path) return "Unnamed File";
+        const base = path.split('/').pop() || "";
+        // Removes UUID prefix (e.g., "uuid_FileName.jpg" -> "FileName.jpg")
+        return base.includes('_') ? base.split('_').slice(1).join('_') : base;
+    };
+
+    // 1. GET ALL FILES IN PROJECT
     const fetchFiles = async () => {
-        if (!projectId) {
-            setIsLoadingFiles(false);
-            return;
-        }
+        if (!projectId) return;
+        setIsLoadingFiles(true);
         try {
             const res = await getProjectFiles(projectId) as any;
             if (res && res.success) {
-                const rawData = Array.isArray(res.data) ? res.data : (res.data?.items || []);
-                const normalizedData = rawData
-                    .filter((f: any) => String(f.projectId) === String(projectId))
-                    .map((f: any) => ({
+                const normalized = (res.data || []).map((f: any) => {
+                    const path = f.fileUrl || f.filePath || "";
+                    return {
                         id: f.id,
-                        fileUrl: f.fileUrl,
+                        fileUrl: path,
                         projectId: f.projectId,
-                        fileName: f.fileName || f.name || f.originalName || "Unnamed File"
-                    }));
-                setFiles(normalizedData);
-            } else {
-                setErrorMessage("Failed to load project files");
+                        fileName: f.fileName || extractFileName(path)
+                    };
+                });
+                setFiles(normalized);
             }
-        } catch (err: any) {
-            setErrorMessage("A network error occurred.");
+        } catch (err) {
+            setErrorMessage("Failed to load project files.");
         } finally {
             setIsLoadingFiles(false);
             setHasLoadedInitially(true);
@@ -70,57 +71,70 @@ export default function FilesSection({ projectId, hideHeader = false }: FilesSec
         fetchFiles();
     }, [projectId]);
 
-    // --- DUMMY DOWNLOAD HANDLER ---
-    const handleDownload = (url: string, fileName: string) => {
-        const link = document.createElement('a');
-        link.href = url;
-        link.setAttribute('download', fileName);
-        link.setAttribute('target', '_blank');
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+    // 2. GET SPECIFIC FILE URL FOR DOWNLOAD
+    const handleDownload = async (fileId: string, currentName: string) => {
+        setDownloadingId(fileId);
+        try {
+            const res = await getProjectFilesUploaded(fileId);
+            
+            if (res && res.success && res.data?.filePath) {
+                const downloadUrl = res.data.filePath;
+                // Double check if the fetched path provides a better filename
+                const finalName = extractFileName(downloadUrl) || currentName;
+
+                const link = document.createElement('a');
+                link.href = downloadUrl;
+                link.setAttribute('target', '_blank');
+                link.setAttribute('download', finalName); 
+                
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                showToast(`Downloading ${finalName}`, "success");
+            } else {
+                showToast("Link expired or invalid", "error");
+            }
+        } catch (error) {
+            showToast("Request failed", "error");
+        } finally {
+            setDownloadingId(null);
+        }
     };
 
     const handleFileSelect = async (fileList: FileList | null) => {
         if (!fileList || fileList.length === 0) return;
-        const currentUserId = realUser?.userId || (realUser as any)?.data?.id;
+        const currentUserId = realUser?.userId;
 
         if (!currentUserId) {
-            setErrorMessage("Please log in to upload files.");
+            showToast("Please log in to upload", "error");
             return;
         }
 
-        setErrorMessage(null);
         setUploading(true);
         try {
             const res = await uploadProjectFiles(projectId, currentUserId, fileList[0]) as any;
             if (res.success) {
-                showToast("File uploaded successfully", "success");
+                showToast("File uploaded", "success");
                 setShowAddFile(false);
                 fetchFiles();
-            } else {
-                setErrorMessage("The file could not be uploaded.");
             }
-        } catch (err: any) {
-            setErrorMessage("An unexpected error occurred.");
+        } catch (err) {
+            showToast("Upload failed", "error");
         } finally {
             setUploading(false);
-            if (fileInputRef.current) fileInputRef.current.value = '';
         }
     };
 
     const handleDelete = async (fileId: string) => {
+        if(!confirm("Delete this file?")) return;
         setDeletingId(fileId);
         try {
             const res = await deleteProjectFile(fileId) as any;
             if (res.success) {
-                showToast("File deleted", "success");
                 setFiles(prev => prev.filter(f => f.id !== fileId));
-            } else {
-                setErrorMessage("Failed to delete the file.");
+                showToast("File removed", "success");
             }
-        } catch (err: any) {
-            setErrorMessage("Delete request failed.");
         } finally {
             setDeletingId(null);
         }
@@ -136,7 +150,7 @@ export default function FilesSection({ projectId, hideHeader = false }: FilesSec
     }
 
     return (
-        <div className={`${hideHeader ? 'py-0' : 'py-8 border-t border-gray-100'}`}>
+        <div className={hideHeader ? 'py-0' : 'py-8 border-t border-gray-100'}>
             {!hideHeader && (
                 <div className="flex justify-between items-center mb-6">
                     <h3 className='text-xl font-bold text-[#101828]'>Files</h3>
@@ -155,17 +169,6 @@ export default function FilesSection({ projectId, hideHeader = false }: FilesSec
                             <Plus size={18} />
                         </button>
                     </div>
-                </div>
-            )}
-
-            {hideHeader && !showAddFile && (
-                <div className="flex justify-between items-center mb-4">
-                     <button 
-                        onClick={() => setShowAddFile(true)}
-                        className="p-1.5 bg-gray-200 text-gray-500 rounded-sm shadow-sm"
-                    >
-                        <Plus size={16} />
-                    </button>
                 </div>
             )}
 
@@ -190,7 +193,7 @@ export default function FilesSection({ projectId, hideHeader = false }: FilesSec
                         onClick={() => !uploading && fileInputRef.current?.click()}
                     >
                         {uploading ? (
-                            <div className="flex flex-col items-center gap-2">
+                             <div className="flex flex-col items-center gap-2">
                                 <Loader2 className='animate-spin text-blue-600' size={20} />
                                 <p className='text-xs font-bold text-gray-500'>Uploading...</p>
                             </div>
@@ -199,9 +202,6 @@ export default function FilesSection({ projectId, hideHeader = false }: FilesSec
                                 <Upload className='mx-auto text-gray-300 mb-2' size={24} />
                                 <p className='text-xs font-bold text-gray-900'>Click or drop to upload</p>
                             </>
-                        )}
-                        {hideHeader && (
-                            <button onClick={(e) => { e.stopPropagation(); setShowAddFile(false); }} className="mt-2 text-[10px] text-gray-400 underline uppercase">Cancel</button>
                         )}
                     </div>
                 </div>
@@ -216,21 +216,24 @@ export default function FilesSection({ projectId, hideHeader = false }: FilesSec
                                     <FileText className="text-gray-300 stroke-[1.2] shrink-0" size={36} />
                                     <div className='overflow-hidden'>
                                         <p className='text-[15px] font-medium text-gray-700 truncate'>{file.fileName}</p>
-                                        <p className='text-xs text-gray-400 uppercase font-semibold'>{file.fileName.split('.').pop()} Document</p>
+                                        <p className='text-xs text-gray-400 uppercase font-semibold'>
+                                            {file.fileName.split('.').pop()} Document
+                                        </p>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-1">
                                     <button 
-                                        onClick={() => handleDownload(file.fileUrl, file.fileName)} 
-                                        className="p-2 text-gray-400 hover:text-gray-900"
+                                        onClick={() => handleDownload(file.id, file.fileName)} 
+                                        className="p-2 text-gray-400 hover:text-gray-900 transition-colors"
+                                        disabled={downloadingId === file.id}
                                     >
-                                        <Download size={20} strokeWidth={1.5} />
+                                        {downloadingId === file.id ? <Loader2 size={20} className="animate-spin text-blue-600" /> : <Download size={20} strokeWidth={1.5} />}
                                     </button>
                                     <button 
                                         onClick={() => handleDelete(file.id)} 
                                         className={`p-2 text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity ${deletingId === file.id ? 'opacity-100' : ''}`}
                                     >
-                                        {deletingId === file.id ? <Loader2 size={16} className="animate-spin" /> : <X size={20} />}
+                                        {deletingId === file.id ? <Loader2 size={18} className="animate-spin" /> : <X size={20} />}
                                     </button>
                                 </div>
                             </div>

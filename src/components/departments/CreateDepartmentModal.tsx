@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-// components/department/CreateDepartmentModal.tsx
 
 'use client';
 

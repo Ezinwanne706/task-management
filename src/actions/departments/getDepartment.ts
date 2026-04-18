@@ -1,6 +1,5 @@
 import { fetchData } from '@/utils/fetchData';
 import Cookies from "js-cookie";
-import { Search } from 'lucide-react';
 
 export const getDepartmentsAction = async (values: {
   currentPage?: number;

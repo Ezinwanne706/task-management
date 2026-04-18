@@ -1,9 +1,8 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronRight, Check, CheckCircle, Loader2 } from 'lucide-react';
+import { Check, CheckCircle, Loader2 } from 'lucide-react';
 import toast, { Toaster } from 'react-hot-toast';
 
 import ProjectDetailsStep from './ProjectDetailsStep';
@@ -14,6 +13,7 @@ import { useProjects } from '@/context/ProjectContext';
 import { useUser } from '@/context/UserContext'; 
 import { createProject, CreateProjectPayload } from '@/actions/projects/createProject';
 import { getUsersAction, User } from '@/actions/users/getAllUsers';
+import { getDepartmentsAction } from '@/actions/departments/getDepartment';
 
 type FormData = {
     title: string; 
@@ -32,6 +32,7 @@ export default function CreateProject() {
     const [searchQuery, setSearchQuery] = useState('');
     
     const [allUsers, setAllUsers] = useState<User[]>([]);
+    const [allDepartments, setAllDepartments] = useState<any[]>([]);
     const [usersLoading, setUsersLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
@@ -45,15 +46,21 @@ export default function CreateProject() {
     });
 
     useEffect(() => {
-        const loadUsers = async () => {
+        const loadData = async () => {
+            setUsersLoading(true);
             try {
-                const res = await getUsersAction({ pageSize: 100, status: 'ACTIVE' });
-                if (res.success) setAllUsers(res.data);
+                const [userRes, deptRes] = await Promise.all([
+                    getUsersAction({ pageSize: 100, status: 'ACTIVE' }),
+                    getDepartmentsAction({ pageSize: 100 })
+                ]);
+                
+                if (userRes.success) setAllUsers(userRes.data);
+                if (deptRes.success) setAllDepartments(deptRes.data);
             } finally {
                 setUsersLoading(false);
             }
         };
-        loadUsers();
+        loadData();
     }, []);
 
     const steps = [
@@ -69,8 +76,7 @@ export default function CreateProject() {
                 return;
             }
         } else if (currentStep === 2) {
-            // Logic updated: Allow next if the current user exists, 
-            // even if they haven't picked others yet.
+            // Updated to check for .id based on your DB object
             if (formData.teamLeads.length === 0 && !realUser?.userId) {
                 toast.error('Please select at least one team lead.');
                 return;
@@ -97,25 +103,23 @@ export default function CreateProject() {
 
     const handleSubmit = async () => {
         const creatorId = realUser?.userId;
-        
-        if (!creatorId) {
-            toast.error("User session not found. Please log in again.");
+        const orgId = realUser?.organizationId;
+
+        if (!creatorId || !orgId) {
+            toast.error("User session data incomplete. Please log in again.");
             return;
         }
 
         setIsSubmitting(true);
         try {
-            // Automatically ensure creator is in the array and remove duplicates
-            const combinedUserIds = Array.from(
-                new Set([...formData.teamLeads, creatorId])
-            );
-
+            const combinedUserIds = Array.from(new Set([...formData.teamLeads, creatorId]));
+            
             const payload: CreateProjectPayload = {
                 title: formData.title,
                 description: formData.description || " ",
                 deadline: new Date(formData.deadline).toISOString(),
                 dueDate: new Date(formData.deadline).toISOString(),
-                organizationId: "OR-ASK0241SCP0HTF",
+                organizationId: orgId, // Dynamic ID from your DB object
                 userIds: combinedUserIds, 
                 projectPriority: formData.priority === 'mid' ? 'MEDIUM' : (formData.priority.toUpperCase() as 'LOW' | 'HIGH')
             };
@@ -123,11 +127,7 @@ export default function CreateProject() {
             const response = await createProject(payload);
 
             if (response && response.status) {
-                const generatedSlug = formData.title
-                    .toLowerCase()
-                    .replace(/\s+/g, '-')
-                    .replace(/[^\w-]/g, '');
-
+                const generatedSlug = formData.title.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '');
                 const finalProjectData = {
                     ...response.data,
                     slug: response.data?.slug || generatedSlug,
@@ -135,20 +135,13 @@ export default function CreateProject() {
                     title: formData.title, 
                     projectPriority: payload.projectPriority, 
                     progress: 0, 
-                    tasks: {
-                        completed: 0,
-                        total: 0,
-                        dueSoon: 0
-                    },
+                    tasks: { completed: 0, total: 0, dueSoon: 0 },
                 };
 
                 addProject(finalProjectData); 
                 toast.success('Project created successfully!');
                 setIsSuccess(true);
-
-                setTimeout(() => {
-                    router.push(`/dashboard/projects/${finalProjectData.slug}`);
-                }, 1500);
+                setTimeout(() => router.push(`/dashboard/projects/${finalProjectData.slug}`), 1500);
             } else {
                 toast.error(response?.message || 'Failed to create project');
             }
@@ -173,15 +166,13 @@ export default function CreateProject() {
         );
     }
 
-    // Helper to pass to ReviewStep so it shows the creator as a member automatically
     const previewTeamLeads = Array.from(new Set([...formData.teamLeads, realUser?.userId || '']));
 
     return (
         <div className='min-h-screen bg-white'>
             <Toaster position="top-right" />
             <div className='flex flex-col lg:flex-row h-full min-h-screen'>
-                {/* Sidebar Navigation */}
-                <div className='lg:w-1/4 p-12 bg-white  border-gray-100'>
+                <div className='lg:w-1/4 p-12 bg-white border-gray-100'>
                     <nav>
                         <ol className='space-y-0'>
                             {steps.map((step) => (
@@ -205,7 +196,6 @@ export default function CreateProject() {
                     </nav>
                 </div>
 
-                {/* Content Area */}
                 <div className='flex-1 p-12 overflow-y-auto'>
                     <div className='max-w-3xl mx-auto space-y-8'>
                         <div className='bg-white rounded-3xl'>
@@ -219,6 +209,7 @@ export default function CreateProject() {
                                 <AddMembersStep 
                                     formData={formData} 
                                     users={allUsers}
+                                    departments={allDepartments}
                                     isLoading={usersLoading}
                                     searchQuery={searchQuery} 
                                     setSearchQuery={setSearchQuery} 
@@ -243,11 +234,7 @@ export default function CreateProject() {
                                 Previous Step
                             </button>
                             <div className='flex gap-4'>
-                                <button 
-                                    onClick={() => router.back()} 
-                                    disabled={isSubmitting}
-                                    className='px-6 py-3 border border-gray-200 text-gray-600 font-bold rounded-2xl hover:bg-gray-50 transition-all'
-                                >
+                                <button onClick={() => router.back()} disabled={isSubmitting} className='px-6 py-3 border border-gray-200 text-gray-600 font-bold rounded-2xl hover:bg-gray-50 transition-all'>
                                     Cancel
                                 </button>
                                 <button 
@@ -256,10 +243,7 @@ export default function CreateProject() {
                                     className='px-8 py-3 bg-black text-white font-bold rounded-2xl flex items-center gap-2 hover:bg-gray-800 transition-all active:scale-95 disabled:bg-gray-400'
                                 >
                                     {isSubmitting ? (
-                                        <>
-                                            <Loader2 className="animate-spin h-4 w-4" />
-                                            <span>Launching...</span>
-                                        </>
+                                        <><Loader2 className="animate-spin h-4 w-4" /><span>Launching...</span></>
                                     ) : (
                                         <span>{currentStep < 3 ? 'Proceed to Next' : 'Launch Project'}</span>
                                     )}
