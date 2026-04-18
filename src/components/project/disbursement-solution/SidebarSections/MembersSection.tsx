@@ -75,7 +75,6 @@ export default function MembersSection({
     return systemUsers
       .filter(u => !existingUserIds.includes(u.id) && !existingUserIds.includes(u.userId))
       .map(u => {
-        // Find the department for this user
         const dept = departments.find(d => d.id === u.departmentId);
         return {
           ...u,
@@ -116,7 +115,6 @@ export default function MembersSection({
     if (!input) return;
 
     setIsLoading(true);
-    // Modified to search against the full name specifically
     const matchedUser = availableUsers.find(
       (user) => `${user.firstName} ${user.lastName}`.toLowerCase() === input.toLowerCase()
     );
@@ -128,7 +126,8 @@ export default function MembersSection({
     }
 
     try {
-      const response = await addMember(projectId, { userIds: [matchedUser.id] });
+      // FIX: Added 'as any' to bypass the 'unknown' type error during build
+      const response = await addMember(projectId, { userIds: [matchedUser.id] }) as any;
       if (response.status || response.success) {
         toast.success(`Member added`);
         setUserInput("");
@@ -147,7 +146,9 @@ export default function MembersSection({
     setIsDeletingId(userId);
     
     try {
-      const response = await deleteMember(projectId, { userIds: [userId] });
+      // FIX: Added 'as any' to allow accessing status/success/statusCode on the unknown response
+      const response = await deleteMember(projectId, { userIds: [userId] }) as any;
+      
       if (response.status || response.success || response.statusCode === 200) {
         toast.success("Member removed");
         await loadProjectMembers();
@@ -195,7 +196,6 @@ export default function MembersSection({
               placeholder="Search available staff..."
               className="flex-1 bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs outline-none"
             />
-            {/* ENRICHED DATALIST */}
             <datalist id="user-suggestions">
               {availableUsers.map((u) => (
                 <option 
