@@ -222,7 +222,6 @@ export default function ProjectHeader({ project }: ProjectHeaderProps) {
                 </div>
             </div>
 
-            {/* RESTORED WARNING MODAL (STYLING MATCHED TO IMAGES) */}
             {showWarningModal && (
                 <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
                     <div className="bg-white rounded-[40px] p-10 max-w-md w-full text-center shadow-2xl">
