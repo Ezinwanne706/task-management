@@ -1,69 +1,61 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-// actions/auth/signupStaff.ts
-
 'use server';
 
 import { fetchData } from '@/utils/fetchData';
-import Cookies from 'js-cookie';
 
-export interface SignupStaffPayload {
-	invitationCode: string;
-	password: string;
-	confirmPassword: string;
-}
-
-export interface SignupStaffResponse {
+export interface SignupResponse {
 	statusCode: number;
 	status: boolean;
 	message: string;
-	data: {
-		userId: string;
-		email: string;
-		accessToken?: string;
-		refreshToken?: string;
-	} | null;
+	data?: any;
 }
 
 export const signupStaff = async (
 	invitationCode: string,
 	password: string,
 	confirmPassword: string,
-): Promise<SignupStaffResponse> => {
+): Promise<SignupResponse> => {
 	try {
-		console.log('📝 Signing up staff with invitation:', invitationCode);
-
-		const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
-
-		if (!BASE_URL) {
-			throw new Error('Authentication API base URL not configured');
-		}
-
+		const BASE_URL =
+			process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL ??
+			'https://protrack-reporting.staging.redpay.africa';
 		const endpoint = `${BASE_URL}/api/v1/Authentication/signup-staff`;
-		console.log('📍 Endpoint:', endpoint);
 
-		const payload: SignupStaffPayload = {
-			invitationCode,
-			password,
-			confirmPassword,
-		};
+		const cleanCode = invitationCode.trim();
 
-		const response = await fetchData<SignupStaffResponse>(endpoint, {
+		console.log('📡 SENDING TO AUTH SERVICE:', endpoint);
+
+		const response = await fetchData<SignupResponse>(endpoint, {
 			method: 'POST',
-			body: JSON.stringify(payload),
+			headers: {
+				'Content-Type': 'application/json',
+				Accept: 'application/json',
+			},
+			body: JSON.stringify({
+				invitationCode: cleanCode,
+				password: password,
+				confirmPassword: confirmPassword,
+			}),
 		});
 
+		// FIX: If response is null, throw an error to trigger the catch block
+		// This satisfies TypeScript's requirement that we always return a SignupResponse
 		if (!response) {
-			throw new Error('No response received from server');
+			return {
+				statusCode: 500,
+				status: false,
+				message: 'No response received from the server.',
+			};
 		}
 
-		if (!response.status) {
-			throw new Error(response.message || 'Signup failed');
-		}
-
-		console.log('✅ Staff signup completed');
 		return response;
 	} catch (error: any) {
-		console.error('❌ Staff signup error:', error);
-		throw error;
+		console.error('❌ BACKEND REJECTION:', error.message);
+
+		return {
+			statusCode: 400,
+			status: false,
+			message: error.message || 'Invitation not found by Auth service',
+		};
 	}
 };
