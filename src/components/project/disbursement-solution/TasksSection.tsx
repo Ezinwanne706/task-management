@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from "react";
@@ -35,12 +34,11 @@ export default function TasksSection({ projectId }: { projectId: string }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [showOnlyMyTasks, setShowOnlyMyTasks] = useState(false);
 
-  // Use the ID from context instead of hardcoded string
   const currentUserId = realUser?.userId; 
 
   const loadData = useCallback(
     async (isSilent = false) => {
-      if (!projectId || !currentUserId) return; // Wait for userId before loading
+      if (!projectId || !currentUserId) return; 
       if (!isSilent) setIsLoading(true);
       try {
         const [usersRes, membersRes] = await Promise.all([
@@ -54,7 +52,11 @@ export default function TasksSection({ projectId }: { projectId: string }) {
         if (showOnlyMyTasks) {
           tasksRes = await getTasksByUserAction(currentUserId);
         } else {
-          tasksRes = await getTasksAction({ projectId, pageSize: 100 });
+          tasksRes = await getTasksAction({ 
+            projectId, 
+            pageSize: 100, 
+            search: searchQuery 
+          });
         }
 
         if (tasksRes?.status || tasksRes?.success) {
@@ -84,12 +86,21 @@ export default function TasksSection({ projectId }: { projectId: string }) {
         setIsLoading(false);
       }
     },
-    [projectId, showOnlyMyTasks, currentUserId]
+    [projectId, showOnlyMyTasks, currentUserId, searchQuery]
   );
 
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (searchQuery) {
+        loadData(true);
+      }
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [searchQuery, loadData]);
 
   const hydratedTasks = useMemo(() => {
     const me = systemUsers.find(u => u.id === currentUserId);
@@ -104,7 +115,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
         task.assignees?.[0]?.id ||
         task.creatorId; 
 
-      let owner = { name: "Unassigned", avatar: null };
+      let owner = { name: "You", avatar: null };
       
       if (currentUserId && assigneeId === currentUserId) {
         owner = { name: myName, avatar: null };
@@ -153,7 +164,6 @@ export default function TasksSection({ projectId }: { projectId: string }) {
       if (res?.success || res?.status) {
         const finalId = res.data?.id || editingTask?.id;
         
-        // If creating a new task and no assignees selected, assign to self
         const assignees = selectedUserIds?.length 
             ? selectedUserIds 
             : [currentUserId];
@@ -172,9 +182,14 @@ export default function TasksSection({ projectId }: { projectId: string }) {
     }
   };
   
-  const filteredTasks = hydratedTasks.filter((task) =>
-    task.title?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredTasks = useMemo(() => {
+    if (showOnlyMyTasks) {
+      return hydratedTasks.filter((task) =>
+        task.title?.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+    }
+    return hydratedTasks;
+  }, [hydratedTasks, searchQuery, showOnlyMyTasks]);
 
   const getStatusStyle = (status: string) => {
     switch (status?.toUpperCase()) {
@@ -252,7 +267,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
       </div>
 
       <div className="overflow-x-auto min-h-[200px]">
-        <table className="w-full text-left">
+        <table className="w-full text-left border-collapse">
           <thead className="bg-[#F9FAFB] text-[#667085] text-[11px] font-bold uppercase tracking-wider">
             <tr>
               <th className="py-4 px-6">Task Title</th>
@@ -264,14 +279,14 @@ export default function TasksSection({ projectId }: { projectId: string }) {
               <th className="py-4 px-6 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="bg-white">
             {isLoading ? (
               <tr><td colSpan={7} className="py-10 text-center text-gray-400"><Loader2 className="animate-spin inline mr-2"/> Loading...</td></tr>
             ) : filteredTasks.map((task) => (
               <tr key={task.id} className="hover:bg-gray-50 transition-colors group">
-                <td className="py-4 px-6 text-sm font-semibold text-[#101828]">{task.title}</td>
+                <td className="py-4 px-6 text-sm font-semibold text-[#101828] border-b border-gray-100">{task.title}</td>
                 
-                <td className="py-4 px-4">
+                <td className="py-4 px-4 border-b border-l border-gray-100">
                   <div className="flex items-center gap-2">
                     <div className="w-6 h-6 rounded-full bg-gray-100 border border-white flex items-center justify-center text-[10px] font-bold text-gray-600 overflow-hidden">
                       {task.owner.avatar ? <img src={task.owner.avatar} alt=""/> : (task.owner.name?.charAt(0) || "?")}
@@ -280,27 +295,27 @@ export default function TasksSection({ projectId }: { projectId: string }) {
                   </div>
                 </td>
 
-                <td className="py-4 px-4">
+                <td className="py-4 px-4 border-b border-l border-gray-100">
                   <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border uppercase ${getStatusStyle(task.taskStatus)}`}>
                     {task.taskStatus?.replace("_", " ") || "TODO"}
                   </span>
                 </td>
 
-                <td className="py-4 px-4 text-xs font-medium text-gray-500">
+                <td className="py-4 px-4 text-xs font-medium text-gray-500 border-b border-l border-gray-100">
                     {task.taskType === "PROJECT" ? "Project" : "Personal"}
                 </td>
 
-                <td className="py-4 px-4">
+                <td className="py-4 px-4 border-b border-l border-gray-100">
                   <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold border uppercase ${getPriorityStyle(task.taskPriority)}`}>
                     <Flag size={10} fill="currentColor" /> {task.taskPriority || 'LOW'}
                   </span>
                 </td>
 
-                <td className="py-4 px-4 text-xs font-medium text-gray-600">
+                <td className="py-4 px-4 text-xs font-medium text-gray-600 border-b border-l border-gray-100">
                    {task.deadline ? new Date(task.deadline).toLocaleDateString('en-GB') : '--/--/----'}
                 </td>
 
-                <td className="py-4 px-6 text-right relative">
+                <td className="py-4 px-6 text-right relative border-b border-l border-gray-100">
                   <button onClick={() => setOpenOptionsId(openOptionsId === task.id ? null : task.id)} className="p-1.5 text-gray-400 border border-gray-200 rounded-lg hover:bg-white hover:shadow-sm">
                     <MoreVertical size={16} />
                   </button>

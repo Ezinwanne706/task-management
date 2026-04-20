@@ -3,11 +3,12 @@
  
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { getUsersAction, User } from '@/actions/users/getAllUsers';
- 
+
 interface RealUser {
   userId: string;
+  organizationId: string;
   fullName: string;
-  roleId: string;
+  roleId: string; 
   email?: string;
   dateRegistered?: string;
 }
@@ -44,26 +45,28 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // FIX: Ensure storedFullName is a string to avoid .trim() errors
       const storedFullName = parsed.fullName ? String(parsed.fullName) : null;
       const storedEmail = parsed.email;
- 
+
       const response = await getUsersAction({ pageSize: 100 });
  
       if (response.success && storedFullName) {
         const match = response.data.find((u: User) => {
-          const dbFullName = `${u.firstName || ''} ${u.lastName || ''}`.trim().toLowerCase();
-          const cleanStoredName = storedFullName.trim().toLowerCase();
-          return dbFullName === cleanStoredName;
+          const dbFullName = `${u.firstName} ${u.lastName}`.trim().toLowerCase();
+          const targetName = Array.isArray(storedFullName) ? storedFullName[1] : storedFullName;
+          return dbFullName === String(targetName || '').trim().toLowerCase();
         });
  
         if (match) {
           const userData: RealUser = {
             userId: match.id,
+            organizationId: match.organizationId || parsed.organizationId || '',
             fullName: `${match.firstName} ${match.lastName}`,
-            roleId: (match as any).roleId || 'default-role-id',
+            roleId: (match as any).roleId || 'default-role-id', 
             email: storedEmail,
             dateRegistered: (match as any).createdAt || (match as any).dateRegistered || new Date().toISOString(),
           };
           
           setRealUser(userData);
+          
           localStorage.setItem('userData', JSON.stringify(userData));
         } else {
           console.warn("UserProvider: No database match found for name:", storedFullName);

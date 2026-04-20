@@ -1,31 +1,56 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { fetchData } from '@/utils/fetchData';
+import Cookies from "js-cookie";
 
-export async function getDepartmentsAction(params: { currentPage?: number; pageSize?: number; search?: string }) {
+export const getDepartmentsAction = async (values: {
+  currentPage?: number;
+  pageSize?: number;
+  search?: string;
+  filters?: { [key: string]: string | boolean };
+}) => {
   try {
-    const reportingBase = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
-    const query = new URLSearchParams();
-    
-    if (params.currentPage) query.append('currentPage', params.currentPage.toString());
-    if (params.pageSize) query.append('pageSize', params.pageSize.toString());
-    if (params.search) query.append('search', params.search);
-    query.append('t', Date.now().toString());
+    const { currentPage, pageSize, search, filters } = values;
+    const BASE_URL = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
+    const token = Cookies.get("accessToken");
 
-    const url = `${reportingBase}/api/v1/departments?${query.toString()}`;
+    const queryParams = new URLSearchParams({
+      currentPage: String(currentPage || 1),
+      pageSize: String(pageSize || 10),
+      search: String(search|| "")
+    });
 
-    const response = await fetchData<any>(url, {
-      method: 'GET',
-      headers: { 'Content-Type': 'application/json' },
-      cache: 'no-store',
+    if (filters) {
+      Object.entries(filters).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') {
+          queryParams.append(key, value.toString());
+        }
+      });
+    }
+    const query = queryParams.toString();
+    const endpoint = `${BASE_URL}/api/v1/departments?${query}`;
+
+    const response = await fetchData<any>(endpoint, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
     });
 
     return {
       success: response?.status || false,
-      data: response?.data?.items || [], 
-      message: response?.message || "Fetched"
+      data: response?.data?.departments || [],
+      total: response?.data?.total || 0,
+      message: response?.message || "Fetched successfully"
     };
+
   } catch (error: any) {
     console.error("GET DEPT ERROR:", error);
-    return { success: false, data: [], error: error.message };
+    return {
+      success: false,
+      data: [],
+      total: 0,
+      error: error.message || "Failed to fetch departments"
+    };
   }
-}
+};

@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
@@ -65,7 +64,7 @@ export default function ProjectDetailPage() {
     <div className="min-h-screen bg-white flex flex-col lg:flex-row relative">
       <main className="flex-1 overflow-y-auto">
         <div className="border-b border-gray-100">
-<ProjectHeader project={project} projectId={String(project.id)} />
+          <ProjectHeader project={project} />
         </div>
         
         <div className="min-h-full">

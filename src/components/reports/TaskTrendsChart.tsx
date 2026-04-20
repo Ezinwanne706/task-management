@@ -24,7 +24,6 @@ import {
     endOfMonth
 } from 'date-fns';
 
-// Match your exported TaskStatus type
 type TaskFilter = 'COMPLETED' | 'TO_DO' | 'IN_PROGRESS' | 'OVERDUE';
 
 interface TaskTrendsChartProps {

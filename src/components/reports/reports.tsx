@@ -23,11 +23,11 @@ const ReportsPage = () => {
       
       <div id='report' className="mb-2 px-1">
         <h1 className="text-xl md:text-2xl font-bold text-gray-900">Reports</h1>
-        {realUser && (
+        {/* {realUser && (
           <p className="text-sm text-gray-500">
             Personalized insights for <span className="font-semibold text-indigo-600">{realUser.fullName}</span>
           </p>
-        )}
+        )} */}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 items-stretch">

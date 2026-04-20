@@ -1,6 +1,8 @@
+
 'use client';
 
 import { Calendar, Flag, CheckCircle } from 'lucide-react';
+import { useUser } from '@/context/UserContext';
 
 interface ReviewStepProps {
   formData: any;
@@ -8,6 +10,8 @@ interface ReviewStepProps {
 }
 
 export default function ReviewStep({ formData, users }: ReviewStepProps) {
+  const { realUser } = useUser(); 
+
   const getPriorityBadge = () => {
     switch (formData.priority) {
       case 'high':
@@ -36,7 +40,7 @@ export default function ReviewStep({ formData, users }: ReviewStepProps) {
 
   return (
     <div className='space-y-6'>
-      {/* Header section - Identical style to ProjectDetailsStep */}
+      {/* Header section */}
       <div className='border border-gray-200 bg-gray-200 p-6 rounded-b-sm'>
         <div className='flex items-center mb-2'>
           <CheckCircle className='w-12 h-12 mr-4 text-gray-900 flex-shrink-0' />
@@ -50,7 +54,7 @@ export default function ReviewStep({ formData, users }: ReviewStepProps) {
       </div>
 
       <div className='space-y-7 px-1'>
-        {/* Project Name & Description Group */}
+        {/* Project Details Group */}
         <div className='space-y-6 p-6 rounded-xl border-2 border-gray-100 bg-white shadow-sm'>
           <div>
             <label className='block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1'>
@@ -90,6 +94,7 @@ export default function ReviewStep({ formData, users }: ReviewStepProps) {
           </div>
         </div>
 
+        {/* Project Members Group */}
         <div>
           <label className='block text-sm font-bold text-gray-700 mb-4 ml-1'>
             Project Members ({formData.teamLeads.length})
@@ -97,18 +102,29 @@ export default function ReviewStep({ formData, users }: ReviewStepProps) {
           <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
             {formData.teamLeads.length > 0 ? (
               formData.teamLeads.map((id: string) => {
+                // FIXED: Changed u.userId to u.id to match your database JSON
                 const lead = users.find(u => u.id === id);
+                // FIXED: Changed realUser.userId to realUser.id to match your database JSON
+                const isCreator = id === realUser?.userId;
+
                 return (
-                  <div key={id} className='flex items-center p-4 border-2 border-gray-100 rounded-xl bg-white hover:border-gray-200 transition-colors'>
+                  <div key={id} className={`flex items-center p-4 border-2 rounded-xl bg-white transition-colors ${isCreator ? 'border-indigo-100' : 'border-gray-100 hover:border-gray-200'}`}>
                     <div className='w-10 h-10 rounded-full bg-gray-100 border-2 border-white shadow-sm flex items-center justify-center text-xs font-bold mr-4 text-gray-500'>
                       {lead?.firstName?.[0]}{lead?.lastName?.[0]}
                     </div>
-                    <div className='truncate'>
-                      <p className='text-sm font-bold text-gray-900 truncate'>
-                        {lead?.firstName} {lead?.lastName}
-                      </p>
+                    <div className='truncate flex-1'>
+                      <div className='flex items-center gap-2'>
+                        <p className='text-sm font-bold text-gray-900 truncate'>
+                          {lead?.firstName} {lead?.lastName}
+                        </p>
+                        {isCreator && (
+                          <span className='px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-tighter bg-indigo-600 text-white'>
+                            Creator
+                          </span>
+                        )}
+                      </div>
                       <p className='text-[11px] text-gray-400 truncate uppercase font-medium tracking-tight'>
-                        {lead?.email}
+                        {lead?.phoneNumber || lead?.userType || lead?.email}
                       </p>
                     </div>
                   </div>

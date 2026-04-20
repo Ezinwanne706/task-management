@@ -54,9 +54,68 @@
 //   };
 // };
 
-'use client';
+// import { fetchData } from '@/utils/fetchData';
+// import Cookies from "js-cookie"
+
+// export const getUsersAction = async (values:{
+//   currentPage?: number;
+//   pageSize?: number;
+//   search?: string; 
+//   status?: 'PENDING' | 'INACTIVE' | 'ACTIVE' | 'SUSPENDED' | 'SUCCESSFUL' | 'FAILED';
+//   userType?: 'PLATFORMSTAFF' | 'ORGANIZATIONSTAFF' | 'USER' | 'ORGANIZATION';
+//   organizationId?: string;
+//   departmentId?: string;
+//   roleId?: string;
+//   filters?: { [key: string]: string | boolean };
+// }) => {
+//   const { currentPage, pageSize,  search, status, userType, organizationId, departmentId,  roleId, filters} = values;
+  
+//   const BASE_URL = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
+//   const token = Cookies.get("accessToken");
+
+//   const queryParams = new URLSearchParams({
+//   currentPage: String(currentPage),
+//   pageSize: String(pageSize),
+//   search: String(search),
+//   status: String(status),
+//   userType: String(userType),
+//   organizationId: String(organizationId),
+//   departmentId: String(departmentId),
+//   roleId: String (roleId), });
+    
+//   if (filters) {
+//       Object.entries(filters).forEach(([key, value]) => {
+//         if (value !== undefined && value !== null && value !== '') {
+//           queryParams.append(key, value.toString());
+//         }
+//       });
+//     }
+//     const query = queryParams.toString();
+//     const endpoint = `${BASE_URL}/api/v1/users?${query.toString()}`;
+//     const response = await fetchData(endpoint, {
+//     method: "GET",
+//     headers: {
+//       "Content-Type": "application/json",
+//       Authorization: `Bearer ${token}`,
+//     },
+//   });
+
+// return response?.data || response;
+
+//  }
+  
+  
+   
+    
+
+  
+   
+
+ 
+
 
 import { fetchData } from '@/utils/fetchData';
+import Cookies from "js-cookie"
 
 export interface GetUsersParams {
   currentPage?: number;
@@ -85,12 +144,11 @@ export interface User {
 
 export async function getUsersAction(params: GetUsersParams = {}) {
   try {
-    // Using the Reporting API base URL as seen in your Curl request
     const BASE_URL = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
     
     const query = new URLSearchParams();
+    const token = Cookies.get("accessToken");
     
-    // Build query string from params
     Object.entries(params).forEach(([key, value]) => {
       if (value !== undefined && value !== null && value !== '') {
         query.append(key, value.toString());
@@ -102,12 +160,11 @@ export async function getUsersAction(params: GetUsersParams = {}) {
     const response = await fetchData<any>(url, {
       method: 'GET',
       headers: {
-        'accept': 'application/json',
-      },
-      cache: 'no-store', // Reporting data should be fresh
-    });
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+  });
 
-    // Based on your JSON response: { data: { users: [...] } }
     const usersList = response?.data?.users || [];
     
     return {

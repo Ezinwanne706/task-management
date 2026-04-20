@@ -1,17 +1,16 @@
-"use client";
+'use client';
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { ChevronDown, ChevronUp, Plus, X, Loader2, Check } from "lucide-react";
-import { Member } from "../types";
+import { ChevronDown, ChevronUp, Plus, X, Loader2, Check, Trash2 } from "lucide-react";
 import HydrationSafeButton from "@/components/ui/HydrationSafeButton";
 import toast from "react-hot-toast";
 
 // --- API ACTIONS ---
 import { addMember } from "@/actions/members/addMember";
+import { deleteMember } from "@/actions/members/deleteMembers"; 
 import { getUsersAction, User } from "@/actions/users/getAllUsers";
 import { getMembers } from "@/actions/members/getMembers";
-
-// --- CONTEXT ---
+import { getDepartmentsAction } from "@/actions/departments/getDepartment";
 import { useProjects } from "@/context/ProjectContext";
 
 interface MembersSectionProps {
@@ -28,21 +27,26 @@ export default function MembersSection({
   const [isAdding, setIsAdding] = useState(false);
   const [userInput, setUserInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isDeletingId, setIsDeletingId] = useState<string | null>(null);
 
   const [projectMembers, setProjectMembers] = useState<any[]>([]);
   const [isFetchingMembers, setIsFetchingMembers] = useState(true);
   const [systemUsers, setSystemUsers] = useState<User[]>([]);
+  const [departments, setDepartments] = useState<any[]>([]);
 
-  // 1. Load all system users once on mount
   useEffect(() => {
-    async function loadUsers() {
-      const response = await getUsersAction({ pageSize: 100 });
-      if (response.success) setSystemUsers(response.data);
+    async function loadData() {
+      const [userRes, deptRes] = await Promise.all([
+        getUsersAction({ pageSize: 100 }),
+        getDepartmentsAction({ pageSize: 100 })
+      ]);
+      
+      if (userRes.success) setSystemUsers(userRes.data);
+      if (deptRes.success) setDepartments(deptRes.data || []);
     }
-    loadUsers();
+    loadData();
   }, []);
 
-  // 2. Load members belonging to this specific project
   const loadProjectMembers = useCallback(async () => {
     if (!projectId) {
       setIsFetchingMembers(false);
@@ -51,14 +55,9 @@ export default function MembersSection({
 
     setIsFetchingMembers(true);
     try {
-      const response = await getMembers({
-        projectId: projectId,
-        pageSize: 100,
-      });
-
-      if (response.success) {
-        setProjectMembers(response.data);
-      }
+      const response = await getMembers({ projectId, pageSize: 100 });
+      const members = response?.data?.projectMembers || response?.data || [];
+      setProjectMembers(members);
     } catch (err) {
       console.error("Failed to load project members", err);
     } finally {
@@ -70,69 +69,98 @@ export default function MembersSection({
     loadProjectMembers();
   }, [loadProjectMembers]);
 
-  // 3. MAPPING LOGIC: Cross-reference userId with systemUsers to get Names
-  const allMembers: Member[] = useMemo(() => {
+  const availableUsers = useMemo(() => {
+    const existingUserIds = projectMembers.map(m => m.userId);
+    
+    return systemUsers
+      .filter(u => !existingUserIds.includes(u.id) && !existingUserIds.includes(u.userId))
+      .map(u => {
+        const dept = departments.find(d => d.id === u.departmentId);
+        return {
+          ...u,
+          deptName: dept ? (dept.name || dept.departmentName) : "General"
+        };
+      });
+  }, [systemUsers, projectMembers, departments]);
+
+  const allMembersData = useMemo(() => {
     return projectMembers.map((m) => {
-      // Find the user in the system list
-      const userMatch = systemUsers.find((u) => u.id === m.userId);
+      const userMatch = systemUsers.find((u) => u.id === m.userId || u.userId === m.userId);
       
-      // Construct the name based on found user details or expanded API data
       let fullName = "Unknown Member";
+      let deptName = "General";
+      let avatarUrl = "/Profile.svg";
+
       if (userMatch) {
         fullName = `${userMatch.firstName} ${userMatch.lastName}`.trim();
-      } else if (m.user?.firstName) {
-        fullName = `${m.user.firstName} ${m.user.lastName}`.trim();
+        const deptMatch = departments.find(d => d.id === userMatch.departmentId);
+        if (deptMatch) deptName = deptMatch.name || deptMatch.departmentName;
+        avatarUrl = userMatch.avatarUrl || "/Profile.svg";
       }
 
       return {
+        id: m.userId, 
         name: fullName,
-        // userMatch?.email ||
-        email:  m.user?.email || "",
-        role: m.role || "Member",
-        //  userMatch?.avatarUrl ||
-        avatar: m.user?.avatarUrl || "/Profile.svg",
+        role: deptName,
+        avatar: avatarUrl,
       };
     });
-  }, [projectMembers, systemUsers]);
+  }, [projectMembers, systemUsers, departments]);
 
-  const displayedMembers = showAll
-    ? allMembers
-    : allMembers.slice(0, maxDisplay);
-  const remainingCount = allMembers.length - maxDisplay;
+  const displayedMembers = showAll ? allMembersData : allMembersData.slice(0, maxDisplay);
+  const remainingCount = allMembersData.length - maxDisplay;
 
   const handleAddMember = async () => {
     const input = userInput.trim();
     if (!input) return;
 
     setIsLoading(true);
-
-    // Find user by Name (from datalist) or by ID
-    const matchedUser = systemUsers.find(
-      (user) =>
-        `${user.firstName} ${user.lastName}`.toLowerCase() === input.toLowerCase() || 
-        user.id.toLowerCase() === input.toLowerCase()
+    const matchedUser = availableUsers.find(
+      (user) => `${user.firstName} ${user.lastName}`.toLowerCase() === input.toLowerCase()
     );
 
-    const identifierToSend = matchedUser ? matchedUser.id : input;
+    if (!matchedUser) {
+      toast.error("User not found or already in project");
+      setIsLoading(false);
+      return;
+    }
 
     try {
-      const response = await addMember(projectId, {
-        userIds: [identifierToSend],
-      });
-
+      // FIX: Added 'as any' to bypass the 'unknown' type error during build
+      const response = await addMember(projectId, { userIds: [matchedUser.id] }) as any;
       if (response.status || response.success) {
-        toast.success(`Added successfully`);
+        toast.success(`Member added`);
         setUserInput("");
         setIsAdding(false);
         await loadProjectMembers();
         await refreshProjects();
-      } else {
-        toast.error(response.message || "Failed to add member");
       }
     } catch (error) {
-      toast.error("An error occurred while adding member");
+      toast.error("Failed to add member");
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleDelete = async (userId: string) => {
+    setIsDeletingId(userId);
+    
+    try {
+      // FIX: Added 'as any' to allow accessing status/success/statusCode on the unknown response
+      const response = await deleteMember(projectId, { userIds: [userId] }) as any;
+      
+      if (response.status || response.success || response.statusCode === 200) {
+        toast.success("Member removed");
+        await loadProjectMembers();
+        await refreshProjects();
+      } else {
+        toast.error(response.message || "Delete failed");
+      }
+    } catch (error) {
+      console.error("Delete error:", error);
+      toast.error("An error occurred");
+    } finally {
+      setIsDeletingId(null);
     }
   };
 
@@ -142,19 +170,15 @@ export default function MembersSection({
         <div className="flex items-center gap-2">
           <h3 className="text-xl font-bold text-gray-900">Members</h3>
           <span className="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">
-            {allMembers.length}
+            {allMembersData.length}
           </span>
-          {isFetchingMembers && (
-            <Loader2 size={12} className="animate-spin text-gray-400" />
-          )}
+          {isFetchingMembers && <Loader2 size={12} className="animate-spin text-gray-400" />}
         </div>
 
         <button
           onClick={() => setIsAdding(!isAdding)}
           className={`p-1.5 rounded-lg border transition-all active:scale-95 ${
-            isAdding
-              ? "bg-red-50 border-red-100 text-red-500"
-              : "border-gray-200 text-gray-500 hover:bg-gray-50"
+            isAdding ? "bg-red-50 border-red-100 text-red-500" : "border-gray-200 text-gray-500 hover:bg-gray-50"
           }`}
         >
           {isAdding ? <X size={18} /> : <Plus size={18} />}
@@ -162,95 +186,78 @@ export default function MembersSection({
       </div>
 
       {isAdding && (
-        <div className="mb-6 p-3 bg-blue-50/40 rounded-2xl border border-blue-100 animate-in fade-in slide-in-from-top-2">
+        <div className="mb-6 p-3 bg-blue-50/40 rounded-2xl border border-blue-100">
           <div className="flex gap-2">
             <input
               type="text"
               list="user-suggestions"
               value={userInput}
               onChange={(e) => setUserInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleAddMember()}
-              placeholder="Search by name..."
-              disabled={isLoading}
-              className="flex-1 bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-blue-500 outline-none"
+              placeholder="Search available staff..."
+              className="flex-1 bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs outline-none"
             />
             <datalist id="user-suggestions">
-              {systemUsers.map((u) => (
-                <option key={u.id} value={`${u.firstName} ${u.lastName}`}>
-                  ID: {u.id}
-                </option>
+              {availableUsers.map((u) => (
+                <option 
+                  key={u.id} 
+                  value={`${u.firstName} ${u.lastName}`} 
+                  label={`${u.deptName}`} 
+                />
               ))}
             </datalist>
             <button
               onClick={handleAddMember}
               disabled={isLoading}
-              className="bg-blue-600 text-white p-2 rounded-xl hover:bg-blue-700 disabled:bg-gray-300 transition-colors"
+              className="bg-blue-600 text-white p-2 rounded-xl"
             >
-              {isLoading ? (
-                <Loader2 size={16} className="animate-spin" />
-              ) : (
-                <Check size={16} />
-              )}
+              {isLoading ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
             </button>
           </div>
         </div>
       )}
 
       <div className="space-y-5">
-        {!isFetchingMembers && allMembers.length > 0
-          ? displayedMembers.map((member, index) => (
-              <div
-                key={`${member.email}-${index}`}
-                className="flex items-center gap-3 group animate-in fade-in"
+        {!isFetchingMembers && allMembersData.length > 0 ? (
+          displayedMembers.map((member) => (
+            <div key={member.id} className="flex items-center justify-between group animate-in fade-in">
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-full bg-gray-100 flex items-center justify-center border-2 border-white shadow-sm overflow-hidden text-[10px] font-bold text-gray-400">
+                  {member.avatar !== "/Profile.svg" ? (
+                    <img src={member.avatar} alt={member.name} className="h-full w-full object-cover" />
+                  ) : (
+                    member.name.substring(0, 2).toUpperCase()
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-gray-900 truncate">{member.name}</p>
+                  <p className="text-[11px] text-gray-500 truncate uppercase tracking-wider font-bold">{member.role}</p>
+                </div>
+              </div>
+              
+              <button
+                onClick={() => handleDelete(member.id)}
+                disabled={isDeletingId === member.id}
+                className="p-1 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-md transition-all opacity-0 group-hover:opacity-100"
               >
-                <div className="relative shrink-0">
-                  <div className="h-10 w-10 rounded-full bg-gray-100 flex items-center justify-center border-2 border-white shadow-sm overflow-hidden text-[10px] font-bold text-gray-400">
-                    {member.avatar && member.avatar !== "/Profile.svg" ? (
-                      <img
-                        src={member.avatar}
-                        alt={member.name}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      member.name.substring(0, 2).toUpperCase()
-                    )}
-                  </div>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-bold text-gray-900 truncate group-hover:text-blue-600 transition-colors">
-                    {member.name}
-                  </p>
-                  <p className="text-[11px] text-gray-500 truncate uppercase tracking-wider font-medium">
-                    {member.role.replace(/ORGANIZATIONSTAFF/g, "Staff")}
-                  </p>
-                </div>
-              </div>
-            ))
-          : !isFetchingMembers && (
-              <div className="py-8 px-4 border-2 border-dashed border-gray-100 rounded-[32px] flex flex-col items-center justify-center text-center">
-                <p className="text-sm text-gray-400 font-bold">
-                  No members yet
-                </p>
-              </div>
-            )}
-        {isFetchingMembers && (
-          <div className="py-4 flex justify-center italic text-gray-400 text-xs">
-            Syncing members...
+                {isDeletingId === member.id ? <Loader2 size={14} className="animate-spin" /> : <X size={14} />}
+              </button>
+            </div>
+          ))
+        ) : !isFetchingMembers && (
+          <div className="py-8 text-center border-2 border-dashed border-gray-100 rounded-[32px]">
+            <p className="text-sm text-gray-400 font-bold">No members yet</p>
           </div>
         )}
       </div>
 
-      {allMembers.length > maxDisplay && (
-        <div className="mt-6 pt-4 border-t border-gray-50">
-          <HydrationSafeButton
+      {allMembersData.length > maxDisplay && (
+        <div className="mt-6 pt-4 border-t border-gray-50 text-center">
+          <button
             onClick={() => setShowAll(!showAll)}
-            className="flex items-center gap-2 group w-full justify-center py-2 hover:bg-gray-50 rounded-xl"
+            className="text-[10px] font-black text-gray-400 hover:text-blue-600 uppercase tracking-widest"
           >
-            <span className="text-[10px] font-black text-gray-400 group-hover:text-blue-600 flex items-center gap-1 uppercase tracking-widest">
-              {showAll ? "Show Less" : `+${remainingCount} More Members`}
-              {showAll ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-            </span>
-          </HydrationSafeButton>
+            {showAll ? "Show Less" : `+${remainingCount} More Members`}
+          </button>
         </div>
       )}
     </div>

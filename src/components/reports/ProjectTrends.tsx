@@ -61,18 +61,14 @@ export const ProjectTrends = () => {
         const processedProjects = projects.map(project => {
             const projectTasks = allTasks.filter(t => t.projectId === project.id);
             
-            // A project is completed ONLY if it has tasks AND all are COMPLETED
             const isAllFinished = projectTasks.length > 0 && projectTasks.every(t => t.taskStatus === 'COMPLETED');
             
             if (filter === 'COMPLETED') {
                 if (!isAllFinished) return null;
-                // Plot by the date the last task was finished
                 const completionDates = projectTasks.map(t => new Date(t.updatedAt || t.createdAt));
                 return { trendDate: max(completionDates) };
             } else {
-                // ONGOING: Project is NOT completed
                 if (isAllFinished) return null;
-                // Plot by the date the project was CREATED
                 return { trendDate: new Date(project.createdAt) };
             }
         }).filter(Boolean);
