@@ -7,6 +7,7 @@ import { useUser } from '@/context/UserContext';
 interface Props {
   formData: any;
   users: User[];
+  departments: any[];
   isLoading: boolean;
   searchQuery: string;
   setSearchQuery: (val: string) => void;
@@ -17,6 +18,7 @@ interface Props {
 export default function AddMembersStep({
   formData,
   users,
+  departments,
   isLoading,
   searchQuery,
   setSearchQuery,
@@ -33,17 +35,10 @@ export default function AddMembersStep({
 
   return (
     <div className='space-y-6'>
-      {/* Header Div */}
       <div className='border border-gray-200 bg-gray-200 p-6 rounded-b-sm'>
         <div className='flex items-center mb-2'>
-          <img
-            src='/Members.svg'
-            alt='Members'
-            className='w-12 h-12 mr-4 flex-shrink-0'
-          />
-          <h2 className='text-2xl font-bold text-gray-900'>
-            Add Members
-          </h2>
+          <img src='/Members.svg' alt='Members' className='w-12 h-12 mr-4 flex-shrink-0' />
+          <h2 className='text-2xl font-bold text-gray-900'>Add Members</h2>
         </div>
         <p className='text-sm text-gray-600'>
             Invite other leads who will be working on this project. <br/>
@@ -52,7 +47,6 @@ export default function AddMembersStep({
       </div>
 
       <div className='space-y-5 px-1'>
-        {/* Search Bar */}
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
           <input
@@ -64,19 +58,15 @@ export default function AddMembersStep({
           />
         </div>
 
-        {/* Selected Badges */}
         {(formData.teamLeads.length > 0 || realUser?.userId) && (
           <div className="flex flex-wrap gap-2">
-            {/* Show Badge for Creator (Always present) */}
             {realUser?.userId && (
                 <div className="inline-flex items-center rounded-full bg-gray-100 border border-gray-200 px-3 py-1 text-sm">
                     <span className="text-gray-500 font-bold">You (Creator)</span>
                 </div>
             )}
-
             {formData.teamLeads.map((id: string) => {
               if (id === realUser?.userId) return null;
-              
               const lead = users.find((l) => l.id === id);
               if (!lead) return null;
               return (
@@ -108,6 +98,11 @@ export default function AddMembersStep({
                   const isCreator = lead.id === realUser?.userId;
                   const isChecked = formData.teamLeads.includes(lead.id) || isCreator;
 
+                  // Cross-check: find department name using lead.departmentId
+                  const userDept = Array.isArray(departments) 
+                    ? departments.find(d => String(d.id) === String(lead.departmentId))
+                    : null;
+
                   return (
                     <div
                       key={lead.id}
@@ -121,10 +116,9 @@ export default function AddMembersStep({
                           readOnly
                           className={`h-4 w-4 rounded border-gray-300 text-gray-600 shrink-0 ${isCreator ? 'accent-gray-400' : ''}`}
                         />
-                        
                         <div className="flex items-center gap-3">
                           <div className="w-8 h-8 rounded-full shrink-0 bg-gray-100 flex items-center justify-center text-[10px] font-bold text-gray-500 border border-gray-200">
-                              {lead.firstName[0]}{lead.lastName[0]}
+                              {lead.firstName?.[0]}{lead.lastName?.[0]}
                           </div>
                           <div className="flex flex-col min-w-0">
                             <p className="text-sm font-bold text-gray-900 truncate leading-tight">
@@ -136,7 +130,7 @@ export default function AddMembersStep({
 
                       <div className="pr-4 text-right">
                           <span className="text-[13px] font-medium text-gray-600">
-                              {lead.departmentId || 'General'}
+                              {userDept ? (userDept.name || userDept.departmentName) : 'General'}
                           </span>
                       </div>
                     </div>

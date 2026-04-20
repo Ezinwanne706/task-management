@@ -99,7 +99,7 @@ const TeamLeadCard = ({
             </div>
 
             <div className='mt-5'>
-                <ViewMoreButton href='/dashboard/team-leads' />
+                <ViewMoreButton href='/dashboard/teamleads' />
             </div>
         </div>
     );
@@ -182,7 +182,7 @@ export default function TeamLeadsOverview() {
                         Team Leads Overview
                     </h2>
                 </div>
-                <ViewAllButton href='/dashboard/team-leads' />
+                <ViewAllButton href='/dashboard/teamleads' />
             </div>
 
             <div className='flex flex-col min-h-[200px]'>

@@ -8,7 +8,10 @@ import LeadsWorkspace from "./LeadsWorkspace/LeadsWorkspace";
 import Tasks from "./Tasks";
 import toast from "react-hot-toast";
 import { getOneUserAction } from "@/actions/users/getOneUser"; 
+import { getDepartmentsAction } from "@/actions/departments/getDepartment";
+import { getTasksAction } from "@/actions/tasks/getAllTask";
 
+// Keep these as they are to avoid type mismatch errors
 type ViewType = "details" | "profile" | "tasks"|  "workspaces" | "team"  |"performance" ;
 type SetCurrentView = React.Dispatch<React.SetStateAction<ViewType>>;
 
@@ -33,26 +36,45 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose, roles }) =
     setError(null);
 
     try {
-      const res = await getOneUserAction(leadId);
+      // Parallel fetch for User, Departments, and Tasks
+      const [userRes, deptRes, tasksRes] = await Promise.all([
+        getOneUserAction(leadId),
+        getDepartmentsAction({ pageSize: 100 }),
+        getTasksAction({ assigneeId: leadId, pageSize: 100 }) 
+      ]);
 
-      if (res.success && res.data) {
-        const userData = res.data;
+      if (userRes.success && userRes.data) {
+        const userData = userRes.data;
         
-        // Lookup Role Name from the roles array using the roleId
+        // 1. Role Lookup
         const roleData = roles.find((r) => r.id === userData.roleId);
         const roleName = roleData ? roleData.name : "Staff Member";
+
+        // 2. Department Name Lookup
+        const departments = deptRes.success ? deptRes.data : [];
+        const deptData = departments.find((d: any) => 
+            String(d.id) === String(userData.departmentId) || 
+            String(d.departmentId) === String(userData.departmentId)
+        );
+        const departmentName = deptData ? (deptData.name || deptData.departmentName) : "General";
+
+        // 3. Points Calculation (2 points per completed task)
+        const tasks = tasksRes.success ? tasksRes.data : [];
+        const completedCount = tasks.filter((t: any) => 
+            ["DONE", "COMPLETED"].includes(t.taskStatus?.toUpperCase())
+        ).length;
 
         setLead({
           ...userData,
           name: `${userData.firstName || ''} ${userData.lastName || ''}`,
           role: roleName, 
-          department: userData.departmentId || "General",
-          points: userData.userPoints || 0,
+          department: departmentName, 
+          points: completedCount * 2, 
           image: userData.profileImage || `https://ui-avatars.com/api/?name=${userData.firstName}+${userData.lastName}&background=random`
         });
       } else {
-        setError(res.message || "User profile not found");
-        toast.error(res.message || "Failed to load profile");
+        setError(userRes.message || "User profile not found");
+        toast.error(userRes.message || "Failed to load profile");
       }
     } catch (err) {
       setError("An unexpected error occurred");
@@ -109,6 +131,7 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose, roles }) =
     </div>
   );
 
+  // Labels for the Breadcrumbs/UI
   const viewLabels: Record<ViewType, string> = {
     details: "Details",
     profile: "Profile Overview",
@@ -117,6 +140,14 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose, roles }) =
     workspaces: "Workspaces",
     tasks: "Tasks",
   };
+
+  // ORDERED TABS: Defined manually to control the arrangement on the bar
+  const orderedTabs: { key: ViewType; label: string }[] = [
+    { key: "profile", label: "Profile Overview" },
+    { key: "tasks", label: "Tasks" },
+    { key: "workspaces", label: "Workspaces" },
+    { key: "performance", label: "Performance" },
+  ];
 
   return (
     <div className="w-full bg-white h-full overflow-y-auto">
@@ -146,7 +177,7 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose, roles }) =
               {currentView !== "profile" && (
                 <>
                   <span className="text-gray-300">/</span>
-                  <span className="text-gray-900 font-medium">{viewLabels[currentView]}</span>
+                  <span className="text-gray-900 font-medium whitespace-nowrap">{viewLabels[currentView]}</span>
                 </>
               )}
             </nav>
@@ -175,30 +206,25 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose, roles }) =
 
         <div className="flex items-center justify-between md:justify-start border-b border-gray-200 w-full overflow-hidden">
           <div className="flex items-center gap-x-0.5 sm:gap-x-2"> 
-            {Object.entries(viewLabels).map(([key, label]) => {
-                if (key === 'details' || key === 'team') return null; 
-                return (
-                    <button
-                        key={key}
-                        onClick={() => handleViewChange(key as ViewType)}
-                        className={`px-3 py-2 transition-colors text-xs md:text-sm font-semibold border-b-2 whitespace-nowrap ${
-                            currentView === key ? "text-blue-600 border-blue-600" : "text-gray-500 border-transparent hover:text-blue-600"
-                        }`}
-                    >{label}</button>
-                )
-            })}
+            {/* Using the orderedTabs array to ensure correct arrangement on the bar */}
+            {orderedTabs.map((tab) => (
+                <button
+                    key={tab.key}
+                    onClick={() => handleViewChange(tab.key)}
+                    className={`px-3 py-2 transition-colors text-xs md:text-sm font-semibold border-b-2 whitespace-nowrap ${
+                        currentView === tab.key ? "text-blue-600 border-blue-600" : "text-gray-500 border-transparent hover:text-blue-600"
+                    }`}
+                >{tab.label}</button>
+            ))}
           </div>
         </div>
       </div>
 
       <div className="p-4 md:p-6">
         {currentView === "profile" && <ProfileOverview lead={lead} onClose={() => {}} setCurrentView={handleViewChange} />}
-        {currentView === "tasks" && (<Tasks   assigneeID={lead?.id} userName={lead?.name} onClose={() => {}} setCurrentView={handleViewChange} />)}
+        {currentView === "tasks" && (<Tasks assigneeID={lead?.id} userName={lead?.name} onClose={() => {}} setCurrentView={handleViewChange} />)}
         {currentView === "workspaces" && <LeadsWorkspace lead={lead} onClose={() => {}} setCurrentView={handleViewChange} />}
         {currentView === "performance" && <Performance lead={lead} onClose={() => {}} setCurrentView={handleViewChange} />}
-        
-        
-    
       </div>
     </div>
   );

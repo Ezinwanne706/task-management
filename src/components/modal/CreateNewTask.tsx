@@ -25,7 +25,7 @@ export default function CreateTaskModal({
   onClose, 
   onSubmit, 
   currentUserId,
-  projectId = "PR-6DGPV2JP526JER",
+  projectId = "PR-GYAP9HTPJM54QR",
   initialData 
 }: CreateTaskModalProps) {
   const [isLoading, setIsLoading] = useState(true);
@@ -43,29 +43,22 @@ export default function CreateTaskModal({
 
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // --- SYNC FORM WITH INITIAL DATA (FOR EDITING) ---
   useEffect(() => {
     if (isOpen) {
       if (initialData) {
-        // If we are editing, fill the fields with existing data
         setTitle(initialData.task || initialData.title || '');
         setDescription(initialData.description || '');
         setTaskPriority(initialData.taskPriority || 'LOW');
         setTaskStatus(initialData.taskStatus || 'TO_DO');
-        
-        // Handle Date string format (YYYY-MM-DD)
         if (initialData.deadline) {
           const datePart = initialData.deadline.split('T')[0];
           setDeadline(datePart);
         }
-
-        // Handle Assignee
         const assigneeId = initialData.assigneeIds?.[0] || 
                            initialData.assignees?.[0]?.userId || 
                            initialData.assignees?.[0]?.id;
         if (assigneeId) setSelectedAssigneeId(assigneeId);
       } else {
-        // If creating new, reset fields
         setTitle('');
         setDescription('');
         setDeadline('');
@@ -135,7 +128,7 @@ export default function CreateTaskModal({
       taskStatus,
       taskType, 
       taskPriority,
-      projectId: taskType === 'PERSONAL' ? "PR-6DGPV2JP526JER" : projectId,
+      projectId: taskType === 'PERSONAL' ? "PR-GYAP9HTPJM54QR" : projectId,
       assigneeIds: [finalId], 
     });
     onClose();
