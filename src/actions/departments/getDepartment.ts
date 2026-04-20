@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { fetchData } from '@/utils/fetchData';
 
 export async function getDepartmentsAction(params: { currentPage?: number; pageSize?: number; search?: string }) {

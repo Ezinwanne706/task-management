@@ -1,16 +1,28 @@
-// app/signup/page.tsx
-
+// app/complete-setup/page.tsx
 import { Suspense } from 'react';
 import SignupForm from '@/components/auth/SignupForm';
 
-export default function SignupPage() {
+export default function CompleteSetupPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-white">
-        <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+    <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+      <div className="sm:mx-auto sm:w-full sm:max-w-md">
+        <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
+          Complete Your Setup
+        </h2>
       </div>
-    }>
-      <SignupForm />
-    </Suspense>
+
+      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+        <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
+          <Suspense fallback={
+            <div className="text-center py-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto"></div>
+              <p className="mt-4 text-gray-600">Loading...</p>
+            </div>
+          }>
+            <SignupForm />
+          </Suspense>
+        </div>
+      </div>
+    </div>
   );
 }

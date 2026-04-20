@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-// components/role/CreateRoleModal.tsx
+// components/roles/CreateRoleModal.tsx
 
 'use client';
 
@@ -14,7 +14,11 @@ interface CreateRoleModalProps {
 	onSuccess?: () => void;
 }
 
-export default function CreateRoleModal({ isOpen, onClose, onSuccess }: CreateRoleModalProps) {
+export default function CreateRoleModal({
+	isOpen,
+	onClose,
+	onSuccess,
+}: CreateRoleModalProps) {
 	const { showToast } = useToast();
 	const [roleName, setRoleName] = useState('');
 	const [isLoading, setIsLoading] = useState(false);
@@ -24,7 +28,8 @@ export default function CreateRoleModal({ isOpen, onClose, onSuccess }: CreateRo
 		e.preventDefault();
 		setError('');
 
-		if (!roleName.trim()) {
+		const trimmedName = roleName.trim();
+		if (!trimmedName) {
 			setError('Role name is required');
 			return;
 		}
@@ -32,16 +37,16 @@ export default function CreateRoleModal({ isOpen, onClose, onSuccess }: CreateRo
 		setIsLoading(true);
 
 		try {
-			console.log('📤 Creating role with name:', roleName);
-			
-			const response = await createRole(roleName.trim());
-			
+			console.log('📤 Creating role with name:', trimmedName);
+
+			const response = await createRole(trimmedName);
+
 			console.log('📥 Create role response:', response);
-			
+
 			if (response?.status === true) {
-				showToast(`Role "${roleName}" created successfully!`, 'success');
+				showToast(`Role "${trimmedName}" created successfully!`, 'success');
 				setRoleName('');
-				onSuccess?.();
+				onSuccess?.(); // This will refresh the roles list
 				onClose();
 			} else {
 				throw new Error(response?.message || 'Failed to create role');
@@ -71,10 +76,16 @@ export default function CreateRoleModal({ isOpen, onClose, onSuccess }: CreateRo
 					</button>
 				</div>
 
-				<form onSubmit={handleSubmit} className='p-6 space-y-6'>
+				<form
+					onSubmit={handleSubmit}
+					className='p-6 space-y-6'
+				>
 					{error && (
 						<div className='p-3 bg-red-50 border border-red-100 rounded-xl flex items-start gap-2 text-red-600 text-sm'>
-							<AlertCircle size={16} className='mt-0.5 shrink-0' />
+							<AlertCircle
+								size={16}
+								className='mt-0.5 shrink-0'
+							/>
 							<div>
 								<p className='font-medium'>Failed to create role</p>
 								<p>{error}</p>
@@ -90,7 +101,7 @@ export default function CreateRoleModal({ isOpen, onClose, onSuccess }: CreateRo
 							type='text'
 							value={roleName}
 							onChange={(e) => setRoleName(e.target.value)}
-							placeholder='e.g., Team Lead, Manager, Developer'
+							placeholder='e.g., FRONTEND DEVELOPER, BACKEND DEVELOPER, UX/UI ENGINEER'
 							className='w-full p-3 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-gray-400'
 							disabled={isLoading}
 						/>
@@ -113,7 +124,14 @@ export default function CreateRoleModal({ isOpen, onClose, onSuccess }: CreateRo
 							disabled={isLoading || !roleName.trim()}
 							className='px-4 py-2 bg-black text-white rounded-lg disabled:opacity-50 flex items-center gap-2'
 						>
-							{isLoading ? <Loader2 className='animate-spin' size={16} /> : 'Create Role'}
+							{isLoading ? (
+								<Loader2
+									className='animate-spin'
+									size={16}
+								/>
+							) : (
+								'Create Role'
+							)}
 						</button>
 					</div>
 				</form>

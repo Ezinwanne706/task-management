@@ -17,8 +17,7 @@ export const signupStaff = async (
 ): Promise<SignupResponse> => {
     try {
         const BASE_URL =
-			process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL ??
-			'https://protrack-reporting.staging.redpay.africa';
+			process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URLn
         const endpoint = `${BASE_URL}/api/v1/Authentication/signup-staff`;
 
         const cleanCode = invitationCode.trim();
