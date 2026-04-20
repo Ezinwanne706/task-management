@@ -7,19 +7,19 @@ import {
   ChevronLeft, ChevronRight, Search
 } from 'lucide-react';
 import Image from 'next/image';
-import { useToast } from '../ui/toast'; 
+import { useToast } from '../ui/toast';
 import Link from 'next/link';
-import { createDepartmentAction } from '@/actions/departments/createDepartment';
+import { createDepartment } from '@/actions/departments/createDepartment';
 import { editDepartmentAction } from '@/actions/departments/editDepartment';
 import { deleteDepartmentAction } from '@/actions/departments/deleteDepartment';
 import { getDepartmentsAction } from '@/actions/departments/getDepartment';
-import { getUsersAction } from '@/actions/users/getAllUsers'; 
-
+import { getUsersAction } from '@/actions/users/getAllUsers';
+ 
 type LeadStatus = 'not_assigned' | 'invite_sent' | 'active';
-
+ 
 interface Department {
   departmentId: string;
-  departmentName: string; 
+  departmentName: string;
   description: string;
   leadName: string | null;
   status: LeadStatus;
@@ -45,7 +45,7 @@ function DeleteDepartmentModal({ isOpen, onClose, onConfirm, isLoading }: any) {
     </div>
   );
 }
-
+ 
 const DepartmentPage = () => {
   const { showToast } = useToast();
   const [view, setView] = useState<'empty' | 'form' | 'table'>('table');
@@ -74,22 +74,22 @@ const DepartmentPage = () => {
         getDepartmentsAction({ currentPage, pageSize, search: searchTerm }),
         getUsersAction({ pageSize: 100 }), 
       ]);
-
+ 
       const userList = userRes?.data || [];
-
+ 
       if (deptRes.success) {
-        setTotalItems(deptRes.total || 0);
-
+        setTotalItems((deptRes as any).total || 0);
+ 
         const normalized: Department[] = deptRes.data.map((item: any) => {
-          const deptId = item.id; 
-          const teamLeadUser = userList.find((u: any) => 
-            u.departmentId === deptId && 
+          const deptId = item.id;
+          const teamLeadUser = userList.find((u: any) =>
+            u.departmentId === deptId &&
             (u.userType === 'TEAMLEAD' || u.role === 'TEAMLEAD')
           );
-
+ 
           let foundLeadName = null;
           let calculatedStatus: LeadStatus = 'not_assigned';
-
+ 
           if (teamLeadUser) {
             foundLeadName = `${teamLeadUser.firstName || ''} ${teamLeadUser.lastName || ''}`.trim();
             const rawStatus = teamLeadUser.status?.toLowerCase() || '';
@@ -104,7 +104,7 @@ const DepartmentPage = () => {
             status: calculatedStatus
           };
         });
-
+ 
         setDepartments(normalized);
         if (normalized.length === 0 && currentPage === 1 && searchTerm === '') setView('empty');
         else setView('table');
@@ -125,16 +125,25 @@ const DepartmentPage = () => {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      const action = editingId 
-        ? editDepartmentAction(editingId, { departmentName, description })
-        : createDepartmentAction({ departmentName, description });
+      let res;
+      if (editingId) {
+        // editDepartmentAction likely expects (id, { departmentName, description })
+        res = await editDepartmentAction(editingId, { departmentName, description });
+      } else {
+        // createDepartment expects (departmentName, description) as separate arguments, NOT an object
+        res = await createDepartment(departmentName, description);
+      }
       
-      const res = await action;
       if (res?.message) {
         showToast(`Department ${editingId ? 'updated' : 'created'}`, "success");
-        setDepartmentName(''); setDescription(''); setEditingId(null); setCurrentLeadName(null);
+        setDepartmentName(''); 
+        setDescription(''); 
+        setEditingId(null); 
+        setCurrentLeadName(null);
         await loadData();
         setView('table');
+      } else if ((res as any)?.error) {
+        showToast((res as any).error, "error");
       }
     } catch (error) {
       showToast("Save failed", "error");
@@ -142,7 +151,7 @@ const DepartmentPage = () => {
       setIsSubmitting(false);
     }
   };
-
+ 
   const confirmDelete = async () => {
     if (!idToDelete) return;
     setIsSubmitting(true);
@@ -151,14 +160,18 @@ const DepartmentPage = () => {
       if (res?.message) {
         showToast("Department deleted", "success");
         await loadData();
+      } else if ((res as any)?.error) {
+        showToast((res as any).error, "error");
       }
+    } catch (error: any) {
+      showToast(error.message || "Delete failed", "error");
     } finally {
       setIsSubmitting(false);
       setIsDeleteModalOpen(false);
       setIdToDelete(null);
     }
   };
-
+ 
   const renderStatusBadge = (dept: Department) => {
     switch (dept.status) {
       case 'active':
@@ -214,7 +227,7 @@ const DepartmentPage = () => {
       </form>
     </div>
   );
-
+ 
   return (
     <div className="max-w-7xl mx-auto px-6 py-10">
       <DeleteDepartmentModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} onConfirm={confirmDelete} isLoading={isSubmitting} />

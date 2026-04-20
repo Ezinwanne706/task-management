@@ -1,71 +1,62 @@
 'use server';
 
-import { fetchData } from '../../utils/fetchData';
-import Cookies from 'js-cookie';
+import { cookies } from 'next/headers';
 
 export interface Department {
 	id: string;
 	name: string;
 	description?: string;
-	organizationId: string;
 }
 
-export interface GetDepartmentsResponse {
-	statusCode: number;
-	status: boolean;
-	message: string;
-	data: Department[];
-}
-
-// TODO: Replace with actual endpoint from Swagger
-const GET_DEPARTMENTS_ENDPOINT = '/api/v1/Department/list';
-
-export const getDepartments = async (organizationId?: string): Promise<Department[]> => {
+export async function getDepartments(): Promise<Department[]> {
 	try {
-		// If organizationId not provided, try to get from cookie
-		let orgId = organizationId;
+		const cookieStore = await cookies();
+		const token = cookieStore.get('accessToken')?.value;
 
-		if (!orgId && typeof window !== 'undefined') {
-			orgId = Cookies.get('organizationId') || localStorage.getItem('organizationId') || undefined;
+		if (!token) {
+			console.warn('No token found');
+			return [];
 		}
 
-		if (!orgId) {
-			throw new Error('Organization ID not found');
-		}
-
-		const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
+		const BASE_URL = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
 
 		if (!BASE_URL) {
-			throw new Error('Authentication API base URL not configured');
+			console.warn('Reporting API base URL not configured');
+			return [];
 		}
 
-		const endpoint = `${BASE_URL}${GET_DEPARTMENTS_ENDPOINT}?organizationId=${orgId}`;
-		console.log('📍 Fetching departments for org:', orgId);
+		const endpoint = `${BASE_URL}/api/v1/departments?currentPage=1&pageSize=100`;
+		console.log('📍 Fetching departments from:', endpoint);
 
-		const response = await fetchData<GetDepartmentsResponse>(endpoint, {
+		const response = await fetch(endpoint, {
 			method: 'GET',
+			headers: {
+				'Content-Type': 'application/json',
+				'Authorization': `Bearer ${token}`,
+			},
+			cache: 'no-store',
 		});
 
-		if (!response) {
-			throw new Error('No response received from server');
+		if (response.ok) {
+			const data = await response.json();
+
+			let departmentsArray = [];
+
+			if (data?.status && data?.data?.items && Array.isArray(data.data.items)) {
+				departmentsArray = data.data.items;
+			} else if (data?.data && Array.isArray(data.data)) {
+				departmentsArray = data.data;
+			} else if (Array.isArray(data)) {
+				departmentsArray = data;
+			}
+
+			console.log(`✅ Fetched ${departmentsArray.length} departments`);
+			return departmentsArray;
 		}
 
-		if (!response.status) {
-			throw new Error(response.message || 'Failed to fetch departments');
-		}
-
-		console.log(`✅ Fetched ${response.data?.length || 0} departments`);
-		return response.data || [];
+		return [];
 	} catch (error: any) {
-		console.error('❌ Get departments error:', error);
-
-		if (error.message?.includes('timeout')) {
-			throw new Error('Request timeout. Please check your connection.');
-		}
-		if (error.message?.includes('Failed to fetch')) {
-			throw new Error('Network error. Cannot reach server.');
-		}
-
-		throw error;
+		console.error('❌ Get departments error:', error.message);
+		return [];
 	}
-};
+}

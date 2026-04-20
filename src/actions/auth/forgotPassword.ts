@@ -23,7 +23,9 @@ export const forgotPassword = async (
 			throw new Error('Please enter a valid email address');
 		}
 
-		const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
+		const BASE_URL =
+			process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL ??
+			'https://protrack-reporting.staging.redpay.africa';
 
 		if (!BASE_URL) {
 			throw new Error('Authentication API base URL not configured');
