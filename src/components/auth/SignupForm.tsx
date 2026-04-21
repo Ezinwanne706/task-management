@@ -97,19 +97,13 @@ export default function SignupForm() {
 			console.log('📡 signupStaff response:', response);
 
 			if (response.status) {
-				// FIXED: Email is in response.message, not response.data?.email
+				// Email is in response.message (from your API)
 				let userEmail = '';
 
-				// Try multiple possible locations for email
 				if (response.message && response.message.includes('@')) {
 					userEmail = response.message;
 				} else if (response.data?.email) {
 					userEmail = response.data.email;
-				} else if (
-					response.data?.message &&
-					response.data.message.includes('@')
-				) {
-					userEmail = response.data.message;
 				}
 
 				console.log('📧 Extracted email:', userEmail);
@@ -117,7 +111,6 @@ export default function SignupForm() {
 				if (userEmail && userEmail.includes('@')) {
 					setEmail(userEmail);
 
-					// Send OTP to user's email
 					const otpResponse = await sendEmailVerification(userEmail);
 
 					console.log('📡 sendEmailVerification response:', otpResponse);
