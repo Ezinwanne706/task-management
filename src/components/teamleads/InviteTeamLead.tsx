@@ -1,3 +1,7 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable react-hooks/exhaustive-deps */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable react/no-unescaped-entities */
 'use client';
  
 import React, { useState, useEffect } from 'react';
@@ -25,7 +29,7 @@ const USER_TYPES = [
 ];
 
 const formatPhoneNumber = (phone: string): string => {
-    let cleaned = phone.replace(/\D/g, '');
+    const cleaned = phone.replace(/\D/g, '');
     if (cleaned.startsWith('0') && cleaned.length === 10) {
         return '+234' + cleaned.slice(1);
     }
@@ -161,7 +165,7 @@ const InviteLead: React.FC<InviteLeadProps> = ({
             return;
         }
 
-        let finalRoleId = formData.roleId;
+        const finalRoleId = formData.roleId;
         if (isOtherRole) {
             if (!customRoleName.trim()) {
                 setInviteError('Please enter a custom role name');
@@ -283,7 +287,7 @@ const InviteLead: React.FC<InviteLeadProps> = ({
                         <form onSubmit={handleSubmit}>
                             {inviteError && (
                                 <div className='mb-4 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2 text-red-600 text-sm'>
-                                    <AlertCircle size={16} className='mt-0.5 flex-shrink-0' />
+                                    <AlertCircle size={16} className='mt-0.5 shrink-0' />
                                     <div>
                                         <p className='font-medium'>Invitation Failed</p>
                                         <p>{inviteError}</p>

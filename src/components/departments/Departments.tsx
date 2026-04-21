@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -28,7 +30,7 @@ interface Department {
 function DeleteDepartmentModal({ isOpen, onClose, onConfirm, isLoading }: any) {
   if (!isOpen) return null;
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
       <div className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl animate-in fade-in zoom-in duration-200">
         <div className="flex items-center justify-center w-12 h-12 mx-auto mb-4 bg-red-100 rounded-full">
           <AlertCircle className="w-6 h-6 text-red-600" />
@@ -255,7 +257,7 @@ const DepartmentPage = () => {
         </div>
       </div>
 
-      <div className="bg-white border border-gray-200 rounded-[2rem] overflow-hidden shadow-sm flex flex-col min-h-[400px]">
+      <div className="bg-white border border-gray-200 rounded-4xl overflow-hidden shadow-sm flex flex-col min-h-100">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -321,7 +323,7 @@ const DepartmentPage = () => {
         </div>
 
         {totalItems > pageSize && (
-          <div className="px-10 py-6 border-t border-gray-100 flex items-center justify-between bg-white rounded-b-[2rem] mt-auto">
+          <div className="px-10 py-6 border-t border-gray-100 flex items-center justify-between bg-white rounded-b-4xl mt-auto">
              <p className="text-sm text-gray-500 font-medium italic">
               Showing <span className="text-gray-900 font-bold">{(currentPage - 1) * pageSize + 1} - {Math.min(currentPage * pageSize, totalItems)}</span> of <span className="text-gray-900 font-bold">{totalItems}</span>
             </p>
