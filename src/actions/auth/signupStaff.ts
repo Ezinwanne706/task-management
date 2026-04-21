@@ -27,44 +27,44 @@ export const signupStaff = async (
             throw new Error('API URL not configured');
         }
 
-        // Get token from cookies - THIS WAS MISSING!
+        // Get token from cookies
         const cookieStore = await cookies();
         const token = cookieStore.get('accessToken')?.value;
         
         console.log('🔑 Token found:', !!token);
+        if (token) {
+            console.log('🔑 Token preview:', token.substring(0, 50) + '...');
+        } else {
+            console.log('❌ No token found in cookies');
+        }
 
         const endpoint = `${BASE_URL}/api/v1/Authentication/signup-staff`;
         const cleanCode = invitationCode.trim();
 
-        console.log('📡 SENDING TO AUTH SERVICE:', endpoint);
-        console.log('📦 Payload:', {
-            invitationCode: cleanCode,
-            password: '***',
-            confirmPassword: '***',
-        });
+        console.log('📍 Endpoint:', endpoint);
+        console.log('📦 Invitation Code:', cleanCode);
 
-        const headers: any = {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
+        const requestBody = {
+            invitationCode: cleanCode,
+            password: password,
+            confirmPassword: confirmPassword,
         };
-        
-        // Add authorization header if token exists
-        if (token) {
-            headers['Authorization'] = `Bearer ${token}`;
-        }
+
+        console.log('📦 Request body:', { ...requestBody, password: '***', confirmPassword: '***' });
 
         const response = await fetch(endpoint, {
             method: 'POST',
-            headers: headers,
-            body: JSON.stringify({
-                invitationCode: cleanCode,
-                password: password,
-                confirmPassword: confirmPassword,
-            }),
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                ...(token && { 'Authorization': `Bearer ${token}` }),
+            },
+            body: JSON.stringify(requestBody),
         });
 
         const data = await response.json();
-        console.log('📡 Response:', data);
+        console.log('📡 Response status:', response.status);
+        console.log('📡 Response data:', data);
 
         if (!response.ok) {
             return {
@@ -74,8 +74,8 @@ export const signupStaff = async (
             };
         }
 
-        // Extract email from response
-        const userEmail = data.data?.email || data.message;
+        // Extract email from response (it comes in the message field)
+        const userEmail = data.data?.email || (data.message && data.message.includes('@') ? data.message : null);
 
         return {
             statusCode: response.status,
@@ -88,8 +88,8 @@ export const signupStaff = async (
             },
         };
     } catch (error: any) {
-        console.error('❌ BACKEND REJECTION:', error.message);
-
+        console.error('❌ SignupStaff error:', error.message);
+        
         return {
             statusCode: 500,
             status: false,
