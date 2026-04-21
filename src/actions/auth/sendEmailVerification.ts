@@ -1,31 +1,51 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use server';
 
-import { fetchData } from '@/utils/fetchData';
-
 export interface SendVerificationResponse {
-    statusCode: number;
-    status: boolean;
-    message: string;
+	statusCode: number;
+	status: boolean;
+	message: string;
 }
 
-export const sendEmailVerification = async (email: string): Promise<SendVerificationResponse> => {
-    try {
-        const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
-        const endpoint = `${BASE_URL}/api/v1/Authentication/send-email-verification`;
+export const sendEmailVerification = async (
+	email: string,
+): Promise<SendVerificationResponse> => {
+	try {
+		const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
 
-        const response = await fetchData<SendVerificationResponse>(endpoint, {
-            method: 'POST',
-            body: JSON.stringify({ email }),
-        });
+		if (!BASE_URL) {
+			throw new Error('Authentication API base URL not configured');
+		}
 
-        if (!response || !response.status) {
-            throw new Error(response?.message || 'Failed to resend code.');
-        }
+		const endpoint = `${BASE_URL}/api/v1/Authentication/send-email-verification`;
+		console.log('📍 Sending OTP to:', endpoint);
+		console.log('📧 Email:', email);
 
-        return response;
-    } catch (error: any) {
-        console.error('❌ Resend verification error:', error.message);
-        throw error;
-    }
+		const response = await fetch(endpoint, {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				Accept: 'application/json',
+			},
+			body: JSON.stringify({ email }),
+		});
+
+		const data = await response.json();
+		console.log('📡 Send OTP response:', data);
+
+		return {
+			statusCode: data.statusCode || response.status,
+			status: data.status === true,
+			message:
+				data.message ||
+				(data.status === true ? 'OTP sent successfully' : 'Failed to send OTP'),
+		};
+	} catch (error: any) {
+		console.error('❌ Send OTP error:', error);
+		return {
+			statusCode: 500,
+			status: false,
+			message: error.message || 'Failed to send OTP',
+		};
+	}
 };
