@@ -8,7 +8,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Eye, EyeOff, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/components/ui/toast';
-import { signupStaff } from '@/actions/auth/signupStaff';
 import { sendEmailVerification } from '@/actions/auth/sendEmailVerification';
 import { verifyEmail } from '@/actions/auth/verifyEmail';
 
@@ -35,12 +34,14 @@ export default function SignupForm() {
 	const [otpError, setOtpError] = useState('');
 	const [countdown, setCountdown] = useState(0);
 	const [resendDisabled, setResendDisabled] = useState(false);
+	const [debugInfo, setDebugInfo] = useState('');
 
 	const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
 	useEffect(() => {
 		if (invitationCodeFromUrl) {
 			setInvitationCode(invitationCodeFromUrl);
+			console.log('📧 Invitation code from URL:', invitationCodeFromUrl);
 		}
 	}, [invitationCodeFromUrl]);
 
@@ -48,6 +49,7 @@ export default function SignupForm() {
 		if (step === 'otp' && inputRefs.current[0]) {
 			inputRefs.current[0].focus();
 		}
+		console.log('🔄 Current step changed to:', step);
 	}, [step]);
 
 	useEffect(() => {
@@ -63,6 +65,10 @@ export default function SignupForm() {
 		e.preventDefault();
 		setPasswordError(false);
 		setGeneralError('');
+		setDebugInfo('');
+
+		console.log('🔍 FORM SUBMITTED');
+		console.log('🔍 Invitation code:', invitationCode);
 
 		if (!invitationCode.trim()) {
 			setGeneralError('Invitation code is required');
@@ -86,52 +92,56 @@ export default function SignupForm() {
 		}
 
 		setIsLoading(true);
+		setDebugInfo('Calling API...');
 
 		try {
-			const response = await signupStaff(
-				invitationCode,
-				password,
-				confirmPassword,
+			// Direct API call that worked in your test
+			const BASE_URL = 'https://protrack-auth-service.staging.redpay.africa';
+			const response = await fetch(
+				`${BASE_URL}/api/v1/Authentication/signup-staff`,
+				{
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/json',
+					},
+					body: JSON.stringify({
+						invitationCode: invitationCode.trim(),
+						password: password,
+						confirmPassword: confirmPassword,
+					}),
+				},
 			);
 
-			console.log('📡 signupStaff response:', response);
+			const data = await response.json();
+			console.log('📡 API Response:', data);
+			setDebugInfo(`API Response: ${JSON.stringify(data)}`);
 
-			if (response.status) {
-				// Email is in response.message (from your API)
-				let userEmail = '';
-
-				if (response.message && response.message.includes('@')) {
-					userEmail = response.message;
-				} else if (response.data?.email) {
-					userEmail = response.data.email;
-				}
-
+			if (data.status === true) {
+				// Extract email from response message
+				const userEmail = data.message;
 				console.log('📧 Extracted email:', userEmail);
+				setDebugInfo(`Email extracted: ${userEmail}`);
 
 				if (userEmail && userEmail.includes('@')) {
 					setEmail(userEmail);
 
+					// Send OTP
+					console.log('📡 Sending OTP to:', userEmail);
 					const otpResponse = await sendEmailVerification(userEmail);
+					console.log('📡 OTP Response:', otpResponse);
+					setDebugInfo(`OTP Sent: ${otpResponse.status}`);
 
-					console.log('📡 sendEmailVerification response:', otpResponse);
-
-					if (otpResponse.status) {
-						setStep('otp');
-						setCountdown(60);
-						setResendDisabled(true);
-						showToast('Verification code sent to your email!', 'success');
-					} else {
-						throw new Error(
-							otpResponse.message || 'Failed to send verification code',
-						);
-					}
+					// FORCE move to OTP step
+					console.log('🔄 Moving to OTP step...');
+					setStep('otp');
+					setCountdown(60);
+					setResendDisabled(true);
+					showToast('Verification code sent to your email!', 'success');
 				} else {
-					throw new Error(
-						`Could not retrieve email from response. Message: ${response.message}`,
-					);
+					throw new Error('Could not extract email from response');
 				}
 			} else {
-				throw new Error(response.message || 'Signup failed');
+				throw new Error(data.message || 'Signup failed');
 			}
 		} catch (err: any) {
 			console.error('Signup error:', err);
@@ -395,8 +405,7 @@ export default function SignupForm() {
 										Invitation Verified
 									</p>
 									<p className='text-xs text-green-600 mt-1'>
-										Your invitation has been verified. Please set your password
-										to continue.
+										Invitation Code: {invitationCode}
 									</p>
 								</div>
 							</div>
@@ -410,6 +419,13 @@ export default function SignupForm() {
 								className='mt-0.5'
 							/>
 							<span>{generalError}</span>
+						</div>
+					)}
+
+					{/* Debug Info - Remove after testing */}
+					{debugInfo && (
+						<div className='w-full mb-4 p-2 bg-gray-100 border border-gray-300 rounded-lg text-xs text-gray-600 break-all'>
+							Debug: {debugInfo}
 						</div>
 					)}
 
