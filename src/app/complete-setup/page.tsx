@@ -1,6 +1,7 @@
 // app/complete-setup/page.tsx
 import { Suspense } from 'react';
-import CompleteSetupForm from '@/components/auth/CompleteSetupForm';
+// IMPORT THE CORRECT COMPONENT - SignupForm with OTP
+import SignupForm from '@/components/auth/SignupForm';
 
 export default function CompleteSetupPage() {
   return (
@@ -19,7 +20,7 @@ export default function CompleteSetupPage() {
               <p className="mt-4 text-gray-600">Loading...</p>
             </div>
           }>
-            <CompleteSetupForm />
+            <SignupForm />
           </Suspense>
         </div>
       </div>
