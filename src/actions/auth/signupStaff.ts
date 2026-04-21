@@ -1,60 +1,83 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use server';
 
-import { fetchData } from '@/utils/fetchData';
-
 export interface SignupResponse {
-    statusCode: number;
-    status: boolean;
-    message: string;
-    data?: any;
+	statusCode: number;
+	status: boolean;
+	message: string;
+	data?: {
+		email?: string;
+		invitationCode?: string;
+		[key: string]: any;
+	};
 }
 
 export const signupStaff = async (
-    invitationCode: string,
-    password: string,
-    confirmPassword: string
+	invitationCode: string,
+	password: string,
+	confirmPassword: string,
 ): Promise<SignupResponse> => {
-    try {
-        const BASE_URL =
-			process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URLn
-        const endpoint = `${BASE_URL}/api/v1/Authentication/signup-staff`;
+	try {
+		const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
 
-        const cleanCode = invitationCode.trim();
+		if (!BASE_URL) {
+			throw new Error('API URL not configured');
+		}
 
-        console.log('📡 SENDING TO AUTH SERVICE:', endpoint);
+		const endpoint = `${BASE_URL}/api/v1/Authentication/signup-staff`;
+		const cleanCode = invitationCode.trim();
 
-        const response = await fetchData<SignupResponse>(endpoint, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-            },
-            body: JSON.stringify({
-                invitationCode: cleanCode,
-                password: password,
-                confirmPassword: confirmPassword,
-            }),
-        });
+		console.log('📡 SENDING TO AUTH SERVICE:', endpoint);
+		console.log('📦 Payload:', {
+			invitationCode: cleanCode,
+			password: '***',
+			confirmPassword: '***',
+		});
 
-        // FIX: If response is null, throw an error to trigger the catch block
-        // This satisfies TypeScript's requirement that we always return a SignupResponse
-        if (!response) {
-            return {
-                statusCode: 500,
-                status: false,
-                message: 'No response received from the server.'
-            };
-        }
+		const response = await fetch(endpoint, {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				Accept: 'application/json',
+			},
+			body: JSON.stringify({
+				invitationCode: cleanCode,
+				password: password,
+				confirmPassword: confirmPassword,
+			}),
+		});
 
-        return response;
-    } catch (error: any) {
-        console.error('❌ BACKEND REJECTION:', error.message);
-        
-        return {
-            statusCode: 400,
-            status: false,
-            message: error.message || 'Invitation not found by Auth service'
-        };
-    }
+		const data = await response.json();
+		console.log('📡 Response:', data);
+
+		if (!response.ok) {
+			return {
+				statusCode: response.status,
+				status: false,
+				message: data.message || 'Signup failed',
+			};
+		}
+
+		// Extract email from response
+		const userEmail = data.data?.email || data.message;
+
+		return {
+			statusCode: response.status,
+			status: data.status === true,
+			message: data.message || 'Account created successfully',
+			data: {
+				email: userEmail,
+				invitationCode: cleanCode,
+				...data.data,
+			},
+		};
+	} catch (error: any) {
+		console.error('❌ BACKEND REJECTION:', error.message);
+
+		return {
+			statusCode: 500,
+			status: false,
+			message: error.message || 'Network error. Please try again.',
+		};
+	}
 };
