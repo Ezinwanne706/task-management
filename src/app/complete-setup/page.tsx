@@ -1,6 +1,5 @@
 // app/complete-setup/page.tsx
 import { Suspense } from 'react';
-// IMPORT THE CORRECT COMPONENT - SignupForm with OTP
 import SignupForm from '@/components/auth/SignupForm';
 
 export default function CompleteSetupPage() {
