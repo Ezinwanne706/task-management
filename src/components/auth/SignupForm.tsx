@@ -91,7 +91,6 @@ export default function SignupForm() {
 		setIsLoading(true);
 
 		try {
-			// Direct API call with proper JSON body
 			const BASE_URL = 'https://protrack-auth-service.staging.redpay.africa';
 			const response = await fetch(
 				`${BASE_URL}/api/v1/Authentication/signup-staff`,
@@ -110,24 +109,35 @@ export default function SignupForm() {
 			);
 
 			const data = await response.json();
-			console.log('📡 API Response:', data);
+			console.log('📡 Signup API Response:', data);
 
 			if (data.status === true) {
+				// The email is in the message field
 				const userEmail = data.message;
-				console.log('📧 Extracted email:', userEmail);
+				console.log('📧 User email from signup:', userEmail);
 
 				if (userEmail && userEmail.includes('@')) {
 					setEmail(userEmail);
 
-					// Send OTP
+					// Wait a moment for the user to be created in the database
+					console.log('⏳ Waiting for user to be created in database...');
+					await new Promise((resolve) => setTimeout(resolve, 2000));
+
+					// Now send OTP
+					console.log('📡 Sending OTP to:', userEmail);
 					const otpResponse = await sendEmailVerification(userEmail);
 					console.log('📡 OTP Response:', otpResponse);
 
-					// Move to OTP step
-					setStep('otp');
-					setCountdown(60);
-					setResendDisabled(true);
-					showToast('Verification code sent to your email!', 'success');
+					if (otpResponse.status) {
+						setStep('otp');
+						setCountdown(60);
+						setResendDisabled(true);
+						showToast('Verification code sent to your email!', 'success');
+					} else {
+						throw new Error(
+							otpResponse.message || 'Failed to send verification code',
+						);
+					}
 				} else {
 					throw new Error('Could not extract email from response');
 				}
@@ -198,9 +208,12 @@ export default function SignupForm() {
 		setOtpError('');
 
 		try {
+			console.log('📡 Verifying OTP for email:', email);
+			console.log('📡 OTP Code:', otpCode);
+
 			const response = await verifyEmail(email, otpCode);
 
-			console.log('📡 verifyEmail response:', response);
+			console.log('📡 Verify OTP response:', response);
 
 			if (response.status) {
 				setStep('success');

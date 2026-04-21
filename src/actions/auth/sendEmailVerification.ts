@@ -33,12 +33,17 @@ export const sendEmailVerification = async (
 		const data = await response.json();
 		console.log('📡 Send OTP response:', data);
 
+		// Check if OTP was sent successfully
+		const isSuccess = data.status === true || data.statusCode === 200;
+
 		return {
 			statusCode: data.statusCode || response.status,
-			status: data.status === true,
+			status: isSuccess,
 			message:
 				data.message ||
-				(data.status === true ? 'OTP sent successfully' : 'Failed to send OTP'),
+				(isSuccess
+					? 'Verification code sent'
+					: 'Failed to send verification code'),
 		};
 	} catch (error: any) {
 		console.error('❌ Send OTP error:', error);
