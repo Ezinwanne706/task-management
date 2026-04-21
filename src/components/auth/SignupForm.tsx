@@ -210,8 +210,10 @@ export default function SignupForm() {
 		try {
 			console.log('📡 Verifying OTP for email:', email);
 			console.log('📡 OTP Code:', otpCode);
+			console.log('📡 Invitation Code:', invitationCode);
 
-			const response = await verifyEmail(email, otpCode);
+			// Pass the invitation code as well
+			const response = await verifyEmail(email, otpCode, invitationCode);
 
 			console.log('📡 Verify OTP response:', response);
 

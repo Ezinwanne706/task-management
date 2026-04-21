@@ -11,6 +11,7 @@ export interface VerifyEmailResponse {
 export const verifyEmail = async (
 	email: string,
 	token: string,
+	invitationCode?: string,
 ): Promise<VerifyEmailResponse> => {
 	try {
 		const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
@@ -23,25 +24,31 @@ export const verifyEmail = async (
 		console.log('📍 Verifying email:', endpoint);
 		console.log('📧 Email:', email);
 		console.log('🔑 Token:', token);
+		console.log('📧 Invitation Code:', invitationCode);
 
-		// Make sure we're sending JSON properly
+		// Try with invitation code if provided
+		const body: any = {
+			email: email,
+			token: token,
+		};
+
+		if (invitationCode) {
+			body.invitationCode = invitationCode;
+		}
+
 		const response = await fetch(endpoint, {
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json',
 				Accept: 'application/json',
 			},
-			body: JSON.stringify({
-				email: email,
-				token: token,
-			}),
+			body: JSON.stringify(body),
 		});
 
 		const data = await response.json();
 		console.log('📡 Verify email response:', data);
 
 		// Check if verification was successful
-		// Your API returns message "Email address is confirmed" on success
 		const isSuccess =
 			data.message === 'Email address is confirmed' ||
 			data.message?.includes('confirmed') ||
