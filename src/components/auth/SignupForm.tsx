@@ -34,7 +34,6 @@ export default function SignupForm() {
 	const [otpError, setOtpError] = useState('');
 	const [countdown, setCountdown] = useState(0);
 	const [resendDisabled, setResendDisabled] = useState(false);
-	const [debugInfo, setDebugInfo] = useState('');
 
 	const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -49,7 +48,6 @@ export default function SignupForm() {
 		if (step === 'otp' && inputRefs.current[0]) {
 			inputRefs.current[0].focus();
 		}
-		console.log('🔄 Current step changed to:', step);
 	}, [step]);
 
 	useEffect(() => {
@@ -65,7 +63,6 @@ export default function SignupForm() {
 		e.preventDefault();
 		setPasswordError(false);
 		setGeneralError('');
-		setDebugInfo('');
 
 		console.log('🔍 FORM SUBMITTED');
 		console.log('🔍 Invitation code:', invitationCode);
@@ -92,10 +89,9 @@ export default function SignupForm() {
 		}
 
 		setIsLoading(true);
-		setDebugInfo('Calling API...');
 
 		try {
-			// Direct API call that worked in your test
+			// Direct API call with proper JSON body
 			const BASE_URL = 'https://protrack-auth-service.staging.redpay.africa';
 			const response = await fetch(
 				`${BASE_URL}/api/v1/Authentication/signup-staff`,
@@ -103,6 +99,7 @@ export default function SignupForm() {
 					method: 'POST',
 					headers: {
 						'Content-Type': 'application/json',
+						Accept: 'application/json',
 					},
 					body: JSON.stringify({
 						invitationCode: invitationCode.trim(),
@@ -114,25 +111,19 @@ export default function SignupForm() {
 
 			const data = await response.json();
 			console.log('📡 API Response:', data);
-			setDebugInfo(`API Response: ${JSON.stringify(data)}`);
 
 			if (data.status === true) {
-				// Extract email from response message
 				const userEmail = data.message;
 				console.log('📧 Extracted email:', userEmail);
-				setDebugInfo(`Email extracted: ${userEmail}`);
 
 				if (userEmail && userEmail.includes('@')) {
 					setEmail(userEmail);
 
 					// Send OTP
-					console.log('📡 Sending OTP to:', userEmail);
 					const otpResponse = await sendEmailVerification(userEmail);
 					console.log('📡 OTP Response:', otpResponse);
-					setDebugInfo(`OTP Sent: ${otpResponse.status}`);
 
-					// FORCE move to OTP step
-					console.log('🔄 Moving to OTP step...');
+					// Move to OTP step
 					setStep('otp');
 					setCountdown(60);
 					setResendDisabled(true);
@@ -141,7 +132,8 @@ export default function SignupForm() {
 					throw new Error('Could not extract email from response');
 				}
 			} else {
-				throw new Error(data.message || 'Signup failed');
+				setGeneralError(data.message || 'Signup failed');
+				showToast(data.message || 'Signup failed', 'error');
 			}
 		} catch (err: any) {
 			console.error('Signup error:', err);
@@ -419,13 +411,6 @@ export default function SignupForm() {
 								className='mt-0.5'
 							/>
 							<span>{generalError}</span>
-						</div>
-					)}
-
-					{/* Debug Info - Remove after testing */}
-					{debugInfo && (
-						<div className='w-full mb-4 p-2 bg-gray-100 border border-gray-300 rounded-lg text-xs text-gray-600 break-all'>
-							Debug: {debugInfo}
 						</div>
 					)}
 
