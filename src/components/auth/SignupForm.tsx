@@ -389,36 +389,6 @@ export default function SignupForm() {
 						</p>
 					</div>
 
-					{/* {invitationCode && (
-						<div className='w-full mb-6 p-4 bg-green-50 border border-green-100 rounded-xl'>
-							<div className='flex items-start gap-3'>
-								<div className='p-2 bg-green-100 rounded-lg'>
-									<svg
-										className='w-5 h-5 text-green-600'
-										fill='none'
-										stroke='currentColor'
-										viewBox='0 0 24 24'
-									>
-										<path
-											strokeLinecap='round'
-											strokeLinejoin='round'
-											strokeWidth={2}
-											d='M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'
-										/>
-									</svg>
-								</div>
-								<div>
-									<p className='text-sm font-medium text-green-800'>
-										Invitation Verified
-									</p>
-									<p className='text-xs text-green-600 mt-1'>
-										Invitation Code: {invitationCode}
-									</p>
-								</div>
-							</div>
-						</div>
-					)} */}
-
 					{generalError && (
 						<div className='w-full mb-4 p-4 bg-red-50 border border-red-100 rounded-xl flex items-start gap-2 text-red-600 text-sm'>
 							<AlertCircle
