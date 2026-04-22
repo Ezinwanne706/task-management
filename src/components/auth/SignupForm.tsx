@@ -389,7 +389,7 @@ export default function SignupForm() {
 						</p>
 					</div>
 
-					{invitationCode && (
+					{/* {invitationCode && (
 						<div className='w-full mb-6 p-4 bg-green-50 border border-green-100 rounded-xl'>
 							<div className='flex items-start gap-3'>
 								<div className='p-2 bg-green-100 rounded-lg'>
@@ -417,7 +417,7 @@ export default function SignupForm() {
 								</div>
 							</div>
 						</div>
-					)}
+					)} */}
 
 					{generalError && (
 						<div className='w-full mb-4 p-4 bg-red-50 border border-red-100 rounded-xl flex items-start gap-2 text-red-600 text-sm'>
