@@ -25,6 +25,7 @@ export const verifyEmail = async (
 		console.log('📧 Email:', email);
 		console.log('🔑 Token:', token);
 		console.log('📧 Invitation Code:', invitationCode);
+		console.log('🔐 Endpoint to verify:', endpoint);
 
 		// Try with invitation code if provided
 		const body: any = {
@@ -32,9 +33,9 @@ export const verifyEmail = async (
 			token: token,
 		};
 
-		if (invitationCode) {
-			body.invitationCode = invitationCode;
-		}
+		// if (invitationCode) {
+		// 	body.invitationCode = invitationCode;
+		// }
 
 		const response = await fetch(endpoint, {
 			method: 'POST',
