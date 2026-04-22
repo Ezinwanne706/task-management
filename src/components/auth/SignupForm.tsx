@@ -435,24 +435,6 @@ export default function SignupForm() {
 					>
 						<div className='space-y-2'>
 							<label className='text-sm font-bold text-gray-900 ml-1'>
-								Invitation Code
-							</label>
-							<input
-								type='text'
-								value={invitationCode}
-								onChange={(e) =>
-									setInvitationCode(e.target.value.toUpperCase())
-								}
-								placeholder='Enter invitation code'
-								required
-								readOnly={!!invitationCodeFromUrl}
-								className={`w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:ring-4 focus:ring-gray-50 transition-all text-gray-800 font-medium uppercase tracking-wider ${invitationCodeFromUrl ? 'bg-gray-100' : ''}`}
-								suppressHydrationWarning
-							/>
-						</div>
-
-						<div className='space-y-2'>
-							<label className='text-sm font-bold text-gray-900 ml-1'>
 								Password
 							</label>
 							<div className='relative'>
