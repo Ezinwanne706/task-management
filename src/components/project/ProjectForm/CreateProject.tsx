@@ -50,7 +50,7 @@ export default function CreateProject() {
             setUsersLoading(true);
             try {
                 const [userRes, deptRes] = await Promise.all([
-                    getUsersAction({ pageSize: 100, status: 'ACTIVE' }),
+                    getUsersAction({ pageSize: 100 }),
                     getDepartmentsAction({ pageSize: 100 })
                 ]);
                 

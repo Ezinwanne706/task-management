@@ -5,17 +5,19 @@ export const getDepartmentsAction = async (values: {
   currentPage?: number;
   pageSize?: number;
   search?: string;
+  organizationId?: string;
   filters?: { [key: string]: string | boolean };
 }) => {
   try {
-    const { currentPage, pageSize, search, filters } = values;
+    const { currentPage, pageSize, search, organizationId, filters } = values;
     const BASE_URL = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
     const token = Cookies.get("accessToken");
 
     const queryParams = new URLSearchParams({
       currentPage: String(currentPage || 1),
       pageSize: String(pageSize || 10),
-      search: String(search|| "")
+      search: String(search|| ""),
+      organizationId: String(organizationId||"")
     });
 
     if (filters) {

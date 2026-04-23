@@ -4,7 +4,6 @@ import { useEffect, useState, useMemo } from "react";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { useUser } from "@/context/UserContext";
 import { getTasksAction } from "@/actions/tasks/getAllTask";
-import { getUsersAction } from "@/actions/users/getAllUsers";
 import { Loader2, ClipboardList } from "lucide-react"; 
 import { isBefore, isAfter, isSameDay, startOfDay } from "date-fns";
 
@@ -19,10 +18,7 @@ export const CompletionRateCard = () => {
     const fetchData = async () => {
       setIsLoading(true);
       try {
-        const [taskRes] = await Promise.all([
-          getTasksAction({}),
-          getUsersAction()
-        ]);
+        const taskRes = await getTasksAction({ pageSize: 100 });
 
         if (taskRes.success) {
           setAllTasks(taskRes.data);
@@ -41,16 +37,26 @@ export const CompletionRateCard = () => {
       return { completionData: [], total: 0, percentage: 0 };
     }
 
-    const userCompletedTasks = allTasks.filter((t) => {
-      const isAssigned = t.assignees?.some((a: any) => (a.userId || a.id) === realUser.userId);
-      return isAssigned && t.isCompleted === true;
+    const userOwnedTasks = allTasks.filter((t) => {
+      const isProject = !!t.projectId || t.taskType === 'PROJECT';
+      
+      if (isProject) {
+        // Logic: User must be in the assignees list
+        return Array.isArray(t.assignees) && 
+               t.assignees.some((a: any) => String(a.userId || a.id) === String(realUser.userId));
+      } else {
+        // Logic: Personal tasks belong to creator
+        return String(t.createdBy) === String(realUser.userId);
+      }
     });
+
+    const completedTasks = userOwnedTasks.filter(t => t.isCompleted === true);
 
     let before = 0;
     let onTime = 0;
     let after = 0;
 
-    userCompletedTasks.forEach((task) => {
+    completedTasks.forEach((task) => {
       if (!task.deadline) return;
 
       const deadline = startOfDay(new Date(task.deadline));

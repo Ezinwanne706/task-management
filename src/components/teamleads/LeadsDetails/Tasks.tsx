@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { ChevronDown, ChevronRight, Calendar, Loader2 } from 'lucide-react';
-import { getTasksByUserAction } from '@/actions/tasks/getUserTasks'; 
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { ChevronDown, ChevronRight, Calendar, Loader2, ChevronLeft } from 'lucide-react';
+import { getTasksAction } from '@/actions/tasks/getAllTask'; 
 import toast from 'react-hot-toast';
 
 type ViewType = 'details' | 'profile' | 'team' | 'performance' | 'workspaces' | 'tasks';
@@ -29,6 +29,11 @@ const Tasks: React.FC<TasksProps> = ({ assigneeID, userName }) => {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'week' | 'month' | 'year'>('all');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  
+  // --- Pagination State ---
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+
   const [expanded, setExpanded] = useState({
     overdue: true,
     inProgress: true,
@@ -46,19 +51,28 @@ const Tasks: React.FC<TasksProps> = ({ assigneeID, userName }) => {
 
     try {
       setLoading(true);
-      const result = await getTasksByUserAction(assigneeID);
-// || result?.success === true
-      const isSuccessful = result?.status === true ;
-      // || result?.tasks
-      const taskData = result?.data?.tasks ;
+      const result = await getTasksAction({ pageSize: 100 });
+      
+      const isSuccessful = result?.success;
+      const rawData = result?.data;
 
-      if (isSuccessful && Array.isArray(taskData)) {
-        const mappedTasks: Task[] = taskData.map((t: any) => ({
+      if (isSuccessful && Array.isArray(rawData)) {
+        const filtered = rawData.filter((t: any) => {
+          const isProject = !!t.projectId || t.taskType === 'PROJECT';
+          if (isProject) {
+            return Array.isArray(t.assignees) && 
+                   t.assignees.some((a: any) => String(a.userId) === String(assigneeID) || String(a.id) === String(assigneeID));
+          } else {
+            return String(t.createdBy) === String(assigneeID);
+          }
+        });
+
+        const mappedTasks: Task[] = filtered.map((t: any) => ({
           id: t.id,
           task: t.title || "Untitled Task",
           status: t.isCompleted ? 'Completed' : 
                   (t.taskStatus === 'IN_PROGRESS') ? 'In Progress' : 'To-do',
-          type: t.taskType || 'PROJECT',
+          type: t.projectId ? 'PROJECT' : 'PERSONAL',
           priority: t.taskPriority === 'CRITICAL' ? 'Critical' :
                     t.taskPriority === 'HIGH' ? 'High' :
                     (t.taskPriority === 'MEDIUM' || t.taskPriority === 'MID') ? 'Mid' : 'Low',
@@ -81,53 +95,39 @@ const Tasks: React.FC<TasksProps> = ({ assigneeID, userName }) => {
     fetchTasks();
   }, [fetchTasks]);
 
-  const getFilteredTasks = (taskList: Task[]) => {
-    if (filter === 'all') return taskList;
-    const today = new Date();
-    let startDate: Date, endDate: Date;
+  // Reset page when filter changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filter]);
+
+  const filteredData = useMemo(() => {
+    if (filter === 'all') return tasks;
+    const limitDate = new Date();
+    if (filter === 'week') limitDate.setDate(now.getDate() - 7);
+    else if (filter === 'month') limitDate.setMonth(now.getMonth() - 1);
+    else if (filter === 'year') limitDate.setFullYear(now.getFullYear() - 1);
     
-    if (filter === 'week') {
-      const dayOfWeek = today.getDay();
-      startDate = new Date(today);
-      startDate.setDate(today.getDate() - dayOfWeek);
-      startDate.setHours(0, 0, 0, 0);
-      endDate = new Date(startDate);
-      endDate.setDate(startDate.getDate() + 6);
-      endDate.setHours(23, 59, 59, 999);
-    } else if (filter === 'month') {
-      startDate = new Date(today.getFullYear(), today.getMonth(), 1);
-      endDate = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-      endDate.setHours(23, 59, 59, 999);
-    } else {
-      startDate = new Date(today.getFullYear(), 0, 1);
-      endDate = new Date(today.getFullYear(), 11, 31);
-      endDate.setHours(23, 59, 59, 999);
-    }
-    return taskList.filter(task => {
-      const d = new Date(task.deadline);
-      return d >= startDate && d <= endDate;
-    });
-  };
+    return tasks.filter(task => new Date(task.deadline) >= limitDate);
+  }, [tasks, filter]);
+
+  // --- Pagination Logic ---
+  const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+  const paginatedData = useMemo(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    return filteredData.slice(start, start + itemsPerPage);
+  }, [filteredData, currentPage]);
 
   const renderPriorityFlag = (priority: string) => {
     const flagSrc = priority === 'Critical' || priority === 'High' ? '/Flag.svg' : 
                     priority === 'Mid' ? '/Flag-2.svg' : '/Flag-3.svg';
     
-    // Priority Style Logic
     let priorityClasses = '';
     switch (priority) {
       case 'Critical':
-      case 'High':
-        priorityClasses = 'text-red-600 bg-red-50 border-red-600';
-        break;
-      case 'Mid':
-        priorityClasses = 'text-amber-600 bg-amber-50 border-amber-600';
-        break;
-      case 'Low':
-        priorityClasses = 'text-green-600 bg-green-50 border-green-600';
-        break;
-      default:
-        priorityClasses = 'text-gray-600 bg-gray-50 border-gray-600';
+      case 'High': priorityClasses = 'text-red-600 bg-red-50 border-red-600'; break;
+      case 'Mid': priorityClasses = 'text-amber-600 bg-amber-50 border-amber-600'; break;
+      case 'Low': priorityClasses = 'text-green-600 bg-green-50 border-green-600'; break;
+      default: priorityClasses = 'text-gray-600 bg-gray-50 border-gray-600';
     }
 
     return (
@@ -165,53 +165,56 @@ const Tasks: React.FC<TasksProps> = ({ assigneeID, userName }) => {
     return <span className="text-gray-700 text-sm font-medium">{deadlineDate.toLocaleDateString('en-GB')}</span>;
   };
 
-  const renderSection = (sectionTasks: Task[], title: string, key: keyof typeof expanded, isSpecial = false) => (
-    <div className="mb-6 bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-      <div className="px-4 py-3 bg-gray-100 border-b border-gray-200 flex items-center justify-between">
-        <button 
-          onClick={() => setExpanded(prev => ({ ...prev, [key]: !prev[key] }))}
-          className="flex items-center gap-2 text-sm font-bold text-gray-700 outline-none"
-        >
-          {expanded[key] ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-          <div className={`w-1 h-4 rounded-full ${isSpecial && key === 'overdue' ? 'bg-red-500' : 'bg-blue-500'}`} />
-          {title} ({sectionTasks.length})
-        </button>
-      </div>
-      {expanded[key] && (
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-              <tr>
-                {['Task Title', 'Status', 'Type', 'Priority', isSpecial ? 'Deadline Status' : 'Deadline'].map(h => (
-                  <th key={h} className="px-6 py-3 text-left text-[10px] font-bold text-gray-500 uppercase border-x border-gray-100">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-100">
-              {sectionTasks.length === 0 ? (
-                <tr><td colSpan={5} className="px-6 py-10 text-center text-sm text-gray-400 italic bg-gray-50/20">No tasks found</td></tr>
-              ) : (
-                sectionTasks.map(task => {
-                  const status = getStatusDisplay(task);
-                  return (
-                    <tr key={task.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-6 py-4 text-sm font-bold text-gray-950 border-x border-gray-100">{task.task}</td>
-                      <td className="px-6 py-4 border-x border-gray-100">
-                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${status.classes}`}>{status.label}</span>
-                      </td>
-                      <td className="px-6 py-4 text-sm text-gray-950 border-x border-gray-100 font-semibold uppercase">{task.type}</td>
-                      <td className="px-6 py-4 border-x border-gray-100">{renderPriorityFlag(task.priority)}</td>
-                      <td className="px-6 py-4 border-x border-gray-100">{renderDeadlineContent(task)}</td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+  const renderSection = (sectionTasks: Task[], title: string, key: keyof typeof expanded, isSpecial = false) => {
+    // UPDATED: Removed the guard clause that was hiding non-special empty sections
+    return (
+      <div className="mb-6 bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+        <div className="px-4 py-3 bg-gray-100 border-b border-gray-200 flex items-center justify-between">
+          <button 
+            onClick={() => setExpanded(prev => ({ ...prev, [key]: !prev[key] }))}
+            className="flex items-center gap-2 text-sm font-bold text-gray-700 outline-none"
+          >
+            {expanded[key] ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+            <div className={`w-1 h-4 rounded-full ${key === 'overdue' ? 'bg-red-500' : 'bg-blue-500'}`} />
+            {title} ({sectionTasks.length})
+          </button>
         </div>
-      )}
-    </div>
-  );
+        {expanded[key] && (
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200">
+              <thead className="bg-gray-50">
+                <tr>
+                  {['Task Title', 'Status', 'Type', 'Priority', isSpecial ? 'Deadline Status' : 'Deadline'].map(h => (
+                    <th key={h} className="px-6 py-3 text-left text-[10px] font-bold text-gray-500 uppercase border-x border-gray-100">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-100">
+                {sectionTasks.length === 0 ? (
+                  <tr><td colSpan={5} className="px-6 py-10 text-center text-sm text-gray-400 italic bg-gray-50/20">No tasks in this category on this page</td></tr>
+                ) : (
+                  sectionTasks.map(task => {
+                    const status = getStatusDisplay(task);
+                    return (
+                      <tr key={task.id} className="hover:bg-gray-50 transition-colors">
+                        <td className="px-6 py-4 text-sm font-bold text-gray-950 border-x border-gray-100">{task.task}</td>
+                        <td className="px-6 py-4 border-x border-gray-100">
+                          <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${status.classes}`}>{status.label}</span>
+                        </td>
+                        <td className="px-6 py-4 text-sm text-gray-950 border-x border-gray-100 font-semibold uppercase">{task.type}</td>
+                        <td className="px-6 py-4 border-x border-gray-100">{renderPriorityFlag(task.priority)}</td>
+                        <td className="px-6 py-4 border-x border-gray-100">{renderDeadlineContent(task)}</td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    );
+  };
 
   if (loading) return (
     <div className="flex flex-col items-center justify-center p-20 gap-4">
@@ -220,19 +223,18 @@ const Tasks: React.FC<TasksProps> = ({ assigneeID, userName }) => {
     </div>
   );
 
-  const filteredData = getFilteredTasks(tasks);
-
-  const overdue = filteredData.filter(t => new Date(t.deadline) < now && t.status !== 'Completed');
-  const inProgress = filteredData.filter(t => t.status === 'In Progress' && new Date(t.deadline) >= now);
-  const completed = filteredData.filter(t => t.status === 'Completed');
-  const todo = filteredData.filter(t => t.status === 'To-do' && new Date(t.deadline) >= now);
+  // Categorize the currently paginated slice
+  const overdue = paginatedData.filter(t => new Date(t.deadline) < now && t.status !== 'Completed');
+  const inProgress = paginatedData.filter(t => t.status === 'In Progress' && new Date(t.deadline) >= now);
+  const completed = paginatedData.filter(t => t.status === 'Completed');
+  const todo = paginatedData.filter(t => t.status === 'To-do' && new Date(t.deadline) >= now);
 
   return (
     <div className="p-4" onClick={() => setIsFilterOpen(false)}>
       <div className="flex justify-between items-center mb-6">
         <div>
           <h2 className="text-2xl font-bold text-gray-800">Tasks Overview</h2>
-          {/* {userName && <p className="text-xs text-gray-500 font-semibold uppercase tracking-wider">Assignee: {userName}</p>} */}
+          <p className="text-xs text-gray-500 font-medium">Showing {paginatedData.length} of {filteredData.length} tasks</p>
         </div>
         <div className="relative">
           <button 
@@ -259,10 +261,50 @@ const Tasks: React.FC<TasksProps> = ({ assigneeID, userName }) => {
         </div>
       </div>
 
-      {renderSection(overdue, 'Tasks Overdue', 'overdue', true)}
-      {renderSection(inProgress, 'Tasks In Progress', 'inProgress')}
-      {renderSection(todo, 'Tasks To-Do', 'todo')}
-      {renderSection(completed, 'Tasks Completed', 'completed', true)}
+      <div className="space-y-2">
+        {/* All sections now render their headers even if the current page slice has no tasks for them */}
+        {renderSection(overdue, 'Tasks Overdue', 'overdue', true)}
+        {renderSection(inProgress, 'Tasks In Progress', 'inProgress')}
+        {renderSection(todo, 'Tasks To-Do', 'todo')}
+        {renderSection(completed, 'Tasks Completed', 'completed', true)}
+      </div>
+
+      {/* --- Pagination Controls --- */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between mt-6 px-2 py-4 bg-gray-50 rounded-xl border border-gray-100">
+          <button
+            disabled={currentPage === 1}
+            onClick={() => setCurrentPage(prev => prev - 1)}
+            className="flex items-center gap-1 px-3 py-1.5 text-sm font-semibold text-gray-600 hover:text-blue-600 disabled:opacity-30 disabled:hover:text-gray-600 transition-colors"
+          >
+            <ChevronLeft size={18} /> Previous
+          </button>
+          
+          <div className="flex items-center gap-2">
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+              <button
+                key={page}
+                onClick={() => setCurrentPage(page)}
+                className={`w-8 h-8 rounded-lg text-xs font-bold transition-all ${
+                  currentPage === page 
+                  ? 'bg-blue-600 text-white shadow-md' 
+                  : 'bg-white text-gray-600 hover:bg-gray-200 border border-gray-200'
+                }`}
+              >
+                {page}
+              </button>
+            ))}
+          </div>
+
+          <button
+            disabled={currentPage === totalPages}
+            onClick={() => setCurrentPage(prev => prev + 1)}
+            className="flex items-center gap-1 px-3 py-1.5 text-sm font-semibold text-gray-600 hover:text-blue-600 disabled:opacity-30 disabled:hover:text-gray-600 transition-colors"
+          >
+            Next <ChevronRight size={18} />
+          </button>
+        </div>
+      )}
     </div>
   );
 };

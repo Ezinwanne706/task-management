@@ -9,6 +9,7 @@ import {
 import Image from 'next/image';
 import { useToast } from '../ui/toast'; 
 import Link from 'next/link';
+import { useUser } from '@/context/UserContext'; 
 import { createDepartmentAction } from '@/actions/departments/createDepartment';
 import { editDepartmentAction } from '@/actions/departments/editDepartment';
 import { deleteDepartmentAction } from '@/actions/departments/deleteDepartment';
@@ -23,6 +24,7 @@ interface Department {
   description: string;
   leadName: string | null;
   status: LeadStatus;
+  organizationId: string;
 }
 
 function DeleteDepartmentModal({ isOpen, onClose, onConfirm, isLoading }: any) {
@@ -47,6 +49,7 @@ function DeleteDepartmentModal({ isOpen, onClose, onConfirm, isLoading }: any) {
 }
 
 const DepartmentPage = () => {
+  const { realUser } = useUser();
   const { showToast } = useToast();
   const [view, setView] = useState<'empty' | 'form' | 'table'>('table');
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -67,20 +70,34 @@ const DepartmentPage = () => {
   const [idToDelete, setIdToDelete] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
+    // Only proceed if organizationId exists
+    if (!realUser?.organizationId) return;
+    
     setIsLoading(true);
     try {
-      // We only need Departments and Users now
       const [deptRes, userRes] = await Promise.all([
-        getDepartmentsAction({ currentPage, pageSize, search: searchTerm }),
+        getDepartmentsAction({ 
+            currentPage, 
+            pageSize, 
+            search: searchTerm,
+            organizationId: realUser.organizationId 
+        }),
         getUsersAction({ pageSize: 100 }), 
       ]);
 
       const userList = userRes?.data || [];
 
       if (deptRes.success) {
-        setTotalItems(deptRes.total || 0);
+        // Filter: Keep only departments that match the logged-in user's organizationId
+        const filteredDepts = deptRes.data.filter(
+            (item: any) => String(item.organizationId) === String(realUser.organizationId)
+        );
 
-        const normalized: Department[] = deptRes.data.map((item: any) => {
+        // UPDATE: Set total items based on the filtered list length
+        // This ensures pagination buttons correctly reflect your org's data only
+        setTotalItems(filteredDepts.length);
+
+        const normalized: Department[] = filteredDepts.map((item: any) => {
           const deptId = item.id; 
           const teamLeadUser = userList.find((u: any) => 
             u.departmentId === deptId && 
@@ -101,11 +118,14 @@ const DepartmentPage = () => {
             departmentName: item.name,
             description: item.description || '',
             leadName: foundLeadName,
-            status: calculatedStatus
+            status: calculatedStatus,
+            organizationId: item.organizationId
           };
         });
 
         setDepartments(normalized);
+        
+        // Logical view management
         if (normalized.length === 0 && currentPage === 1 && searchTerm === '') setView('empty');
         else setView('table');
       }
@@ -114,7 +134,7 @@ const DepartmentPage = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [currentPage, searchTerm, showToast]);
+  }, [currentPage, searchTerm, showToast, realUser?.organizationId]);
 
   useEffect(() => {
     const timer = setTimeout(() => { loadData(); }, 400);
@@ -123,11 +143,22 @@ const DepartmentPage = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!realUser?.organizationId) {
+        showToast("Session error: Organization ID missing", "error");
+        return;
+    }
+
     setIsSubmitting(true);
     try {
+      const payload = { 
+        departmentName, 
+        description,
+        organizationId: realUser.organizationId 
+      };
+
       const action = editingId 
-        ? editDepartmentAction(editingId, { departmentName, description })
-        : createDepartmentAction({ departmentName, description });
+        ? editDepartmentAction(editingId, payload)
+        : createDepartmentAction(payload);
       
       const res = await action;
       if (res?.message) {
@@ -135,6 +166,8 @@ const DepartmentPage = () => {
         setDepartmentName(''); setDescription(''); setEditingId(null); setCurrentLeadName(null);
         await loadData();
         setView('table');
+      } else {
+          showToast(res?.message || "Operation failed", "error");
       }
     } catch (error) {
       showToast("Save failed", "error");
@@ -222,7 +255,7 @@ const DepartmentPage = () => {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
         <div>
           <h1 className="text-4xl font-extrabold text-gray-900 tracking-tight">Departments</h1>
-          <p className="text-sm text-gray-500 mt-2 font-medium">Manage all organizational units</p>
+          <p className="text-sm text-gray-500 mt-2 font-medium">Manage your organizational units</p>
         </div>
 
         <div className="flex items-center gap-3 flex-1 max-w-2xl justify-end">
@@ -300,7 +333,9 @@ const DepartmentPage = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={4} className="py-20 text-center text-gray-400 font-medium">No records found.</td>
+                  <td colSpan={4} className="py-20 text-center text-gray-400 font-medium">
+                      {searchTerm ? "No matching records found in your organization." : "No departments found for your organization."}
+                  </td>
                 </tr>
               )}
             </tbody>

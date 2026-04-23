@@ -53,7 +53,6 @@
 //     };
 //   }
 // }
-'use client';
 
 import { fetchData } from '@/utils/fetchData';
 import Cookies from "js-cookie";
@@ -75,8 +74,6 @@ export const getTasksAction = async (values: {
     const token = Cookies.get("accessToken");
 
     const queryParams = new URLSearchParams();
-
-    // Only append values if they actually exist to avoid "?search=undefined"
     if (currentPage) queryParams.append('currentPage', String(currentPage));
     if (pageSize) queryParams.append('pageSize', String(pageSize || 10));
     if (search) queryParams.append('search', search);
