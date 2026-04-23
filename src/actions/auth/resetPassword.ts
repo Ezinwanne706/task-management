@@ -77,7 +77,7 @@ export const resetPassword = async (
 		}
 
 		const endpoint = `${BASE_URL}/api/v1/Authentication/reset-password`;
-		console.log('📍 Endpoint:', endpoint);
+		// console.log('📍 Endpoint:', endpoint);
 
 		// Use fetchData - public endpoint
 		const response = await fetchData<ResetPasswordResponse>(endpoint, {
@@ -89,10 +89,10 @@ export const resetPassword = async (
 			throw new Error('No response received from server');
 		}
 
-		console.log('✅ Password reset successful');
+		// console.log('✅ Password reset successful');
 		return response;
 	} catch (error: any) {
-		console.error('❌ Reset password error:', error);
+		// console.error('❌ Reset password error:', error);
 
 		if (error.message?.includes('OTP') || error.message?.includes('token')) {
 			throw new Error('Invalid or expired verification code');
