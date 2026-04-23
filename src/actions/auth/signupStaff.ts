@@ -10,6 +10,8 @@ export const signupStaff = async (
 		await new Promise((resolve) => setTimeout(resolve, 1000));
 
 		const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
+		const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+		
 		const endpoint = `${BASE_URL?.replace(/\/$/, '')}/api/v1/Authentication/signup-staff`;
 
 		const response = await fetch(endpoint, {
@@ -17,7 +19,7 @@ export const signupStaff = async (
 			headers: {
 				'Content-Type': 'application/json',
 				Accept: 'application/json',
-				Origin: 'http://localhost:3000', // Changed to http as standard for local dev
+				Origin: APP_URL, 
 			},
 			body: JSON.stringify({
 				invitationCode: invitationCode.trim(),
@@ -56,7 +58,7 @@ export const signupStaff = async (
 			message: data.message,
 			data: {
 				...data.data,
-				email: extractedEmail, // We explicitly pass the email back here
+				email: extractedEmail,
 			},
 		};
 	} catch (error: any) {
