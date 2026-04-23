@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -7,20 +9,20 @@ import {
   ChevronLeft, ChevronRight, Search
 } from 'lucide-react';
 import Image from 'next/image';
-import { useToast } from '../ui/toast'; 
+import { useToast } from '../ui/toast';
 import Link from 'next/link';
 import { useUser } from '@/context/UserContext'; 
 import { createDepartmentAction } from '@/actions/departments/createDepartment';
 import { editDepartmentAction } from '@/actions/departments/editDepartment';
 import { deleteDepartmentAction } from '@/actions/departments/deleteDepartment';
 import { getDepartmentsAction } from '@/actions/departments/getDepartment';
-import { getUsersAction } from '@/actions/users/getAllUsers'; 
-
+import { getUsersAction } from '@/actions/users/getAllUsers';
+ 
 type LeadStatus = 'not_assigned' | 'invite_sent' | 'active';
-
+ 
 interface Department {
   departmentId: string;
-  departmentName: string; 
+  departmentName: string;
   description: string;
   leadName: string | null;
   status: LeadStatus;
@@ -30,7 +32,7 @@ interface Department {
 function DeleteDepartmentModal({ isOpen, onClose, onConfirm, isLoading }: any) {
   if (!isOpen) return null;
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
       <div className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl animate-in fade-in zoom-in duration-200">
         <div className="flex items-center justify-center w-12 h-12 mx-auto mb-4 bg-red-100 rounded-full">
           <AlertCircle className="w-6 h-6 text-red-600" />
@@ -47,7 +49,7 @@ function DeleteDepartmentModal({ isOpen, onClose, onConfirm, isLoading }: any) {
     </div>
   );
 }
-
+ 
 const DepartmentPage = () => {
   const { realUser } = useUser();
   const { showToast } = useToast();
@@ -84,9 +86,9 @@ const DepartmentPage = () => {
         }),
         getUsersAction({ pageSize: 100 }), 
       ]);
-
+ 
       const userList = userRes?.data || [];
-
+ 
       if (deptRes.success) {
         // Filter: Keep only departments that match the logged-in user's organizationId
         const filteredDepts = deptRes.data.filter(
@@ -103,10 +105,10 @@ const DepartmentPage = () => {
             u.departmentId === deptId && 
             (u.userType === 'TEAMLEAD' || u.role === 'TEAMLEAD')
           );
-
+ 
           let foundLeadName = null;
           let calculatedStatus: LeadStatus = 'not_assigned';
-
+ 
           if (teamLeadUser) {
             foundLeadName = `${teamLeadUser.firstName || ''} ${teamLeadUser.lastName || ''}`.trim();
             const rawStatus = teamLeadUser.status?.toLowerCase() || '';
@@ -122,7 +124,7 @@ const DepartmentPage = () => {
             organizationId: item.organizationId
           };
         });
-
+ 
         setDepartments(normalized);
         
         // Logical view management
@@ -163,7 +165,10 @@ const DepartmentPage = () => {
       const res = await action;
       if (res?.message) {
         showToast(`Department ${editingId ? 'updated' : 'created'}`, "success");
-        setDepartmentName(''); setDescription(''); setEditingId(null); setCurrentLeadName(null);
+        setDepartmentName(''); 
+        setDescription(''); 
+        setEditingId(null); 
+        setCurrentLeadName(null);
         await loadData();
         setView('table');
       } else {
@@ -175,7 +180,7 @@ const DepartmentPage = () => {
       setIsSubmitting(false);
     }
   };
-
+ 
   const confirmDelete = async () => {
     if (!idToDelete) return;
     setIsSubmitting(true);
@@ -184,14 +189,18 @@ const DepartmentPage = () => {
       if (res?.message) {
         showToast("Department deleted", "success");
         await loadData();
+      } else if ((res as any)?.error) {
+        showToast((res as any).error, "error");
       }
+    } catch (error: any) {
+      showToast(error.message || "Delete failed", "error");
     } finally {
       setIsSubmitting(false);
       setIsDeleteModalOpen(false);
       setIdToDelete(null);
     }
   };
-
+ 
   const renderStatusBadge = (dept: Department) => {
     switch (dept.status) {
       case 'active':
@@ -247,7 +256,7 @@ const DepartmentPage = () => {
       </form>
     </div>
   );
-
+ 
   return (
     <div className="max-w-7xl mx-auto px-6 py-10">
       <DeleteDepartmentModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} onConfirm={confirmDelete} isLoading={isSubmitting} />
@@ -275,7 +284,7 @@ const DepartmentPage = () => {
         </div>
       </div>
 
-      <div className="bg-white border border-gray-200 rounded-[2rem] overflow-hidden shadow-sm flex flex-col min-h-[400px]">
+      <div className="bg-white border border-gray-200 rounded-4xl overflow-hidden shadow-sm flex flex-col min-h-100">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -343,7 +352,7 @@ const DepartmentPage = () => {
         </div>
 
         {totalItems > pageSize && (
-          <div className="px-10 py-6 border-t border-gray-100 flex items-center justify-between bg-white rounded-b-[2rem] mt-auto">
+          <div className="px-10 py-6 border-t border-gray-100 flex items-center justify-between bg-white rounded-b-4xl mt-auto">
              <p className="text-sm text-gray-500 font-medium italic">
               Showing <span className="text-gray-900 font-bold">{(currentPage - 1) * pageSize + 1} - {Math.min(currentPage * pageSize, totalItems)}</span> of <span className="text-gray-900 font-bold">{totalItems}</span>
             </p>

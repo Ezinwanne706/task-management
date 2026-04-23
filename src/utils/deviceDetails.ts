@@ -102,8 +102,8 @@ interface DeviceDetails {
   platform: string | undefined;
 }
 interface Location {
-  latitude: number;
-  longitude: number;
+	latitude: number;
+	longitude: number;
 }
 const GET_IP = process.env.NEXT_PUBLIC_API_GET_IP_ADDRESS_URL;
 export const getDeviceDetails = (): DeviceDetails => {

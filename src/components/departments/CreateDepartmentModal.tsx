@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 'use client';
 
@@ -23,7 +24,8 @@ export default function CreateDepartmentModal({ isOpen, onClose, onSuccess }: Cr
 		e.preventDefault();
 		setError('');
 
-		if (!departmentName.trim()) {
+		const trimmedName = departmentName.trim();
+		if (!trimmedName) {
 			setError('Department name is required');
 			return;
 		}
@@ -31,18 +33,25 @@ export default function CreateDepartmentModal({ isOpen, onClose, onSuccess }: Cr
 		setIsLoading(true);
 
 		try {
-			const response = await createDepartment(departmentName.trim(), description.trim());
+			console.log('📁 Creating department:', trimmedName);
+			const response = await createDepartment(trimmedName, description.trim());
+
+			console.log('📥 Create department response:', response);
 
 			if (response.status) {
-				showToast(`Department "${departmentName}" created successfully!`, 'success');
+				showToast(`Department "${trimmedName}" created successfully!`, 'success');
 				setDepartmentName('');
 				setDescription('');
-				onSuccess?.();
+				onSuccess?.(); // This will refresh the departments list
 				onClose();
+			} else {
+				throw new Error(response.message || 'Failed to create department');
 			}
 		} catch (err: any) {
-			setError(err.message || 'Failed to create department');
-			showToast(err.message || 'Failed to create department', 'error');
+			console.error('❌ Create department error:', err);
+			const errorMessage = err.message || 'Failed to create department';
+			setError(errorMessage);
+			showToast(errorMessage, 'error');
 		} finally {
 			setIsLoading(false);
 		}

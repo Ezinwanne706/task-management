@@ -87,9 +87,7 @@ export default function SignupStaffForm() {
         showToast('Account created! Please verify your email.', 'success');
         
         // Redirect to verify email page after 2 seconds
-        setTimeout(() => {
-          router.push(`/verify-email?email=${encodeURIComponent(userEmail)}&type=staff`);
-        }, 2000);
+        setTimeout(() => router.push(`/verify-email?email=${encodeURIComponent(userEmail)}&type=staff`), 2000);
       } else if (response.status && response.data && !response.data.email) {
         // Response has data but no email field
         console.warn('Response data missing email:', response.data);
@@ -169,7 +167,7 @@ export default function SignupStaffForm() {
 
         {error && (
           <div className="w-full mb-4 p-4 bg-red-50 border border-red-100 rounded-xl flex items-start gap-2 text-red-600 text-sm">
-            <AlertCircle size={16} className="mt-0.5 flex-shrink-0" />
+            <AlertCircle size={16} className="mt-0.5 shrink-0" />
             <span>{error}</span>
           </div>
         )}

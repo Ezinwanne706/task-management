@@ -1,3 +1,7 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable react-hooks/exhaustive-deps */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable react/no-unescaped-entities */
 'use client';
  
 import React, { useState, useEffect } from 'react';
@@ -18,10 +22,14 @@ interface InviteLeadProps {
     onClose: () => void;
     onSuccess?: () => void;
 }
- 
-// Helper function to format phone number
+
+const USER_TYPES = [
+    { value: 'MANAGEMENTSTAFF', label: 'Management Staff' },
+    { value: 'TEAMLEAD', label: 'Team Lead' },
+];
+
 const formatPhoneNumber = (phone: string): string => {
-    let cleaned = phone.replace(/\D/g, '');
+    const cleaned = phone.replace(/\D/g, '');
     if (cleaned.startsWith('0') && cleaned.length === 10) {
         return '+234' + cleaned.slice(1);
     }
@@ -51,10 +59,11 @@ const InviteLead: React.FC<InviteLeadProps> = ({
         lastName: '',
         email: '',
         phoneNumber: '',
+        userType: '',
         departmentId: '',
         roleId: '',
     });
- 
+
     const [departments, setDepartments] = useState<Department[]>([]);
     const [roles, setRoles] = useState<Role[]>([]);
     const [loadingData, setLoadingData] = useState(false);
@@ -64,7 +73,9 @@ const InviteLead: React.FC<InviteLeadProps> = ({
     const [showCreateRoleModal, setShowCreateRoleModal] = useState(false);
     const [showCreateDepartmentModal, setShowCreateDepartmentModal] = useState(false);
     const { inviteLead, loading, error } = useInviteTeamLead();
- 
+    const [isOtherRole, setIsOtherRole] = useState(false);
+    const [customRoleName, setCustomRoleName] = useState('');
+
     const loadData = async () => {
         setLoadingData(true);
         try {
@@ -87,59 +98,102 @@ const InviteLead: React.FC<InviteLeadProps> = ({
             setLoadingData(false);
         }
     };
- 
+
+    const handleRoleCreated = () => {
+        loadData();
+        setShowCreateRoleModal(false);
+    };
+
+    const handleDepartmentCreated = () => {
+        loadData();
+        setShowCreateDepartmentModal(false);
+    };
+
     useEffect(() => {
         if (isOpen) {
             loadData();
             setInviteError(null);
+            setIsOtherRole(false);
+            setCustomRoleName('');
         }
     }, [isOpen]);
- 
+
     const handleChange = (
         e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
     ) => {
         const { name, value } = e.target;
         setFormData((prev) => ({ ...prev, [name]: value }));
         setInviteError(null);
-        console.log(`📝 Form field changed: ${name} = ${value}`);
     };
- 
+
+    const handleRoleSelectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+        const value = e.target.value;
+        if (value === 'OTHER') {
+            setIsOtherRole(true);
+            setFormData((prev) => ({ ...prev, roleId: '' }));
+            setCustomRoleName('');
+        } else {
+            setIsOtherRole(false);
+            setFormData((prev) => ({ ...prev, roleId: value }));
+            setCustomRoleName('');
+        }
+        setInviteError(null);
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsSubmitting(true);
         setInviteError(null);
- 
-        console.log('📤 Submitting form with data:', formData);
- 
-        // Validate phone number
+
         const formattedPhone = formatPhoneNumber(formData.phoneNumber);
         const phoneRegex = /^\+[1-9][0-9]{9,14}$/;
         if (!phoneRegex.test(formattedPhone)) {
-            setInviteError(
-                'Please enter a valid phone number (e.g., +2348012345678 or 08012345678)',
-            );
+            setInviteError('Please enter a valid phone number (e.g., +2348012345678 or 08012345678)');
             setIsSubmitting(false);
             return;
         }
- 
+
+        if (!formData.userType) {
+            setInviteError('Please select a user type');
+            setIsSubmitting(false);
+            return;
+        }
+
         if (!formData.departmentId) {
             setInviteError('Please select a department');
             setIsSubmitting(false);
             return;
         }
- 
-        if (!formData.roleId) {
+
+        const finalRoleId = formData.roleId;
+        if (isOtherRole) {
+            if (!customRoleName.trim()) {
+                setInviteError('Please enter a custom role name');
+                setIsSubmitting(false);
+                return;
+            }
+            setInviteError('Please use the "Create New" button to add a new role, then select it from the dropdown');
+            setIsSubmitting(false);
+            return;
+        }
+
+        if (!finalRoleId) {
             setInviteError('Please select a role');
             setIsSubmitting(false);
             return;
         }
- 
+
         try {
             const result = await inviteLead({
-                ...formData,
+                firstName: formData.firstName,
+                lastName: formData.lastName,
+                email: formData.email,
                 phoneNumber: formattedPhone,
+                userType: formData.userType,
+                departmentId: formData.departmentId,
+                roleId: finalRoleId,
             });
- 
+
             if (result?.success) {
                 setShowSuccess(true);
                 showToast('Invitation sent successfully!', 'success');
@@ -148,9 +202,12 @@ const InviteLead: React.FC<InviteLeadProps> = ({
                     lastName: '',
                     email: '',
                     phoneNumber: '',
+                    userType: '',
                     departmentId: '',
                     roleId: '',
                 });
+                setIsOtherRole(false);
+                setCustomRoleName('');
                 onSuccess?.();
                 setTimeout(() => {
                     setShowSuccess(false);
@@ -176,21 +233,16 @@ const InviteLead: React.FC<InviteLeadProps> = ({
             lastName: '',
             email: '',
             phoneNumber: '',
+            userType: '',
             departmentId: '',
             roleId: '',
         });
+        setIsOtherRole(false);
+        setCustomRoleName('');
         setInviteError(null);
         onClose();
     };
- 
-    const handleDepartmentCreated = () => {
-        loadData();
-    };
- 
-    const handleRoleCreated = () => {
-        loadData();
-    };
- 
+
     return (
         <>
             {showSuccess && (
@@ -228,18 +280,14 @@ const InviteLead: React.FC<InviteLeadProps> = ({
                                 </h2>
                             </div>
                             <p className='text-gray-400'>
-                                Select a role and department, then invite team members.
+                                Select user type, role, and department, then invite team members.
                             </p>
                         </div>
- 
+
                         <form onSubmit={handleSubmit}>
-                            {/* Error Display */}
                             {inviteError && (
                                 <div className='mb-4 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2 text-red-600 text-sm'>
-                                    <AlertCircle
-                                        size={16}
-                                        className='mt-0.5 flex-shrink-0'
-                                    />
+                                    <AlertCircle size={16} className='mt-0.5 shrink-0' />
                                     <div>
                                         <p className='font-medium'>Invitation Failed</p>
                                         <p>{inviteError}</p>
@@ -269,10 +317,7 @@ const InviteLead: React.FC<InviteLeadProps> = ({
                                     />
                                 </div>
                                 <div>
-                                    <label
-                                        className='block text-gray-700 mb-1'
-                                        htmlFor='lastName'
-                                    >
+                                    <label className='block text-gray-700 mb-1' htmlFor='lastName'>
                                         Last Name <span className='text-red-500'>*</span>
                                     </label>
                                     <input
@@ -288,13 +333,9 @@ const InviteLead: React.FC<InviteLeadProps> = ({
                                     />
                                 </div>
                             </div>
- 
-                            {/* Email */}
+
                             <div className='mb-4'>
-                                <label
-                                    className='block text-gray-700 mb-1'
-                                    htmlFor='email'
-                                >
+                                <label className='block text-gray-700 mb-1' htmlFor='email'>
                                     Email Address <span className='text-red-500'>*</span>
                                 </label>
                                 <input
@@ -309,13 +350,9 @@ const InviteLead: React.FC<InviteLeadProps> = ({
                                     disabled={isSubmitting}
                                 />
                             </div>
- 
-                            {/* Phone Number */}
+
                             <div className='mb-4'>
-                                <label
-                                    className='block text-gray-700 mb-1'
-                                    htmlFor='phoneNumber'
-                                >
+                                <label className='block text-gray-700 mb-1' htmlFor='phoneNumber'>
                                     Phone Number <span className='text-red-500'>*</span>
                                 </label>
                                 <input
@@ -333,14 +370,35 @@ const InviteLead: React.FC<InviteLeadProps> = ({
                                     Enter Nigerian number (e.g., 08012345678 or +2348012345678)
                                 </p>
                             </div>
- 
-                            {/* Department Dropdown */}
+
+                            <div className='mb-4'>
+                                <label className='block text-gray-700 mb-1' htmlFor='userType'>
+                                    User Type <span className='text-red-500'>*</span>
+                                </label>
+                                <select
+                                    id='userType'
+                                    name='userType'
+                                    value={formData.userType}
+                                    onChange={handleChange}
+                                    className='w-full px-3 py-2 border border-gray-300 rounded-md text-black focus:ring-2 focus:ring-blue-500 focus:border-transparent'
+                                    required
+                                    disabled={isSubmitting || loadingData}
+                                >
+                                    <option value=''>Select User Type</option>
+                                    {USER_TYPES.map((type) => (
+                                        <option key={type.value} value={type.value}>
+                                            {type.label}
+                                        </option>
+                                    ))}
+                                </select>
+                                <p className='text-xs text-gray-400 mt-1'>
+                                    MANAGEMENTSTAFF → Management Portal | TEAMLEAD → Team Lead Portal
+                                </p>
+                            </div>
+
                             <div className='mb-4'>
                                 <div className='flex justify-between items-center mb-1'>
-                                    <label
-                                        className='block text-gray-700'
-                                        htmlFor='departmentId'
-                                    >
+                                    <label className='block text-gray-700' htmlFor='departmentId'>
                                         Department <span className='text-red-500'>*</span>
                                     </label>
                                     <button
@@ -366,10 +424,7 @@ const InviteLead: React.FC<InviteLeadProps> = ({
                                         <option disabled>Loading departments...</option>
                                     ) : (
                                         departments.map((dept) => (
-                                            <option
-                                                key={dept.id}
-                                                value={dept.id}
-                                            >
+                                            <option key={dept.id} value={dept.id}>
                                                 {dept.name}
                                             </option>
                                         ))
@@ -395,43 +450,48 @@ const InviteLead: React.FC<InviteLeadProps> = ({
                                         Create New
                                     </button>
                                 </div>
+
                                 <select
                                     id='roleId'
                                     name='roleId'
-                                    value={formData.roleId}
-                                    onChange={handleChange}
+                                    value={isOtherRole ? 'OTHER' : formData.roleId}
+                                    onChange={handleRoleSelectChange}
                                     className='w-full px-3 py-2 border border-gray-300 rounded-md text-black focus:ring-2 focus:ring-blue-500 focus:border-transparent'
-                                    required
+                                    required={!isOtherRole}
                                     disabled={isSubmitting || loadingData}
                                 >
                                     <option value=''>Select Role</option>
-                                    {loadingData ? (
-                                        <option disabled>Loading roles...</option>
-                                    ) : (
-                                        roles.map((role) => (
-                                            <option
-                                                key={role.id}
-                                                value={role.id}
-                                            >
-                                                {role.name} {role.name === 'MANAGEMENT' ? '(Admin Access → /signup)' : role.name === 'TEAM_LEAD' ? '(Staff Access → /complete-setup)' : ''}
-                                            </option>
-                                        ))
-                                    )}
+                                    {roles.map((role) => (
+                                        <option key={role.id} value={role.id}>
+                                            {role.name}
+                                        </option>
+                                    ))}
+                                    <option value='OTHER' className='font-bold text-blue-600'>
+                                        + Other (Create new role)
+                                    </option>
                                 </select>
+
+                                {isOtherRole && (
+                                    <div className='mt-2 p-3 bg-blue-50 border border-blue-200 rounded-md'>
+                                        <p className='text-xs text-blue-700'>
+                                            💡 To add a new role, click the <strong>"Create New"</strong> button above. 
+                                            Once created, it will appear in this dropdown automatically.
+                                        </p>
+                                    </div>
+                                )}
+
+                                <p className='text-xs text-gray-400 mt-1'>
+                                    The role determines what permissions the user will have
+                                </p>
                             </div>
- 
-                            {/* Loading indicator */}
+
                             {loadingData && (
                                 <div className='mb-4 p-3 bg-blue-50 text-blue-700 rounded-md text-sm flex items-center gap-2'>
-                                    <Loader2
-                                        className='animate-spin'
-                                        size={16}
-                                    />
+                                    <Loader2 className='animate-spin' size={16} />
                                     Loading departments and roles...
                                 </div>
                             )}
- 
-                            {/* Buttons */}
+
                             <div className='flex justify-end gap-3 pt-4 border-t'>
                                 <button
                                     type='button'
@@ -451,8 +511,9 @@ const InviteLead: React.FC<InviteLeadProps> = ({
                                         !formData.lastName ||
                                         !formData.email ||
                                         !formData.phoneNumber ||
+                                        !formData.userType ||
                                         !formData.departmentId ||
-                                        !formData.roleId
+                                        (!isOtherRole && !formData.roleId)
                                     }
                                 >
                                     {isSubmitting ? (

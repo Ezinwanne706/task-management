@@ -3,7 +3,6 @@
 
 'use server';
 
-import { fetchData } from '@/utils/fetchData';
 import { cookies } from 'next/headers';
 
 export interface UpdateRolePayload {
@@ -27,45 +26,55 @@ export async function updateRoleAction(payload: UpdateRolePayload): Promise<Upda
 
 		const cookieStore = await cookies();
 		const token = cookieStore.get('accessToken')?.value;
-		const orgId = cookieStore.get('organizationId')?.value || 'OR-ASK0241SCP0HTF';
+		const orgId = cookieStore.get('organizationId')?.value || 'O-8MK40T3K62';
 
+		if (!token) {
+			throw new Error('No access token found');
+		}
+
+		// FIXED: Use 'name' instead of 'orgName' - matches your working payload
 		const requestBody = {
-			orgId,
+			orgId: orgId,
 			roleId: payload.roleId,
-			orgName: payload.name,
+			name: payload.name.toUpperCase(),
 		};
 
 		const endpoint = `${BASE_URL}/api/v1/UserManagement/role/update-role`;
 		console.log('📍 Updating role:', endpoint);
+		console.log('📦 Request body:', requestBody);
 
-		const response = await fetchData<{
-			status: boolean;
-			message: string;
-		}>(endpoint, {
+		const response = await fetch(endpoint, {
 			method: 'PUT',
+			headers: {
+				'Content-Type': 'application/json',
+				'Authorization': `Bearer ${token}`,
+			},
 			body: JSON.stringify(requestBody),
 		});
 
-		if (!response) {
+		const data = await response.json();
+		console.log('📡 Update role response:', data);
+
+		if (!response.ok) {
 			return {
 				success: false,
 				status: false,
-				message: 'No response from server',
+				message: data.message || 'Failed to update role',
 			};
 		}
 
-		if (!response.status) {
+		if (data.status === true) {
 			return {
-				success: false,
-				status: false,
-				message: response.message || 'Failed to update role',
+				success: true,
+				status: true,
+				message: data.message || 'Role updated successfully',
 			};
 		}
 
 		return {
-			success: true,
-			status: true,
-			message: response.message || 'Role updated successfully',
+			success: false,
+			status: false,
+			message: data.message || 'Failed to update role',
 		};
 	} catch (error: any) {
 		console.error('Update role error:', error);

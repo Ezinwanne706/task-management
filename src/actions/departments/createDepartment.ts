@@ -2,8 +2,8 @@ import { fetchData } from '@/utils/fetchData';
 import Cookies from "js-cookie";
 
 export interface CreateDepartmentPayload {
-  departmentName: string;
-  description?: string;
+	departmentName: string;
+	description?: string;
 }
 
 

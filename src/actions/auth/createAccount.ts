@@ -26,8 +26,9 @@ export const createAccount = async (
 	try {
 		console.log('📝 Creating account for:', payload.email);
 
-		const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
-
+		const BASE_URL =
+			process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL ??
+			'https://protrack-reporting.staging.redpay.africa';
 		if (!BASE_URL) {
 			throw new Error('Authentication API base URL not configured');
 		}
@@ -55,7 +56,9 @@ export const createAccount = async (
 		console.error('❌ Create account error:', error);
 
 		if (error.message?.includes('Email address is already taken')) {
-			throw new Error('This email is already registered. Please use a different email or login.');
+			throw new Error(
+				'This email is already registered. Please use a different email or login.',
+			);
 		}
 		if (error.message?.includes('timeout')) {
 			throw new Error('Request timeout. Please check your connection.');
