@@ -5,7 +5,6 @@ import { useUser } from "@/context/UserContext";
 import { getProjectsAction } from "@/actions/projects/getProject";
 import { getTasksAction } from "@/actions/tasks/getAllTask";
 import { getMembers } from "@/actions/members/getMembers";
-import { getUsersAction } from "@/actions/users/getAllUsers";
 import { Loader2 } from "lucide-react";
 
 const getProgressColor = (progress: number) => {
@@ -23,27 +22,33 @@ export const ProjectInsightsCard = () => {
 
   useEffect(() => {
     const fetchAllData = async () => {
-      if (!realUser?.userId) return;
+      // Ensure we have both user ID and Org ID before fetching
+      if (!realUser?.userId || !realUser?.organizationId) return;
+      
       setIsLoading(true);
       try {
-        const [projRes, taskRes, _usersRes] = await Promise.all([
-          getProjectsAction(),
+        const [projRes, taskRes] = await Promise.all([
+          getProjectsAction(), // Assuming this returns all, we filter below
           getTasksAction({}),
-          getUsersAction(),
         ]);
 
         if (projRes.success && projRes.data) {
-          const projectList = projRes.data;
-          setProjects(projectList);
+          // Filter projects by Organization ID immediately
+          const filteredByOrg = projRes.data.filter(
+            (p: any) => String(p.organizationId) === String(realUser.organizationId)
+          );
           
-          const memberPromises = projectList.map((p: any) => getMembers(p.id));
+          setProjects(filteredByOrg);
+          
+          // Only fetch members for projects within the same organization
+          const memberPromises = filteredByOrg.map((p: any) => getMembers(p.id));
           const memberResults = await Promise.all(memberPromises);
           
           const newMap: Record<string, string[]> = {};
-          projectList.forEach((p: any, index: number) => {
+          filteredByOrg.forEach((p: any, index: number) => {
             const res = memberResults[index];
             newMap[p.id] = res?.success 
-                ? res.data.map((m: any) => m.userId || m.id) 
+                ? (res.data.projectMembers || res.data).map((m: any) => m.userId || m.id) 
                 : [];
           });
           
@@ -59,22 +64,29 @@ export const ProjectInsightsCard = () => {
     };
 
     fetchAllData();
-  }, [realUser?.userId]);
+  }, [realUser?.userId, realUser?.organizationId]);
 
   const projectProgressData = useMemo(() => {
-    if (!realUser?.userId) return [];
+    if (!realUser?.userId || !realUser?.organizationId) return [];
 
     return projects
       .filter((project) => {
+        // 1. Must match Organization ID
+        const isSameOrg = String(project.organizationId) === String(realUser.organizationId);
+        // 2. User must be a member of the project
         const memberIds = projectMembersMap[project.id] || [];
-        return memberIds.includes(realUser.userId);
+        const isMember = memberIds.includes(realUser.userId);
+        
+        return isSameOrg && isMember;
       })
       .map((project) => {
         const projectTasks = allTasks.filter((t) => t.projectId === project.id);
         const totalTasks = projectTasks.length;
-        const completedTasks = projectTasks.filter(
-          (t) => t.taskStatus === "COMPLETED"
-        ).length;
+        
+        const completedTasks = projectTasks.filter((t) => {
+            const status = (t.taskStatus || t.status || "").toUpperCase();
+            return status === "COMPLETED" || status === "DONE";
+        }).length;
 
         const progress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
@@ -85,7 +97,7 @@ export const ProjectInsightsCard = () => {
         };
       })
       .slice(0, 3);
-  }, [projects, allTasks, projectMembersMap, realUser?.userId]);
+  }, [projects, allTasks, projectMembersMap, realUser?.userId, realUser?.organizationId]);
 
   if (isLoading) {
     return (
@@ -104,12 +116,10 @@ export const ProjectInsightsCard = () => {
       <div className="space-y-6">
         {projectProgressData.map((project) => (
           <div key={project.id} className="flex items-center justify-between gap-4">
-            {/* Project Title fetched from DB */}
             <span className="text-[14px] font-medium text-[#5D5D5D] whitespace-nowrap min-w-[150px] truncate">
               {project.displayTitle}
             </span>
 
-            {/* Progress bar with maintained color logic */}
             <div className="w-32 bg-[#F3F4F6] rounded-full h-[8px] overflow-hidden shrink-0">
               <div
                 className="h-full rounded-full transition-all duration-500 ease-out"
@@ -120,7 +130,6 @@ export const ProjectInsightsCard = () => {
               />
             </div>
 
-            {/* Percentage display */}
             <span className="text-[14px] font-bold text-[#3D3D3D] w-10 text-right shrink-0">
               {project.progress}%
             </span>
@@ -128,7 +137,9 @@ export const ProjectInsightsCard = () => {
         ))}
         
         {projectProgressData.length === 0 && (
-          <p className="text-gray-400 text-sm py-4 text-center">No projects assigned to you.</p>
+          <div className="py-8 text-center border-2 border-dashed border-gray-50 rounded-2xl">
+            <p className="text-gray-400 text-sm font-medium">No projects found for your organization.</p>
+          </div>
         )}
       </div>
     </div>

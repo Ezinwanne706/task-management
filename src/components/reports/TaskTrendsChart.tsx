@@ -43,10 +43,26 @@ export const TaskTrendsChart = ({ userId }: TaskTrendsChartProps) => {
             if (!userId) return;
             setIsLoading(true);
             try {
-                const res = await getTasksAction({ assigneeId: userId });
+                // Fetch a large enough set to show history
+                const res = await getTasksAction({ pageSize: 100 });
                 
-                if (res.success) {
-                    setTasks(res.data);
+                if (res.success && Array.isArray(res.data)) {
+                    /**
+                     * OWNERSHIP LOGIC:
+                     * Account for Personal (createdBy) and Project (assignees array)
+                     */
+                    const ownedTasks = res.data.filter((t: any) => {
+                        const isProject = !!t.projectId || t.taskType === 'PROJECT';
+                        if (isProject) {
+                            const inAssignees = Array.isArray(t.assignees) && 
+                                t.assignees.some((a: any) => String(a.userId || a.id) === String(userId));
+                            const isDirectAssignee = String(t.assigneeId) === String(userId);
+                            return inAssignees || isDirectAssignee;
+                        }
+                        // Personal task check
+                        return String(t.createdBy) === String(userId);
+                    });
+                    setTasks(ownedTasks);
                 }
             } catch (error) {
                 console.error("Error fetching tasks for trends:", error);
@@ -59,7 +75,11 @@ export const TaskTrendsChart = ({ userId }: TaskTrendsChartProps) => {
 
     const chartData = useMemo(() => {
         const filteredTasks = tasks.filter((task) => {
-            return task.taskStatus?.toUpperCase() === filter.toUpperCase();
+            // Mapping UI filter to actual task properties
+            const status = task.taskStatus?.toUpperCase();
+            if (filter === 'COMPLETED') return !!task.isCompleted || status === 'DONE';
+            if (filter === 'OVERDUE') return !!task.overdue;
+            return status === filter;
         });
 
         const range = view === 'weekly' ? 14 : 6;
@@ -70,7 +90,6 @@ export const TaskTrendsChart = ({ userId }: TaskTrendsChartProps) => {
             const end = view === 'weekly' ? endOfWeek(date) : endOfMonth(date);
             
             const count = filteredTasks.filter((task) => {
-                
                 const rawDate = task.updatedAt || task.createdAt;
                 if (!rawDate) return false;
                 

@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 import { useEffect, useState, useMemo } from 'react';
 import { ChevronDown, Loader2 } from 'lucide-react';
+import { useUser } from '@/context/UserContext'; // Added context import
 import { getProjectsAction } from '@/actions/projects/getProject';
 import { getTasksAction } from '@/actions/tasks/getAllTask'; 
 import { 
@@ -23,12 +24,12 @@ import {
     endOfWeek,
     endOfMonth,
     max,
-    parseISO
 } from 'date-fns';
 
 type ProjectFilter = 'COMPLETED' | 'ON_GOING';
 
 export const ProjectTrends = () => {
+    const { realUser } = useUser(); // Access realUser for org filtering
     const [view, setView] = useState<'weekly' | 'monthly'>('weekly');
     const [filter, setFilter] = useState<ProjectFilter>('COMPLETED');
     const [projects, setProjects] = useState<any[]>([]);
@@ -39,6 +40,9 @@ export const ProjectTrends = () => {
     useEffect(() => {
         setMounted(true);
         const fetchData = async () => {
+            // Only fetch if we have an organization ID
+            if (!realUser?.organizationId) return;
+
             setIsLoading(true);
             try {
                 const [projRes, taskRes] = await Promise.all([
@@ -46,7 +50,14 @@ export const ProjectTrends = () => {
                     getTasksAction({}) 
                 ]);
 
-                if (projRes.success) setProjects(projRes.data);
+                if (projRes.success) {
+                    // Filter projects by organizationId
+                    const filteredProjects = projRes.data.filter(
+                        (p: any) => String(p.organizationId) === String(realUser.organizationId)
+                    );
+                    setProjects(filteredProjects);
+                }
+                
                 if (taskRes.success) setAllTasks(taskRes.data);
             } catch (error) {
                 console.error("Error fetching project trends:", error);
@@ -55,13 +66,17 @@ export const ProjectTrends = () => {
             }
         };
         fetchData();
-    }, []);
+    }, [realUser?.organizationId]); // Dependency on organizationId
 
     const chartData = useMemo(() => {
         const processedProjects = projects.map(project => {
             const projectTasks = allTasks.filter(t => t.projectId === project.id);
             
-            const isAllFinished = projectTasks.length > 0 && projectTasks.every(t => t.taskStatus === 'COMPLETED');
+            // Checking for 'COMPLETED' or 'DONE' based on common status patterns
+            const isAllFinished = projectTasks.length > 0 && projectTasks.every(t => {
+                const status = (t.taskStatus || t.status || "").toUpperCase();
+                return status === 'COMPLETED' || status === 'DONE';
+            });
             
             if (filter === 'COMPLETED') {
                 if (!isAllFinished) return null;
@@ -71,7 +86,7 @@ export const ProjectTrends = () => {
                 if (isAllFinished) return null;
                 return { trendDate: new Date(project.createdAt) };
             }
-        }).filter(Boolean);
+        }).filter((p): p is { trendDate: Date } => p !== null);
 
         const range = view === 'weekly' ? 14 : 6;
         
@@ -109,7 +124,7 @@ export const ProjectTrends = () => {
                     <h3 className='text-xl sm:text-[22px] font-medium text-[#1E1E1E]'>Projects Trends</h3>
                     <div className='flex items-center gap-1 text-sm sm:text-[18px] text-[#888888] mt-1 lowercase font-medium'>
                         showing:
-                        <div className="relative inline-block">
+                        <div className="relative inline-block ml-1">
                             <select 
                                 value={filter}
                                 onChange={(e) => setFilter(e.target.value as ProjectFilter)}

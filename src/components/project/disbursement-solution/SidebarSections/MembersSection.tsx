@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { ChevronDown, ChevronUp, Plus, X, Loader2, Check, Trash2 } from "lucide-react";
+import { Plus, X, Loader2, Check } from "lucide-react";
 import HydrationSafeButton from "@/components/ui/HydrationSafeButton";
 import toast from "react-hot-toast";
 
@@ -22,7 +22,9 @@ export default function MembersSection({
   projectId,
   maxDisplay = 4,
 }: MembersSectionProps) {
-  const { refreshProjects } = useProjects();
+  // Pull projects from context to find the current project's organizationId
+  const { refreshProjects, projects } = useProjects();
+  
   const [showAll, setShowAll] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
   const [userInput, setUserInput] = useState("");
@@ -33,6 +35,12 @@ export default function MembersSection({
   const [isFetchingMembers, setIsFetchingMembers] = useState(true);
   const [systemUsers, setSystemUsers] = useState<User[]>([]);
   const [departments, setDepartments] = useState<any[]>([]);
+
+  // Find current project data to get its organizationId
+  const currentProject = useMemo(() => 
+    projects.find(p => p.id === projectId), 
+    [projects, projectId]
+  );
 
   useEffect(() => {
     async function loadData() {
@@ -71,9 +79,17 @@ export default function MembersSection({
 
   const availableUsers = useMemo(() => {
     const existingUserIds = projectMembers.map(m => m.userId);
+    const projectOrgId = currentProject?.organizationId;
     
     return systemUsers
-      .filter(u => !existingUserIds.includes(u.id) && !existingUserIds.includes(u.userId))
+      .filter(u => {
+        // 1. Filter out users already in the project
+        const isNotMember = !existingUserIds.includes(u.id) && !existingUserIds.includes(u.userId);
+        // 2. Filter by same Organization ID as the project
+        const isSameOrg = String(u.organizationId) === String(projectOrgId);
+        
+        return isNotMember && isSameOrg;
+      })
       .map(u => {
         const dept = departments.find(d => d.id === u.departmentId);
         return {
@@ -81,7 +97,7 @@ export default function MembersSection({
           deptName: dept ? (dept.name || dept.departmentName) : "General"
         };
       });
-  }, [systemUsers, projectMembers, departments]);
+  }, [systemUsers, projectMembers, departments, currentProject]);
 
   const allMembersData = useMemo(() => {
     return projectMembers.map((m) => {
@@ -120,13 +136,12 @@ export default function MembersSection({
     );
 
     if (!matchedUser) {
-      toast.error("User not found or already in project");
+      toast.error("User not found in this organization or already in project");
       setIsLoading(false);
       return;
     }
 
     try {
-      // FIX: Added 'as any' to bypass the 'unknown' type error during build
       const response = await addMember(projectId, { userIds: [matchedUser.id] }) as any;
       if (response.status || response.success) {
         toast.success(`Member added`);
@@ -144,11 +159,8 @@ export default function MembersSection({
 
   const handleDelete = async (userId: string) => {
     setIsDeletingId(userId);
-    
     try {
-      // FIX: Added 'as any' to allow accessing status/success/statusCode on the unknown response
       const response = await deleteMember(projectId, { userIds: [userId] }) as any;
-      
       if (response.status || response.success || response.statusCode === 200) {
         toast.success("Member removed");
         await loadProjectMembers();
@@ -175,14 +187,15 @@ export default function MembersSection({
           {isFetchingMembers && <Loader2 size={12} className="animate-spin text-gray-400" />}
         </div>
 
-        <button
+        {/* Using HydrationSafeButton for the toggle */}
+        <HydrationSafeButton
           onClick={() => setIsAdding(!isAdding)}
           className={`p-1.5 rounded-lg border transition-all active:scale-95 ${
             isAdding ? "bg-red-50 border-red-100 text-red-500" : "border-gray-200 text-gray-500 hover:bg-gray-50"
           }`}
         >
           {isAdding ? <X size={18} /> : <Plus size={18} />}
-        </button>
+        </HydrationSafeButton>
       </div>
 
       {isAdding && (
@@ -205,13 +218,15 @@ export default function MembersSection({
                 />
               ))}
             </datalist>
-            <button
+            
+            {/* Using HydrationSafeButton for the add action */}
+            <HydrationSafeButton
               onClick={handleAddMember}
               disabled={isLoading}
-              className="bg-blue-600 text-white p-2 rounded-xl"
+              className="bg-blue-600 text-white p-2 rounded-xl flex items-center justify-center min-w-[36px]"
             >
               {isLoading ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
-            </button>
+            </HydrationSafeButton>
           </div>
         </div>
       )}
@@ -234,13 +249,14 @@ export default function MembersSection({
                 </div>
               </div>
               
-              <button
+              {/* Using HydrationSafeButton for the delete action */}
+              <HydrationSafeButton
                 onClick={() => handleDelete(member.id)}
                 disabled={isDeletingId === member.id}
                 className="p-1 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-md transition-all opacity-0 group-hover:opacity-100"
               >
                 {isDeletingId === member.id ? <Loader2 size={14} className="animate-spin" /> : <X size={14} />}
-              </button>
+              </HydrationSafeButton>
             </div>
           ))
         ) : !isFetchingMembers && (
@@ -252,12 +268,13 @@ export default function MembersSection({
 
       {allMembersData.length > maxDisplay && (
         <div className="mt-6 pt-4 border-t border-gray-50 text-center">
-          <button
+          {/* Using HydrationSafeButton for the Show More action */}
+          <HydrationSafeButton
             onClick={() => setShowAll(!showAll)}
-            className="text-[10px] font-black text-gray-400 hover:text-blue-600 uppercase tracking-widest"
+            className="text-[10px] font-black text-gray-400 hover:text-blue-600 uppercase tracking-widest bg-transparent border-none"
           >
             {showAll ? "Show Less" : `+${remainingCount} More Members`}
-          </button>
+          </HydrationSafeButton>
         </div>
       )}
     </div>

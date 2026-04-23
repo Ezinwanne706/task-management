@@ -8,6 +8,7 @@ import { useProjects } from '@/context/ProjectContext';
 import { useRouter } from 'next/navigation';
 import { useNextStep } from 'nextstepjs';
 import { useEffect, useMemo, useState } from 'react';
+import { useUser } from '@/context/UserContext'; 
 
 interface ProjectDashboardProps {
   activeTab: 'all' | 'my';
@@ -16,6 +17,7 @@ interface ProjectDashboardProps {
 
 export default function ProjectDashboard({ activeTab, setActiveTab }: ProjectDashboardProps) {
   const { projects, isLoading } = useProjects();
+  const { realUser } = useUser(); 
   const router = useRouter();
   
   const [currentUser, setCurrentUser] = useState<{ id: string; email: string } | null>(null);
@@ -40,6 +42,11 @@ export default function ProjectDashboard({ activeTab, setActiveTab }: ProjectDas
   const filteredProjects = useMemo(() => {
     let result = Array.isArray(projects) ? projects : [];
 
+    // --- ORGANIZATION FILTER ---
+    if (realUser?.organizationId) {
+      result = result.filter(p => p.organizationId === realUser.organizationId);
+    }
+
     if (activeTab === 'my' && currentUser) {
       result = result.filter(p => 
         p.teamLeads?.includes(currentUser.id) || p.teamLeads?.includes(currentUser.email)
@@ -53,7 +60,7 @@ export default function ProjectDashboard({ activeTab, setActiveTab }: ProjectDas
     }
     
     return result;
-  }, [projects, activeTab, currentUser, priorityFilter]);
+  }, [projects, activeTab, currentUser, priorityFilter, realUser?.organizationId]);
 
   const totalPages = Math.ceil(filteredProjects.length / projectsPerPage);
   const currentProjects = filteredProjects.slice(
@@ -108,7 +115,7 @@ export default function ProjectDashboard({ activeTab, setActiveTab }: ProjectDas
       {/* Tabs */}
       <div className='mb-6 flex gap-6 '>
         <button onClick={() => setActiveTab('all')} className={`pb-3 text-sm font-semibold relative ${activeTab === 'all' ? 'text-blue-600' : 'text-gray-500'}`}>
-          All Projects ({projects.length})
+          All Projects ({filteredProjects.length})
           {activeTab === 'all' && <div className='absolute bottom-0 left-0 w-full h-0.5 bg-blue-600' />}
         </button>
         {/* <button onClick={() => setActiveTab('my')} className={`pb-3 text-sm font-semibold relative ${activeTab === 'my' ? 'text-blue-600' : 'text-gray-500'}`}>

@@ -1,25 +1,23 @@
 'use client';
 
 import React, { useState, useEffect, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation'; // Added this
+import { useSearchParams } from 'next/navigation'; 
 import LeadsStatus from './LeadsStatus';
 import InviteLead from './InviteTeamLead'; 
 
 const TeamLeadsContent: React.FC = () => {
-  const searchParams = useSearchParams(); // Hook to read URL
+  const searchParams = useSearchParams(); 
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [refreshKey, setRefreshKey] = useState<number>(0);
   const [mounted, setMounted] = useState(false);
 
-  // Handle detection of autoOpen from URL
   useEffect(() => {
     setMounted(true);
-    
-    // Check if URL has ?autoOpen=true
+
     if (searchParams.get('autoOpen') === 'true') {
       setIsModalOpen(true);
     }
-  }, [searchParams]); // Runs when component mounts or URL changes
+  }, [searchParams]); 
 
   const handleInviteSuccess = () => {
     setRefreshKey(prev => prev + 1);
