@@ -104,14 +104,6 @@
 
 //  }
   
-  
-   
-    
-
-  
-   
-
- 
 
 
 import { fetchData } from '@/utils/fetchData';
@@ -120,7 +112,7 @@ import Cookies from "js-cookie"
 export interface GetUsersParams {
   currentPage?: number;
   pageSize?: number;
-  search?: string; // Searches email, firstName, lastName
+  search?: string; 
   status?: 'PENDING' | 'INACTIVE' | 'ACTIVE' | 'SUSPENDED' | 'SUCCESSFUL' | 'FAILED';
   userType?: 'PLATFORMSTAFF' | 'ORGANIZATIONSTAFF' | 'USER' | 'ORGANIZATION';
   organizationId?: string;
@@ -144,6 +136,7 @@ export interface User {
 
 export async function getUsersAction(params: GetUsersParams = {}) {
   try {
+
     const BASE_URL = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
     
     const query = new URLSearchParams();

@@ -2,10 +2,10 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import {
-  ListTodo,Plus,MoreVertical,Flag,Trash2,Edit2,Search,X,Loader2,
+  ListTodo, Plus, MoreVertical, Flag, Trash2, Edit2, Search, Loader2,
 } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
-import { usePathname } from "next/navigation";
+import { isAfter, startOfDay } from "date-fns";
 
 import CreateNewTask from "@/components/modal/CreateNewTask";
 
@@ -21,8 +21,7 @@ import { useUser } from "@/context/UserContext";
 
 export default function TasksSection({ projectId }: { projectId: string }) {
   const { showToast } = useToast();
-  const pathname = usePathname();
-  const { realUser } = useUser(); // Get authenticated user
+  const { realUser } = useUser(); 
 
   const [tasks, setTasks] = useState<any[]>([]);
   const [systemUsers, setSystemUsers] = useState<User[]>([]);
@@ -71,11 +70,9 @@ export default function TasksSection({ projectId }: { projectId: string }) {
           const mappedMembers = (membersRes.data || []).map((m: any) => {
             const userId = m.userId || m.id;
             const userMatch = usersRes.data?.find((u: any) => u.id === userId);
-            const fName = userMatch?.firstName || m.user?.firstName || "";
-            const lName = userMatch?.lastName || m.user?.lastName || "";
             return {
               id: userId,
-              name: `${fName} ${lName}`.trim() || m.email || "Unknown Member",
+              name: userMatch ? `${userMatch.firstName} ${userMatch.lastName}` : (m.user?.firstName || "Member"),
             };
           });
           setProjectMembers(mappedMembers);
@@ -93,18 +90,8 @@ export default function TasksSection({ projectId }: { projectId: string }) {
     loadData();
   }, [loadData]);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (searchQuery) {
-        loadData(true);
-      }
-    }, 500);
-    return () => clearTimeout(timer);
-  }, [searchQuery, loadData]);
-
   const hydratedTasks = useMemo(() => {
-    const me = systemUsers.find(u => u.id === currentUserId);
-    const myName = me ? `${me.firstName} ${me.lastName}` : "Me";
+    const today = startOfDay(new Date());
 
     return tasks.map((task) => {
       const assigneeId =
@@ -112,13 +99,13 @@ export default function TasksSection({ projectId }: { projectId: string }) {
         task.userId || 
         task.assigneeIds?.[0] ||
         task.assignees?.[0]?.userId ||
-        task.assignees?.[0]?.id ||
-        task.creatorId; 
+        task.assignees?.[0]?.id;
 
-      let owner = { name: "You", avatar: null };
-      
-      if (currentUserId && assigneeId === currentUserId) {
-        owner = { name: myName, avatar: null };
+      let owner = { name: "Unassigned", avatar: null };
+      let displayStatus = task.taskStatus || "TO_DO";
+
+      if (showOnlyMyTasks) {
+        owner = { name: "You", avatar: null };
       } else if (assigneeId) {
         const match = projectMembers.find((m) => m.id === assigneeId) || 
                       systemUsers.find((u) => u.id === assigneeId);
@@ -129,32 +116,29 @@ export default function TasksSection({ projectId }: { projectId: string }) {
           };
         }
       }
-      
-      if (owner.name === "Unassigned" && task.user) {
-        owner = {
-            name: `${task.user.firstName || ''} ${task.user.lastName || ''}`.trim() || task.user.name || "Member",
-            avatar: task.user.avatar || null
-        };
+
+      if (displayStatus !== "COMPLETED" && task.deadline) {
+        const taskDeadline = startOfDay(new Date(task.deadline));
+        if (isAfter(today, taskDeadline)) {
+          displayStatus = "OVERDUE";
+        }
       }
 
-      return { ...task, owner };
+      return { ...task, owner, displayStatus };
     });
-  }, [tasks, projectMembers, systemUsers, currentUserId]);
+  }, [tasks, projectMembers, systemUsers, currentUserId, showOnlyMyTasks]);
 
-  const handleFormSubmit = async (data: any, selectedUserIds?: string[]) => {
-    if (!currentUserId) {
-        showToast("Session expired. Please log in.", "error");
-        return;
-    }
-
+  const handleFormSubmit = async (data: any) => {
+    if (!currentUserId) return;
     try {
       const payload: CreateTaskPayload = {
-        ...data,
-        title: data.task || data.title,
-        projectId,
+        title: data.title || data.task,
+        description: data.description || " ",
+        deadline: data.deadline,
+        taskStatus: data.taskStatus || "TO_DO",
+        taskPriority: data.taskPriority || "LOW",
         taskType: "PROJECT",
-        taskStatus: editingTask ? data.taskStatus : "TO_DO",
-        createdBy: currentUserId, 
+        projectId: projectId,
       };
 
       const res: any = editingTask 
@@ -163,16 +147,10 @@ export default function TasksSection({ projectId }: { projectId: string }) {
 
       if (res?.success || res?.status) {
         const finalId = res.data?.id || editingTask?.id;
-        
-        const assignees = selectedUserIds?.length 
-            ? selectedUserIds 
-            : [currentUserId];
-
-        if (finalId) {
-          await assignTaskAction(finalId, assignees, pathname);
+        if (finalId && data.assigneeIds?.length > 0) {
+          await assignTaskAction(finalId, { userIds: data.assigneeIds });
         }
-
-        showToast("Success", "success");
+        showToast(editingTask ? "Task updated" : "Task created", "success");
         setIsModalOpen(false);
         setEditingTask(null);
         loadData(true);
@@ -181,15 +159,6 @@ export default function TasksSection({ projectId }: { projectId: string }) {
       showToast("Error saving task", "error");
     }
   };
-  
-  const filteredTasks = useMemo(() => {
-    if (showOnlyMyTasks) {
-      return hydratedTasks.filter((task) =>
-        task.title?.toLowerCase().includes(searchQuery.toLowerCase())
-      );
-    }
-    return hydratedTasks;
-  }, [hydratedTasks, searchQuery, showOnlyMyTasks]);
 
   const getStatusStyle = (status: string) => {
     switch (status?.toUpperCase()) {
@@ -203,8 +172,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
   const getPriorityStyle = (priority: string) => {
     switch (priority?.toUpperCase()) {
       case "HIGH": return "text-[#D92D20] bg-[#FFF1F0] border-[#FEE2E2]";
-      case "MEDIUM":
-      case "MID": return "text-[#B54708] bg-[#FFFAEB] border-[#FEF0C7]";
+      case "MEDIUM": return "text-[#B54708] bg-[#FFFAEB] border-[#FEF0C7]";
       default: return "text-[#027A48] bg-[#ECFDF3] border-[#D1FADF]";
     }
   };
@@ -222,47 +190,40 @@ export default function TasksSection({ projectId }: { projectId: string }) {
     }
   };
 
+  const filteredTasks = useMemo(() => {
+    return hydratedTasks.filter((task) =>
+      task.title?.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [hydratedTasks, searchQuery]);
+
   return (
-    <div className="bg-white border border-white overflow-hidden ">
+    <div className="bg-white border border-gray-100 overflow-hidden rounded-xl">
       <div className="p-6">
         <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-[#3B82F6] rounded-lg text-white">
               <ListTodo size={20} />
             </div>
-            <h2 className="text-xl font-bold text-[#101828]">All Tasks</h2>
+            <h2 className="text-xl font-bold text-[#101828]">Project Tasks</h2>
           </div>
-
           <div className="flex items-center gap-3 w-full sm:w-auto">
             <div className="relative flex items-center">
                <Search className="absolute left-3 text-gray-400" size={16} />
                <input 
-                type="text" 
-                placeholder="Search tasks..." 
-                className="pl-9 pr-4 py-2 border border-gray-200 rounded-lg text-sm outline-none w-48 focus:border-blue-500"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                type="text" placeholder="Search..." 
+                className="pl-9 pr-4 py-2 border border-gray-200 rounded-lg text-sm outline-none w-48 focus:border-blue-500 transition-all"
+                value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
                />
             </div>
-            <button onClick={() => setIsModalOpen(true)} className="flex items-center gap-2 px-4 py-2 bg-[#1D2939] text-white rounded-lg text-sm font-semibold">
+            <button onClick={() => setIsModalOpen(true)} className="flex items-center gap-2 px-4 py-2 bg-[#1D2939] text-white rounded-lg text-sm font-semibold hover:bg-black transition-colors">
               <Plus size={18} /> New Task
             </button>
           </div>
         </div>
 
         <div className="flex items-center gap-6 mt-6 border-b border-gray-100">
-          <button 
-            onClick={() => setShowOnlyMyTasks(false)}
-            className={`pb-3 text-sm font-semibold transition-all ${!showOnlyMyTasks ? "text-blue-600 border-b-2 border-blue-600" : "text-gray-500 hover:text-gray-900"}`}
-          >
-            All
-          </button>
-          <button 
-            onClick={() => setShowOnlyMyTasks(true)}
-            className={`pb-3 text-sm font-semibold transition-all ${showOnlyMyTasks ? "text-blue-600 border-b-2 border-blue-600" : "text-gray-500 hover:text-gray-900"}`}
-          >
-            My Tasks
-          </button>
+          <button onClick={() => setShowOnlyMyTasks(false)} className={`pb-3 text-sm font-bold transition-all ${!showOnlyMyTasks ? "text-blue-600 border-b-2 border-blue-600" : "text-gray-500 hover:text-gray-900"}`}>All</button>
+          <button onClick={() => setShowOnlyMyTasks(true)} className={`pb-3 text-sm font-bold transition-all ${showOnlyMyTasks ? "text-blue-600 border-b-2 border-blue-600" : "text-gray-500 hover:text-gray-900"}`}>My Tasks</button>
         </div>
       </div>
 
@@ -273,7 +234,6 @@ export default function TasksSection({ projectId }: { projectId: string }) {
               <th className="py-4 px-6">Task Title</th>
               <th className="py-4 px-4">Owner</th>
               <th className="py-4 px-4">Status</th>
-              <th className="py-4 px-4">Type</th>
               <th className="py-4 px-4">Priority</th>
               <th className="py-4 px-4">Deadline</th>
               <th className="py-4 px-6 text-right">Actions</th>
@@ -281,52 +241,39 @@ export default function TasksSection({ projectId }: { projectId: string }) {
           </thead>
           <tbody className="bg-white">
             {isLoading ? (
-              <tr><td colSpan={7} className="py-10 text-center text-gray-400"><Loader2 className="animate-spin inline mr-2"/> Loading...</td></tr>
+              <tr><td colSpan={6} className="py-10 text-center text-gray-400"><Loader2 className="animate-spin inline mr-2"/> Loading...</td></tr>
             ) : filteredTasks.map((task) => (
-              <tr key={task.id} className="hover:bg-gray-50 transition-colors group">
-                <td className="py-4 px-6 text-sm font-semibold text-[#101828] border-b border-gray-100">{task.title}</td>
-                
-                <td className="py-4 px-4 border-b border-l border-gray-100">
+              <tr key={task.id} className="hover:bg-gray-50 group border-b border-gray-50">
+                <td className="py-4 px-6 text-sm font-semibold text-[#101828]">{task.title}</td>
+                <td className="py-4 px-4">
                   <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-full bg-gray-100 border border-white flex items-center justify-center text-[10px] font-bold text-gray-600 overflow-hidden">
+                    <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold border border-white overflow-hidden ${task.owner.name === "Unassigned" ? "bg-gray-100 text-gray-400" : "bg-blue-100 text-blue-600"}`}>
                       {task.owner.avatar ? <img src={task.owner.avatar} alt=""/> : (task.owner.name?.charAt(0) || "?")}
                     </div>
-                    <span className="text-xs font-medium text-gray-700">{task.owner.name}</span>
+                    <span className={`text-xs font-medium ${task.owner.name === "Unassigned" ? "text-gray-400 italic" : "text-gray-700"}`}>{task.owner.name}</span>
                   </div>
                 </td>
-
-                <td className="py-4 px-4 border-b border-l border-gray-100">
-                  <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border uppercase ${getStatusStyle(task.taskStatus)}`}>
-                    {task.taskStatus?.replace("_", " ") || "TODO"}
+                <td className="py-4 px-4">
+                  <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border uppercase ${getStatusStyle(task.displayStatus)}`}>
+                    {task.displayStatus?.replace("_", " ")}
                   </span>
                 </td>
-
-                <td className="py-4 px-4 text-xs font-medium text-gray-500 border-b border-l border-gray-100">
-                    {task.taskType === "PROJECT" ? "Project" : "Personal"}
-                </td>
-
-                <td className="py-4 px-4 border-b border-l border-gray-100">
+                <td className="py-4 px-4">
                   <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold border uppercase ${getPriorityStyle(task.taskPriority)}`}>
                     <Flag size={10} fill="currentColor" /> {task.taskPriority || 'LOW'}
                   </span>
                 </td>
-
-                <td className="py-4 px-4 text-xs font-medium text-gray-600 border-b border-l border-gray-100">
+                <td className="py-4 px-4 text-xs font-medium text-gray-600">
                    {task.deadline ? new Date(task.deadline).toLocaleDateString('en-GB') : '--/--/----'}
                 </td>
-
-                <td className="py-4 px-6 text-right relative border-b border-l border-gray-100">
+                <td className="py-4 px-6 text-right relative">
                   <button onClick={() => setOpenOptionsId(openOptionsId === task.id ? null : task.id)} className="p-1.5 text-gray-400 border border-gray-200 rounded-lg hover:bg-white hover:shadow-sm">
                     <MoreVertical size={16} />
                   </button>
                   {openOptionsId === task.id && (
                     <div className="absolute right-6 mt-1 w-36 bg-white border border-gray-100 rounded-lg shadow-xl z-50 py-1">
-                      <button onClick={() => { setEditingTask({...task, task: task.title}); setIsModalOpen(true); setOpenOptionsId(null); }} className="w-full px-4 py-2 text-xs font-bold text-left text-gray-700 hover:bg-gray-50 flex items-center gap-2">
-                        <Edit2 size={12}/> Edit
-                      </button>
-                      <button onClick={() => handleDelete(task.id)} className="w-full px-4 py-2 text-xs font-bold text-left text-red-600 hover:bg-red-50 flex items-center gap-2 border-t border-gray-50">
-                        <Trash2 size={12}/> Delete
-                      </button>
+                      <button onClick={() => { setEditingTask({...task, task: task.title}); setIsModalOpen(true); setOpenOptionsId(null); }} className="w-full px-4 py-2 text-xs font-bold text-left text-gray-700 hover:bg-gray-50 flex items-center gap-2"><Edit2 size={12}/> Edit</button>
+                      <button onClick={() => handleDelete(task.id)} className="w-full px-4 py-2 text-xs font-bold text-left text-red-600 hover:bg-red-50 flex items-center gap-2 border-t border-gray-50"><Trash2 size={12}/> Delete</button>
                     </div>
                   )}
                 </td>

@@ -3,24 +3,13 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import Image from "next/image";
 import { useSearchParams, useRouter } from "next/navigation";
-import {
-  Plus,
-  X,
-  ListFilter,
-  Loader2,
-  AlertCircle,
-  Search
-} from "lucide-react";
+import {Plus, X, ListFilter, Loader2, AlertCircle, Search, ChevronLeft, ChevronRight} from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { useUser } from "@/context/UserContext";
-
-// --- Components ---
 import CreateNewTask from "@/components/modal/CreateNewTask";
 import TaskSidebar from "@/components/my-tasks/TaskSideBar";
 import TaskTable from "@/components/my-tasks/TaskTable";
 import { Task } from "@/utils/types";
-
-// --- Actions ---
 import { createTaskAction, CreateTaskPayload } from "@/actions/tasks/createTask";
 import { deleteTaskAction } from "@/actions/tasks/deleteTask";
 import { updateTaskAction } from "@/actions/tasks/updateTask";
@@ -75,8 +64,7 @@ function DeleteTaskModal({
 export default function MyTasksPage() {
   const { showToast } = useToast();
   const { realUser, isLoading: authLoading } = useUser();
-
-  // -- State --
+  const ITEMS_PER_PAGE = 10;
   const [verifiedUserId, setVerifiedUserId] = useState<string | undefined>(undefined);
   const [systemUsers, setSystemUsers] = useState<User[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -89,8 +77,6 @@ export default function MyTasksPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isProcessingId, setIsProcessingId] = useState<string | null>(null);
-
-  // -- Filter & Search Logic --
   const [taskType, setTaskType] = useState<"all" | "personal" | "project">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [taskStatus, setTaskStatus] = useState("");
@@ -101,93 +87,139 @@ export default function MyTasksPage() {
   const [otherTasksExpanded, setOtherTasksExpanded] = useState(true);
 
   const [currentPage, setCurrentPage] = useState(1);
-  const ITEMS_PER_PAGE = 10;
-
-  // 1. Identity Verification & User Loading
   useEffect(() => {
     async function verifyAndLoadUsers() {
       const contextId = realUser?.userId;
       const userRes = await getUsersAction({ pageSize: 100 });
-      if (userRes.success) {
-        setSystemUsers(userRes.data);
-      }
-      if (contextId) {
-        setVerifiedUserId(contextId);
-      }
+      if (userRes.success) setSystemUsers(userRes.data);
+      if (contextId) setVerifiedUserId(contextId);
     }
     if (!authLoading) verifyAndLoadUsers();
   }, [realUser, authLoading]);
 
-  // 2. Fetch Tasks with combined Search and Filter queries
+  // 2. Fetch Tasks logic
   const fetchTasks = useCallback(async () => {
     if (!verifiedUserId) return;
     try {
       setIsLoading(true);
-      const params: any = { 
-        pageSize: 100, 
-        assigneeId: verifiedUserId,
-        currentPage 
-      };
+      const params: any = { pageSize: 100 };
 
       if (searchQuery) params.search = searchQuery;
       if (taskStatus) params.taskStatus = taskStatus;
       if (taskPriority) params.taskPriority = taskPriority;
-      if (taskType !== "all") params.taskType = taskType.toUpperCase();
+
+      if (taskType === "personal") {
+        params.taskType = "PERSONAL";
+      } else if (taskType === "project") {
+        params.taskType = "PROJECT";
+        params.assigneeId = verifiedUserId;
+      }
 
       const result = await getTasksAction(params);
+      
       if (result.success) {
-        setTasks(result.data);
+        const rawTasks = result.data.tasks || result.data || [];
+        
+        const finalFiltered = rawTasks.filter((t: any) => {
+           const isMeAssignee = t.assigneeIds?.includes(verifiedUserId);
+           const isMeCreator = t.createdBy === verifiedUserId;
+
+           if (taskType === "personal") return isMeCreator && t.taskType === "PERSONAL";
+           if (taskType === "project") return isMeAssignee && t.taskType === "PROJECT";
+           
+           return (t.taskType === "PERSONAL" && isMeCreator) || (t.taskType === "PROJECT" && isMeAssignee);
+        });
+
+        setTasks(finalFiltered);
       }
     } catch (error: any) {
       showToast("Failed to load tasks", "error");
-      setTasks([]);
     } finally {
       setIsLoading(false);
     }
-  }, [verifiedUserId, searchQuery, taskStatus, taskPriority, taskType, currentPage, showToast]);
+  }, [verifiedUserId, searchQuery, taskStatus, taskPriority, taskType, showToast]);
 
   useEffect(() => {
-    const handler = setTimeout(() => {
-      fetchTasks();
-    }, 400);
+    const handler = setTimeout(() => fetchTasks(), 400);
     return () => clearTimeout(handler);
   }, [fetchTasks]);
 
-  // 3. Name Resolution
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, taskStatus, taskPriority, taskType]);
+
   const hydratedTasks = useMemo(() => {
-    return tasks.map((task) => {
-      const assigneeId = task.assigneeIds?.[0];
-      let resolvedName = "Unassigned";
-      if (assigneeId) {
-        const match = systemUsers.find((u) => u.id === assigneeId);
-        resolvedName = match ? `${match.firstName} ${match.lastName}` : "Team Member";
-      }
-      return { ...task, resolvedName };
-    });
-  }, [tasks, systemUsers]);
-
-  // 4. Create / Update Handler
-  const handleCreateOrUpdateTask = async (data: CreateTaskPayload) => {
-    if (!verifiedUserId) {
-      showToast("User session not verified.", "error");
-      return;
+  return tasks.map((task) => {
+    if (task.taskType === 'PERSONAL') {
+      return { ...task, resolvedName: realUser?.fullName || "My Task" };
     }
+    const assigneeId = task.assigneeIds?.[0];
+    const match = systemUsers.find((u) => u.id === assigneeId);
+    const resolvedName = match ? `${match.firstName} ${match.lastName}` : "Team Member";
+    return { ...task, resolvedName };
+  });
+}, [tasks, systemUsers, realUser]);
+  const { 
+    paginatedThisWeek, 
+    paginatedOthers, 
+    totalThisWeekCount, 
+    totalOthersCount,
+    totalPages 
+  } = useMemo(() => {
+    const sortedResults = [...hydratedTasks].sort((a, b) => {
+      if (!a.deadline) return 1;
+      if (!b.deadline) return -1;
+      return new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
+    });
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    const endIndex = startIndex + ITEMS_PER_PAGE;
+    const currentBatch = sortedResults.slice(startIndex, endIndex);
 
+    const now = new Date();
+    const startOfWeek = new Date(now.setDate(now.getDate() - now.getDay()));
+    startOfWeek.setHours(0, 0, 0, 0);
+    const endOfWeek = new Date(startOfWeek);
+    endOfWeek.setDate(startOfWeek.getDate() + 6);
+    endOfWeek.setHours(23, 59, 59, 999);
+
+    // Group the sliced batch
+    const weeklyBatch = currentBatch.filter((t) => {
+      const d = new Date(t.deadline);
+      return d >= startOfWeek && d <= endOfWeek;
+    });
+    const othersBatch = currentBatch.filter((t) => !weeklyBatch.some((w) => w.id === t.id));
+    const fullWeekly = sortedResults.filter((t) => {
+      const d = new Date(t.deadline);
+      return d >= startOfWeek && d <= endOfWeek;
+    });
+
+    return {
+      paginatedThisWeek: weeklyBatch,
+      paginatedOthers: othersBatch,
+      totalThisWeekCount: fullWeekly.length,
+      totalOthersCount: sortedResults.length - fullWeekly.length,
+      totalPages: Math.ceil(sortedResults.length / ITEMS_PER_PAGE)
+    };
+  }, [hydratedTasks, currentPage]);
+  const handleCreateOrUpdateTask = async (data: CreateTaskPayload) => {
+    if (!verifiedUserId) return;
     setIsSaving(true);
     try {
       const isEditing = !!editingTask;
+      const isPersonal = data.taskType === 'PERSONAL';
+      
       const finalPayload: CreateTaskPayload = {
         ...data,
         taskPriority: (data.taskPriority as string) === "MID" ? "MEDIUM" : data.taskPriority,
-        assigneeIds: (data.assigneeIds && data.assigneeIds.length > 0) ? data.assigneeIds : [verifiedUserId],
+        assigneeIds: isPersonal ? [] : (data.assigneeIds?.length ? data.assigneeIds : [verifiedUserId]),
+        projectId: isPersonal ? null : data.projectId
       };
 
-      const response =
-        isEditing && editingTask.id
+      const response = isEditing && editingTask.id
           ? await updateTaskAction(editingTask.id, finalPayload)
           : await createTaskAction(finalPayload);
 
-      if (response?.message) {
+      if (response) {
         showToast(isEditing ? "Task updated" : "Task created", "success");
         fetchTasks();
         setIsModalOpen(false);
@@ -236,35 +268,6 @@ export default function MyTasksPage() {
       setIsProcessingId(null);
     }
   };
-
-  // 5. Weekly Grouping
-  const { thisWeeksTasks, otherTasks, totalThisWeekCount, totalOthersCount } = useMemo(() => {
-    const sortedResults = [...hydratedTasks].sort((a, b) => {
-      if (!a.deadline) return 1;
-      if (!b.deadline) return -1;
-      return new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
-    });
-
-    const now = new Date();
-    const startOfWeek = new Date(now.setDate(now.getDate() - now.getDay()));
-    startOfWeek.setHours(0, 0, 0, 0);
-    const endOfWeek = new Date(startOfWeek);
-    endOfWeek.setDate(startOfWeek.getDate() + 6);
-    endOfWeek.setHours(23, 59, 59, 999);
-
-    const weekly = sortedResults.filter((t) => {
-      const d = new Date(t.deadline);
-      return d >= startOfWeek && d <= endOfWeek;
-    });
-    const others = sortedResults.filter((t) => !weekly.some((w) => w.id === t.id));
-
-    return {
-      thisWeeksTasks: weekly,
-      otherTasks: others,
-      totalThisWeekCount: weekly.length,
-      totalOthersCount: others.length,
-    };
-  }, [hydratedTasks]);
 
   const tasksCreated = tasks.length;
   const completedCount = tasks.filter((t) => t?.taskStatus === "COMPLETED" ).length;
@@ -332,7 +335,6 @@ export default function MyTasksPage() {
                   <span>Filter</span>
                 </button>
 
-                {/* Combined Search & Filter Dropdown */}
                 {isFilterDropdownOpen && (
                   <div className="absolute right-0 top-full mt-2 w-72 bg-white border border-gray-100 rounded-2xl shadow-xl z-[120] p-4 space-y-4 animate-in fade-in zoom-in duration-150">
                     <div className="relative">
@@ -346,29 +348,19 @@ export default function MyTasksPage() {
                         autoFocus
                       />
                     </div>
-
                     <div className="space-y-3">
                       <div className="flex flex-col gap-1">
                         <span className="text-[10px] font-bold text-gray-400 uppercase ml-1">Status</span>
-                        <select 
-                          className="w-full p-2 bg-gray-50 border-none rounded-xl text-xs font-bold outline-none"
-                          value={taskStatus}
-                          onChange={(e) => setTaskStatus(e.target.value)}
-                        >
+                        <select className="w-full p-2 bg-gray-50 border-none rounded-xl text-xs font-bold outline-none" value={taskStatus} onChange={(e) => setTaskStatus(e.target.value)}>
                           <option value="">Status</option>
                           <option value="TO_DO">To Do</option>
                           <option value="IN_PROGRESS">In Progress</option>
                           <option value="COMPLETED">Completed</option>
                         </select>
                       </div>
-
                       <div className="flex flex-col gap-1">
                         <span className="text-[10px] font-bold text-gray-400 uppercase ml-1">Priority</span>
-                        <select 
-                          className="w-full p-2 bg-gray-50 border-none rounded-xl text-xs font-bold outline-none"
-                          value={taskPriority}
-                          onChange={(e) => setTaskPriority(e.target.value)}
-                        >
+                        <select className="w-full p-2 bg-gray-50 border-none rounded-xl text-xs font-bold outline-none" value={taskPriority} onChange={(e) => setTaskPriority(e.target.value)}>
                           <option value="">Priority</option>
                           <option value="LOW">Low</option>
                           <option value="MEDIUM">Medium</option>
@@ -376,20 +368,11 @@ export default function MyTasksPage() {
                         </select>
                       </div>
                     </div>
-
-                    <button 
-                      onClick={() => { setSearchQuery(""); setTaskStatus(""); setTaskPriority(""); }}
-                      className="w-full py-2 text-xs font-bold text-red-500 hover:bg-red-50 rounded-xl transition-colors"
-                    >
-                      Reset All
-                    </button>
+                    <button onClick={() => { setSearchQuery(""); setTaskStatus(""); setTaskPriority(""); }} className="w-full py-2 text-xs font-bold text-red-500 hover:bg-red-50 rounded-xl transition-colors">Reset All</button>
                   </div>
                 )}
 
-                <button
-                  onClick={() => { setEditingTask(null); setIsModalOpen(true); }}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold bg-black text-white"
-                >
+                <button onClick={() => { setEditingTask(null); setIsModalOpen(true); }} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold bg-black text-white">
                   <Plus size={16} /> New Task
                 </button>
               </div>
@@ -405,44 +388,67 @@ export default function MyTasksPage() {
             </div>
           ) : hydratedTasks.length > 0 ? (
             <div className="space-y-6">
-              <TaskTable
-                title="This Week's To-Do"
-                count={totalThisWeekCount}
-                tasks={thisWeeksTasks}
-                isExpanded={thisWeeksExpanded}
-                onToggleExpansion={() => setThisWeeksExpanded(!thisWeeksExpanded)}
-                onToggleCompleted={handleToggleStatus}
-                onEditTask={(task) => { setEditingTask(task); setIsModalOpen(true); }}
-                onDeleteTask={handleDeleteTask}
-                openMenuId={openMenuId}
-                onToggleMenu={setOpenMenuId}
-                isProcessingId={isProcessingId}
-                icon="/Rectangle 1896-2.svg"
+              <TaskTable 
+                title="This Week's To-Do" 
+                count={totalThisWeekCount} 
+                tasks={paginatedThisWeek} 
+                isExpanded={thisWeeksExpanded} 
+                onToggleExpansion={() => setThisWeeksExpanded(!thisWeeksExpanded)} 
+                onToggleCompleted={handleToggleStatus} 
+                onEditTask={(task) => { setEditingTask(task); setIsModalOpen(true); }} 
+                onDeleteTask={handleDeleteTask} 
+                openMenuId={openMenuId} 
+                onToggleMenu={setOpenMenuId} 
+                isProcessingId={isProcessingId} 
+                icon="/Rectangle 1896-2.svg" 
               />
-              <TaskTable
-                title="Other Tasks"
-                count={totalOthersCount}
-                tasks={otherTasks}
-                isExpanded={otherTasksExpanded}
-                onToggleExpansion={() => setOtherTasksExpanded(!otherTasksExpanded)}
-                onToggleCompleted={handleToggleStatus}
-                onEditTask={(task) => { setEditingTask(task); setIsModalOpen(true); }}
-                onDeleteTask={handleDeleteTask}
-                openMenuId={openMenuId}
-                onToggleMenu={setOpenMenuId}
-                isProcessingId={isProcessingId}
-                icon="/Rectangle 1896.svg"
+              <TaskTable 
+                title="Other Tasks" 
+                count={totalOthersCount} 
+                tasks={paginatedOthers} 
+                isExpanded={otherTasksExpanded} 
+                onToggleExpansion={() => setOtherTasksExpanded(!otherTasksExpanded)} 
+                onToggleCompleted={handleToggleStatus} 
+                onEditTask={(task) => { setEditingTask(task); setIsModalOpen(true); }} 
+                onDeleteTask={handleDeleteTask} 
+                openMenuId={openMenuId} 
+                onToggleMenu={setOpenMenuId} 
+                isProcessingId={isProcessingId} 
+                icon="/Rectangle 1896.svg" 
               />
+
+              {/* --- Pagination Controls --- */}
+              {totalPages > 1 && (
+                <div className="flex items-center justify-center gap-6 mt-10 py-4 border-t border-gray-100">
+                  <button
+                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                    className="p-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                  >
+                    <ChevronLeft size={20} />
+                  </button>
+                  
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold text-gray-900">Page {currentPage}</span>
+                    <span className="text-sm text-gray-400">of {totalPages}</span>
+                  </div>
+
+                  <button
+                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                    disabled={currentPage === totalPages}
+                    className="p-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                  >
+                    <ChevronRight size={20} />
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center py-20">
               <Image src="/not-found.svg" alt="No tasks" width={280} height={280} />
               <h3 className="text-xl font-bold text-gray-800 mt-4">You don’t have any tasks yet</h3>
               <p>Your tasks will appear here once you create them</p>
-              <button
-                onClick={() => { setEditingTask(null); setIsModalOpen(true); }}
-                className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-black text-white shadow-lg hover:bg-gray-800 transition-all active:scale-95"
-              >
+              <button onClick={() => { setEditingTask(null); setIsModalOpen(true); }} className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-black text-white shadow-lg hover:bg-gray-800 transition-all active:scale-95">
                 <Plus size={18} /> Create Task
               </button>
             </div>
@@ -451,12 +457,7 @@ export default function MyTasksPage() {
       </div>
 
       <div className="w-80 shrink-0 bg-white border-l border-gray-100">
-        <TaskSidebar
-          tasksCreated={tasksCreated}
-          overdueTasks={overdueCount}
-          completedTasks={completedCount}
-          progressPercentage={progressPercentage}
-        />
+        <TaskSidebar tasksCreated={tasksCreated} overdueTasks={overdueCount} completedTasks={completedCount} progressPercentage={progressPercentage} />
       </div>
     </div>
   );

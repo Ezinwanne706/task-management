@@ -1,11 +1,10 @@
-
-
 'use client';
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import { ChevronDown, ChevronRight, Flag, Pencil, Trash2, MoreVertical, Loader2 } from 'lucide-react';
 import { Task } from '@/utils/types';
+import { isAfter, startOfDay } from 'date-fns'; // Recommended for cleaner date comparisons
 
 interface TableProps {
   title: string; 
@@ -66,7 +65,7 @@ export default function Table({
       case 'TO_DO': return 'bg-gray-100 text-gray-700 border-gray-300';
       case 'IN_PROGRESS': return 'bg-blue-50 text-blue-700 border-blue-200';
       case 'COMPLETED': return 'bg-green-50 text-green-700 border-green-200'; 
-      case 'OVERDUE': return 'bg-red-50 text-red-700 border-red-200';
+      case 'OVERDUE': return 'bg-red-50 text-red-700 border-red-200'; // Red styling for overdue
       default: return 'bg-gray-50 text-gray-600 border-gray-200';
     }
   };
@@ -82,7 +81,7 @@ export default function Table({
     }
   };
 
-  const renderDueDate = (task: Task) => {
+  const renderDueDate = (task: Task, isOverdue: boolean) => {
     if (!task.deadline) return <span className="text-gray-400">No date</span>;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -98,7 +97,12 @@ export default function Table({
         </div>
       );
     }
-    return <span className="text-gray-500 font-medium whitespace-nowrap">{due.toLocaleDateString('en-GB')}</span>;
+
+    return (
+      <span className={`${isOverdue ? 'text-red-600 font-bold' : 'text-gray-500 font-medium'} whitespace-nowrap`}>
+        {due.toLocaleDateString('en-GB')}
+      </span>
+    );
   };
 
   return (
@@ -107,7 +111,6 @@ export default function Table({
         <button onClick={onToggleExpansion} className="flex items-center gap-2 text-sm font-bold text-gray-700">
           {isExpanded ? <ChevronDown size={18}/> : <ChevronRight size={18}/>}
           {icon && <Image src={icon} alt="section-icon" width={iconSize} height={iconSize} />}
-          <div className={`absolute left-0 top-0 bottom-0 w-1 ${accentColor.replace('border-', 'bg-')} rounded-l-full`} />
           <span className="flex items-center gap-2">
             {title}
             <span className="bg-blue-50 text-blue-600 border border-blue-200 px-2 py-0.5 rounded-full text-xs font-bold">
@@ -137,6 +140,19 @@ export default function Table({
                 const isCompleted = task.taskStatus === 'COMPLETED'; 
                 const isProcessing = isProcessingId === task.id; 
 
+                // OVERDUE LOGIC:
+                let effectiveStatus = task.taskStatus;
+                let isOverdue = false;
+                
+                if (!isCompleted && task.deadline) {
+                  const today = startOfDay(new Date());
+                  const deadlineDate = startOfDay(new Date(task.deadline));
+                  if (isAfter(today, deadlineDate)) {
+                    effectiveStatus = 'OVERDUE';
+                    isOverdue = true;
+                  }
+                }
+
                 return (
                   <tr key={task.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-4 py-4 border-r border-gray-300 text-center">
@@ -157,8 +173,8 @@ export default function Table({
                       {task.title}
                     </td>
                     <td className="px-6 py-4 border-r border-gray-300">
-                      <span className={`inline-flex items-center justify-center px-3 py-1 rounded-full text-[11px] font-bold border whitespace-nowrap ${getStatusClasses(task.taskStatus)}`}>
-                        {formatEnum(task.taskStatus)}
+                      <span className={`inline-flex items-center justify-center px-3 py-1 rounded-full text-[11px] font-bold border whitespace-nowrap ${getStatusClasses(effectiveStatus)}`}>
+                        {formatEnum(effectiveStatus)}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-sm text-gray-500 border-r border-gray-300 hidden md:table-cell">
@@ -171,7 +187,7 @@ export default function Table({
                       </div>
                     </td>
                     <td className="px-6 py-4 text-sm border-r border-gray-300">
-                      {renderDueDate(task)}
+                      {renderDueDate(task, isOverdue)}
                     </td>
                     <td className="px-6 py-4 text-right">
                       <button 

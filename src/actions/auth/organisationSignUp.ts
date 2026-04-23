@@ -1,3 +1,5 @@
+import Cookies from "js-cookie";
+
 export const signupOrganization = async (values: {
   businessName: string;
   adminName: string;
@@ -12,11 +14,13 @@ export const signupOrganization = async (values: {
 
   const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
   const endpoint = `${BASE_URL}/api/v1/Authentication/create-organisation`;
+  const token = Cookies.get("accessToken");
 
   const response = await fetch(endpoint, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
+	  ...(token ? { "Authorization": `Bearer ${token}` } : {}),
     },
     body: JSON.stringify(signupOrganizationFormData),
   });

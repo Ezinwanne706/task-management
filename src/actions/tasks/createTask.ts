@@ -13,7 +13,7 @@ export interface CreateTaskPayload {
   taskStatus: TaskStatus;
   taskType: TaskType;
   taskPriority: TaskPriority;
-  projectId?: string;
+  projectId?: string | null;
   assigneeIds?: string[]; 
 }
 
