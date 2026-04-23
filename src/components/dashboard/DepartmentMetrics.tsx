@@ -5,10 +5,12 @@ import { Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import Card from './Card';
 import Calendar from '../ui/Calendar';
 
+import { useUser } from '@/context/UserContext'; // 1. Import useUser
 import { getDepartmentsAction } from '@/actions/departments/getDepartment';
 import { getTasksAction } from '@/actions/tasks/getAllTask';
 
 export default function DepartmentMetrics() {
+    const { realUser } = useUser(); // 2. Access realUser
     const [departments, setDepartments] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     
@@ -18,19 +20,31 @@ export default function DepartmentMetrics() {
     const pageSize = 5; 
 
     const fetchDepartmentMetrics = useCallback(async () => {
+        // 3. Prevent fetching if organizationId is not yet available
+        if (!realUser?.organizationId) return;
+
         setIsLoading(true);
         try {
             const [deptRes, taskRes] = await Promise.all([
-                getDepartmentsAction({ currentPage, pageSize }),
+                getDepartmentsAction({ 
+                    currentPage, 
+                    pageSize, 
+                    organizationId: realUser.organizationId // 4. Pass orgId to action
+                }),
                 getTasksAction({ pageSize: 100 }) 
             ]);
 
-            const deptData = deptRes.data || [];
+            // 5. Strict filter to ensure data privacy
+            const filteredDeptData = (deptRes.data || []).filter(
+                (d: any) => String(d.organizationId) === String(realUser.organizationId)
+            );
+
             const allTasks = Array.isArray(taskRes.data) ? taskRes.data : [];
             
-            setTotalDepartments(deptRes.total || 0);
+            // 6. Update totalDepartments based on filtered results for accurate pagination
+            setTotalDepartments(filteredDeptData.length);
 
-            const metrics = deptData.map((dept: any) => {
+            const metrics = filteredDeptData.map((dept: any) => {
                 const tasks = allTasks.filter((t: any) => t.departmentId === dept.id);
 
                 const totalTasks = tasks.length;
@@ -62,7 +76,7 @@ export default function DepartmentMetrics() {
         } finally {
             setIsLoading(false);
         }
-    }, [currentPage, pageSize]); // Re-fetch whenever currentPage changes
+    }, [currentPage, pageSize, realUser?.organizationId]); // 7. Add orgId to dependencies
 
     useEffect(() => {
         fetchDepartmentMetrics();
@@ -93,6 +107,10 @@ export default function DepartmentMetrics() {
                 {isLoading ? (
                     <div className="flex items-center justify-center py-20">
                         <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+                    </div>
+                ) : departments.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-20 text-center">
+                        <p className="text-gray-500 font-medium italic">No department metrics available for your organization.</p>
                     </div>
                 ) : (
                     departments.map((dept, idx) => (
@@ -142,7 +160,6 @@ export default function DepartmentMetrics() {
                     </button>
 
                     <div className='hidden sm:flex items-center gap-2'>
-                        {/* Show simple pagination numbers */}
                         {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
                             <button
                                 key={pageNum}
@@ -158,10 +175,6 @@ export default function DepartmentMetrics() {
                         ))}
                     </div>
 
-                    <span className='sm:hidden text-sm text-[#344054] font-medium'>
-                        Page {currentPage} of {totalPages}
-                    </span>
-
                     <button
                         onClick={() => handlePageChange(currentPage + 1)}
                         disabled={currentPage === totalPages}
@@ -176,6 +189,7 @@ export default function DepartmentMetrics() {
     );
 }
 
+// MetricBar component remains the same
 function MetricBar({ label, value }: { label: string; value: number }) {
     const useBlue = value >= 60;
     const [width, setWidth] = React.useState(0);

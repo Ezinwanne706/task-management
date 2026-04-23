@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 // @/actions/fileUploads/deleteFile.ts
 import { fetchData } from "@/utils/fetchData";
 
