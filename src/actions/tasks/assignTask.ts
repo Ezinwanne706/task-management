@@ -1,7 +1,14 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 'use server';
 
 import { revalidatePath } from 'next/cache';
 import { fetchData } from '@/utils/fetchData';
+
+interface AssignTaskResponse {
+    success?: boolean;
+    error?: string;
+    data?: any;
+}
 
 /**
  * @param taskId - ID of the task
@@ -12,12 +19,14 @@ export async function assignTaskAction(taskId: string, userIds: string[], path?:
     const BASE_URL = process.env.NEXT_PUBLIC_MIDDLEWARE_API_BASE_URL;
 
     try {
-        const result = await fetchData(`${BASE_URL}/api/v1/tasks/${taskId}/assignees`, {
+        const result = await fetchData<AssignTaskResponse>(`${BASE_URL}/api/v1/tasks/${taskId}/assignees`, {
             method: 'POST',
             body: JSON.stringify({ userIds }),
         });
 
-        if (result.error) throw new Error(result.error);
+        if (result && typeof result === 'object' && 'error' in result && result.error) {
+            throw new Error(result.error);
+        }
 
         // Revalidate the dynamic slug page specifically
         if (path) {

@@ -1,197 +1,305 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-/* eslint-disable react/no-unescaped-entities */
-
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import Image from 'next/image';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Eye, EyeOff, Loader2, AlertCircle } from 'lucide-react';
-import Link from 'next/link';
-import { useToast } from '@/components/ui/toast';
+import { Loader2, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 import { signupStaff } from '@/actions/auth/signupStaff';
+import { verifyEmail } from '@/actions/auth/verifyEmail';
 import { sendEmailVerification } from '@/actions/auth/sendEmailVerification';
 
 export default function SignupForm() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const { showToast } = useToast();
+	const router = useRouter();
+	const searchParams = useSearchParams();
 
-  const invitationCodeFromUrl = searchParams.get('code') || '';
+	// --- STATE ---
+	const [step, setStep] = useState<'signup' | 'otp' | 'success'>('signup');
+	const [invitationCode, setInvitationCode] = useState('');
+	const [email, setEmail] = useState('');
+	const [password, setPassword] = useState('');
+	const [confirmPassword, setConfirmPassword] = useState('');
 
-  const [invitationCode, setInvitationCode] = useState(invitationCodeFromUrl);
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [passwordError, setPasswordError] = useState(false);
-  const [showPass, setShowPass] = useState(false);
-  const [showConfirmPass, setShowConfirmPass] = useState(false);
-  const [generalError, setGeneralError] = useState('');
+	const [showPassword, setShowPassword] = useState(false);
+	const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  useEffect(() => {
-    if (invitationCodeFromUrl) {
-      setInvitationCode(invitationCodeFromUrl);
-      console.log('📧 Invitation code from URL:', invitationCodeFromUrl);
-    }
-  }, [invitationCodeFromUrl]);
+	const [otp, setOtp] = useState(['', '', '', '', '', '']);
+	const [timer, setTimer] = useState(60);
+	const [isLoading, setIsLoading] = useState(false);
+	const [generalError, setGeneralError] = useState('');
+	const [otpError, setOtpError] = useState('');
 
-  const handleSignUpSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setPasswordError(false);
-    setGeneralError('');
+	const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
-    if (!invitationCode.trim()) {
-      setGeneralError('Invitation code is required');
-      return;
-    }
+	// --- EFFECTS ---
+	useEffect(() => {
+		const code = searchParams.get('code');
+		if (code) setInvitationCode(code.trim().toUpperCase());
+	}, [searchParams]);
 
-    if (password !== confirmPassword) {
-      setPasswordError(true);
-      showToast('Passwords do not match', 'error');
-      return;
-    }
+	useEffect(() => {
+		let interval: NodeJS.Timeout;
+		if (step === 'otp' && timer > 0) {
+			interval = setInterval(() => setTimer((prev) => prev - 1), 1000);
+		}
+		return () => clearInterval(interval);
+	}, [step, timer]);
 
-    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
-    if (!passwordRegex.test(password)) {
-      showToast('Password must contain at least 8 characters, one uppercase, one lowercase, one number, and one special character', 'error');
-      return;
-    }
+	// --- HANDLERS ---
+	const handleSignUpSubmit = async (e: React.FormEvent) => {
+		e.preventDefault();
+		if (isLoading) return;
+		setIsLoading(true);
+		setGeneralError('');
 
-    setIsLoading(true);
+		try {
+			const response = await signupStaff(
+				invitationCode,
+				password,
+				confirmPassword,
+			);
 
-    try {
-      const response = await signupStaff(invitationCode.trim(), password, confirmPassword);
-      
-      console.log('📡 Signup API Response:', response);
+			if (response.status) {
+				// We look for the email in the structured data we just built in the action
+				const userEmail = response.data?.email;
 
-      if (response.status) {
-        const userEmail = response.data?.email || response.message;
-        console.log('📧 User email from signup:', userEmail);
+				if (userEmail) {
+					setEmail(userEmail); // Now email is set, so the OTP button will work!
+					setStep('otp');
+					setTimer(60);
+				} else {
+					// Safety fallback if no email is found anywhere
+					setGeneralError(
+						"Account verified, but we couldn't detect your email. Please try again or contact support.",
+					);
+				}
+			} else {
+				setGeneralError(
+					response.message || 'Invitation is invalid or has expired.',
+				);
+			}
+		} catch (err: any) {
+			setGeneralError('An unexpected error occurred.');
+		} finally {
+			setIsLoading(false);
+		}
+	};
 
-        if (userEmail && userEmail.includes('@')) {
-          // Send OTP
-          const otpResponse = await sendEmailVerification(userEmail);
-          console.log('📡 OTP Response:', otpResponse);
+	const handleVerifyOtp = async () => {
+		// If email is missing, the button shouldn't work
+		if (isLoading || !email) {
+			setOtpError('Email session lost. Please refresh and try again.');
+			return;
+		}
 
-          if (otpResponse.status) {
-            // Redirect to verify email page with email and invitation code
-            router.push(`/verify-email?email=${encodeURIComponent(userEmail)}&code=${invitationCode}`);
-          } else {
-            throw new Error(otpResponse.message || 'Failed to send verification code');
-          }
-        } else {
-          throw new Error('Could not extract email from response');
-        }
-      } else {
-        setGeneralError(response.message || 'Signup failed');
-        showToast(response.message || 'Signup failed', 'error');
-      }
-    } catch (err: any) {
-      console.error('Signup error:', err);
-      setGeneralError(err.message || 'Failed to create account');
-      showToast(err.message || 'Signup failed', 'error');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+		setIsLoading(true);
+		setOtpError('');
+		try {
+			const response = await verifyEmail(email, otp.join(''));
+			if (response.status) {
+				setStep('success');
+				setTimeout(() => router.push('/login'), 3000);
+			} else {
+				setOtpError(response.message || 'Invalid code');
+			}
+		} catch (err) {
+			setOtpError('Verification failed.');
+		} finally {
+			setIsLoading(false);
+		}
+	};
 
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-white p-6 relative">
-      <div className="w-full max-w-[440px] flex flex-col items-center">
-        <div className="mb-8">
-          <Image src="/Protrack.svg" alt="ProTrack Logo" width={50} height={50} priority />
-        </div>
+	const handleResendOtp = async () => {
+		if (timer > 0 || !email) return;
+		setOtpError('');
+		try {
+			const res = await sendEmailVerification(email);
+			if (res.status) {
+				setTimer(60);
+				// Optionally show a success message here
+			} else {
+				setOtpError(res.message || 'Failed to resend code');
+			}
+		} catch (err) {
+			setOtpError('Error resending code');
+		}
+	};
 
-        <div className="w-full animate-in fade-in zoom-in-95 duration-500">
-          <div className="text-center mb-8">
-            <h1 className="text-[32px] font-black text-gray-900 tracking-tight leading-tight mb-3">
-              Complete Your Setup
-            </h1>
-            <p className="text-gray-500 font-medium">You've been invited! Please set your password to continue.</p>
-          </div>
+	// --- RENDER HELPERS ---
+	if (step === 'success') {
+		return (
+			<div className='min-h-screen flex items-center justify-center bg-white p-6 text-center'>
+				<div>
+					<CheckCircle2 className='w-16 h-16 text-green-500 mx-auto mb-4' />
+					<h1 className='text-2xl font-black mb-2'>Setup Complete!</h1>
+					<p className='text-gray-500'>Redirecting to login...</p>
+				</div>
+			</div>
+		);
+	}
 
-          {invitationCode && (
-            <div className="w-full mb-6 p-4 bg-green-50 border border-green-100 rounded-xl">
-              <div className="flex items-start gap-3">
-                <div className="p-2 bg-green-100 rounded-lg">
-                  <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-green-800">Invitation Verified</p>
-                  <p className="text-xs text-green-600 mt-1">Your invitation has been verified. Please set your password to continue.</p>
-                </div>
-              </div>
-            </div>
-          )}
+	if (step === 'otp') {
+		return (
+			<div className='min-h-screen flex items-center justify-center bg-white p-6'>
+				<div className='w-full max-w-[440px] text-center'>
+					<h1 className='text-2xl font-black mb-4'>Verify Email</h1>
+					<p className='mb-6 text-gray-500 text-sm'>
+						Enter code sent to <b className='text-black'>{email}</b>
+					</p>
+					{otpError && (
+						<p className='text-red-500 mb-4 text-xs font-bold'>{otpError}</p>
+					)}
+					<div className='flex gap-2 justify-center mb-8'>
+						{otp.map((digit, i) => (
+							<input
+								key={i}
+								ref={(el) => {
+									inputRefs.current[i] = el;
+								}}
+								type='text'
+								maxLength={1}
+								value={digit}
+								onChange={(e) => {
+									const val = e.target.value;
+									if (!/^\d*$/.test(val)) return;
+									const newOtp = [...otp];
+									newOtp[i] = val;
+									setOtp(newOtp);
+									if (val && i < 5) inputRefs.current[i + 1]?.focus();
+								}}
+								onKeyDown={(e) => {
+									if (e.key === 'Backspace' && !otp[i] && i > 0)
+										inputRefs.current[i - 1]?.focus();
+								}}
+								className='w-12 h-14 border-2 rounded-xl text-center text-xl font-bold focus:border-black outline-none transition-all'
+								suppressHydrationWarning
+							/>
+						))}
+					</div>
+					<button
+						onClick={()=>{handleVerifyOtp()}}
+						disabled={isLoading || otp.join('').length < 6}
+						className='w-full bg-black text-white py-4 rounded-2xl font-bold hover:opacity-90 disabled:opacity-50 mb-6 transition-all'
+						suppressHydrationWarning
+					>
+						{isLoading ? (
+							<Loader2
+								className='animate-spin mx-auto'
+								size={24}
+							/>
+						) : (
+							'Verify Code'
+						)}
+					</button>
+					<div className='text-sm font-medium'>
+						{timer > 0 ? (
+							<p className='text-gray-400'>
+								Resend code in{' '}
+								<span className='text-black font-bold'>{timer}s</span>
+							</p>
+						) : (
+							<button
+								type='button'
+								onClick={handleResendOtp}
+								className='text-black font-bold underline underline-offset-4 hover:text-gray-700'
+								suppressHydrationWarning
+							>
+								Click here to resend
+							</button>
+						)}
+					</div>
+				</div>
+			</div>
+		);
+	}
 
-          {generalError && (
-            <div className="w-full mb-4 p-4 bg-red-50 border border-red-100 rounded-xl flex items-start gap-2 text-red-600 text-sm">
-              <AlertCircle size={16} className="mt-0.5" />
-              <span>{generalError}</span>
-            </div>
-          )}
+	return (
+		<div className='min-h-screen flex flex-col items-center justify-center bg-white p-6'>
+			<form
+				onSubmit={handleSignUpSubmit}
+				className='w-full max-w-[440px]'
+			>
+				<h1 className='text-2xl font-black mb-2 text-center'>
+					Complete Your Setup
+				</h1>
+				<p className='text-gray-500 mb-8 text-center text-sm font-medium'>
+					Set your password to activate your account
+				</p>
 
-          <form onSubmit={handleSignUpSubmit} className="space-y-5">
-            <div className="space-y-2">
-              <label className="text-sm font-bold text-gray-900 ml-1">Password</label>
-              <div className="relative">
-                <input 
-                  type={showPass ? "text" : "password"} 
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Create a password"
-                  required 
-                  className="w-full p-4 bg-white border border-gray-200 rounded-2xl outline-none focus:ring-4 focus:ring-gray-50 transition-all text-gray-800 font-medium pr-12" 
-                  suppressHydrationWarning
-                />
-                <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400">
-                  {showPass ? <EyeOff size={20} /> : <Eye size={20} />}
-                </button>
-              </div>
-              <p className="text-xs text-gray-400">Minimum 8 characters with uppercase, lowercase, number, and special character</p>
-            </div>
+				{generalError && (
+					<div className='mb-6 p-4 bg-red-50 text-red-600 rounded-xl text-xs font-bold border border-red-100'>
+						{generalError}
+					</div>
+				)}
 
-            <div className="space-y-2">
-              <label className="text-sm font-bold text-gray-900 ml-1">Confirm Password</label>
-              <div className="relative">
-                <input 
-                  type={showConfirmPass ? "text" : "password"} 
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Confirm password" 
-                  required 
-                  className={`w-full p-4 bg-white border rounded-2xl outline-none focus:ring-4 transition-all text-gray-800 font-medium pr-12 ${passwordError ? 'border-red-500 focus:ring-red-50' : 'border-gray-200 focus:ring-gray-50'}`} 
-                  suppressHydrationWarning
-                />
-                <button type="button" onClick={() => setShowConfirmPass(!showConfirmPass)} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400">
-                  {showConfirmPass ? <EyeOff size={20} /> : <Eye size={20} />}
-                </button>
-              </div>
-            </div>
+				<div className='space-y-6'>
+					<div className='relative'>
+						<label className='block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2'>
+							Password
+						</label>
+						<div className='relative'>
+							<input
+								type={showPassword ? 'text' : 'password'}
+								required
+								placeholder='••••••••'
+								value={password}
+								onChange={(e) => setPassword(e.target.value)}
+								className='w-full border-2 border-gray-100 p-4 pr-12 rounded-2xl focus:border-black outline-none font-medium transition-all'
+								suppressHydrationWarning
+							/>
+							<button
+								type='button'
+								onClick={() => setShowPassword(!showPassword)}
+								className='absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-black'
+								suppressHydrationWarning
+							>
+								{showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+							</button>
+						</div>
+					</div>
 
-            {passwordError && (
-              <div className="flex items-center gap-2 text-red-600 bg-red-50 p-3 rounded-xl">
-                <AlertCircle size={16} />
-                <p className="text-xs font-bold">Passwords do not match.</p>
-              </div>
-            )}
+					<div className='relative'>
+						<label className='block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2'>
+							Confirm Password
+						</label>
+						<div className='relative'>
+							<input
+								type={showConfirmPassword ? 'text' : 'password'}
+								required
+								placeholder='••••••••'
+								value={confirmPassword}
+								onChange={(e) => setConfirmPassword(e.target.value)}
+								className='w-full border-2 border-gray-100 p-4 pr-12 rounded-2xl focus:border-black outline-none font-medium transition-all'
+								suppressHydrationWarning
+							/>
+							<button
+								type='button'
+								onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+								className='absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-black'
+								suppressHydrationWarning
+							>
+								{showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+							</button>
+						</div>
+					</div>
+				</div>
 
-            <button 
-              type="submit"
-              disabled={isLoading}
-              className="w-full bg-[#1e1e1e] text-white py-4 rounded-2xl font-bold shadow-xl hover:bg-black transition-all disabled:opacity-50"
-            >
-              {isLoading ? <Loader2 className="animate-spin mx-auto" size={20} /> : "Create Account"}
-            </button>
-          </form>
-
-          <div className="mt-8 text-center">
-            <p className="text-gray-500 text-sm">Already have an account? <Link href="/login" className="text-blue-600 font-bold hover:underline">Sign In</Link></p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+				<button
+					type='submit'
+					disabled={isLoading}
+					className='w-full bg-black text-white py-4 rounded-2xl font-bold mt-8 hover:opacity-90 disabled:opacity-50 transition-all shadow-lg shadow-black/5'
+					suppressHydrationWarning
+				>
+					{isLoading ? (
+						<Loader2
+							className='animate-spin mx-auto'
+							size={24}
+						/>
+					) : (
+						'Create Account'
+					)}
+				</button>
+			</form>
+		</div>
+	);
 }
