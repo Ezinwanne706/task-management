@@ -12,6 +12,7 @@ interface RealUser {
   roleId: string; 
   email?: string;
   dateRegistered?: string;
+  userType?: string;
 }
  
 interface UserContextType {
@@ -35,42 +36,46 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
  
   const refreshUser = useCallback(async () => {
     const savedData = localStorage.getItem('userData');
+    const currentUserRaw = localStorage.getItem('currentUser');
     
-    if (!savedData) {
+    if (!savedData && !currentUserRaw) {
       setIsLoading(false);
       return;
     }
  
     try {
-      const parsed = JSON.parse(savedData);
-      // FIX: Ensure storedFullName is a string to avoid .trim() errors
-      const storedFullName = parsed.fullName ? String(parsed.fullName) : null;
-      const storedEmail = parsed.email;
+      const parsed = savedData ? JSON.parse(savedData) : JSON.parse(currentUserRaw || '{}');
+      
+      // Extraction logic for email
+      let storedEmail = (parsed.email || parsed.userEmail || '').toLowerCase().trim();
+
+      if (!storedEmail && parsed.fullName?.includes(',')) {
+        storedEmail = parsed.fullName.split(',')[0].toLowerCase().trim();
+      }
 
       const response = await getUsersAction({ pageSize: 100 });
  
-      if (response.success && storedFullName) {
+      if (response.success && storedEmail) {
         const match = response.data.find((u: User) => {
-          const dbFullName = `${u.firstName} ${u.lastName}`.trim().toLowerCase();
-          const targetName = Array.isArray(storedFullName) ? storedFullName[1] : storedFullName;
-          return dbFullName === String(targetName || '').trim().toLowerCase();
+          return u.email?.toLowerCase().trim() === storedEmail;
         });
  
         if (match) {
+          // FIX: Use '??' to ensure strict strings are never null/undefined
           const userData: RealUser = {
-            userId: match.id,
-            organizationId: match.organizationId || parsed.organizationId || '',
-            fullName: `${match.firstName} ${match.lastName}`,
-            roleId: (match as any).roleId || 'default-role-id', 
-            email: storedEmail,
-            dateRegistered: (match as any).createdAt || (match as any).dateRegistered || new Date().toISOString(),
+            userId: match.id ?? '',
+            organizationId: match.organizationId ?? '', 
+            fullName: `${match.firstName ?? ''} ${match.lastName ?? ''}`.trim(),
+            roleId: match.roleId ?? 'default-role', 
+            email: match.email ?? '',
+            dateRegistered: match.dateRegistered ?? new Date().toISOString(),
+            userType: (match as any).userType ?? 'STAFF'
           };
           
           setRealUser(userData);
-          
           localStorage.setItem('userData', JSON.stringify(userData));
         } else {
-          console.warn("UserProvider: No database match found for name:", storedFullName);
+          console.warn(`UserProvider: No DB match for email: ${storedEmail}`);
         }
       }
     } catch (e) {
@@ -86,10 +91,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
  
   const logout = () => {
     setRealUser(null);
-    localStorage.removeItem('userData');
-    localStorage.removeItem('currentUser');
-    localStorage.removeItem('organizationId');
-    // Clear cookies as well
+    localStorage.clear(); 
     document.cookie = "accessToken=; Max-Age=0; path=/;";
     document.cookie = "organizationId=; Max-Age=0; path=/;";
     window.location.href = '/login';
