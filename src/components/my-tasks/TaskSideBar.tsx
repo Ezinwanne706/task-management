@@ -1,8 +1,6 @@
 import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-
-
 interface SidebarProps {
   tasksCreated: number; overdueTasks: number; completedTasks: number;
   progressPercentage: number; 
