@@ -271,7 +271,7 @@ export default function MyTasksPage() {
 
   const tasksCreated = tasks.length;
   const completedCount = tasks.filter((t) => t?.taskStatus === "COMPLETED" ).length;
-  const overdueCount = tasks.filter((t) => t?.taskStatus === "OVERDUE").length;
+  const overdueCount = tasks.filter((t) => t?.overdue === true && t?.taskStatus !== "COMPLETED").length;
   const progressPercentage = tasksCreated > 0 ? Math.round((completedCount / tasksCreated) * 100) : 0;
 
   if (authLoading || (isLoading && !verifiedUserId)) {

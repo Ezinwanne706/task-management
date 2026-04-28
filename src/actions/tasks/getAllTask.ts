@@ -65,11 +65,13 @@ export const getTasksAction = async (values: {
   taskStatus?: 'TO_DO' | 'IN_PROGRESS' | 'DONE';
   taskPriority?: 'LOW' | 'MEDIUM' | 'HIGH';
   taskType?: 'PERSONAL' | 'PROJECT' ;
+  createdBy?: string;
+  modifiedBy?: string;
   assigneeId?: string;
   filters?: { [key: string]: string | boolean };
 }) => {
   try {
-    const { currentPage, pageSize, search, projectId, taskStatus, taskPriority, taskType, assigneeId, filters } = values;
+    const { currentPage, pageSize, search, projectId, taskStatus, taskPriority, taskType, createdBy, modifiedBy, assigneeId, filters } = values;
     const BASE_URL = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
     const token = Cookies.get("accessToken");
 
@@ -81,7 +83,8 @@ export const getTasksAction = async (values: {
     if (taskStatus) queryParams.append('taskStatus', taskStatus);
     if (taskPriority) queryParams.append('taskPriority', taskPriority);
     if (taskType) queryParams.append('taskType', taskType);
-    if (assigneeId) queryParams.append('assigneeId', assigneeId);
+      if (createdBy) queryParams.append('createdBy', createdBy);
+      if (assigneeId) queryParams.append('assigneeId', assigneeId);
 
     if (filters) {
       Object.entries(filters).forEach(([key, value]) => {
@@ -102,6 +105,7 @@ export const getTasksAction = async (values: {
       },
       cache: 'no-store',
     });
+    
 
     return {
       success: response?.status || false,
@@ -120,49 +124,4 @@ export const getTasksAction = async (values: {
     };
   }
 };
- 
-// interface GetTasksParams {
-//   currentPage?: number;
-//   pageSize?: number;
-//   search?: string;
-//   projectId?: string;
-//   taskStatus?: string;
-//   taskPriority?: string;
-//   taskType?: string;
-//   assigneeId?: string;
-// }
- 
-// export const getTasksAction = async (params: GetTasksParams = {}) => {
-//   const token = Cookies.get("accessToken");
-//   const BASE_URL = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
- 
-//   // Build query string from params
-//   const query = new URLSearchParams();
-//   if (params.currentPage)
-//     query.append("currentPage", String(params.currentPage));
-//   if (params.pageSize) query.append("pageSize", String(params.pageSize));
-//   if (params.search) query.append("search", params.search);
-//   if (params.projectId) query.append("projectId", params.projectId);
-//   if (params.taskStatus) query.append("taskStatus", params.taskStatus);
-//   if (params.taskPriority) query.append("taskPriority", params.taskPriority);
-//   if (params.taskType) query.append("taskType", params.taskType);
-//   if (params.assigneeId) query.append("assigneeId", params.assigneeId);
- 
-//   const response = await fetch(`${BASE_URL}/api/v1/tasks?${query.toString()}`, {
-//     method: "GET",
-//     headers: {
-//       "Content-Type": "application/json",
-//       Authorization: `Bearer ${token}`,
-//     },
-//   });
- 
-//   const text = await response.text();
-//   const data = text ? JSON.parse(text) : {};
- 
-//   if (!response.ok) {
-//     throw new Error(data.message || "Failed to fetch tasks");
-//   }
- 
-//   return data;
-// };
  
