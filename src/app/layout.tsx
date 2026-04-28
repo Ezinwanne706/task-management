@@ -43,7 +43,7 @@ export default function RootLayout({
           min-h-screen
           text-gray-900`}>
 				<UserProvider>
-					<ProjectProvider>
+					
 						<SidebarProvider>
 							<HydrationProvider>
 								<NextStepProvider>
@@ -56,7 +56,6 @@ export default function RootLayout({
 								</NextStepProvider>
 							</HydrationProvider>
 						</SidebarProvider>
-					</ProjectProvider>
 				</UserProvider>
 			</body>
 		</html>

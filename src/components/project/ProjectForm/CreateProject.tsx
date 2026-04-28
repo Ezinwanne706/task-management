@@ -245,7 +245,7 @@ export default function CreateProject() {
                                     {isSubmitting ? (
                                         <><Loader2 className="animate-spin h-4 w-4" /><span>Launching...</span></>
                                     ) : (
-                                        <span>{currentStep < 3 ? 'Proceed to Next' : 'Launch Project'}</span>
+                                        <span>{currentStep < 3 ? 'Proceed ->' : 'Create Project'}</span>
                                     )}
                                 </button>
                             </div>

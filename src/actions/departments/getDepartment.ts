@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { fetchData } from '@/utils/fetchData';
 import Cookies from "js-cookie";
 

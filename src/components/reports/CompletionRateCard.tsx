@@ -3,49 +3,36 @@
 import { useEffect, useState, useMemo } from "react";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { useUser } from "@/context/UserContext";
-import { getTasksAction } from "@/actions/tasks/getAllTask";
-import { Loader2, ClipboardList } from "lucide-react"; 
-import { isBefore, isAfter, isSameDay, startOfDay } from "date-fns";
+import { ClipboardList } from "lucide-react"; 
+import { isBefore, isSameDay, startOfDay } from "date-fns";
 
-export const CompletionRateCard = () => {
+interface CompletionRateCardProps {
+  tasks: any[];
+  isLoading: boolean;
+}
+
+export const CompletionRateCard = ({ tasks, isLoading }: CompletionRateCardProps) => {
   const { realUser } = useUser();
-  const [allTasks, setAllTasks] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
 
+  // Still needed for Recharts to prevent hydration mismatch
   useEffect(() => {
     setMounted(true);
-    const fetchData = async () => {
-      setIsLoading(true);
-      try {
-        const taskRes = await getTasksAction({ pageSize: 100 });
-
-        if (taskRes.success) {
-          setAllTasks(taskRes.data);
-        }
-      } catch (error) {
-        console.error("Error fetching completion data:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchData();
   }, []);
 
   const stats = useMemo(() => {
-    if (!realUser?.userId || !allTasks.length) {
+    // We use the 'tasks' prop passed from the parent hub
+    if (!realUser?.userId || !tasks?.length) {
       return { completionData: [], total: 0, percentage: 0 };
     }
 
-    const userOwnedTasks = allTasks.filter((t) => {
+    const userOwnedTasks = tasks.filter((t) => {
       const isProject = !!t.projectId || t.taskType === 'PROJECT';
       
       if (isProject) {
-        // Logic: User must be in the assignees list
         return Array.isArray(t.assignees) && 
                t.assignees.some((a: any) => String(a.userId || a.id) === String(realUser.userId));
       } else {
-        // Logic: Personal tasks belong to creator
         return String(t.createdBy) === String(realUser.userId);
       }
     });
@@ -81,12 +68,13 @@ export const CompletionRateCard = () => {
     const percentage = totalCount > 0 ? Math.round(((before + onTime) / totalCount) * 100) : 0;
 
     return { completionData, total: totalCount, percentage };
-  }, [allTasks, realUser?.userId]);
+  }, [tasks, realUser?.userId]);
 
+  // Loading state passed from parent to keep UI in sync
   if (isLoading) {
     return (
       <div className="bg-white p-6 rounded-xl shadow h-[250px] flex items-center justify-center">
-        <Loader2 className="animate-spin text-blue-500" />
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
       </div>
     );
   }
@@ -98,7 +86,7 @@ export const CompletionRateCard = () => {
           <ClipboardList className="text-gray-300 w-8 h-8" />
         </div>
         <h3 className="text-[16px] font-medium text-[#3D3D3D]">
-          You don&apos;t have any tasks yet
+          You don&apos;t have any completed tasks
         </h3>
         <p className="text-[13px] text-[#667085] mt-1 max-w-[220px]">
           Once you complete assigned tasks, your completion rate will appear here.

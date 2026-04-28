@@ -11,7 +11,6 @@ import {
 } from 'recharts';
 import { useEffect, useState, useMemo } from 'react';
 import { ChevronDown, Loader2 } from 'lucide-react';
-import { getTasksAction } from '@/actions/tasks/getAllTask'; 
 import { 
     startOfWeek, 
     format, 
@@ -28,54 +27,38 @@ type TaskFilter = 'COMPLETED' | 'TO_DO' | 'IN_PROGRESS' | 'OVERDUE';
 
 interface TaskTrendsChartProps {
     userId: string;
+    tasks: any[];     // Recieving tasks from ReportsPage hub
 }
 
-export const TaskTrendsChart = ({ userId }: TaskTrendsChartProps) => {
+export const TaskTrendsChart = ({ userId, tasks }: TaskTrendsChartProps) => {
     const [view, setView] = useState<'weekly' | 'monthly'>('weekly');
     const [filter, setFilter] = useState<TaskFilter>('COMPLETED');
-    const [tasks, setTasks] = useState<any[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
     const [mounted, setMounted] = useState(false);
 
+    // Keep mounted check for Recharts hydration safety
     useEffect(() => {
         setMounted(true);
-        const fetchTrendsData = async () => {
-            if (!userId) return;
-            setIsLoading(true);
-            try {
-                // Fetch a large enough set to show history
-                const res = await getTasksAction({ pageSize: 100 });
-                
-                if (res.success && Array.isArray(res.data)) {
-                    /**
-                     * OWNERSHIP LOGIC:
-                     * Account for Personal (createdBy) and Project (assignees array)
-                     */
-                    const ownedTasks = res.data.filter((t: any) => {
-                        const isProject = !!t.projectId || t.taskType === 'PROJECT';
-                        if (isProject) {
-                            const inAssignees = Array.isArray(t.assignees) && 
-                                t.assignees.some((a: any) => String(a.userId || a.id) === String(userId));
-                            const isDirectAssignee = String(t.assigneeId) === String(userId);
-                            return inAssignees || isDirectAssignee;
-                        }
-                        // Personal task check
-                        return String(t.createdBy) === String(userId);
-                    });
-                    setTasks(ownedTasks);
-                }
-            } catch (error) {
-                console.error("Error fetching tasks for trends:", error);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-        fetchTrendsData();
-    }, [userId]);
+    }, []);
 
     const chartData = useMemo(() => {
-        const filteredTasks = tasks.filter((task) => {
-            // Mapping UI filter to actual task properties
+        if (!tasks || !Array.isArray(tasks)) return [];
+
+        /**
+         * OWNERSHIP LOGIC:
+         * Now uses the tasks passed via props.
+         */
+        const ownedTasks = tasks.filter((t: any) => {
+            const isProject = !!t.projectId || t.taskType === 'PROJECT';
+            if (isProject) {
+                const inAssignees = Array.isArray(t.assignees) && 
+                    t.assignees.some((a: any) => String(a.userId || a.id) === String(userId));
+                const isDirectAssignee = String(t.assigneeId) === String(userId);
+                return inAssignees || isDirectAssignee;
+            }
+            return String(t.createdBy) === String(userId);
+        });
+
+        const filteredTasks = ownedTasks.filter((task) => {
             const status = task.taskStatus?.toUpperCase();
             if (filter === 'COMPLETED') return !!task.isCompleted || status === 'DONE';
             if (filter === 'OVERDUE') return !!task.overdue;
@@ -98,14 +81,14 @@ export const TaskTrendsChart = ({ userId }: TaskTrendsChartProps) => {
             }).length;
 
             return { 
-                name: view === 'weekly' ? `Week ${range - i}` : format(start, 'MMM'), 
+                name: view === 'weekly' ? `W${range - i}` : format(start, 'MMM'), 
                 tasks: count,
                 sortKey: start 
             };
         });
 
         return generatedData.sort((a, b) => a.sortKey.getTime() - b.sortKey.getTime());
-    }, [view, tasks, filter]);
+    }, [view, tasks, filter, userId]);
 
     const generateYAxisTicks = (dataArray: any[]) => {
         const maxTasks = Math.max(...dataArray.map((d) => d.tasks), 10);
@@ -113,14 +96,7 @@ export const TaskTrendsChart = ({ userId }: TaskTrendsChartProps) => {
         return Array.from({ length: (upperLimit / 2) + 1 }, (_, i) => i * 2);
     };
 
-    if (isLoading) {
-        return (
-            <div className='h-80 flex items-center justify-center'>
-                <Loader2 className="animate-spin text-blue-500" size={32} />
-            </div>
-        );
-    }
-
+    // No internal isLoading state; visibility is managed by the ReportsPage loader
     return (
         <div className='bg-white p-4 sm:p-6 rounded-3xl border border-slate-100 shadow-sm'>
             <div className='flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8'>

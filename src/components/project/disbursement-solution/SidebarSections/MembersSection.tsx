@@ -190,8 +190,8 @@ export default function MembersSection({
         {/* Using HydrationSafeButton for the toggle */}
         <HydrationSafeButton
           onClick={() => setIsAdding(!isAdding)}
-          className={`p-1.5 rounded-lg border transition-all active:scale-95 ${
-            isAdding ? "bg-red-50 border-red-100 text-red-500" : "border-gray-200 text-gray-500 hover:bg-gray-50"
+          className={`p-1.5 rounded-sm transition-all active:scale-95 ${
+            isAdding ? "bg-red-50 border-red-100 text-red-500" : "bg-gray-200 text-gray-500"
           }`}
         >
           {isAdding ? <X size={18} /> : <Plus size={18} />}
