@@ -1,3 +1,6 @@
+/* eslint-disable react-hooks/static-components */
+/* eslint-disable react-hooks/preserve-manual-memoization */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import {  Search, ChevronDown,  ListFilter, Menu, HelpCircle,  X, PlayCircle, Loader2, ArrowRight,User as UserIcon,ShieldCheck,LogOut

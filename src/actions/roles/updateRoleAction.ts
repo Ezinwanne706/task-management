@@ -27,14 +27,16 @@ export async function updateRoleAction(payload: UpdateRolePayload): Promise<Upda
 		const cookieStore = await cookies();
 		const token = cookieStore.get('accessToken')?.value;
 		const orgId = cookieStore.get('organizationId')?.value || 'O-8MK40T3K62';
+		const orgName = "REDPAY";
 
 		if (!token) {
 			throw new Error('No access token found');
 		}
 
-		// FIXED: Use 'name' instead of 'orgName' - matches your working payload
+		// FIXED: API expects orgName field
 		const requestBody = {
 			orgId: orgId,
+			orgName: orgName,
 			roleId: payload.roleId,
 			name: payload.name.toUpperCase(),
 		};
