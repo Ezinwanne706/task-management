@@ -16,17 +16,13 @@ const ProjectCard = ({ project }: ProjectCardProps) => {
 
     useEffect(() => { setIsClient(true); }, []);
     if (!project) return null;
-
-    // ✅ Fix 1: Destructure projectPriority, not priority
     const { title, projectPriority, progress, slug, teamLeads = [], tasks, deadline, description } = project;
-
-    // ✅ Fix 2: Use projectPriority for normalization
     const normalizedPriority = projectPriority 
         ? (projectPriority.charAt(0).toUpperCase() + projectPriority.slice(1).toLowerCase()) 
         : 'Low';
 
     const getPriorityStyles = (p: string) => {
-        switch (p.toUpperCase()) { // Convert to upper to be safe
+        switch (p.toUpperCase()) { 
             case 'HIGH': return 'bg-red-50 text-red-600 border-red-100';
             case 'MEDIUM': 
             case 'MID': return 'bg-orange-50 text-orange-500 border-orange-100';
@@ -93,7 +89,6 @@ const ProjectCard = ({ project }: ProjectCardProps) => {
                 </div>
             </div>
 
-            {/* STRIPED PROGRESS BAR */}
             <div className='flex items-center gap-2.5 mb-5'>
                 <div className='flex-1 bg-gray-100 rounded-full h-2.5 overflow-hidden'>
                     <div

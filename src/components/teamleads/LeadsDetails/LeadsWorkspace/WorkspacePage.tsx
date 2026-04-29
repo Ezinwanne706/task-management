@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -36,7 +35,7 @@ const WorkspaceProgressBar: React.FC<{
           initial={{ width: 0 }}
           animate={{ width: `${progress}%` }}
           transition={{ duration: 1.2, ease: "easeOut" }}
-          className="h-full rounded-full bg-[#6172F3]" 
+          className="h-full rounded-full bg-blue-400" 
         />
       </div>
       <div 
@@ -107,8 +106,6 @@ const WorkspacePage: React.FC<{ project: any; leadId: string; expanded: boolean;
       setLoading(false);
     }
   };
-
-  // --- CROSS-CHECK LOGIC ---
   const getDeptNameFromUser = (memberId: string) => {
     if (!memberId) return "General";
     const userInDb = users.find(u => u.id === memberId || u.userId === memberId);
@@ -136,8 +133,8 @@ const WorkspacePage: React.FC<{ project: any; leadId: string; expanded: boolean;
 
   return (
     <div className="mb-4 bg-white border border-[#EAECF0] rounded-xl overflow-hidden shadow-sm">
-      <div className="p-4 flex items-center justify-between cursor-pointer hover:bg-gray-50/50 transition-all" onClick={onToggle}>
-        <div className="flex items-center gap-4">
+      <div className="p-2 flex items-center justify-between cursor-pointer bg-gray-50 transition-all" onClick={onToggle}>
+        <div className="flex items-center gap-4 ">
           <div className="text-[#98A2B3]">{expanded ? <ChevronDown size={20} /> : <ChevronRight size={20} />}</div>
           <div className="relative">
              <div className="w-1 absolute left-0 top-0 bottom-0 bg-[#D81D9D] rounded-full" />
@@ -175,6 +172,7 @@ const WorkspacePage: React.FC<{ project: any; leadId: string; expanded: boolean;
                       <div className="min-w-0">
                         <p className="text-[14px] font-semibold text-[#101828] truncate">{member.name || `${member.firstName} ${member.lastName}`}</p>
                         <p className="text-[12px] text-[#667085] truncate">{getDeptNameFromUser(member.id || member.userId)}</p>
+                        
                       </div>
                     </div>
                   ))}
@@ -207,7 +205,7 @@ const WorkspacePage: React.FC<{ project: any; leadId: string; expanded: boolean;
                           {loading ? (
                             <tr><td colSpan={4} className="p-8 text-center"><Loader2 className="animate-spin inline text-blue-500" /></td></tr>
                           ) : personalTasks.length === 0 ? (
-                            <tr><td colSpan={4} className="p-8 text-center text-[#667085]">No tasks found</td></tr>
+                            <tr><td colSpan={4} className="p-8 text-center text-[#667085]">No Tasks Assigned</td></tr>
                           ) : personalTasks.map((task: any) => {
                             const statusStr = (task.taskStatus || 'TODO').toUpperCase();
                             const isDone = ['DONE', 'COMPLETED'].includes(statusStr);
@@ -218,7 +216,7 @@ const WorkspacePage: React.FC<{ project: any; leadId: string; expanded: boolean;
                               <tr key={task.id}>
                                 <td className="px-4 py-4 text-[#344054]">{task.title}</td>
                                 <td className="px-4 py-4">
-                                  {/* FIX: Use capitalize instead of lowerCase for fallback status */}
+                            
                                   <span className={`px-2.5 py-1 rounded-lg text-[12px] font-medium border capitalize ${
                                     isDone ? 'bg-[#ECFDF3] text-[#027A48] border-[#ABEFC6]' : 
                                     isInProgress ? 'bg-[#EFF8FF] text-[#175CD3] border-[#B2DDFF]' : 

@@ -1,6 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-effect */
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 "use client";
 
 import React, {
@@ -9,11 +6,24 @@ import React, {
   useState,
   useEffect,
   useCallback,
+  useRef,
 } from "react";
 import { getProjectsAction } from "@/actions/projects/getProject";
 import { getTasksAction } from "@/actions/tasks/getAllTask";
 import { getMembers } from "@/actions/members/getMembers";
 import { getUsersAction } from "@/actions/users/getAllUsers";
+import { useUser } from "@/context/UserContext";
+
+// --- Helper: Generate a URL-friendly slug ---
+const slugify = (text: string) => {
+  return text
+    .toString()
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, '-')     // Replace spaces with -
+    .replace(/[^\w-]+/g, '')  // Remove all non-word chars
+    .replace(/--+/g, '-');    // Replace multiple - with single -
+};
 
 export interface Project {
   id: string;
@@ -21,7 +31,7 @@ export interface Project {
   description?: string;
   projectPriority: "HIGH" | "MEDIUM" | "LOW" | string;
   progress: number;
-  slug: string;
+  slug: string; // This will now hold the readable name
   deadline?: string;
   tasks: {
     total: number;
@@ -48,8 +58,13 @@ export const ProjectContext = createContext<ProjectContextType | undefined>(unde
 export const ProjectProvider = ({ children }: { children: React.ReactNode }) => {
   const [projects, setProjects] = useState<Project[]>([]);
   const [isLoading, setLoading] = useState(true);
+  const { realUser } = useUser();
+  
+  const hasFetched = useRef(false);
 
   const fetchInitialProjects = useCallback(async () => {
+    if (!realUser?.organizationId) return;
+    
     setLoading(true);
     try {
       const [projectRes, usersRes] = await Promise.all([
@@ -72,7 +87,6 @@ export const ProjectProvider = ({ children }: { children: React.ReactNode }) => 
                 getMembers({ projectId: p.id, pageSize: 100 }),
               ]);
 
-              // --- FIX: Force 'any' to bypass 'Property tasks does not exist' ---
               const taskData: any = taskRes?.data;
               const taskList = Array.isArray(taskData) 
                 ? taskData 
@@ -83,36 +97,34 @@ export const ProjectProvider = ({ children }: { children: React.ReactNode }) => 
                 const completed = taskList.filter((t: any) => 
                   ["COMPLETED", "DONE"].includes(t?.taskStatus?.toUpperCase())
                 ).length;
-                const dueSoon = total - completed;
-
-                taskStats = { total, completed, dueSoon };
+                
+                taskStats = { total, completed, dueSoon: total - completed };
                 progress = total > 0 ? Math.round((completed / total) * 100) : 0;
               }
 
-              // --- FIX: Ensure membersRes data is handled as any[] ---
               const memberData: any = membersRes?.data;
               if (membersRes?.success && Array.isArray(memberData)) {
                 membersList = memberData
-                  .filter((m: any) => m !== null && m !== undefined)
+                  .filter((m: any) => m !== null)
                   .map((m: any) => {
                     const userMatch = systemUsers.find((u: any) => u.id === m?.userId);
-                    if (userMatch) {
-                      return `${userMatch.firstName} ${userMatch.lastName}`.trim();
-                    } 
-                    if (m?.user?.firstName) {
-                      return `${m.user.firstName} ${m.user.lastName}`.trim();
-                    }
-                    return m?.user?.email?.split("@")[0] || "Team Member";
+                    if (userMatch) return `${userMatch.firstName} ${userMatch.lastName}`.trim();
+                    return m?.user?.firstName ? `${m.user.firstName} ${m.user.lastName}` : "Team Member";
                   });
               }
             } catch (err) {
               console.error(`Failed to enrich project ${p.id}`, err);
             }
 
+            const projectTitle = p.title || p.projectTitle || "Untitled Project";
+
             return {
               ...p,
-              title: p.title || p.projectTitle || "Untitled Project",
-              slug: p.slug || `${(p.title || 'p').toLowerCase().replace(/\s+/g, "-")}-${p.id.slice(-4)}`,
+              title: projectTitle,
+              /** * FIXED SLUG LOGIC: 
+               * Creates "get-monitors-9vcp" instead of the raw ID 
+               */
+              slug: p.slug || `${slugify(projectTitle)}-${p.id.split('-').pop()?.toLowerCase()}`,
               description: p.description || "",
               tasks: taskStats,
               progress: progress || p.progress || 0,
@@ -123,17 +135,20 @@ export const ProjectProvider = ({ children }: { children: React.ReactNode }) => 
         );
 
         setProjects(enrichedProjects);
+        hasFetched.current = true;
       }
     } catch (error) {
       console.error("Sync error:", error);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [realUser?.organizationId]);
 
   useEffect(() => {
-    fetchInitialProjects();
-  }, [fetchInitialProjects]);
+    if (realUser?.organizationId && !hasFetched.current) {
+        fetchInitialProjects();
+    }
+  }, [realUser?.organizationId, fetchInitialProjects]);
 
   const addProject = (newProject: Project) => setProjects((prev) => [newProject, ...prev]);
 
@@ -144,11 +159,24 @@ export const ProjectProvider = ({ children }: { children: React.ReactNode }) => 
   const removeProject = (id: string) => setProjects((prev) => prev.filter((p) => p.id !== id));
 
   const getProjectBySlug = (slugOrId: string) => {
-    return projects.find((p) => p.id === slugOrId || p.slug === slugOrId.toLowerCase());
+    return projects.find((p) => 
+        p.id === slugOrId || 
+        p.slug?.toLowerCase() === slugOrId.toLowerCase()
+    );
   };
 
   return (
-    <ProjectContext.Provider value={{ projects, isLoading, addProject, updateProject, removeProject, getProjectBySlug, refreshProjects: fetchInitialProjects }}>
+    <ProjectContext.Provider 
+      value={{ 
+        projects, 
+        isLoading, 
+        addProject, 
+        updateProject, 
+        removeProject, 
+        getProjectBySlug, 
+        refreshProjects: fetchInitialProjects 
+      }}
+    >
       {children}
     </ProjectContext.Provider>
   );
