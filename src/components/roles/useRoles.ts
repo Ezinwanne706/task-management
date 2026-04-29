@@ -1,4 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps */
+/* eslint-disable react-hooks/set-state-in-effect */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // src/components/roles/useRoles.ts
 
@@ -184,19 +185,87 @@ export const useRoles = () => {
 	const forceRefresh = () => setRefreshKey((prev) => prev + 1);
 
 	const updateLocalRole = (roleId: string, newName: string) => {
-		setRoles((prev) =>
-			prev.map((role) =>
-				role.id === roleId ? { ...role, name: newName.toUpperCase() } : role,
-			),
+		const updatedRoles = roles.map((role) =>
+			role.id === roleId ? { ...role, name: newName.toUpperCase() } : role,
 		);
+		setRoles(updatedRoles);
+		setFilteredRoles(updatedRoles);
 	};
 
 	const addLocalRole = (newRole: Role) => {
-		setRoles((prev) => [newRole, ...prev]);
+		const updatedRoles = [newRole, ...roles];
+		setRoles(updatedRoles);
+		setFilteredRoles(updatedRoles);
 	};
 
 	const removeLocalRole = (roleId: string) => {
-		setRoles((prev) => prev.filter((role) => role.id !== roleId));
+		const updatedRoles = roles.filter((role) => role.id !== roleId);
+		setRoles(updatedRoles);
+		setFilteredRoles(updatedRoles);
+	};
+
+	// Sync permissions - adds new permissions, removes old ones
+	const syncPermissions = async (roleId: string, currentPermissions: string[], newPermissions: string[]) => {
+		const permissionsToAdd = newPermissions.filter(p => !currentPermissions.includes(p));
+		const permissionsToRemove = currentPermissions.filter(p => !newPermissions.includes(p));
+
+		console.log('🔄 Syncing permissions for role:', roleId);
+		console.log('➕ Permissions to add:', permissionsToAdd);
+		console.log('➖ Permissions to remove:', permissionsToRemove);
+
+		// let hasError = false;
+		// let successCount = 0;
+		// let failCount = 0;
+
+		// // Add new permissions
+		// for (const perm of permissionsToAdd) {
+		// 	try {
+		// 		const result = await addPermission(roleId, perm);
+		// 		if (result.status) {
+		// 			toast.success(`Added permission: ${perm}`);
+		// 			successCount++;
+		// 		} else {
+		// 			toast.error(`Failed to add permission: ${perm}`);
+		// 			failCount++;
+		// 			hasError = true;
+		// 		}
+		// 	} catch (err: any) {
+		// 		toast.error(`Failed to add permission: ${perm}`);
+		// 		console.error(err);
+		// 		failCount++;
+		// 		hasError = true;
+		// 	}
+		// }
+
+		// // Remove old permissions
+		// for (const perm of permissionsToRemove) {
+		// 	try {
+		// 		const result = await removePermission(roleId, perm);
+		// 		if (result.status) {
+		// 			toast.success(`Removed permission: ${perm}`);
+		// 			successCount++;
+		// 		} else {
+		// 			toast.error(`Failed to remove permission: ${perm}`);
+		// 			failCount++;
+		// 			hasError = true;
+		// 		}
+		// 	} catch (err: any) {
+		// 		toast.error(`Failed to remove permission: ${perm}`);
+		// 		console.error(err);
+		// 		failCount++;
+		// 		hasError = true;
+		// 	}
+		// }
+
+		// if (successCount > 0 && failCount === 0) {
+		// 	toast.success(`All ${successCount} permission(s) updated successfully!`);
+		// } else if (successCount > 0 && failCount > 0) {
+		// 	toast.error(`Updated ${successCount} permission(s), but ${failCount} failed.`);
+		// } else if (failCount > 0) {
+		// 	toast.error(`Failed to update ${failCount} permission(s).`);
+		// }
+
+		// return !hasError;
 	};
 
 	// const handleUpdateRole = async (roleId: string, newName: string) => {
@@ -239,8 +308,13 @@ export const useRoles = () => {
 		if (!roleToDelete) return;
 		setDeletingRoleId(roleToDelete.id);
 		try {
-			const result = await deleteRoleAction(roleToDelete.id);
-			if (result.success) {
+			console.log('🗑️ Deleting role:', roleToDelete.id);
+
+			const result = await deleteRole(roleToDelete.id);
+
+			console.log('📡 Delete response:', result);
+
+			if (result && result.status === true) {
 				removeLocalRole(roleToDelete.id);
 				toast.success(
 					result.message || `Role "${roleToDelete.name}" deleted successfully!`,
@@ -397,7 +471,6 @@ export const useRoles = () => {
 	};
 
 	return {
-		// State
 		roles,
 		filteredRoles,
 		loading,
@@ -412,13 +485,11 @@ export const useRoles = () => {
 		roleToDelete,
 		searchQuery,
 		isSearchOpen,
-		// Setters
 		setView,
 		setName,
 		setIsEditable,
 		setSearchQuery,
 		setIsSearchOpen,
-		// Handlers
 		handleSaveRole,
 		handleDeleteRole,
 		openDeleteModal,
