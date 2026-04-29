@@ -8,6 +8,7 @@ export const getProjectsAction = async (values?: {
   pageSize?: number;
   status?: string;
   assigneeId?: string;
+  organizationId?: string;
   departmentId?: string;
   search?: string;
   deadlineFrom?: string;
@@ -26,6 +27,7 @@ export const getProjectsAction = async (values?: {
   
     if (values?.status) queryParams.append('status', values.status);
     if (values?.assigneeId) queryParams.append('assigneeId', values.assigneeId);
+    if (values?.organizationId) queryParams.append('organizationId', values.organizationId);
     if (values?.departmentId) queryParams.append('departmentId', values.departmentId);
     if (values?.search) queryParams.append('search', values.search);
     if (values?.deadlineFrom) queryParams.append('deadlineFrom', values.deadlineFrom); 

@@ -10,10 +10,7 @@ import {
     ResponsiveContainer,
 } from 'recharts';
 import { useEffect, useState, useMemo } from 'react';
-import { ChevronDown, Loader2 } from 'lucide-react';
-import { useUser } from '@/context/UserContext'; // Added context import
-import { getProjectsAction } from '@/actions/projects/getProject';
-import { getTasksAction } from '@/actions/tasks/getAllTask'; 
+import { ChevronDown } from 'lucide-react';
 import { 
     startOfWeek, 
     format, 
@@ -28,51 +25,28 @@ import {
 
 type ProjectFilter = 'COMPLETED' | 'ON_GOING';
 
-export const ProjectTrends = () => {
-    const { realUser } = useUser(); // Access realUser for org filtering
+interface ProjectTrendsProps {
+    projects: any[];
+    allTasks: any[];
+}
+
+export const ProjectTrends = ({ projects, allTasks }: ProjectTrendsProps) => {
     const [view, setView] = useState<'weekly' | 'monthly'>('weekly');
     const [filter, setFilter] = useState<ProjectFilter>('COMPLETED');
-    const [projects, setProjects] = useState<any[]>([]);
-    const [allTasks, setAllTasks] = useState<any[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
     const [mounted, setMounted] = useState(false);
 
+    // Keep mounted check for Recharts hydration safety
     useEffect(() => {
         setMounted(true);
-        const fetchData = async () => {
-            // Only fetch if we have an organization ID
-            if (!realUser?.organizationId) return;
-
-            setIsLoading(true);
-            try {
-                const [projRes, taskRes] = await Promise.all([
-                    getProjectsAction(),
-                    getTasksAction({}) 
-                ]);
-
-                if (projRes.success) {
-                    // Filter projects by organizationId
-                    const filteredProjects = projRes.data.filter(
-                        (p: any) => String(p.organizationId) === String(realUser.organizationId)
-                    );
-                    setProjects(filteredProjects);
-                }
-                
-                if (taskRes.success) setAllTasks(taskRes.data);
-            } catch (error) {
-                console.error("Error fetching project trends:", error);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-        fetchData();
-    }, [realUser?.organizationId]); // Dependency on organizationId
+    }, []);
 
     const chartData = useMemo(() => {
+        if (!projects || !allTasks) return [];
+
         const processedProjects = projects.map(project => {
             const projectTasks = allTasks.filter(t => t.projectId === project.id);
             
-            // Checking for 'COMPLETED' or 'DONE' based on common status patterns
+            // Logic: A project is finished if all its tasks are DONE/COMPLETED
             const isAllFinished = projectTasks.length > 0 && projectTasks.every(t => {
                 const status = (t.taskStatus || t.status || "").toUpperCase();
                 return status === 'COMPLETED' || status === 'DONE';
@@ -80,10 +54,12 @@ export const ProjectTrends = () => {
             
             if (filter === 'COMPLETED') {
                 if (!isAllFinished) return null;
+                // Use the latest task update as the "Project Completion Date"
                 const completionDates = projectTasks.map(t => new Date(t.updatedAt || t.createdAt));
                 return { trendDate: max(completionDates) };
             } else {
                 if (isAllFinished) return null;
+                // For ongoing, use the project creation date to show when it started
                 return { trendDate: new Date(project.createdAt) };
             }
         }).filter((p): p is { trendDate: Date } => p !== null);
@@ -100,7 +76,7 @@ export const ProjectTrends = () => {
             ).length;
 
             return { 
-                name: view === 'weekly' ? `Week ${range - i}` : format(start, 'MMM'), 
+                name: view === 'weekly' ? `W${range - i}` : format(start, 'MMM'), 
                 projects: count,
                 sortKey: start 
             };
@@ -114,8 +90,6 @@ export const ProjectTrends = () => {
         const upperLimit = Math.ceil(maxVal / 2) * 2;
         return Array.from({ length: (upperLimit / 2) + 1 }, (_, i) => i * 2);
     };
-
-    if (isLoading) return <div className="h-80 flex items-center justify-center"><Loader2 className="animate-spin text-blue-500" /></div>;
 
     return (
         <div className='bg-white p-4 sm:p-6 rounded-3xl border border-slate-100 shadow-sm w-full'>
