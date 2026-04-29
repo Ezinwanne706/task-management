@@ -1,64 +1,66 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-// actions/department/createDepartment.ts
-
 'use server';
 
-import { fetchData } from '../../utils/fetchData';
-
-export interface CreateDepartmentPayload {
-	departmentName: string;
-	description?: string;
-}
+import { cookies } from 'next/headers';
 
 export interface CreateDepartmentResponse {
-	statusCode: number;
-	status: boolean;
-	message: string;
-	data: {
-		id: string;
-		departmentName: string;
-		description: string;
-	};
+    statusCode: number;
+    status: boolean;
+    message: string;
+    data: {
+        id: string;
+        departmentName: string;
+        description: string;
+    };
 }
 
 export const createDepartment = async (
-	departmentName: string,
-	description?: string
+    departmentName: string,
+    description?: string
 ): Promise<CreateDepartmentResponse> => {
-	try {
-		console.log('📁 Creating department:', departmentName);
+    try {
+        console.log('📁 Creating department:', departmentName);
 
-		const BASE_URL = process.env.NEXT_PUBLIC_TASKS_API_BASE_URL;
+        const cookieStore = await cookies();
+        const token = cookieStore.get('accessToken')?.value;
 
-		if (!BASE_URL) {
-			throw new Error('Tasks API base URL not configured');
-		}
+        if (!token) {
+            throw new Error('No access token found. Please log in again.');
+        }
 
-		const endpoint = `${BASE_URL}/api/v1/departments`;
-		console.log('📍 Endpoint:', endpoint);
+        const BASE_URL = process.env.NEXT_PUBLIC_TASKS_API_BASE_URL;
 
-		const payload: CreateDepartmentPayload = {
-			departmentName,
-			description: description || '',
-		};
+        if (!BASE_URL) {
+            throw new Error('Tasks API base URL not configured');
+        }
 
-		const response = await fetchData<CreateDepartmentResponse>(endpoint, {
-			method: 'POST',
-			body: JSON.stringify(payload),
-		});
+        const endpoint = `${BASE_URL}/api/v1/departments`;
+        console.log('📍 Create department endpoint:', endpoint);
 
-		if (!response) {
-			throw new Error('No response received from server');
-		}
+        const payload = {
+            departmentName: departmentName,
+            description: description || '',
+        };
 
-		if (!response.status) {
-			throw new Error(response.message || 'Failed to create department');
-		}
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`,
+            },
+            body: JSON.stringify(payload),
+        });
 
-		console.log('✅ Department created successfully:', response.data);
-		return response;
-	} catch (error: any) {
-		console.error('❌ Create department error:', error);
-		throw new Error(error.message || 'Failed to create department');
-	}
+        const data = await response.json();
+        console.log('📡 Create department response:', data);
+
+        if (!response.ok) {
+            throw new Error(data.message || 'Failed to create department');
+        }
+
+        return data;
+    } catch (error: any) {
+        console.error('❌ Create department error:', error);
+        throw new Error(error.message || 'Failed to create department');
+    }
 };
