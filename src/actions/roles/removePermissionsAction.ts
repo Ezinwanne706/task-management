@@ -1,80 +1,63 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-// src/actions/roles/removePermissionsAction.ts
+// src/actions/permissions.actions.ts
 
-'use server';
+import Cookies from "js-cookie";
 
-import { fetchData } from '@/utils/fetchData';
-import { cookies } from 'next/headers';
+const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
 
-export interface RemovePermissionsPayload {
-	roleId: string;
-	permissions: string[];
+interface Permission {
+	permissionName: string;
 }
 
-export interface RemovePermissionsResponse {
-	success: boolean;
+interface RemovePermissionsPayload {
+	roleId: string;
+	organizationId: string | null;
+	permissions: Permission[];
+}
+
+interface RemovePermissionsResponse {
 	status: boolean;
 	message: string;
+	data?: any;
 }
 
-export async function removePermissionsAction(payload: RemovePermissionsPayload): Promise<RemovePermissionsResponse> {
+export async function removePermissions(
+	payload: RemovePermissionsPayload,
+): Promise<RemovePermissionsResponse> {
 	try {
-		const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
-		
-		if (!BASE_URL) {
-			throw new Error('Authentication API base URL not configured');
-		}
+		const token = Cookies.get("accessToken");
 
-		const cookieStore = await cookies();
-		const token = cookieStore.get('accessToken')?.value;
-		const orgId = cookieStore.get('organizationId')?.value || 'OR-ASK0241SCP0HTF';
+		const response = await fetch(
+			`${BASE_URL}/api/v1/UserManagement/role/remove-permission`,
+			{
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Authorization: `Bearer ${token}`,
+				},
+				body: JSON.stringify(payload),
+			},
+		);
 
-		const permissionsArray = payload.permissions.map(perm => ({ permissionName: perm }));
+		const data = await response.json();
 
-		const requestBody = {
-			roleId: payload.roleId,
-			organizationId: orgId,
-			permissions: permissionsArray,
-		};
-
-		const endpoint = `${BASE_URL}/api/v1/UserManagement/role/remove-permission`;
-		console.log('📍 Removing permissions from role:', endpoint);
-
-		const response = await fetchData<{
-			status: boolean;
-			message: string;
-		}>(endpoint, {
-			method: 'DELETE',
-			body: JSON.stringify(requestBody),
-		});
-
-		if (!response) {
+		if (!response.ok) {
 			return {
-				success: false,
 				status: false,
-				message: 'No response from server',
-			};
-		}
-
-		if (!response.status) {
-			return {
-				success: false,
-				status: false,
-				message: response.message || 'Failed to remove permissions',
+				message:
+					data?.message || `Request failed with status ${response.status}`,
 			};
 		}
 
 		return {
-			success: true,
 			status: true,
-			message: response.message || 'Permissions removed successfully',
+			message: data?.message || "Permissions added successfully",
+			data: data?.data ?? data,
 		};
-	} catch (error: any) {
-		console.error('Remove permissions error:', error);
+	} catch (err: any) {
+		console.error("❌ addPermissionsAction error:", err);
 		return {
-			success: false,
 			status: false,
-			message: error.message || 'Failed to remove permissions',
+			message: err?.message || "An unexpected error occurred",
 		};
 	}
 }
