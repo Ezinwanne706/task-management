@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import { useState, useEffect, useMemo, useRef } from 'react';
@@ -131,8 +129,7 @@ export default function CreateTaskModal({
         
         // Only call assign endpoint if the assignee has actually changed
         if (selectedAssigneeId !== currentAssignee) {
-          // FIXED: Pass array directly, not wrapped in object
-          await assignTaskAction(initialData.id, [selectedAssigneeId]);
+          await assignTaskAction(initialData.id, { userIds: [selectedAssigneeId] });
         }
       }
 
@@ -162,8 +159,8 @@ export default function CreateTaskModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-120 flex items-center justify-center bg-black/20 backdrop-blur-[2px] p-4" onClick={onClose}>
-      <div className="relative w-full max-w-135 max-h-[90vh] bg-white rounded-3xl shadow-xl flex flex-col" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/20 backdrop-blur-[2px] p-4" onClick={onClose}>
+      <div className="relative w-full max-w-[540px] max-h-[90vh] bg-white rounded-[1.5rem] shadow-xl flex flex-col" onClick={(e) => e.stopPropagation()}>
         
         <div className="px-8 pt-6">
           <div className="flex items-center justify-between mb-4">
@@ -213,7 +210,7 @@ export default function CreateTaskModal({
                   </div>
 
                   {showUserDropdown && (
-                    <div className="absolute left-0 top-[calc(100%+5px)] w-full bg-white border border-gray-200 rounded-xl shadow-2xl z-200 overflow-hidden">
+                    <div className="absolute left-0 top-[calc(100%+5px)] w-full bg-white border border-gray-200 rounded-xl shadow-2xl z-[200] overflow-hidden">
                       <div className="p-2 bg-gray-50 border-b flex items-center gap-2">
                         <Search size={14} className="text-gray-400" />
                         <input className="bg-transparent text-xs outline-none w-full" placeholder="Search team..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} onClick={(e) => e.stopPropagation()} />
@@ -249,7 +246,7 @@ export default function CreateTaskModal({
 
               <div>
                 <label className="block text-sm font-bold text-gray-700 mb-2">Description</label>
-                <textarea className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm outline-none min-h-25 resize-none" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Add a note..." />
+                <textarea className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm outline-none min-h-[100px] resize-none" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Add a note..." />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
@@ -291,7 +288,7 @@ export default function CreateTaskModal({
                 )}
 
                 {showCalendar && (
-                  <div className="absolute bottom-full left-0 mb-2 bg-white shadow-2xl rounded-2xl p-2 z-210 border">
+                  <div className="absolute bottom-full left-0 mb-2 bg-white shadow-2xl rounded-2xl p-2 z-[210] border">
                     <DayPicker 
                         mode="single" 
                         selected={deadline ? new Date(deadline) : undefined}
@@ -308,7 +305,7 @@ export default function CreateTaskModal({
           )}
         </div>
 
-        <div className="px-8 py-6 border-t border-gray-100 flex items-center justify-end gap-3 bg-white rounded-b-3xl">
+        <div className="px-8 py-6 border-t border-gray-100 flex items-center justify-end gap-3 bg-white rounded-b-[1.5rem]">
           <button type="button" onClick={onClose} className="px-6 py-3 text-sm font-bold text-gray-700 border border-gray-200 rounded-xl hover:bg-gray-50">Cancel</button>
           <button 
             form="task-form" 

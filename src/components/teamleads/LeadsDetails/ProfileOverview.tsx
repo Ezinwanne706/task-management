@@ -12,9 +12,9 @@ interface Lead {
   firstName: string;
   lastName: string;
   roleId?: string;
-  phoneNumber?: string; // Backend uses phoneNumber
+  phoneNumber?: string; 
   userPoints?: number;
-  // email: string;     // Commented out as requested
+  email?: string;     
   // state: string;     // Commented out as requested
   // country: string;   // Commented out as requested
 }
@@ -59,11 +59,11 @@ const ProfileOverview: React.FC<ProfileOverviewProps> = ({ lead, onClose, setCur
       <div className="border border-gray-300 rounded-lg p-5 bg-white shadow-sm">
         <div className="space-y-5">
           
-          {/* Email Section - Commented out as backend lacks data */}
-          {/* <div className="group flex items-center justify-between max-w-fit">
+          {/* Email Section  */}
+          <div className="group flex items-center justify-between max-w-fit">
             <div 
               className="flex items-center cursor-pointer hover:text-blue-600 transition-colors"
-              onClick={() => copyToClipboard(lead.email, 'email')}
+              onClick={() => lead.email && copyToClipboard(lead.email, 'email')}
             >
               <Mail className="h-4 w-4 mr-2 text-gray-600 shrink-0" />
               <span className="text-sm md:text-base text-gray-700">{lead.email}</span>
@@ -78,7 +78,7 @@ const ProfileOverview: React.FC<ProfileOverviewProps> = ({ lead, onClose, setCur
             </div>
             {copiedField === 'email' && <span className="ml-2 text-green-600 text-xs font-bold animate-pulse">Copied!</span>}
           </div> 
-          */}
+         
           
           {/* Phone Section - Live Data */}
           <div className="group flex items-center justify-between max-w-fit">

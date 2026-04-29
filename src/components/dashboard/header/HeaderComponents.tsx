@@ -1,19 +1,16 @@
-/* eslint-disable react-hooks/static-components */
-/* eslint-disable react-hooks/preserve-manual-memoization */
-/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
-import { Search, ChevronDown, ListFilter, Menu, HelpCircle, X, PlayCircle, Footprints, Loader2, ArrowRight } from 'lucide-react';
+import {  Search, ChevronDown,  ListFilter, Menu, HelpCircle,  X, PlayCircle, Loader2, ArrowRight,User as UserIcon,ShieldCheck,LogOut
+} from 'lucide-react';
 import Image from 'next/image';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { usePathname } from 'next/navigation';
 import HydrationSafeButton from '@/components/ui/HydrationSafeButton';
-import { useNextStep } from 'nextstepjs';
 import { useUser } from '@/context/UserContext';
 import { getRolesAction } from '@/actions/roles/getAllRoles';
 import { getTasksAction } from '@/actions/tasks/getAllTask';
-  import Link from 'next/link'; 
+import Link from 'next/link';
 
 export const SearchInput = () => {
   const { realUser } = useUser();
@@ -21,6 +18,24 @@ export const SearchInput = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [results, setResults] = useState<any[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  
+  const searchRef = useRef<HTMLDivElement>(null);
+
+  const clearSearch = () => {
+    setSearchTerm("");
+    setResults([]);
+  };
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
+        clearSearch(); 
+        setIsSearchExpanded(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const handleSearch = useCallback(async (query: string) => {
     if (!query.trim() || !realUser?.userId) {
@@ -31,16 +46,21 @@ export const SearchInput = () => {
     setIsSearching(true);
     try {
       const res = await getTasksAction({
+        pageSize: 10,
         search: query,
-        assigneeId: realUser.userId, 
-        pageSize: 5
-      });
+        createdBy: realUser.userId,
+      } as any);
 
       if (res.success) {
-        setResults(res.data);
+        const allTasks = res.data?.tasks || (Array.isArray(res.data) ? res.data : []);
+        const createdByMe = allTasks.filter((task: any) => task.createdBy === realUser.userId);
+        setResults(createdByMe);
+      } else {
+        setResults([]);
       }
     } catch (error) {
       console.error("Search Error:", error);
+      setResults([]);
     } finally {
       setIsSearching(false);
     }
@@ -51,134 +71,118 @@ export const SearchInput = () => {
     return () => clearTimeout(timer);
   }, [searchTerm, handleSearch]);
 
-const ResultsDropdown = () => (
-  <AnimatePresence>
-    {searchTerm.length > 0 && (
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: 5 }}
-        className="absolute top-full left-0 right-0 mt-2 bg-white border border-gray-100 rounded-xl shadow-2xl z-50 overflow-hidden"
-      >
-        {isSearching ? (
-          <div className="p-4 flex justify-center">
-            <Loader2 className="animate-spin text-blue-600" size={18} />
-          </div>
-        ) : results.length > 0 ? (
-          <div className="flex flex-col">
-            <div className="py-1 max-h-[300px] overflow-y-auto">
-              {results.map((task) => (
-                <div
-                  key={task.id}
-                  className="px-4 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-50 last:border-0 group transition-colors"
-                >
-                  <p className="text-sm font-bold text-gray-900 truncate group-hover:text-blue-600">
-                    {task.title}
-                  </p>
-                  <p className="text-[10px] text-gray-500 font-bold uppercase mt-1">
-                    {task.taskStatus?.replace(/_/g, ' ')}
-                  </p>
-                </div>
-              ))}
+  const ResultsDropdown = () => (
+    <AnimatePresence>
+      {/* Only show dropdown if there is actually text in the search bar */}
+      {searchTerm.length > 0 && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 5 }}
+          className="absolute top-full left-0 right-0 mt-2 bg-white border border-gray-100 rounded-xl shadow-2xl z-[60] overflow-hidden"
+        >
+          {isSearching ? (
+            <div className="p-4 flex justify-center">
+              <Loader2 className="animate-spin text-blue-600" size={18} />
             </div>
+          ) : results.length > 0 ? (
+            <div className="flex flex-col">
+              <div className="py-1 max-h-[350px] overflow-y-auto">
+                {results.map((task) => {
+                  const firstAssignee = task.assigneeIds?.[0];
+                  const isAssignedToOther = firstAssignee && String(firstAssignee) !== String(realUser?.userId);
 
-            {/* View All Button */}
-            <Link 
-              href="/dashboard/my-tasks"
-              className="flex items-center justify-center gap-2 py-3 bg-gray-50 hover:bg-black hover:text-white text-gray-900 text-[11px] font-black uppercase tracking-wider transition-all border-t border-gray-100"
-            >
-              View All Tasks
-              <ArrowRight size={14} />
-            </Link>
-          </div>
-        ) : (
-          <div className="p-4 text-center text-xs text-gray-400 font-medium">
-            No tasks found
-          </div>
-        )}
-      </motion.div>
-    )}
-  </AnimatePresence>
-);
+                  return (
+                    <div key={task.id} className="px-4 py-3 border-b border-gray-50 last:border-0 bg-white hover:bg-gray-50 transition-colors cursor-pointer">
+                      <div className="flex justify-between items-start gap-2">
+                        <p className="text-sm font-bold text-gray-900 truncate">{task.title}</p>
+                        <span className={`text-[9px] shrink-0 px-1.5 py-0.5 rounded font-black uppercase tracking-tighter ${task.taskType === 'PERSONAL' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'}`}>
+                          {task.taskType}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-2 mt-1.5">
+                        <p className="text-[10px] text-gray-500 font-bold uppercase whitespace-nowrap">{task.taskStatus?.replace(/_/g, ' ')}</p>
+                        <span className="text-[10px] text-gray-300">•</span>
+                        <p className="text-[10px] text-blue-500 font-bold uppercase tracking-tight">{task.taskPriority}</p>
+                        {isAssignedToOther && (
+                          <>
+                            <span className="text-[10px] text-gray-300">•</span>
+                            <p className="text-[10px] text-amber-600 font-black uppercase whitespace-nowrap">Assigned</p>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <Link 
+                href="/dashboard/my-tasks"
+                onClick={() => { clearSearch(); setIsSearchExpanded(false); }}
+                className="flex items-center justify-center gap-2 py-3 bg-gray-50 hover:bg-black hover:text-white text-gray-900 text-[11px] font-black uppercase transition-all border-t border-gray-100"
+              >
+                View All Tasks <ArrowRight size={14} />
+              </Link>
+            </div>
+          ) : (
+            <div className="p-4 text-center text-xs text-gray-400 font-medium">No tasks found</div>
+          )}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+
   return (
-    <>
-      <button
-        suppressHydrationWarning
-        onClick={() => setIsSearchExpanded(!isSearchExpanded)}
-        className="lg:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
-        aria-label="Toggle search"
-      >
-        <Search className="h-4 w-4 text-gray-400" />
-      </button>
+    <div ref={searchRef} className="flex items-center w-full max-w-xs xl:max-w-sm">
+      {!isSearchExpanded && (
+        <button onClick={() => setIsSearchExpanded(true)} className="lg:hidden p-2 rounded-lg hover:bg-gray-100">
+          <Search className="h-4 w-4 text-gray-400" />
+        </button>
+      )}
 
-      <div className="hidden lg:block relative w-full max-w-xs xl:max-w-sm">
+      <div className="hidden lg:block relative w-full">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
         <input
-          suppressHydrationWarning
           type="text"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           placeholder="Search task, deadlines, reports..."
-          className="w-full py-2.5 pl-10 pr-10 text-sm border border-gray-200 rounded-lg bg-gray-50/50 text-gray-700 placeholder:text-gray-400 hover:bg-gray-100/50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+          className="w-full py-2.5 pl-10 pr-10 text-sm border border-gray-200 rounded-lg bg-gray-50/50 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
         />
-        <ListFilter className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 cursor-pointer hover:text-gray-600" />
+        {searchTerm ? (
+          <button onClick={clearSearch} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+            <X className="h-4 w-4" />
+          </button>
+        ) : (
+          <ListFilter className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 cursor-pointer hover:text-gray-600" />
+        )}
         <ResultsDropdown />
       </div>
 
-      {isSearchExpanded && (
-        <div className="lg:hidden absolute top-full left-0 right-0 bg-white border-b border-gray-200 p-4 z-40 shadow-lg">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-            <input
-              suppressHydrationWarning
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search task, deadlines, reports..."
-              className="w-full py-3 pl-10 pr-10 text-sm border border-gray-200 rounded-lg bg-gray-50 text-gray-700 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              autoFocus
-            />
-            <button
-              suppressHydrationWarning
-              onClick={() => setIsSearchExpanded(false)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-            >
-              <X className="h-4 w-4" />
-            </button>
-            <div className="mt-2 relative">
-              <ResultsDropdown />
+      <AnimatePresence>
+        {isSearchExpanded && (
+          <motion.div initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }} className="lg:hidden fixed inset-x-0 top-0 bg-white h-16 flex items-center px-4 z-[100] shadow-md">
+            <div className="relative w-full flex items-center">
+              <Search className="absolute left-3 h-4 w-4 text-gray-400" />
+              <input type="text" autoFocus value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Search..." className="w-full py-2.5 pl-10 pr-10 text-sm border-none bg-gray-100 rounded-full focus:ring-0" />
+              <button onClick={() => { if(searchTerm) clearSearch(); else setIsSearchExpanded(false); }} className="absolute right-3 p-1">
+                <X className="h-5 w-5 text-gray-500" />
+              </button>
+              <div className="absolute top-full left-0 right-0 mt-2"><ResultsDropdown /></div>
             </div>
-          </div>
-        </div>
-      )}
-    </>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 };
 
-// ======================
-// ProfileMenu Component
-// ======================
 export const ProfileMenu = () => {
-  const [showMenu, setShowMenu] = useState(false);
+  const [showHelpMenu, setShowHelpMenu] = useState(false);
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [roleName, setRoleName] = useState<string>(""); 
-
-  const pathname = usePathname();
-  const { startNextStep } = useNextStep();
-  const { realUser, logout } = useUser();        
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  const tourMap: Record<string, string> = {
-    '/dashboard': 'dashboardtour',
-    '/dashboard/teamleads': 'teamleadstour',
-    '/dashboard/project': 'projecttour',
-    '/dashboard/my-tasks': 'taskstour',
-    '/dashboard/reports': 'reportstour',
-    'default': 'maintour',
-  };
-
-  const currentPageName = pathname === '/' 
-    ? 'Home' 
-    : pathname.split('/').pop()?.replace(/-/g, ' ') || 'this page';
+  const { realUser } = useUser();        
+  const helpMenuRef = useRef<HTMLDivElement>(null);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const fetchRoleName = async () => {
@@ -187,13 +191,8 @@ export const ProfileMenu = () => {
           const res = await getRolesAction({ pageSize: 100 });
           const rolesArray = res.data?.roles || res.data || [];
           const matchedRole = rolesArray.find((r: any) => r.id === realUser.roleId);
-          
-          if (matchedRole) {
-            setRoleName(matchedRole.name.replace(/_/g, ' '));
-          } else {
-            setRoleName(realUser.roleId.replace(/_/g, ' '));
-          }
-        } catch (error) {
+          setRoleName(matchedRole ? matchedRole.name.replace(/_/g, ' ') : realUser.roleId.replace(/_/g, ' '));
+        } catch {
           setRoleName(realUser.roleId.replace(/_/g, ' '));
         }
       }
@@ -203,44 +202,27 @@ export const ProfileMenu = () => {
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setShowMenu(false);
-      }
+      if (helpMenuRef.current && !helpMenuRef.current.contains(event.target as Node)) setShowHelpMenu(false);
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target as Node)) setShowProfileMenu(false);
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
   const handleStartTutorial = () => {
-    setShowMenu(false);
+    setShowHelpMenu(false);
     window.dispatchEvent(new CustomEvent('play-tutorial', { detail: { id: 'onboarding' } }));
-  };
-
-  const handleTourClick = () => {
-    setShowMenu(false);
-    const tourToStart = tourMap[pathname] || tourMap['default'];
-    startNextStep(tourToStart);
   };
 
   return (
     <div className="flex items-center space-x-2 md:space-x-4">
-      <div className="relative" ref={menuRef}>
-        <HydrationSafeButton 
-          onClick={() => setShowMenu(!showMenu)}
-          className={`p-1.5 rounded-lg transition-all group relative z-50 ${showMenu ? 'bg-blue-50 text-blue-600' : 'hover:bg-blue-50 text-gray-400 hover:text-blue-600'}`}
-          suppressHydrationWarning
-        >
+      <div className="relative" ref={helpMenuRef}>
+        <HydrationSafeButton onClick={() => setShowHelpMenu(!showHelpMenu)} className={`p-1.5 rounded-lg transition-all ${showHelpMenu ? 'bg-blue-50 text-blue-600' : 'hover:bg-blue-50 text-gray-400 hover:text-blue-600'}`}>
           <HelpCircle className="w-5 h-5 md:w-6 md:h-6" />
         </HydrationSafeButton>
-
         <AnimatePresence>
-          {showMenu && (
-            <motion.div 
-              initial={{ opacity: 0, y: 10, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 5 }}
-              className="absolute right-0 top-12 w-60 bg-white rounded-xl shadow-2xl border border-gray-100 py-2 z-[70] overflow-hidden"
-            >
+          {showHelpMenu && (
+            <motion.div initial={{ opacity: 0, y: 10, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 5 }} className="absolute right-0 top-12 w-60 bg-white rounded-xl shadow-2xl border border-gray-100 py-2 z-[70] overflow-hidden">
               <button onClick={handleStartTutorial} className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 transition-colors group">
                 <PlayCircle size={18} className="text-blue-600" />
                 <div className="text-left">
@@ -248,57 +230,68 @@ export const ProfileMenu = () => {
                   <p className="text-[10px] text-gray-500">Full video walkthrough</p>
                 </div>
               </button>
-
-              {/* <button onClick={handleTourClick} className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 transition-colors border-t border-gray-50 group">
-                <Footprints size={18} className="text-blue-600" />
-                <div className="text-left">
-                  <p className="font-semibold text-gray-900">Tour: {currentPageName}</p>
-                  <p className="text-[10px] text-gray-500">Interactive step-by-step</p>
-                </div>
-              </button> */}
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
-      {/* Notifications */}
-      <button 
-        className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
-        suppressHydrationWarning
-      >
+      <button className="p-1.5 rounded-lg hover:bg-gray-100 relative">
         <div className="relative w-6 h-6 md:w-8 md:h-8">
           <Image src="/Notification (3).svg" alt="Notifications" fill className="object-contain" />
         </div>
       </button>
 
-      {/* Profile - Dynamic with real user */}
-      <button 
-        className="flex items-center space-x-2 md:space-x-3 cursor-pointer group p-1.5 rounded-lg hover:bg-gray-50 transition-colors"
-        suppressHydrationWarning
-      >
-        <div className="relative w-6 h-6 md:w-8 md:h-8">
-          <Image src="/Avatar (3).svg" alt="User Avatar" fill className="rounded-full object-cover" />
-        </div>
-        <div className="hidden md:block text-left">
-          <p className="text-sm font-semibold text-gray-800 leading-none">{realUser?.fullName || " "}</p>
-          <p className="text-xs text-gray-500 leading-none mt-1 capitalize truncate max-w-[120px]">{roleName || " "}</p>
-        </div>
-        <ChevronDown className="hidden md:block w-4 h-4 text-gray-500 group-hover:text-gray-800" />
-      </button>
+      <div className="relative" ref={profileMenuRef}>
+        <button onClick={() => setShowProfileMenu(!showProfileMenu)} className="flex items-center space-x-2 md:space-x-3 cursor-pointer group p-1.5 rounded-lg hover:bg-gray-50 transition-colors">
+          <div className="relative w-6 h-6 md:w-8 md:h-8">
+            <Image src="/Avatar (3).svg" alt="User Avatar" fill className="rounded-full object-cover" />
+          </div>
+          <div className="hidden md:block text-left">
+            <p className="text-sm font-semibold text-gray-800 leading-none">{realUser?.fullName || " "}</p>
+            <p className="text-[10px] text-gray-400 font-bold uppercase mt-1 truncate max-w-[100px]">{roleName || " "}</p>
+          </div>
+          <ChevronDown className={`hidden md:block w-4 h-4 text-gray-500 transition-transform ${showProfileMenu ? 'rotate-180' : ''}`} />
+        </button>
+
+        <AnimatePresence>
+          {showProfileMenu && (
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 5 }} className="absolute right-0 top-full mt-2 w-64 bg-white rounded-xl shadow-2xl border border-gray-100 py-3 z-[70]">
+              <div className="px-4 pb-3 border-b border-gray-50 text-left">
+                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Account</p>
+                <p className="text-sm font-bold text-gray-900 truncate">{realUser?.fullName}</p>
+                <p className="text-[11px] text-gray-500">{realUser?.email}</p>
+              </div>
+              <div className="py-2">
+                <div className="px-4 py-2 flex items-center gap-3 hover:bg-gray-50">
+                  <ShieldCheck size={16} className="text-blue-600" />
+                  <div className="text-left">
+                    <p className="text-[9px] font-bold text-gray-400 uppercase leading-none mb-0.5">Role</p>
+                    <p className="text-xs font-bold text-gray-700 capitalize">{roleName}</p>
+                  </div>
+                </div>
+                <div className="px-4 py-2 flex items-center gap-3 hover:bg-gray-50">
+                  <UserIcon size={16} className="text-emerald-600" />
+                  <div className="text-left">
+                    <p className="text-[9px] font-bold text-gray-400 uppercase leading-none mb-0.5">User Type</p>
+                    <p className="text-xs font-bold text-gray-700">{realUser?.userType?.replace(/_/g, ' ') || 'Standard'}</p>
+                  </div>
+                </div>
+              </div>
+              {/* <div className="mt-1 pt-2 border-t border-gray-50 px-2">
+                <button className="w-full flex items-center justify-between px-3 py-2 text-[11px] font-bold text-red-500 hover:bg-red-50 rounded-lg">
+                  Logout <LogOut size={12} />
+                </button>
+              </div> */}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   );
 };
 
-// ======================
-// MobileMenuButton Component
-// ======================
 export const MobileMenuButton = ({ toggleSidebar }: { toggleSidebar: () => void }) => (
-  <button
-    suppressHydrationWarning
-    onClick={toggleSidebar}
-    className="lg:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
-    aria-label="Toggle sidebar"
-  >
+  <button onClick={toggleSidebar} className="lg:hidden p-2 rounded-lg hover:bg-gray-100">
     <Menu className="h-5 w-5 text-gray-600" />
   </button>
 );

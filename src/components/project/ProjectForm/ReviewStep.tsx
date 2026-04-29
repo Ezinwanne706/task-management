@@ -102,9 +102,7 @@ export default function ReviewStep({ formData, users }: ReviewStepProps) {
           <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
             {formData.teamLeads.length > 0 ? (
               formData.teamLeads.map((id: string) => {
-                // FIXED: Changed u.userId to u.id to match your database JSON
                 const lead = users.find(u => u.id === id);
-                // FIXED: Changed realUser.userId to realUser.id to match your database JSON
                 const isCreator = id === realUser?.userId;
 
                 return (
@@ -123,8 +121,8 @@ export default function ReviewStep({ formData, users }: ReviewStepProps) {
                           </span>
                         )}
                       </div>
-                      <p className='text-[11px] text-gray-400 truncate uppercase font-medium tracking-tight'>
-                        {lead?.phoneNumber || lead?.userType || lead?.email}
+                      <p className='text-[11px] text-gray-500 truncate font-medium tracking-tight'>
+                        { lead?.email}
                       </p>
                     </div>
                   </div>

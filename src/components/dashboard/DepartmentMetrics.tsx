@@ -31,7 +31,9 @@ export default function DepartmentMetrics() {
                     pageSize, 
                     organizationId: realUser.organizationId // 4. Pass orgId to action
                 }),
-                getTasksAction({ pageSize: 100 }) 
+                getTasksAction({
+					pageSize: 100
+				}) 
             ]);
 
             // 5. Strict filter to ensure data privacy
