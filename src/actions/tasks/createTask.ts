@@ -15,6 +15,7 @@ export interface CreateTaskPayload {
   taskPriority: TaskPriority;
   projectId?: string | null;
   assigneeIds?: string[]; 
+  isCompleted?: boolean;
 }
 
 export const createTaskAction = async (values: CreateTaskPayload): Promise<ApiResponse<Task> | null> => {
