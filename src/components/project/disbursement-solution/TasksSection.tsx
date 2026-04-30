@@ -242,43 +242,65 @@ export default function TasksSection({ projectId }: { projectId: string }) {
           <tbody className="bg-white">
             {isLoading ? (
               <tr><td colSpan={6} className="py-10 text-center text-gray-400"><Loader2 className="animate-spin inline mr-2"/> Loading...</td></tr>
-            ) : filteredTasks.map((task) => (
-              <tr key={task.id} className="hover:bg-gray-50 group border-b border-gray-50">
-                <td className="py-4 px-6 text-sm font-semibold text-[#101828]">{task.title}</td>
-                <td className="py-4 px-4">
-                  <div className="flex items-center gap-2">
-                    <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold border border-white overflow-hidden ${task.owner.name === "Unassigned" ? "bg-gray-100 text-gray-400" : "bg-blue-100 text-blue-600"}`}>
-                      {task.owner.avatar ? <img src={task.owner.avatar} alt=""/> : (task.owner.name?.charAt(0) || "?")}
+            ) : filteredTasks.length > 0 ? (
+              filteredTasks.map((task) => (
+                <tr key={task.id} className="hover:bg-gray-50 group border-b border-gray-50">
+                  <td className="py-4 px-6 text-sm font-semibold text-[#101828]">{task.title}</td>
+                  <td className="py-4 px-4">
+                    <div className="flex items-center gap-2">
+                      <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold border border-white overflow-hidden ${task.owner.name === "Unassigned" ? "bg-gray-100 text-gray-400" : "bg-blue-100 text-blue-600"}`}>
+                        {task.owner.avatar ? <img src={task.owner.avatar} alt=""/> : (task.owner.name?.charAt(0) || "?")}
+                      </div>
+                      <span className={`text-xs font-medium ${task.owner.name === "Unassigned" ? "text-gray-400 italic" : "text-gray-700"}`}>{task.owner.name}</span>
                     </div>
-                    <span className={`text-xs font-medium ${task.owner.name === "Unassigned" ? "text-gray-400 italic" : "text-gray-700"}`}>{task.owner.name}</span>
+                  </td>
+                  <td className="py-4 px-4">
+                    <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border uppercase ${getStatusStyle(task.displayStatus)}`}>
+                      {task.displayStatus?.replace("_", " ")}
+                    </span>
+                  </td>
+                  <td className="py-4 px-4">
+                    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold border uppercase ${getPriorityStyle(task.taskPriority)}`}>
+                      <Flag size={10} fill="currentColor" /> {task.taskPriority || 'LOW'}
+                    </span>
+                  </td>
+                  <td className="py-4 px-4 text-xs font-medium text-gray-600">
+                     {task.deadline ? new Date(task.deadline).toLocaleDateString('en-GB') : '--/--/----'}
+                  </td>
+                  <td className="py-4 px-6 text-right relative">
+                    <button onClick={() => setOpenOptionsId(openOptionsId === task.id ? null : task.id)} className="p-1.5 text-gray-400 border border-gray-200 rounded-lg hover:bg-white hover:shadow-sm">
+                      <MoreVertical size={16} />
+                    </button>
+                    {openOptionsId === task.id && (
+                      <div className="absolute right-6 mt-1 w-36 bg-white border border-gray-100 rounded-lg shadow-xl z-50 py-1">
+                        <button onClick={() => { setEditingTask({...task, task: task.title}); setIsModalOpen(true); setOpenOptionsId(null); }} className="w-full px-4 py-2 text-xs font-bold text-left text-gray-700 hover:bg-gray-50 flex items-center gap-2"><Edit2 size={12}/> Edit</button>
+                        <button onClick={() => handleDelete(task.id)} className="w-full px-4 py-2 text-xs font-bold text-left text-red-600 hover:bg-red-50 flex items-center gap-2 border-t border-gray-50"><Trash2 size={12}/> Delete</button>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td colSpan={6} className="py-20 text-center">
+                  <div className="flex flex-col items-center justify-center space-y-2">
+                    <p className="text-m font-bold text-gray-900">
+                      {showOnlyMyTasks 
+                        ? "You have not been assigned any tasks on this project yet" 
+                        : "No Tasks On This Project Yet"}
+                    </p>
+                    {!showOnlyMyTasks && (
+                      <button 
+                        onClick={() => setIsModalOpen(true)}
+                        className="text-white font-bold text-s  border rounded-lg bg-gray-800 hover:bg-black p-2"
+                      >
+                        + Create a new task
+                      </button>
+                    )}
                   </div>
                 </td>
-                <td className="py-4 px-4">
-                  <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border uppercase ${getStatusStyle(task.displayStatus)}`}>
-                    {task.displayStatus?.replace("_", " ")}
-                  </span>
-                </td>
-                <td className="py-4 px-4">
-                  <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold border uppercase ${getPriorityStyle(task.taskPriority)}`}>
-                    <Flag size={10} fill="currentColor" /> {task.taskPriority || 'LOW'}
-                  </span>
-                </td>
-                <td className="py-4 px-4 text-xs font-medium text-gray-600">
-                   {task.deadline ? new Date(task.deadline).toLocaleDateString('en-GB') : '--/--/----'}
-                </td>
-                <td className="py-4 px-6 text-right relative">
-                  <button onClick={() => setOpenOptionsId(openOptionsId === task.id ? null : task.id)} className="p-1.5 text-gray-400 border border-gray-200 rounded-lg hover:bg-white hover:shadow-sm">
-                    <MoreVertical size={16} />
-                  </button>
-                  {openOptionsId === task.id && (
-                    <div className="absolute right-6 mt-1 w-36 bg-white border border-gray-100 rounded-lg shadow-xl z-50 py-1">
-                      <button onClick={() => { setEditingTask({...task, task: task.title}); setIsModalOpen(true); setOpenOptionsId(null); }} className="w-full px-4 py-2 text-xs font-bold text-left text-gray-700 hover:bg-gray-50 flex items-center gap-2"><Edit2 size={12}/> Edit</button>
-                      <button onClick={() => handleDelete(task.id)} className="w-full px-4 py-2 text-xs font-bold text-left text-red-600 hover:bg-red-50 flex items-center gap-2 border-t border-gray-50"><Trash2 size={12}/> Delete</button>
-                    </div>
-                  )}
-                </td>
               </tr>
-            ))}
+            )}
           </tbody>
         </table>
       </div>
