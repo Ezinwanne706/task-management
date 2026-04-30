@@ -1,4 +1,5 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable react-hooks/set-state-in-effect */
+/* eslint-disable react/no-unescaped-entities */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
@@ -8,6 +9,7 @@ import { Loader2, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 import { signupStaff } from '@/actions/auth/signupStaff';
 import { verifyEmail } from '@/actions/auth/verifyEmail';
 import { sendEmailVerification } from '@/actions/auth/sendEmailVerification';
+import Image from 'next/image';
 
 export default function SignupForm() {
 	const router = useRouter();
@@ -128,7 +130,7 @@ export default function SignupForm() {
 	// --- RENDER HELPERS ---
 	if (step === 'success') {
 		return (
-			<div className='min-h-screen flex items-center justify-center bg-white p-6 text-center'>
+			<div className='flex items-center justify-center bg-white p-6 text-center'>
 				<div>
 					<CheckCircle2 className='w-16 h-16 text-green-500 mx-auto mb-4' />
 					<h1 className='text-2xl font-black mb-2'>Setup Complete!</h1>
@@ -177,7 +179,9 @@ export default function SignupForm() {
 						))}
 					</div>
 					<button
-						onClick={()=>{handleVerifyOtp()}}
+						onClick={() => {
+							handleVerifyOtp();
+						}}
 						disabled={isLoading || otp.join('').length < 6}
 						className='w-full bg-black text-white py-4 rounded-2xl font-bold hover:opacity-90 disabled:opacity-50 mb-6 transition-all'
 						suppressHydrationWarning
@@ -214,7 +218,14 @@ export default function SignupForm() {
 	}
 
 	return (
-		<div className='min-h-screen flex flex-col items-center justify-center bg-white p-6'>
+		<div className='flex flex-col items-center justify-center bg-hsl(111, 73%, 25%) p-6'>
+			<Image
+				src='/Protrack.svg'
+				alt='ProTrack Logo'
+				width={40}
+				height={40}
+				priority
+			/>
 			<form
 				onSubmit={handleSignUpSubmit}
 				className='w-full max-w-[440px]'

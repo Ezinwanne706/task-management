@@ -7,6 +7,7 @@ export interface DeleteRoleResponse {
 	success: boolean;
 	status: boolean;
 	message: string;
+	data?: any;
 }
 
 export async function deleteRoleAction(

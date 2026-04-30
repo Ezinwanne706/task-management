@@ -1,98 +1,67 @@
 /* eslint-disable react-hooks/exhaustive-deps */
+/* eslint-disable react-hooks/set-state-in-effect */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // src/components/roles/useRoles.ts
 
-import { useState, useEffect, useCallback } from "react";
-import toast from "react-hot-toast";
-import Cookies from "js-cookie";
-import { updateRoleAction } from "@/actions/roles/updateRoleAction";
-import { deleteRoleAction } from "@/actions/roles/deleteRoleAction";
-import { Role, ViewType } from "./types";
-import { MOCK_ROLES } from "./constants";
-import { useToast } from "../ui/toast";
-import { addPermissions } from "@/actions/roles/addPermissionsAction";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { removePermissions } from "@/actions/roles/removePermissionsAction";
-import { getRoleById } from "@/actions/roles/getRoleById";
+import { useState, useEffect, useCallback } from 'react';
+import toast from 'react-hot-toast';
+import Cookies from 'js-cookie';
+import { updateRoleAction } from '@/actions/roles/updateRoleAction';
+import { deleteRoleAction } from '@/actions/roles/deleteRoleAction';
+import { Role, ViewType } from './types';
+import { MOCK_ROLES } from './constants';
+import { useToast } from '../ui/toast';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { addPermissions } from '@/actions/roles/addPermissionsAction';
+import { removePermissions } from '@/actions/roles/removePermissionsAction';
+import { getRoleById } from '@/actions/roles/getRoleById';
 
 export const useRoles = () => {
 	const [roles, setRoles] = useState<Role[]>(MOCK_ROLES);
 	const [filteredRoles, setFilteredRoles] = useState<Role[]>(MOCK_ROLES);
 	const [loading, setLoading] = useState(false);
-	const [view, setView] = useState<ViewType>("table");
-	const [name, setName] = useState("");
-	// const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
+	const [view, setView] = useState<ViewType>('table');
+	const [name, setName] = useState('');
 	const [editingRoleId, setEditingRoleId] = useState<string | null>(null);
 	const [isEditable, setIsEditable] = useState(true);
 	const [isSaving, setIsSaving] = useState(false);
 	const [deletingRoleId, setDeletingRoleId] = useState<string | null>(null);
 	const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-	const [roleToDelete, setRoleToDelete] = useState<{
-		id: string;
-		name: string;
-	} | null>(null);
-	const [searchQuery, setSearchQuery] = useState("");
+	const [roleToDelete, setRoleToDelete] = useState<{ id: string; name: string } | null>(null);
+	const [searchQuery, setSearchQuery] = useState('');
 	const [isSearchOpen, setIsSearchOpen] = useState(false);
 	const [refreshKey, setRefreshKey] = useState(0);
-	const { showToast } = useToast();
 	const [originalPermissions, setOriginalPermissions] = useState<string[]>([]);
-	// When you fetch the role data, initialize selectedPermissions from the response
 
+	const { showToast } = useToast();
+
+	// Fetch full role details when editing
 	const { data: roleData } = useQuery({
-		queryKey: ["role", editingRoleId], // <-- was [""], never refetched
-		queryFn: () => getRoleById(editingRoleId || ""),
-		enabled: !!editingRoleId, // <-- don't run with empty id
+		queryKey: ['role', editingRoleId],
+		queryFn: () => getRoleById(editingRoleId!),
+		enabled: !!editingRoleId,
 	});
 
-	const [selectedPermissions, setSelectedPermissions] = useState(() => {
-		// Map the API permissions to the IDs your PERMISSIONS array uses
-		return roleData?.permissions?.map((p) => p.name) ?? [];
-		// OR if your PERMISSIONS use the API `id` field:
-		// return roleData?.permissions?.map((p) => p.id) ?? [];
-	});
+	const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
 
-	// 	const handleEdit = (role: Role) => {
-	// 	setEditingRoleId(role.id);
-	// 	setName(role.name);
-	// 	setSelectedPermissions(role.permissions || []);
-	// 	setOriginalPermissions(role.permissions || []);
-	// 	setIsEditable(false);
-	// 	setView("form");
-	// };
-
-	const handleEdit = (role: Role) => {
-		setEditingRoleId(role.id);
-		setName(role.name);
-
-		// Map to string ids in case role.permissions is an array of objects
-		const permIds = (role.permissions || []).map((p: any) =>
-			typeof p === "string" ? p : p.name,
-		);
-		setSelectedPermissions(permIds);
-		setOriginalPermissions(permIds);
-
-		setIsEditable(false);
-		setView("form");
-	};
-
+	// Update selectedPermissions when roleData is fetched
 	useEffect(() => {
 		if (roleData?.permissions) {
 			const permIds = roleData.permissions.map((p: any) =>
-				typeof p === "string" ? p : p.name,
+				typeof p === 'string' ? p : p.name || p.id
 			);
-			// eslint-disable-next-line react-hooks/set-state-in-effect
 			setSelectedPermissions(permIds);
 			setOriginalPermissions(permIds);
 		}
 	}, [roleData]);
 
 	const getOrganizationId = (): string => {
-		const orgId = Cookies.get("organizationId");
-		return orgId || "O-8MK40T3K62";
+		const orgId = Cookies.get('organizationId');
+		return orgId || 'O-8MK40T3K62';
 	};
 
 	const getToken = (): string => {
-		return Cookies.get("accessToken") || "";
+		return Cookies.get('accessToken') || '';
 	};
 
 	const fetchRoles = useCallback(async () => {
@@ -100,7 +69,7 @@ export const useRoles = () => {
 		try {
 			const token = getToken();
 			if (!token) {
-				console.warn("No access token found, using mock data");
+				console.warn('No access token found, using mock data');
 				setRoles(MOCK_ROLES);
 				setFilteredRoles(MOCK_ROLES);
 				return;
@@ -108,7 +77,7 @@ export const useRoles = () => {
 
 			const BASE_URL = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
 			if (!BASE_URL) {
-				console.warn("Reporting API base URL not configured, using mock data");
+				console.warn('Reporting API base URL not configured, using mock data');
 				setRoles(MOCK_ROLES);
 				setFilteredRoles(MOCK_ROLES);
 				return;
@@ -116,23 +85,19 @@ export const useRoles = () => {
 
 			const endpoint = `${BASE_URL}/api/v1/roles`;
 			const response = await fetch(endpoint, {
-				method: "GET",
+				method: 'GET',
 				headers: {
-					"Content-Type": "application/json",
+					'Content-Type': 'application/json',
 					Authorization: `Bearer ${token}`,
 				},
 			});
 
-			if (!response.ok)
-				throw new Error(`HTTP error! status: ${response.status}`);
+			if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 
 			const data = await response.json();
-			let rolesArray = [];
-			if (
-				data?.status === true &&
-				data?.data?.roles &&
-				Array.isArray(data.data.roles)
-			) {
+			let rolesArray: any[] = [];
+
+			if (data?.status === true && data?.data?.roles && Array.isArray(data.data.roles)) {
 				rolesArray = data.data.roles;
 			} else if (data?.data && Array.isArray(data.data)) {
 				rolesArray = data.data;
@@ -157,10 +122,10 @@ export const useRoles = () => {
 				setFilteredRoles(MOCK_ROLES);
 			}
 		} catch (err) {
-			console.error("Role Fetch Error:", err);
+			console.error('Role Fetch Error:', err);
 			setRoles(MOCK_ROLES);
 			setFilteredRoles(MOCK_ROLES);
-			toast.error("Failed to load roles. Using demo data.");
+			toast.error('Failed to load roles. Using demo data.');
 		} finally {
 			setLoading(false);
 		}
@@ -171,11 +136,11 @@ export const useRoles = () => {
 	}, [fetchRoles]);
 
 	useEffect(() => {
-		if (searchQuery.trim() === "") {
+		if (searchQuery.trim() === '') {
 			setFilteredRoles(roles);
 		} else {
 			const filtered = roles.filter((role) =>
-				role.name.toLowerCase().includes(searchQuery.toLowerCase()),
+				role.name.toLowerCase().includes(searchQuery.toLowerCase())
 			);
 			setFilteredRoles(filtered);
 		}
@@ -184,106 +149,118 @@ export const useRoles = () => {
 	const forceRefresh = () => setRefreshKey((prev) => prev + 1);
 
 	const updateLocalRole = (roleId: string, newName: string) => {
-		setRoles((prev) =>
-			prev.map((role) =>
-				role.id === roleId ? { ...role, name: newName.toUpperCase() } : role,
-			),
+		const updatedRoles = roles.map((role) =>
+			role.id === roleId ? { ...role, name: newName.toUpperCase() } : role
 		);
+		setRoles(updatedRoles);
+		setFilteredRoles(updatedRoles);
 	};
 
 	const addLocalRole = (newRole: Role) => {
-		setRoles((prev) => [newRole, ...prev]);
+		const updatedRoles = [newRole, ...roles];
+		setRoles(updatedRoles);
+		setFilteredRoles(updatedRoles);
 	};
 
 	const removeLocalRole = (roleId: string) => {
-		setRoles((prev) => prev.filter((role) => role.id !== roleId));
+		const updatedRoles = roles.filter((role) => role.id !== roleId);
+		setRoles(updatedRoles);
+		setFilteredRoles(updatedRoles);
 	};
-
-	// const handleUpdateRole = async (roleId: string, newName: string) => {
-	// 	setIsSaving(true);
-
-	// 	try {
-	// 		await updateRoleAction({ roleId, orgName: newName });
-	// 		updateLocalRole(roleId, newName); // ✅ update local state immediately
-	// 		showToast("Role updated successfully", "success");
-	// 		forceRefresh(); // ✅ re-fetch roles list from server
-	// 		return true;
-	// 	} catch (err: any) {
-	// 		toast.error(err.message || "Failed to update role");
-	// 		return false;
-	// 	} finally {
-	// 		setIsSaving(false);
-	// 	}
-	// };
 
 	const handleUpdateRole = async (newName: string) => {
 		if (!editingRoleId) return;
+
 		try {
 			const result = await updateRoleAction({
 				roleId: editingRoleId,
-				orgName: newName,
+				orgName: newName,        // Note: Check if this should be "name" instead of "orgName"
 			});
-			if (result.data) {
+
+			if (result?.data || result?.success) {
 				updateLocalRole(editingRoleId, newName);
+<<<<<<< HEAD
 				showToast(`Role updated successfully!`, "success");
+=======
+				toast.success(result.message || `Role "${newName}" updated successfully!`);
+>>>>>>> 16ae7c4c87bbea319d8b84e0d3eb1d2eb0910c66
 				forceRefresh();
 			} else {
-				toast.error(result.message || "Failed to delete role");
+				toast.error(result?.message || 'Failed to update role');
 			}
 		} catch (err: any) {
-			toast.error(err.message || "Failed to delete role");
+			toast.error(err.message || 'Failed to update role');
 		}
 	};
 
 	const handleDeleteRole = async () => {
 		if (!roleToDelete) return;
+
 		setDeletingRoleId(roleToDelete.id);
+
 		try {
 			const result = await deleteRoleAction(roleToDelete.id);
-			if (result.success) {
+
+			if (result?.success || result?.status === true) {
 				removeLocalRole(roleToDelete.id);
+<<<<<<< HEAD
 				showToast("Role deleted successfully!", "success");
+=======
+				toast.success(result.message || `Role "${roleToDelete.name}" deleted successfully!`);
+>>>>>>> 16ae7c4c87bbea319d8b84e0d3eb1d2eb0910c66
 				forceRefresh();
 				setDeleteModalOpen(false);
 				setRoleToDelete(null);
 			} else {
-				toast.error(result.message || "Failed to delete role");
+				toast.error(result?.message || 'Failed to delete role');
 			}
 		} catch (err: any) {
-			toast.error(err.message || "Failed to delete role");
+			toast.error(err.message || 'Failed to delete role');
 		} finally {
 			setDeletingRoleId(null);
 		}
 	};
 
-	const openDeleteModal = (
-		e: React.MouseEvent,
-		roleId: string,
-		roleName: string,
-	) => {
+	const openDeleteModal = (e: React.MouseEvent, roleId: string, roleName: string) => {
 		e.preventDefault();
 		e.stopPropagation();
 		setRoleToDelete({ id: roleId, name: roleName });
 		setDeleteModalOpen(true);
 	};
 
+	const handleEdit = (role: Role) => {
+		setEditingRoleId(role.id);
+		setName(role.name);
+
+		const permIds = (role.permissions || []).map((p: any) =>
+			typeof p === 'string' ? p : p.name || p.id
+		);
+
+		setSelectedPermissions(permIds);
+		setOriginalPermissions(permIds);
+		setIsEditable(false);
+		setView('form');
+	};
+
 	const resetForm = () => {
-		setName("");
+		setName('');
 		setSelectedPermissions([]);
 		setEditingRoleId(null);
 		setIsEditable(true);
+		setOriginalPermissions([]);
 	};
 
 	const togglePermission = (id: string) => {
 		if (!isEditable) return;
 		setSelectedPermissions((prev) =>
-			prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id],
+			prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]
 		);
 	};
 
 	const handleCreateRole = async (e: React.FormEvent) => {
 		e.preventDefault();
 		setIsSaving(true);
+
 		const token = getToken();
 		const orgId = getOrganizationId();
 		const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
@@ -292,30 +269,29 @@ export const useRoles = () => {
 			const createResponse = await fetch(
 				`${BASE_URL}/api/v1/UserManagement/role/create-role`,
 				{
-					method: "POST",
+					method: 'POST',
 					headers: {
-						"Content-Type": "application/json",
+						'Content-Type': 'application/json',
 						Authorization: `Bearer ${token}`,
 					},
 					body: JSON.stringify({
 						orgId,
 						name: name.toUpperCase(),
-						permissions: selectedPermissions.map((p) => ({
-							permissionName: p,
-						})),
+						permissions: selectedPermissions.map((p) => ({ permissionName: p })),
 					}),
-				},
+				}
 			);
 
 			if (createResponse.status === 401) {
-				toast.error("Session expired. Please login again.");
-				setTimeout(() => (window.location.href = "/login"), 2000);
+				toast.error('Session expired. Please login again.');
+				setTimeout(() => (window.location.href = '/login'), 2000);
 				return;
 			}
 
 			const createData = await createResponse.json();
+
 			if (!createData.status) {
-				toast.error(createData.message || "Failed to create role");
+				toast.error(createData.message || 'Failed to create role');
 				return;
 			}
 
@@ -323,21 +299,27 @@ export const useRoles = () => {
 				id: createData.data?.id || Date.now().toString(),
 				name: name.toUpperCase(),
 				createdAt: new Date().toISOString(),
-				status: "ACTIVE",
+				status: 'ACTIVE',
 				permissions: selectedPermissions,
 			};
+
 			addLocalRole(newRole);
+<<<<<<< HEAD
 			showToast("Role created successfully", "success");
+=======
+			toast.success(createData.message || 'Role created successfully');
+>>>>>>> 16ae7c4c87bbea319d8b84e0d3eb1d2eb0910c66
 			resetForm();
-			setView("table");
+			setView('table');
 			forceRefresh();
 		} catch (err: any) {
-			toast.error(err.message || "Failed to create role");
+			toast.error(err.message || 'Failed to create role');
 		} finally {
 			setIsSaving(false);
 		}
 	};
 
+	// TanStack Query Mutations for Permissions
 	const { mutateAsync: addPermissionsMutation } = useMutation({
 		mutationFn: addPermissions,
 	});
@@ -346,43 +328,37 @@ export const useRoles = () => {
 		mutationFn: removePermissions,
 	});
 
-	const handleUpdatePermissions = async (values: {
-		permissions: Record<string, boolean>;
-	}) => {
-		const rolePermissions = originalPermissions;
+	const handleUpdatePermissions = async (values: { permissions: Record<string, boolean> }) => {
+		if (!editingRoleId) return;
 
 		const chosenPermissions = Object.entries(values.permissions)
 			.filter(([, selected]) => selected)
 			.map(([permission]) => permission);
 
 		const permissionsToAdd = chosenPermissions
-			.filter((p) => !rolePermissions.includes(p))
+			.filter((p) => !originalPermissions.includes(p))
 			.map((permissionName) => ({ permissionName }));
 
-		const permissionsToRemove = rolePermissions
+		const permissionsToRemove = originalPermissions
 			.filter((p) => !chosenPermissions.includes(p))
 			.map((permissionName) => ({ permissionName }));
 
 		const organizationId = getOrganizationId();
-		const roleId = editingRoleId ?? "";
+		const roleId = editingRoleId;
 
-		if (permissionsToAdd.length) {
-			await addPermissionsMutation({
-				roleId,
-				permissions: permissionsToAdd,
-				organizationId,
-			});
+		try {
+			if (permissionsToAdd.length) {
+				await addPermissionsMutation({ roleId, permissions: permissionsToAdd, organizationId });
+			}
+			if (permissionsToRemove.length) {
+				await removePermissionsMutation({ roleId, permissions: permissionsToRemove, organizationId });
+			}
+
+			setOriginalPermissions(chosenPermissions);
+			toast.success('Permissions updated successfully');
+		} catch (err: any) {
+			toast.error(err.message || 'Failed to update permissions');
 		}
-
-		if (permissionsToRemove.length) {
-			await removePermissionsMutation({
-				roleId,
-				permissions: permissionsToRemove,
-				organizationId,
-			});
-		}
-
-		setOriginalPermissions(chosenPermissions);
 	};
 
 	const handleSaveRole = async (e: React.FormEvent) => {
@@ -390,12 +366,11 @@ export const useRoles = () => {
 		if (editingRoleId) {
 			await handleUpdateRole(name);
 		} else {
-			return await handleCreateRole(e);
+			await handleCreateRole(e);
 		}
 	};
 
 	return {
-		// State
 		roles,
 		filteredRoles,
 		loading,
@@ -410,13 +385,11 @@ export const useRoles = () => {
 		roleToDelete,
 		searchQuery,
 		isSearchOpen,
-		// Setters
 		setView,
 		setName,
 		setIsEditable,
 		setSearchQuery,
 		setIsSearchOpen,
-		// Handlers
 		handleSaveRole,
 		handleDeleteRole,
 		openDeleteModal,
@@ -427,7 +400,6 @@ export const useRoles = () => {
 		setDeleteModalOpen,
 		setRoleToDelete,
 		originalPermissions,
-		setOriginalPermissions,
 		handleUpdatePermissions,
 	};
 };
