@@ -9,7 +9,7 @@ import Cookies from 'js-cookie';
 import { updateRoleAction } from '@/actions/roles/updateRoleAction';
 import { deleteRoleAction } from '@/actions/roles/deleteRoleAction';
 import { Role, ViewType } from './types';
-import { MOCK_ROLES } from './constants';
+import { MOCK_ROLES, PERMISSIONS, PERMISSION_CATEGORIES } from './constants';
 import { useToast } from '../ui/toast';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { addPermissions } from '@/actions/roles/addPermissionsAction';
@@ -44,7 +44,6 @@ export const useRoles = () => {
 
 	const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
 
-	// Update selectedPermissions when roleData is fetched
 	useEffect(() => {
 		if (roleData?.permissions) {
 			const permIds = roleData.permissions.map((p: any) =>
@@ -148,6 +147,31 @@ export const useRoles = () => {
 
 	const forceRefresh = () => setRefreshKey((prev) => prev + 1);
 
+	// ==================== NEW: Toggle All in Category ====================
+	const toggleAllInCategory = (category: string) => {
+		if (!isEditable) return;
+
+		const categoryPermissions = PERMISSIONS
+			.filter(p => p.category === category)
+			.map(p => p.id);
+
+		const allSelected = categoryPermissions.every(id => selectedPermissions.includes(id));
+
+		if (allSelected) {
+			// Deselect all in this category
+			setSelectedPermissions(prev =>
+				prev.filter(id => !categoryPermissions.includes(id))
+			);
+		} else {
+			// Select all in this category
+			setSelectedPermissions(prev => {
+				const newSet = new Set(prev);
+				categoryPermissions.forEach(id => newSet.add(id));
+				return Array.from(newSet);
+			});
+		}
+	};
+
 	const updateLocalRole = (roleId: string, newName: string) => {
 		const updatedRoles = roles.map((role) =>
 			role.id === roleId ? { ...role, name: newName.toUpperCase() } : role
@@ -174,7 +198,7 @@ export const useRoles = () => {
 		try {
 			const result = await updateRoleAction({
 				roleId: editingRoleId,
-				orgName: newName,        // Note: Check if this should be "name" instead of "orgName"
+				orgName: newName,        // Change to "name" if your action expects "name"
 			});
 
 			if (result?.data || result?.success) {
@@ -307,6 +331,15 @@ export const useRoles = () => {
 		}
 	};
 
+	const handleSaveRole = async (e: React.FormEvent) => {
+		e.preventDefault();
+		if (editingRoleId) {
+			await handleUpdateRole(name);
+		} else {
+			await handleCreateRole(e);
+		}
+	};
+
 	// TanStack Query Mutations for Permissions
 	const { mutateAsync: addPermissionsMutation } = useMutation({
 		mutationFn: addPermissions,
@@ -349,15 +382,6 @@ export const useRoles = () => {
 		}
 	};
 
-	const handleSaveRole = async (e: React.FormEvent) => {
-		e.preventDefault();
-		if (editingRoleId) {
-			await handleUpdateRole(name);
-		} else {
-			await handleCreateRole(e);
-		}
-	};
-
 	return {
 		roles,
 		filteredRoles,
@@ -389,5 +413,6 @@ export const useRoles = () => {
 		setRoleToDelete,
 		originalPermissions,
 		handleUpdatePermissions,
+		toggleAllInCategory,           // New function
 	};
 };

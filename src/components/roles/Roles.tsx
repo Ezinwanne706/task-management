@@ -1,5 +1,4 @@
-// src/components/roles/Roles.tsx
-
+/* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 
 import React from "react";
@@ -38,6 +37,7 @@ const RoleManagement = () => {
 		setDeleteModalOpen,
 		setRoleToDelete,
 		handleUpdatePermissions,
+		toggleAllInCategory,        // ← New: Added from hook
 	} = useRoles();
 
 	const handleClearSearch = () => {
@@ -64,7 +64,7 @@ const RoleManagement = () => {
 				isSaving={isSaving}
 				onNameChange={setName}
 				onTogglePermission={togglePermission}
-				// onSubmit={handleSaveRole}
+				onToggleAllInCategory={toggleAllInCategory}     // ← New: Passed here
 				onSubmit={async (e) => {
 					e.preventDefault();
 
