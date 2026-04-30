@@ -11,7 +11,7 @@ export interface Task {
   projectId: string;
   userId?:string;
   assigneeIds: string[];   
-  completed?: boolean;     
+  isCompleted?: boolean;     
 }
 
 // 2. The API Response wrapper
