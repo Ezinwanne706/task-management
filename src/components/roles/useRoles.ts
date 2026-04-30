@@ -225,7 +225,7 @@ export const useRoles = () => {
 			});
 			if (result.data) {
 				updateLocalRole(editingRoleId, newName);
-				toast.success(result.message || `Role "${name}" updated successfully!`);
+				showToast(`Role updated successfully!`, "success");
 				forceRefresh();
 			} else {
 				toast.error(result.message || "Failed to delete role");
@@ -242,9 +242,7 @@ export const useRoles = () => {
 			const result = await deleteRoleAction(roleToDelete.id);
 			if (result.success) {
 				removeLocalRole(roleToDelete.id);
-				toast.success(
-					result.message || `Role "${roleToDelete.name}" deleted successfully!`,
-				);
+				showToast("Role deleted successfully!", "success");
 				forceRefresh();
 				setDeleteModalOpen(false);
 				setRoleToDelete(null);
@@ -329,7 +327,7 @@ export const useRoles = () => {
 				permissions: selectedPermissions,
 			};
 			addLocalRole(newRole);
-			toast.success(createData.message || "Role created successfully");
+			showToast("Role created successfully", "success");
 			resetForm();
 			setView("table");
 			forceRefresh();
