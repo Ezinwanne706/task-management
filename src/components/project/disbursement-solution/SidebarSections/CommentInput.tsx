@@ -15,7 +15,6 @@ export default function CommentInput({ onAddComment }: CommentInputProps) {
 
   const commonEmojis = ['😊', '👍', '❤️', '🔥', '😂', '🙌', '✨', '✅'];
 
-  // Close picker when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (pickerRef.current && !pickerRef.current.contains(event.target as Node)) {
@@ -37,9 +36,6 @@ export default function CommentInput({ onAddComment }: CommentInputProps) {
 
   const handleEmojiClick = (emoji: string) => {
     setComment(prev => prev + emoji);
-    // Keep picker open if they want to add multiple, 
-    // or toggle off by uncommenting the line below:
-    // setShowEmojiPicker(false); 
   };
 
   return (

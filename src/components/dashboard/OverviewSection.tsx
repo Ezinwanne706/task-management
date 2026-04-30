@@ -1,18 +1,15 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useMemo } from 'react';
 import Image from 'next/image';
 import { motion, Variants } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 import Card from './Card';
 import ViewAllButton from './ViewAllButton';
 import Calendar from '../ui/Calendar';
-import { useUser } from '@/context/UserContext';
 
-// --- API ACTIONS ---
-import { getTasksAction } from '@/actions/tasks/getAllTask';
-import { getUsersAction } from '@/actions/users/getAllUsers';
-import { getProjectsAction } from '@/actions/projects/getProject';
+// Import the centralized hook
+import { useDashboardData } from './Dashboard';
 
 interface MetricCardProps {
     title: string;
@@ -90,109 +87,69 @@ function MetricCard({
 }
 
 export default function OverviewSection() {
-    const { realUser } = useUser();
-    const [isLoading, setIsLoading] = useState(true);
-    const [data, setData] = useState({
-        dueToday: 0,
-        overdue: 0,
-        inProgress: 0,
-        completionRate: 0,
-        completedCount: 0,
-        teamLeads: 0,
-        totalWorkforce: 0,
-        activeProjects: 0,
-        staffCount: 0,
-        internCount: 0,
-        projectCountForToday: 0,
-        projectCountForProgress: 0
-    });
+    const { users, tasks, projects, isLoading } = useDashboardData();
 
-    const fetchData = useCallback(async () => {
-        if (!realUser?.organizationId) return;
+    const metrics = useMemo(() => {
+        const todayStr = new Date().toISOString().split('T')[0];
+        
+        // 1. FILTER: Only tasks with taskType 'PROJECT'
+        const projectTasks = tasks.filter((t: any) => 
+            (t.taskType || "").toUpperCase() === 'PROJECT'
+        );
 
-        setIsLoading(true);
-        try {
-            const [taskRes, userRes, projectRes] = await Promise.all([
-                getTasksAction({ pageSize: 100 } as any),
-                getUsersAction({ pageSize: 100 } as any),
-                getProjectsAction({ pageSize: 100 } as any)
-            ]);
+        const todayTasks = projectTasks.filter((t: any) => {
+            const deadline = t.dueDate || t.endDate || t.deadline;
+            const status = (t.taskStatus || t.status || "").toUpperCase();
+            return deadline?.startsWith(todayStr) && status !== 'COMPLETED' && status !== 'DONE';
+        });
 
-            // Casting to any to prevent 'never' property errors
-            const userResult = userRes?.data as any;
-            const users: any[] = Array.isArray(userResult) ? userResult : (userResult?.users || []);
-            
-            const taskResult = taskRes?.data as any;
-            const tasks: any[] = Array.isArray(taskResult?.tasks) ? taskResult.tasks : (Array.isArray(taskResult) ? taskResult : []);
-            
-            const projectResult = projectRes?.data as any;
-            const projects: any[] = Array.isArray(projectResult) ? projectResult : (projectResult?.projects || []);
+        const inProgressTasks = projectTasks.filter((t: any) => 
+            (t.taskStatus || t.status || "").toUpperCase() === 'IN_PROGRESS'
+        );
+        
+        const doneTasks = projectTasks.filter((t: any) => {
+            const status = (t.taskStatus || t.status || "").toUpperCase();
+            return status === 'COMPLETED' || status === 'DONE';
+        });
 
-            const orgTasks = tasks.filter((t: any) => 
-                t.assignees?.some((a: any) => String(a.organizationId) === String(realUser.organizationId))
-            );
-            const orgUsers = users.filter((u: any) => String(u.organizationId) === String(realUser.organizationId));
-            const orgProjects = projects.filter((p: any) => String(p.organizationId) === String(realUser.organizationId));
+        const overdueTasks = projectTasks.filter((t: any) => {
+            const deadline = t.dueDate || t.endDate || t.deadline;
+            const status = (t.taskStatus || t.status || "").toUpperCase();
+            if (status === 'COMPLETED' || status === 'DONE' || !deadline) return false;
+            return new Date(deadline).getTime() < Date.now() && !deadline.startsWith(todayStr);
+        });
 
-            const todayStr = new Date().toISOString().split('T')[0];
-            
-            const todayTasks = orgTasks.filter((t: any) => {
-                const deadline = t.dueDate || t.endDate || t.deadline;
-                const status = (t.taskStatus || t.status || "").toUpperCase();
-                return deadline?.startsWith(todayStr) && status !== 'COMPLETED' && status !== 'DONE';
-            });
+        // 2. Workforce Logic
+        const leadsCount = users.filter((u: any) => {
+            const type = (u.userType || "").replace(/_/g, '').toUpperCase();
+            return type === 'TEAMLEAD';
+        }).length;
 
-            const inProgressTasks = orgTasks.filter((t: any) => (t.taskStatus || t.status || "").toUpperCase() === 'IN_PROGRESS');
-            const doneTasks = orgTasks.filter((t: any) => {
-                const status = (t.taskStatus || t.status || "").toUpperCase();
-                return status === 'COMPLETED' || status === 'DONE';
-            });
+        const staffOnlyCount = users.filter((u: any) => {
+            const type = (u.userType || "").replace(/_/g, '').toUpperCase();
+            return type === 'MANAGEMENTSTAFF';
+        }).length;
 
-            // Workforce Logic: Staff = TEAMLEAD + MANAGEMENTSTAFF
-            const leadsCount = orgUsers.filter((u: any) => {
-                const type = (u.userType || "").replace(/_/g, '').toUpperCase();
-                return type === 'TEAMLEAD';
-            }).length;
+        const internCount = users.filter((u: any) => {
+            const type = (u.userType || "").replace(/_/g, '').toUpperCase();
+            return type === 'INTERN';
+        }).length;
 
-            const staffOnlyCount = orgUsers.filter((u: any) => {
-                const type = (u.userType || "").replace(/_/g, '').toUpperCase();
-                return type === 'MANAGEMENTSTAFF';
-            }).length;
-
-            const internCount = orgUsers.filter((u: any) => {
-                const type = (u.userType || "").replace(/_/g, '').toUpperCase();
-                return type === 'INTERN';
-            }).length;
-
-            setData({
-                dueToday: todayTasks.length,
-                overdue: orgTasks.filter((t: any) => {
-                    const deadline = t.dueDate || t.endDate || t.deadline;
-                    const status = (t.taskStatus || t.status || "").toUpperCase();
-                    if (status === 'COMPLETED' || status === 'DONE' || !deadline) return false;
-                    return new Date(deadline).getTime() < Date.now() && !deadline.startsWith(todayStr);
-                }).length,
-                inProgress: inProgressTasks.length,
-                completedCount: doneTasks.length,
-                completionRate: orgTasks.length > 0 ? Math.round((doneTasks.length / orgTasks.length) * 100) : 0,
-                teamLeads: leadsCount,
-                staffCount: leadsCount + staffOnlyCount, // Consolidated staff count
-                internCount: internCount,
-                totalWorkforce: orgUsers.length,
-                activeProjects: orgProjects.length,
-                projectCountForToday: new Set(todayTasks.map((t: any) => t.projectId).filter(id => id)).size,
-                projectCountForProgress: new Set(inProgressTasks.map((t: any) => t.projectId).filter(id => id)).size
-            });
-        } catch (error) {
-            console.error("Overview Fetch Error:", error);
-        } finally {
-            setIsLoading(false);
-        }
-    }, [realUser?.organizationId]);
-
-    useEffect(() => {
-        fetchData();
-    }, [fetchData]);
+        return {
+            dueToday: todayTasks.length,
+            overdue: overdueTasks.length,
+            inProgress: inProgressTasks.length,
+            completedCount: doneTasks.length,
+            completionRate: projectTasks.length > 0 ? Math.round((doneTasks.length / projectTasks.length) * 100) : 0,
+            teamLeads: leadsCount,
+            staffCount: leadsCount + staffOnlyCount,
+            internCount: internCount,
+            totalWorkforce: users.length,
+            activeProjects: projects.length,
+            projectCountForToday: new Set(todayTasks.map((t: any) => t.projectId).filter(id => id)).size,
+            projectCountForProgress: new Set(inProgressTasks.map((t: any) => t.projectId).filter(id => id)).size
+        };
+    }, [users, tasks, projects]);
 
     if (isLoading) {
         return (
@@ -218,17 +175,17 @@ export default function OverviewSection() {
                 <div className='grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5'>
                     <MetricCard
                         title='Tasks Due Today'
-                        value={data.dueToday.toString().padStart(2, '0')}
-                        subtitle={`Across ${data.projectCountForToday} ongoing Projects`}
+                        value={metrics.dueToday.toString().padStart(2, '0')}
+                        subtitle={`Across ${metrics.projectCountForToday} ongoing Projects`}
                         iconSrc='/Clock-Circle.svg'
                         borderColor='border-[#F8C117]'
                         showViewAll
-                        viewAllLink='/dashboard/my-tasks'
+                        viewAllLink='/dashboard/project'
                         index={0}
                     />
                     <MetricCard
                         title='Overdue Tasks'
-                        value={data.overdue.toString().padStart(2, '0')}
+                        value={metrics.overdue.toString().padStart(2, '0')}
                         subtitle='Immediate attention needed'
                         iconSrc='/Danger Triangle.svg'
                         borderColor='border-[#DC2626]'
@@ -238,24 +195,24 @@ export default function OverviewSection() {
                     />
                     <MetricCard
                         title='Tasks In Progress'
-                        value={data.inProgress.toString().padStart(2, '0')}
-                        subtitle={`Across ${data.projectCountForProgress} ongoing Projects`}
+                        value={metrics.inProgress.toString().padStart(2, '0')}
+                        subtitle={`Across ${metrics.projectCountForProgress} ongoing Projects`}
                         iconSrc='/Calendar13.svg'
                         borderColor='border-[#1D58D8]'
                         showViewAll
-                        viewAllLink='/dashboard/my-tasks'
+                        viewAllLink='/dashboard/project'
                         index={2}
                     />
                     <MetricCard
                         title='Tasks Completion'
-                        value={`${data.completionRate}%`}
+                        value={`${metrics.completionRate}%`}
                         subtitle='This month across teams'
                         iconSrc='/Calendar Mark-3.svg'
                         borderColor='border-[#22C556]'
                         index={3}
                         footerContent={
                             <p className="text-[11px] sm:text-[12px] font-bold text-[#22C556]">
-                                <span className="mr-1">{data.completedCount}</span> tasks completed
+                                <span className="mr-1">{metrics.completedCount}</span> tasks completed
                             </p>
                         }
                     />
@@ -264,7 +221,7 @@ export default function OverviewSection() {
                 <div className='grid grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5'>
                     <MetricCard
                         title='Team Leads'
-                        value={data.teamLeads.toString().padStart(2, '0')}
+                        value={metrics.teamLeads.toString().padStart(2, '0')}
                         subtitle='Across all departments'
                         iconSrc='/Calendar13.svg'
                         borderColor='border-[#1D58D8]'
@@ -274,8 +231,8 @@ export default function OverviewSection() {
                     />
                     <MetricCard
                         title='Total Workforce'
-                        value={data.totalWorkforce.toString().padStart(2, '0')}
-                        subtitle={`${data.staffCount} Staff, ${data.internCount} Interns`}
+                        value={metrics.totalWorkforce.toString().padStart(2, '0')}
+                        subtitle={`${metrics.staffCount} Staff, ${metrics.internCount} Interns`}
                         iconSrc='/Members.svg' 
                         borderColor='border-[#1D58D8]'
                         showViewAll
@@ -284,7 +241,7 @@ export default function OverviewSection() {
                     />
                     <MetricCard
                         title='Active Projects'
-                        value={data.activeProjects.toString().padStart(2, '0')}
+                        value={metrics.activeProjects.toString().padStart(2, '0')}
                         subtitle='Cross departmental'
                         iconSrc='/Calendar Mark-3.svg'
                         borderColor='border-[#22C556]'
@@ -297,7 +254,6 @@ export default function OverviewSection() {
         </motion.div>
     );
 }
-
 //ALL USERS IN DB 
 // 'use client';
 

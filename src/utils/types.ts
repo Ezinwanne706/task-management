@@ -1,17 +1,17 @@
 
 export interface Task {
-  id?: string; // Optional because new tasks don't have an ID yet
+  id?: string; 
   title: string;
   description: string;
-  deadline: string;        // "2026-03-30T10:38:14.903Z"
-  overdue: string;         // Added to match your Swagger
+  deadline: string;        
+  overdue: boolean;         
   taskStatus: 'TO_DO' | 'IN_PROGRESS' | 'COMPLETED' | 'OVERDUE'; 
   taskType: 'PERSONAL' | 'PROJECT'; 
   taskPriority: 'LOW' | 'MEDIUM' | 'HIGH'; 
   projectId: string;
   userId?:string;
-  assigneeIds: string[];   // Changed to non-optional array per Swagger
-  completed?: boolean;     // UI helper, keep if your frontend uses it
+  assigneeIds: string[];   
+  isCompleted?: boolean;     
 }
 
 // 2. The API Response wrapper

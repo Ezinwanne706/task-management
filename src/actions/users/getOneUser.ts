@@ -21,8 +21,6 @@ export async function getOneUserAction(userId: string) {
             },
             cache: 'no-store' // Ensures we get the latest profile data
         });
-
-        // Consistent return structure based on your previous logs
         return {
             success: response?.status === true || response?.statusCode === 200,
             data: response?.data || null,

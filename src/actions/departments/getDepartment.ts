@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { fetchData } from '@/utils/fetchData';
 import Cookies from "js-cookie";
 
@@ -16,7 +15,7 @@ export const getDepartmentsAction = async (values: {
 
     const queryParams = new URLSearchParams({
       currentPage: String(currentPage || 1),
-      pageSize: String(pageSize || 10),
+      pageSize: String(pageSize || 100),
       search: String(search|| ""),
       organizationId: String(organizationId||"")
     });

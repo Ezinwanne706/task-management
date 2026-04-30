@@ -1,89 +1,68 @@
 'use client';
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import Card from './Card';
 import Calendar from '../ui/Calendar';
 
-import { useUser } from '@/context/UserContext'; // 1. Import useUser
-import { getDepartmentsAction } from '@/actions/departments/getDepartment';
-import { getTasksAction } from '@/actions/tasks/getAllTask';
+// Import the hook from your Dashboard file
+import { useDashboardData } from './Dashboard'; 
 
 export default function DepartmentMetrics() {
-    const { realUser } = useUser(); // 2. Access realUser
-    const [departments, setDepartments] = useState<any[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+    const { tasks, departments: allDepartments, isLoading } = useDashboardData();
     
     // --- Pagination State ---
     const [currentPage, setCurrentPage] = useState(1);
-    const [totalDepartments, setTotalDepartments] = useState(0);
     const pageSize = 5; 
 
-    const fetchDepartmentMetrics = useCallback(async () => {
-        // 3. Prevent fetching if organizationId is not yet available
-        if (!realUser?.organizationId) return;
-
-        setIsLoading(true);
-        try {
-            const [deptRes, taskRes] = await Promise.all([
-                getDepartmentsAction({ 
-                    currentPage, 
-                    pageSize, 
-                    organizationId: realUser.organizationId // 4. Pass orgId to action
-                }),
-                getTasksAction({ pageSize: 100 }) 
-            ]);
-
-            // 5. Strict filter to ensure data privacy
-            const filteredDeptData = (deptRes.data || []).filter(
-                (d: any) => String(d.organizationId) === String(realUser.organizationId)
-            );
-
-            const allTasks = Array.isArray(taskRes.data) ? taskRes.data : [];
-            
-            // 6. Update totalDepartments based on filtered results for accurate pagination
-            setTotalDepartments(filteredDeptData.length);
-
-            const metrics = filteredDeptData.map((dept: any) => {
-                const tasks = allTasks.filter((t: any) => t.departmentId === dept.id);
-
-                const totalTasks = tasks.length;
-                const completedTasks = tasks.filter((t: any) => 
-                    ['DONE', 'COMPLETED'].includes((t.taskStatus || "").toUpperCase())
-                ).length;
-
-                const onTimeTasks = tasks.filter((t: any) => {
-                    const status = (t.taskStatus || "").toUpperCase();
-                    const isDone = status === 'DONE' || status === 'COMPLETED';
-                    const deadline = t.deadline || t.due_date;
-                    if (!isDone || !deadline) return false;
-                    return new Date(t.updatedAt || Date.now()).getTime() <= new Date(deadline).getTime();
-                }).length;
-
-                const completion = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
-                const onTime = completedTasks > 0 ? Math.round((onTimeTasks / completedTasks) * 100) : 0;
-
-                return {
-                    name: dept.name || dept.departmentName,
-                    completion,
-                    onTime
-                };
-            });
-
-            setDepartments(metrics);
-        } catch (error) {
-            console.error("Error fetching department metrics:", error);
-        } finally {
-            setIsLoading(false);
-        }
-    }, [currentPage, pageSize, realUser?.organizationId]); // 7. Add orgId to dependencies
-
+    // Reset to page 1 if data changes significantly
     useEffect(() => {
-        fetchDepartmentMetrics();
-    }, [fetchDepartmentMetrics]);
+        setCurrentPage(1);
+    }, [allDepartments?.length]);
 
-    // --- Pagination Logic ---
+    // --- Process Metrics based on Shared Data ---
+    const processedMetrics = useMemo(() => {
+        if (!allDepartments || !tasks) return [];
+
+        return allDepartments.map((dept: any) => {
+            const deptTasks = tasks.filter((t: any) => t.departmentId === dept.id);
+
+            const totalTasks = deptTasks.length;
+            const completedTasks = deptTasks.filter((t: any) => 
+                ['DONE', 'COMPLETED'].includes((t.taskStatus || "").toUpperCase())
+            ).length;
+
+            const onTimeTasks = deptTasks.filter((t: any) => {
+                const status = (t.taskStatus || "").toUpperCase();
+                const isDone = status === 'DONE' || status === 'COMPLETED';
+                const deadline = t.deadline || t.due_date;
+                if (!isDone || !deadline) return false;
+                
+                const completionDate = new Date(t.updatedAt || Date.now());
+                const deadlineDate = new Date(deadline);
+                return completionDate.getTime() <= deadlineDate.getTime();
+            }).length;
+
+            const completion = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+            const onTime = completedTasks > 0 ? Math.round((onTimeTasks / completedTasks) * 100) : 0;
+
+            return {
+                id: dept.id,
+                name: dept.name || dept.departmentName,
+                completion,
+                onTime
+            };
+        });
+    }, [allDepartments, tasks]);
+
+    // --- Local Pagination Calculation ---
+    const totalDepartments = processedMetrics.length;
     const totalPages = Math.ceil(totalDepartments / pageSize);
+    
+    const paginatedDepartments = useMemo(() => {
+        const startIndex = (currentPage - 1) * pageSize;
+        return processedMetrics.slice(startIndex, startIndex + pageSize);
+    }, [processedMetrics, currentPage]);
 
     const handlePageChange = (newPage: number) => {
         if (newPage >= 1 && newPage <= totalPages) {
@@ -108,13 +87,13 @@ export default function DepartmentMetrics() {
                     <div className="flex items-center justify-center py-20">
                         <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
                     </div>
-                ) : departments.length === 0 ? (
+                ) : paginatedDepartments.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-20 text-center">
-                        <p className="text-gray-500 font-medium italic">No department metrics available for your organization.</p>
+                        <p className="text-gray-500 font-medium italic">No department metrics available.</p>
                     </div>
                 ) : (
-                    departments.map((dept, idx) => (
-                        <div key={idx} className='flex flex-col gap-6 md:gap-8 group'>
+                    paginatedDepartments.map((dept, idx) => (
+                        <div key={dept.id || idx} className='flex flex-col gap-6 md:gap-8 group'>
                             <div className='flex flex-col md:flex-row md:items-center justify-between gap-4'>
                                 <div className='self-start px-5 py-2 border border-[#EAECF0] rounded-2xl bg-white shadow-sm transition-all group-hover:border-[#1D58D8]/30 group-hover:shadow-md'>
                                     <span className='text-[14px] font-medium text-[#475467] uppercase tracking-wider'>
@@ -124,11 +103,11 @@ export default function DepartmentMetrics() {
 
                                 <div className='flex justify-between md:justify-end gap-6 text-[13px] md:text-[14px] font-bold text-[#101828]'>
                                     <span className='flex gap-2'>
-                                        <span className='font-medium text-gray-400'>Completion:</span>
+                                        <span className='font-normal text-gray-400'>Completion:</span>
                                         {dept.completion}%
                                     </span>
                                     <span className='flex gap-2'>
-                                        <span className='font-medium text-gray-400'>On-time:</span>
+                                        <span className='font-normal text-gray-400'>On-time:</span>
                                         {dept.onTime}%
                                     </span>
                                 </div>
@@ -139,7 +118,7 @@ export default function DepartmentMetrics() {
                                 <MetricBar label='On-time Delivery' value={dept.onTime} />
                             </div>
 
-                            {idx !== departments.length - 1 && (
+                            {idx !== paginatedDepartments.length - 1 && (
                                 <div className='w-full h-[1px] bg-[#F2F4F7] mt-1 -mb-6 md:-mb-9' />
                             )}
                         </div>
@@ -189,7 +168,6 @@ export default function DepartmentMetrics() {
     );
 }
 
-// MetricBar component remains the same
 function MetricBar({ label, value }: { label: string; value: number }) {
     const useBlue = value >= 60;
     const [width, setWidth] = React.useState(0);
@@ -208,9 +186,17 @@ function MetricBar({ label, value }: { label: string; value: number }) {
                     style={{
                         width: `${width}%`,
                         backgroundColor: useBlue ? '#4482F6' : '#F04438',
-                        backgroundImage:
-                            'linear-gradient(45deg, rgba(255,255,255,0.2) 25%, transparent 25%, transparent 50%, rgba(255,255,255,0.2) 50%, rgba(255,255,255,0.2) 75%, transparent 75%, transparent)',
-                        backgroundSize: '25px 25px',
+                        backgroundImage: `linear-gradient(
+                            45deg, 
+                            rgba(255, 255, 255, 0.3) 25%, 
+                            transparent 25%, 
+                            transparent 50%, 
+                            rgba(255, 255, 255, 0.3) 50%, 
+                            rgba(255, 255, 255, 0.3) 75%, 
+                            transparent 75%, 
+                            transparent
+                        )`,
+                        backgroundSize: '20px 20px',
                     }}
                 />
             </div>

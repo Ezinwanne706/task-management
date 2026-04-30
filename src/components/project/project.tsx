@@ -23,8 +23,6 @@ function ProjectContent() {
 
   const statusRef = useRef<HTMLDivElement>(null);
   const roleRef = useRef<HTMLDivElement>(null);
-
-  // Combine loading states
   const isInitialLoading = userLoading || projectsLoading;
 
   useEffect(() => {

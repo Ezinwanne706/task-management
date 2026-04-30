@@ -1,63 +1,73 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+// src/actions/department/getDepartments.ts
 'use server';
 
 import { cookies } from 'next/headers';
 
 export interface Department {
-	id: string;
-	name: string;
-	description?: string;
+    id: string;
+    name: string;
+    description?: string;
 }
 
 export async function getDepartments(): Promise<Department[]> {
-	try {
-		const cookieStore = await cookies();
-		const token = cookieStore.get('accessToken')?.value;
+    try {
+        const cookieStore = await cookies();
+        const token = cookieStore.get('accessToken')?.value;
+        const orgId = cookieStore.get('organizationId')?.value || 'O-8MK40T3K62';
 
-		if (!token) {
-			console.warn('No token found');
-			return [];
-		}
+        if (!token) {
+            console.warn('No token found');
+            return [];
+        }
 
-		const BASE_URL = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
+        // FIXED: Use TASKS API base URL
+        const BASE_URL = process.env.NEXT_PUBLIC_TASKS_API_BASE_URL;
 
-		if (!BASE_URL) {
-			console.warn('Reporting API base URL not configured');
-			return [];
-		}
+        if (!BASE_URL) {
+            console.warn('Tasks API base URL not configured');
+            return [];
+        }
 
-		const endpoint = `${BASE_URL}/api/v1/departments?currentPage=1&pageSize=100`;
-		console.log('📍 Fetching departments from:', endpoint);
+        const endpoint = `${BASE_URL}/api/v1/departments?organizationId=${orgId}&pageSize=100`;
+        console.log('📍 Fetching departments from:', endpoint);
 
-		const response = await fetch(endpoint, {
-			method: 'GET',
-			headers: {
-				'Content-Type': 'application/json',
-				'Authorization': `Bearer ${token}`,
-			},
-			cache: 'no-store',
-		});
+        const response = await fetch(endpoint, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`,
+            },
+            cache: 'no-store',
+        });
 
-		if (response.ok) {
-			const data = await response.json();
+        if (response.ok) {
+            const data = await response.json();
+            console.log('📡 Departments API response:', data);
 
-			let departmentsArray = [];
+            let departmentsArray = [];
 
-			if (data?.status && data?.data?.items && Array.isArray(data.data.items)) {
-				departmentsArray = data.data.items;
-			} else if (data?.data && Array.isArray(data.data)) {
-				departmentsArray = data.data;
-			} else if (Array.isArray(data)) {
-				departmentsArray = data;
-			}
+            if (Array.isArray(data)) {
+                departmentsArray = data;
+            } else if (data?.data && Array.isArray(data.data)) {
+                departmentsArray = data.data;
+            } else if (data?.items && Array.isArray(data.items)) {
+                departmentsArray = data.items;
+            }
 
-			console.log(`✅ Fetched ${departmentsArray.length} departments`);
-			return departmentsArray;
-		}
+            const mappedDepartments = departmentsArray.map((dept: any) => ({
+                id: dept.id || dept.departmentId,
+                name: dept.name || dept.departmentName,
+                description: dept.description || '',
+            }));
 
-		return [];
-	} catch (error: any) {
-		console.error('❌ Get departments error:', error.message);
-		return [];
-	}
+            console.log(`✅ Fetched ${mappedDepartments.length} departments`);
+            return mappedDepartments;
+        }
+
+        return [];
+    } catch (error: any) {
+        console.error('❌ Get departments error:', error.message);
+        return [];
+    }
 }

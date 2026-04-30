@@ -1,20 +1,15 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useMemo } from 'react';
 import Image from 'next/image';
 import { Loader2 } from 'lucide-react';
 import Card from './Card';
 import ViewAllButton from './ViewAllButton';
 import ViewMoreButton from './ViewMoreButton';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { useUser } from '@/context/UserContext'; 
 
-// --- API ACTIONS ---
-import { getUsersAction } from '@/actions/users/getAllUsers';
-import { getTasksAction } from '@/actions/tasks/getAllTask';
-import { getDepartmentsAction } from '@/actions/departments/getDepartment';
-import { getRolesAction } from '@/actions/roles/getAllRoles';
-import { getMembers } from '@/actions/members/getMembers'; // Added this action
+// Import the hook from your Dashboard file
+import { useDashboardData } from './Dashboard'; 
 
 const TeamLeadCard = ({
     name,
@@ -26,6 +21,13 @@ const TeamLeadCard = ({
     initials
 }: any) => {
     const isOverdue = overdueTasks > 0;
+    const [width, setWidth] = React.useState(0);
+
+    // Animate the bar on mount
+    React.useEffect(() => {
+        const timer = setTimeout(() => setWidth(completionRate), 100);
+        return () => clearTimeout(timer);
+    }, [completionRate]);
     
     return (
         <div className='py-6 border-b border-gray-100 last:border-0 group'>
@@ -76,8 +78,11 @@ const TeamLeadCard = ({
                     <div
                         className='h-full rounded-full transition-all duration-1000 ease-out'
                         style={{
-                            width: `${completionRate}%`,
+                            width: `${width}%`,
                             backgroundColor: isOverdue ? '#DC2626' : '#3B82F6',
+                            backgroundImage:
+                                'linear-gradient(45deg, rgba(255,255,255,0.2) 25%, transparent 25%, transparent 50%, rgba(255,255,255,0.2) 50%, rgba(255,255,255,0.2) 75%, transparent 75%, transparent)',
+                            backgroundSize: '25px 25px',
                         }}
                     />
                 </div>
@@ -90,87 +95,54 @@ const TeamLeadCard = ({
 };
 
 export default function TeamLeadsOverview() {
-    const { realUser } = useUser();
-    const [leads, setLeads] = useState<any[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+    // 1. Pull centralized data from Dashboard context
+    const { users, tasks, departments, roles, projectMembers, isLoading } = useDashboardData();
 
-    const fetchLeadsData = useCallback(async () => {
-        const orgId = realUser?.organizationId;
-        if (!orgId) return;
+    // 2. Process data locally using useMemo
+    const processedLeads = useMemo(() => {
+        if (!users || users.length === 0) return [];
 
-        setIsLoading(true);
-        try {
-            const [userRes, deptRes, roleRes] = await Promise.all([
-                getUsersAction({ pageSize: 100, organizationId: orgId } as any),
-                getDepartmentsAction({ pageSize: 100, organizationId: orgId } as any),
-                getRolesAction({ pageSize: 100, organizationId: orgId } as any)
-            ]);
-            
-            const depts = Array.isArray(deptRes?.data) ? deptRes.data : ((deptRes?.data as any)?.departments || []);
-            const rolesData = Array.isArray(roleRes?.data) ? roleRes.data : ((roleRes?.data as any)?.roles || []);
-            const allUsers = Array.isArray(userRes?.data) ? userRes.data : ((userRes?.data as any)?.users || []);
+        // Show top 3 members as "leads"
+        return users.slice(0, 3).map((user: any) => {
+            // A. Calculate Task Metrics
+            const userTasks = tasks.filter((t: any) => {
+                const isAssigned = t.assignees?.some((a: any) => String(a.userId || a.id) === String(user.id));
+                const isCreator = String(t.createdBy) === String(user.id);
+                return isAssigned || isCreator;
+            });
 
-            const orgMembers = allUsers.filter((u: any) => 
-                String(u.organizationId) === String(orgId)
-            );
+            const doneTasks = userTasks.filter((t: any) => {
+                const status = (t.taskStatus || t.status || "").toUpperCase();
+                return status === 'DONE' || status === 'COMPLETED' || t.isCompleted === true;
+            });
 
-            const sortedMembers = orgMembers.sort((a: any) => 
-                String(a.id) === String(realUser?.userId) ? -1 : 1
-            ).slice(0, 3);
+            const overdueCount = userTasks.filter((t: any) => {
+                const status = (t.taskStatus || t.status || "").toUpperCase();
+                const isDone = status === 'DONE' || status === 'COMPLETED' || t.isCompleted === true;
+                const deadline = t.dueDate || t.endDate || t.deadline;
+                if (isDone || !deadline) return false;
+                return new Date(deadline).getTime() < Date.now();
+            }).length;
 
-            const membersWithMetrics = await Promise.all(sortedMembers.map(async (user: any) => {
-                // --- 1. Fetch TRUE Project Memberships ---
-                const memberRes = await getMembers({ userId: user.id, pageSize: 100 });
-                const membershipCount = memberRes.success ? memberRes.data.length : 0;
+            // B. Calculate True Project Memberships
+            const membershipCount = projectMembers.filter((m: any) => String(m.userId) === String(user.id)).length;
 
-                // --- 2. Fetch Tasks (Personal + Project) ---
-                const taskRes = await getTasksAction({ assigneeId: user.id, pageSize: 100 } as any);
-                const rawTasks = Array.isArray(taskRes?.data?.tasks) ? taskRes.data.tasks : (Array.isArray(taskRes.data) ? taskRes.data : []);
-                
-                // Filter to ensure task belongs to user (Assignee or Creator)
-                const allUserTasks = rawTasks.filter((t: any) => {
-                    const isAssigned = t.assignees?.some((a: any) => String(a.userId || a.id) === String(user.id));
-                    const isCreator = String(t.createdBy) === String(user.id);
-                    return isAssigned || isCreator;
-                });
+            // C. Find Dept and Role Names
+            const dept = departments.find((d: any) => String(d.id || d.departmentId) === String(user.departmentId));
+            const role = roles.find((r: any) => String(r.id) === String(user.roleId));
 
-                const doneTasks = allUserTasks.filter((t: any) => {
-                    const status = (t.taskStatus || t.status || "").toUpperCase();
-                    return status === 'DONE' || status === 'COMPLETED' || t.isCompleted === true;
-                });
-
-                const overdueCount = allUserTasks.filter((t: any) => {
-                    const status = (t.taskStatus || t.status || "").toUpperCase();
-                    const isDone = status === 'DONE' || status === 'COMPLETED' || t.isCompleted === true;
-                    const deadline = t.dueDate || t.endDate || t.deadline;
-                    if (isDone || !deadline) return false;
-                    return new Date(deadline).getTime() < Date.now();
-                }).length;
-
-                const userRole = rolesData.find((r: any) => String(r.id) === String(user.roleId));
-                const userDept = depts.find((d: any) => String(d.id || d.departmentId) === String(user.departmentId));
-
-                return { 
-                    ...user, 
-                    overdueTasks: overdueCount, 
-                    completionRate: allUserTasks.length > 0 ? Math.round((doneTasks.length / allUserTasks.length) * 100) : 0, 
-                    activeProjects: membershipCount, 
-                    deptName: userDept ? (userDept.name || userDept.departmentName) : 'General',
-                    roleName: userRole ? userRole.name.replace(/_/g, ' ') : 'Member'
-                };
-            }));
-
-            setLeads(membersWithMetrics);
-        } catch (error) {
-            console.error("Dashboard Leads Sync Error:", error);
-        } finally {
-            setIsLoading(false);
-        }
-    }, [realUser?.organizationId, realUser?.userId]);
-
-    useEffect(() => {
-        fetchLeadsData();
-    }, [fetchLeadsData]);
+            return {
+                id: user.id,
+                firstName: user.firstName,
+                lastName: user.lastName,
+                roleName: role ? role.name.replace(/_/g, ' ') : 'Member',
+                deptName: dept ? (dept.name || dept.departmentName) : 'General',
+                overdueTasks: overdueCount,
+                completionRate: userTasks.length > 0 ? Math.round((doneTasks.length / userTasks.length) * 100) : 0,
+                activeProjects: membershipCount,
+            };
+        });
+    }, [users, tasks, departments, roles, projectMembers]);
 
     const getInitials = (fName: string, lName: string) => 
         `${fName?.[0] || ''}${lName?.[0] || ''}`.toUpperCase();
@@ -192,12 +164,12 @@ export default function TeamLeadsOverview() {
                     <div className="flex-1 flex items-center justify-center">
                         <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
                     </div>
-                ) : leads.length === 0 ? (
+                ) : processedLeads.length === 0 ? (
                     <div className="text-center py-12 text-gray-400 text-sm font-medium">
-                        No team members found for this organization.
+                        No team members found.
                     </div>
                 ) : (
-                    leads.map((member) => (
+                    processedLeads.map((member: any) => (
                         <TeamLeadCard
                             key={member.id}
                             name={`${member.firstName} ${member.lastName || ''}`}

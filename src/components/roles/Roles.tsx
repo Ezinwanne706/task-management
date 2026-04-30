@@ -1,12 +1,11 @@
-// src/components/roles/Roles.tsx
+/* eslint-disable @typescript-eslint/no-unused-vars */
+"use client";
 
-'use client';
-
-import React from 'react';
-import { useRoles } from './useRoles';
-import { RoleTable } from './RoleTable';
-import { RoleForm } from './RoleForm';
-import { DeleteConfirmModal } from './DeleteConfirmModal';
+import React from "react";
+import { useRoles } from "./useRoles";
+import { RoleTable } from "./RoleTable";
+import { RoleForm } from "./RoleForm";
+import { DeleteConfirmModal } from "./DeleteConfirmModal";
 
 const RoleManagement = () => {
 	const {
@@ -37,23 +36,25 @@ const RoleManagement = () => {
 		togglePermission,
 		setDeleteModalOpen,
 		setRoleToDelete,
+		handleUpdatePermissions,
+		toggleAllInCategory,        // ← New: Added from hook
 	} = useRoles();
 
 	const handleClearSearch = () => {
-		setSearchQuery('');
+		setSearchQuery("");
 		setIsSearchOpen(false);
 	};
 
 	const handleCreateNew = () => {
 		resetForm();
-		setView('form');
+		setView("form");
 	};
 
 	const handleBack = () => {
-		setView('table');
+		setView("table");
 	};
 
-	if (view === 'form') {
+	if (view === "form") {
 		return (
 			<RoleForm
 				editingRoleId={editingRoleId}
@@ -63,7 +64,25 @@ const RoleManagement = () => {
 				isSaving={isSaving}
 				onNameChange={setName}
 				onTogglePermission={togglePermission}
-				onSubmit={handleSaveRole}
+				onToggleAllInCategory={toggleAllInCategory}     // ← New: Passed here
+				onSubmit={async (e) => {
+					e.preventDefault();
+
+					const permissionsMap = Object.fromEntries(
+						selectedPermissions.map((p) => [p, true]),
+					);
+
+					await handleSaveRole(e);
+
+					if (editingRoleId) {
+						await handleUpdatePermissions({
+							permissions: permissionsMap,
+						});
+					}
+
+					resetForm();
+					setView("table");
+				}}
 				onBack={handleBack}
 				onToggleEditable={() => setIsEditable(!isEditable)}
 			/>
@@ -79,7 +98,7 @@ const RoleManagement = () => {
 					setRoleToDelete(null);
 				}}
 				onConfirm={handleDeleteRole}
-				roleName={roleToDelete?.name || ''}
+				roleName={roleToDelete?.name || ""}
 				isDeleting={deletingRoleId !== null}
 			/>
 			<RoleTable

@@ -27,6 +27,8 @@ export const verifyEmail = async (
 		const body: any = {
 			email: email,
 			token: token,
+			otp: token,
+			code: token,
 		};
 		console.log('🔍 Verifying email with body:', body);
 
