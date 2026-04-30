@@ -33,15 +33,12 @@ export default function FilesSection({ projectId, hideHeader = false }: { projec
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    // Helper to extract clean filename from S3 path
     const extractFileName = (path: string): string => {
         if (!path) return "Unnamed File";
         const base = path.split('/').pop() || "";
-        // Removes UUID prefix (e.g., "uuid_FileName.jpg" -> "FileName.jpg")
         return base.includes('_') ? base.split('_').slice(1).join('_') : base;
     };
 
-    // 1. GET ALL FILES IN PROJECT
     const fetchFiles = async () => {
         if (!projectId) return;
         setIsLoadingFiles(true);
@@ -71,26 +68,20 @@ export default function FilesSection({ projectId, hideHeader = false }: { projec
         fetchFiles();
     }, [projectId]);
 
-    // 2. GET SPECIFIC FILE URL FOR DOWNLOAD
     const handleDownload = async (fileId: string, currentName: string) => {
         setDownloadingId(fileId);
         try {
             const res = await getProjectFilesUploaded(fileId);
-            
             if (res && res.success && res.data?.filePath) {
                 const downloadUrl = res.data.filePath;
-                // Double check if the fetched path provides a better filename
                 const finalName = extractFileName(downloadUrl) || currentName;
-
                 const link = document.createElement('a');
                 link.href = downloadUrl;
                 link.setAttribute('target', '_blank');
                 link.setAttribute('download', finalName); 
-                
                 document.body.appendChild(link);
                 link.click();
                 document.body.removeChild(link);
-
                 showToast(`Downloading ${finalName}`, "success");
             } else {
                 showToast("Link expired or invalid", "error");
@@ -105,12 +96,10 @@ export default function FilesSection({ projectId, hideHeader = false }: { projec
     const handleFileSelect = async (fileList: FileList | null) => {
         if (!fileList || fileList.length === 0) return;
         const currentUserId = realUser?.userId;
-
         if (!currentUserId) {
             showToast("Please log in to upload", "error");
             return;
         }
-
         setUploading(true);
         try {
             const res = await uploadProjectFiles(projectId, currentUserId, fileList[0]) as any;
@@ -211,29 +200,33 @@ export default function FilesSection({ projectId, hideHeader = false }: { projec
                 {files.length > 0 ? (
                     <div className="flex flex-col">
                         {files.map((file, index) => (
-                            <div key={file.id} className={`flex items-center justify-between py-4 group transition-all duration-200 ${index !== files.length - 1 ? 'border-b border-gray-100' : ''}`}>
+                            <div key={file.id} className={`flex items-center justify-between py-3 ${index !== files.length - 1 ? 'border-b border-gray-50' : ''}`}>
                                 <div className='flex items-center gap-4 overflow-hidden'>
-                                    <FileText className="text-gray-300 stroke-[1.2] shrink-0" size={36} />
+                                    <div className="w-10 h-10 bg-gray-50 rounded-xl flex items-center justify-center shrink-0">
+                                        <FileText className="text-gray-400" size={20} />
+                                    </div>
                                     <div className='overflow-hidden'>
-                                        <p className='text-[15px] font-medium text-gray-700 truncate'>{file.fileName}</p>
-                                        <p className='text-xs text-gray-400 uppercase font-semibold'>
-                                            {file.fileName.split('.').pop()} Document
+                                        <p className='text-[14px] font-bold text-gray-900 truncate'>{file.fileName}</p>
+                                        <p className='text-[10px] text-gray-400 uppercase font-black tracking-widest'>
+                                            {file.fileName.split('.').pop()}
                                         </p>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-1">
+                                
+                                <div className="flex items-center gap-3 shrink-0 pl-4">
                                     <button 
                                         onClick={() => handleDownload(file.id, file.fileName)} 
-                                        className="p-2 text-gray-400 hover:text-gray-900 transition-colors"
+                                        className="text-gray-400 hover:text-gray-600 transition-colors"
                                         disabled={downloadingId === file.id}
                                     >
-                                        {downloadingId === file.id ? <Loader2 size={20} className="animate-spin text-blue-600" /> : <Download size={20} strokeWidth={1.5} />}
+                                        {downloadingId === file.id ? <Loader2 size={16} className="animate-spin" /> : <Download size={18} strokeWidth={1.5} />}
                                     </button>
                                     <button 
                                         onClick={() => handleDelete(file.id)} 
-                                        className={`p-2 text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity ${deletingId === file.id ? 'opacity-100' : ''}`}
+                                        className="text-gray-400 hover:text-red-500 transition-colors"
+                                        disabled={deletingId === file.id}
                                     >
-                                        {deletingId === file.id ? <Loader2 size={18} className="animate-spin" /> : <X size={20} />}
+                                        {deletingId === file.id ? <Loader2 size={16} className="animate-spin" /> : <X size={20} strokeWidth={1.5} />}
                                     </button>
                                 </div>
                             </div>

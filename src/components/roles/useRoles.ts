@@ -6,11 +6,15 @@
 import { useState, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import Cookies from 'js-cookie';
-import { updateRole } from '@/actions/roles/updateRole';
-import { deleteRoleAction } from '@/actions/roles/deleteRoleAction';   // ← Fixed import
-
+import { updateRoleAction } from '@/actions/roles/updateRoleAction';
+import { deleteRoleAction } from '@/actions/roles/deleteRoleAction';
 import { Role, ViewType } from './types';
 import { MOCK_ROLES } from './constants';
+import { useToast } from '../ui/toast';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { addPermissions } from '@/actions/roles/addPermissionsAction';
+import { removePermissions } from '@/actions/roles/removePermissionsAction';
+import { getRoleById } from '@/actions/roles/getRoleById';
 
 export const useRoles = () => {
 	const [roles, setRoles] = useState<Role[]>(MOCK_ROLES);
@@ -18,19 +22,38 @@ export const useRoles = () => {
 	const [loading, setLoading] = useState(false);
 	const [view, setView] = useState<ViewType>('table');
 	const [name, setName] = useState('');
-	const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
 	const [editingRoleId, setEditingRoleId] = useState<string | null>(null);
 	const [isEditable, setIsEditable] = useState(true);
 	const [isSaving, setIsSaving] = useState(false);
 	const [deletingRoleId, setDeletingRoleId] = useState<string | null>(null);
 	const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-	const [roleToDelete, setRoleToDelete] = useState<{
-		id: string;
-		name: string;
-	} | null>(null);
+	const [roleToDelete, setRoleToDelete] = useState<{ id: string; name: string } | null>(null);
 	const [searchQuery, setSearchQuery] = useState('');
 	const [isSearchOpen, setIsSearchOpen] = useState(false);
 	const [refreshKey, setRefreshKey] = useState(0);
+	const [originalPermissions, setOriginalPermissions] = useState<string[]>([]);
+
+	const { showToast } = useToast();
+
+	// Fetch full role details when editing
+	const { data: roleData } = useQuery({
+		queryKey: ['role', editingRoleId],
+		queryFn: () => getRoleById(editingRoleId!),
+		enabled: !!editingRoleId,
+	});
+
+	const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
+
+	// Update selectedPermissions when roleData is fetched
+	useEffect(() => {
+		if (roleData?.permissions) {
+			const permIds = roleData.permissions.map((p: any) =>
+				typeof p === 'string' ? p : p.name || p.id
+			);
+			setSelectedPermissions(permIds);
+			setOriginalPermissions(permIds);
+		}
+	}, [roleData]);
 
 	const getOrganizationId = (): string => {
 		const orgId = Cookies.get('organizationId');
@@ -69,8 +92,7 @@ export const useRoles = () => {
 				},
 			});
 
-			if (!response.ok)
-				throw new Error(`HTTP error! status: ${response.status}`);
+			if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 
 			const data = await response.json();
 			let rolesArray: any[] = [];
@@ -118,7 +140,7 @@ export const useRoles = () => {
 			setFilteredRoles(roles);
 		} else {
 			const filtered = roles.filter((role) =>
-				role.name.toLowerCase().includes(searchQuery.toLowerCase()),
+				role.name.toLowerCase().includes(searchQuery.toLowerCase())
 			);
 			setFilteredRoles(filtered);
 		}
@@ -128,7 +150,7 @@ export const useRoles = () => {
 
 	const updateLocalRole = (roleId: string, newName: string) => {
 		const updatedRoles = roles.map((role) =>
-			role.id === roleId ? { ...role, name: newName.toUpperCase() } : role,
+			role.id === roleId ? { ...role, name: newName.toUpperCase() } : role
 		);
 		setRoles(updatedRoles);
 		setFilteredRoles(updatedRoles);
@@ -146,36 +168,24 @@ export const useRoles = () => {
 		setFilteredRoles(updatedRoles);
 	};
 
-	const handleUpdateRole = async (roleId: string, newName: string) => {
-		setIsSaving(true);
+	const handleUpdateRole = async (newName: string) => {
+		if (!editingRoleId) return;
+
 		try {
-			console.log('✏️ Updating role:', roleId, 'to:', newName);
-			
-			const result = await updateRole({ roleId, name: newName });
-			
-			if (result && (result.status === true || result.statusCode === 200)) {
-				setRoles((prevRoles) =>
-					prevRoles.map((role) =>
-						role.id === roleId ? { ...role, name: newName.toUpperCase() } : role
-					)
-				);
-				setFilteredRoles((prevRoles) =>
-					prevRoles.map((role) =>
-						role.id === roleId ? { ...role, name: newName.toUpperCase() } : role
-					)
-				);
-				toast.success(`Role name updated to "${newName.toUpperCase()}"`);
+			const result = await updateRoleAction({
+				roleId: editingRoleId,
+				orgName: newName,        // Note: Check if this should be "name" instead of "orgName"
+			});
+
+			if (result?.data || result?.success) {
+				updateLocalRole(editingRoleId, newName);
+				toast.success(result.message || `Role "${newName}" updated successfully!`);
 				forceRefresh();
-				return true;
+			} else {
+				toast.error(result?.message || 'Failed to update role');
 			}
-			toast.error(result?.message || 'Failed to update role name');
-			return false;
 		} catch (err: any) {
-			console.error('Update role error:', err);
-			toast.error(err.message || 'Failed to update role name');
-			return false;
-		} finally {
-			setIsSaving(false);
+			toast.error(err.message || 'Failed to update role');
 		}
 	};
 
@@ -185,11 +195,7 @@ export const useRoles = () => {
 		setDeletingRoleId(roleToDelete.id);
 
 		try {
-			console.log('🗑️ Deleting role:', roleToDelete.id);
-
 			const result = await deleteRoleAction(roleToDelete.id);
-
-			console.log('📡 Delete response:', result);
 
 			if (result?.success || result?.status === true) {
 				removeLocalRole(roleToDelete.id);
@@ -201,18 +207,13 @@ export const useRoles = () => {
 				toast.error(result?.message || 'Failed to delete role');
 			}
 		} catch (err: any) {
-			console.error('Delete role error:', err);
 			toast.error(err.message || 'Failed to delete role');
 		} finally {
 			setDeletingRoleId(null);
 		}
 	};
 
-	const openDeleteModal = (
-		e: React.MouseEvent,
-		roleId: string,
-		roleName: string,
-	) => {
+	const openDeleteModal = (e: React.MouseEvent, roleId: string, roleName: string) => {
 		e.preventDefault();
 		e.stopPropagation();
 		setRoleToDelete({ id: roleId, name: roleName });
@@ -222,7 +223,13 @@ export const useRoles = () => {
 	const handleEdit = (role: Role) => {
 		setEditingRoleId(role.id);
 		setName(role.name);
-		setSelectedPermissions(role.permissions || []);
+
+		const permIds = (role.permissions || []).map((p: any) =>
+			typeof p === 'string' ? p : p.name || p.id
+		);
+
+		setSelectedPermissions(permIds);
+		setOriginalPermissions(permIds);
 		setIsEditable(false);
 		setView('form');
 	};
@@ -232,18 +239,20 @@ export const useRoles = () => {
 		setSelectedPermissions([]);
 		setEditingRoleId(null);
 		setIsEditable(true);
+		setOriginalPermissions([]);
 	};
 
 	const togglePermission = (id: string) => {
 		if (!isEditable) return;
 		setSelectedPermissions((prev) =>
-			prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id],
+			prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]
 		);
 	};
 
 	const handleCreateRole = async (e: React.FormEvent) => {
 		e.preventDefault();
 		setIsSaving(true);
+
 		const token = getToken();
 		const orgId = getOrganizationId();
 		const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
@@ -260,11 +269,9 @@ export const useRoles = () => {
 					body: JSON.stringify({
 						orgId,
 						name: name.toUpperCase(),
-						permissions: selectedPermissions.map((p) => ({
-							permissionName: p,
-						})),
+						permissions: selectedPermissions.map((p) => ({ permissionName: p })),
 					}),
-				},
+				}
 			);
 
 			if (createResponse.status === 401) {
@@ -274,6 +281,7 @@ export const useRoles = () => {
 			}
 
 			const createData = await createResponse.json();
+
 			if (!createData.status) {
 				toast.error(createData.message || 'Failed to create role');
 				return;
@@ -299,23 +307,52 @@ export const useRoles = () => {
 		}
 	};
 
+	// TanStack Query Mutations for Permissions
+	const { mutateAsync: addPermissionsMutation } = useMutation({
+		mutationFn: addPermissions,
+	});
+
+	const { mutateAsync: removePermissionsMutation } = useMutation({
+		mutationFn: removePermissions,
+	});
+
+	const handleUpdatePermissions = async (values: { permissions: Record<string, boolean> }) => {
+		if (!editingRoleId) return;
+
+		const chosenPermissions = Object.entries(values.permissions)
+			.filter(([, selected]) => selected)
+			.map(([permission]) => permission);
+
+		const permissionsToAdd = chosenPermissions
+			.filter((p) => !originalPermissions.includes(p))
+			.map((permissionName) => ({ permissionName }));
+
+		const permissionsToRemove = originalPermissions
+			.filter((p) => !chosenPermissions.includes(p))
+			.map((permissionName) => ({ permissionName }));
+
+		const organizationId = getOrganizationId();
+		const roleId = editingRoleId;
+
+		try {
+			if (permissionsToAdd.length) {
+				await addPermissionsMutation({ roleId, permissions: permissionsToAdd, organizationId });
+			}
+			if (permissionsToRemove.length) {
+				await removePermissionsMutation({ roleId, permissions: permissionsToRemove, organizationId });
+			}
+
+			setOriginalPermissions(chosenPermissions);
+			toast.success('Permissions updated successfully');
+		} catch (err: any) {
+			toast.error(err.message || 'Failed to update permissions');
+		}
+	};
+
 	const handleSaveRole = async (e: React.FormEvent) => {
 		e.preventDefault();
 		if (editingRoleId) {
-			setIsSaving(true);
-			try {
-				const nameUpdateResult = await handleUpdateRole(editingRoleId, name);
-				
-				if (nameUpdateResult) {
-					resetForm();
-					setView('table');
-				}
-			} catch (err: any) {
-				console.error('Save role error:', err);
-				toast.error(err.message || 'Failed to save role changes');
-			} finally {
-				setIsSaving(false);
-			}
+			await handleUpdateRole(name);
 		} else {
 			await handleCreateRole(e);
 		}
@@ -350,5 +387,7 @@ export const useRoles = () => {
 		forceRefresh,
 		setDeleteModalOpen,
 		setRoleToDelete,
+		originalPermissions,
+		handleUpdatePermissions,
 	};
 };

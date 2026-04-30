@@ -1,80 +1,63 @@
-// /* eslint-disable @typescript-eslint/no-explicit-any */
-// // src/actions/roles/addPermissionsAction.ts
+// src/actions/permissions.actions.ts
 
-// 'use server';
+import Cookies from "js-cookie";
 
-// import { fetchData } from '@/utils/fetchData';
-// import { cookies } from 'next/headers';
+const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
 
-// export interface AddPermissionsPayload {
-// 	roleId: string;
-// 	permissions: string[];
-// }
+interface Permission {
+	permissionName: string;
+}
 
-// export interface AddPermissionsResponse {
-// 	success: boolean;
-// 	status: boolean;
-// 	message: string;
-// }
+interface AddPermissionsPayload {
+	roleId: string;
+	organizationId: string | null;
+	permissions: Permission[];
+}
 
-// export async function addPermissionsAction(payload: AddPermissionsPayload): Promise<AddPermissionsResponse> {
-// 	try {
-// 		const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
-		
-// 		if (!BASE_URL) {
-// 			throw new Error('Authentication API base URL not configured');
-// 		}
+interface AddPermissionsResponse {
+	status: boolean;
+	message: string;
+	data?: any;
+}
 
-// 		const cookieStore = await cookies();
-// 		const token = cookieStore.get('accessToken')?.value;
-// 		const orgId = cookieStore.get('organizationId')?.value || 'OR-ASK0241SCP0HTF';
+export async function addPermissions(
+	payload: AddPermissionsPayload,
+): Promise<AddPermissionsResponse> {
+	try {
+		const token = Cookies.get("accessToken");
 
-// 		const permissionsArray = payload.permissions.map(perm => ({ permissionName: perm }));
+		const response = await fetch(
+			`${BASE_URL}/api/v1/UserManagement/role/add-permission`,
+			{
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Authorization: `Bearer ${token}`,
+				},
+				body: JSON.stringify(payload),
+			},
+		);
 
-// 		const requestBody = {
-// 			roleId: payload.roleId,
-// 			organizationId: orgId,
-// 			permissions: permissionsArray,
-// 		};
+		const data = await response.json();
 
-// 		const endpoint = `${BASE_URL}/api/v1/UserManagement/role/add-permission`;
-// 		console.log('📍 Adding permissions to role:', endpoint);
+		if (!response.ok) {
+			return {
+				status: false,
+				message:
+					data?.message || `Request failed with status ${response.status}`,
+			};
+		}
 
-// 		const response = await fetchData<{
-// 			status: boolean;
-// 			message: string;
-// 		}>(endpoint, {
-// 			method: 'POST',
-// 			body: JSON.stringify(requestBody),
-// 		});
-
-// 		if (!response) {
-// 			return {
-// 				success: false,
-// 				status: false,
-// 				message: 'No response from server',
-// 			};
-// 		}
-
-// 		if (!response.status) {
-// 			return {
-// 				success: false,
-// 				status: false,
-// 				message: response.message || 'Failed to add permissions',
-// 			};
-// 		}
-
-// 		return {
-// 			success: true,
-// 			status: true,
-// 			message: response.message || 'Permissions added successfully',
-// 		};
-// 	} catch (error: any) {
-// 		console.error('Add permissions error:', error);
-// 		return {
-// 			success: false,
-// 			status: false,
-// 			message: error.message || 'Failed to add permissions',
-// 		};
-// 	}
-// }
+		return {
+			status: true,
+			message: data?.message || "Permissions added successfully",
+			data: data?.data ?? data,
+		};
+	} catch (err: any) {
+		console.error("❌ addPermissionsAction error:", err);
+		return {
+			status: false,
+			message: err?.message || "An unexpected error occurred",
+		};
+	}
+}
