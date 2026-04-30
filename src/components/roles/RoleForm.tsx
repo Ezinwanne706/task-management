@@ -8,6 +8,8 @@ import {
 	ArrowRight,
 	Loader2,
 	CheckCircle2,
+	CheckSquare,
+	Square,
 } from "lucide-react";
 import { PERMISSIONS, PERMISSION_CATEGORIES } from "./constants";
 
@@ -19,6 +21,7 @@ interface RoleFormProps {
 	isSaving: boolean;
 	onNameChange: (name: string) => void;
 	onTogglePermission: (permissionId: string) => void;
+	onToggleAllInCategory: (category: string) => void;     // ← New Prop
 	onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
 	onBack: () => void;
 	onToggleEditable: () => void;
@@ -32,6 +35,7 @@ export const RoleForm: React.FC<RoleFormProps> = ({
 	isSaving,
 	onNameChange,
 	onTogglePermission,
+	onToggleAllInCategory,
 	onSubmit,
 	onBack,
 	onToggleEditable,
@@ -59,17 +63,20 @@ export const RoleForm: React.FC<RoleFormProps> = ({
 					</button>
 				)}
 			</div>
+
 			<div className="mb-8 sm:mb-10">
 				<h1 className="text-2xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
 					{editingRoleId ? `Manage: ${name}` : "Create New Role"}
 				</h1>
 				<p className="text-gray-500 mt-2 font-medium text-sm sm:text-base">
 					{isEditable
-						? "Define the abilities for this user role."
+						? "Manage role permissions below."
 						: "Viewing current role abilities (Locked)."}
 				</p>
 			</div>
+
 			<form onSubmit={onSubmit} className="space-y-6 sm:space-y-8">
+				{/* Role Title */}
 				<div className="bg-white p-4 sm:p-8 border border-gray-200 rounded-2xl sm:rounded-[2.5rem] shadow-sm">
 					<label className="block text-lg sm:text-xl font-bold text-gray-900 mb-4">
 						Role Title
@@ -89,47 +96,94 @@ export const RoleForm: React.FC<RoleFormProps> = ({
 					/>
 				</div>
 
+				{/* Permissions Section */}
 				<div className="bg-white p-4 sm:p-8 border border-gray-200 rounded-2xl sm:rounded-[2.5rem] shadow-sm overflow-x-auto">
-					<h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-6">
-						Permissions
-					</h3>
+					<div className="flex justify-between items-center mb-6">
+						<h3 className="text-lg sm:text-xl font-bold text-gray-900">
+							Permissions
+						</h3>
+					</div>
+
 					{PERMISSION_CATEGORIES.map((category) => {
 						const categoryPermissions = PERMISSIONS.filter(
-							(p) => p.category === category,
+							(p) => p.category === category
 						);
+
 						if (categoryPermissions.length === 0) return null;
+
+						const allSelected = categoryPermissions.every((perm) =>
+							selectedPermissions.includes(perm.id)
+						);
+
 						return (
-							<div key={category} className="mb-8 last:mb-0">
-								<h4 className="text-xs sm:text-sm font-bold text-gray-400 uppercase tracking-wider mb-4 border-b border-gray-100 pb-2">
-									{category} Permissions
-								</h4>
+							<div key={category} className="mb-10 last:mb-0">
+								{/* Category Header with "Select All" */}
+								<div className="flex items-center justify-between mb-4 border-b border-gray-100 pb-3">
+									<h4 className="text-xs sm:text-sm font-bold text-gray-400 uppercase tracking-wider">
+										{category} Permissions
+									</h4>
+
+									{isEditable && (
+										<button
+											type="button"
+											onClick={() => onToggleAllInCategory(category)}
+											className="flex items-center gap-1.5 text-xs font-medium text-blue-600 hover:text-blue-700 transition-colors group"
+											title={`Select all ${category.toLowerCase()} permissions`}
+										>
+											{allSelected ? (
+												<CheckSquare size={18} className="text-green-600" />
+											) : (
+												<Square size={18} className="text-gray-400 group-hover:text-blue-600" />
+											)}
+											<span className="hidden sm:inline">Select All</span>
+										</button>
+									)}
+								</div>
+
+								{/* Permission Cards */}
 								<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
 									{categoryPermissions.map((perm) => {
 										const isSelected = selectedPermissions.includes(perm.id);
+
 										return (
 											<div
 												key={perm.id}
-												onClick={() =>
-													isEditable && onTogglePermission(perm.id)
-												}
-												className={`p-4 sm:p-6 rounded-xl sm:rounded-4xl border-2 transition-all cursor-pointer ${
+												className={`p-4 sm:p-6 rounded-xl sm:rounded-4xl border-2 transition-all group relative ${
 													isSelected
 														? "border-black bg-gray-50"
-														: "border-gray-50 bg-white"
-												} ${isEditable ? "hover:border-gray-200" : "cursor-default opacity-80"}`}
+														: "border-gray-100 bg-white hover:border-gray-200"
+												} ${isEditable ? "cursor-pointer" : "cursor-default opacity-80"}`}
+												onClick={() => isEditable && onTogglePermission(perm.id)}
 											>
-												<div className="flex justify-between items-start mb-3 sm:mb-4">
+												{/* Individual Select Icon (Top Right) */}
+												{isEditable && (
+													<button
+														type="button"
+														onClick={(e) => {
+															e.stopPropagation();
+															onTogglePermission(perm.id);
+														}}
+														className="absolute top-4 right-4 p-1 text-gray-400 hover:text-black transition-colors rounded-md hover:bg-gray-100"
+														title={isSelected ? "Deselect this permission" : "Select this permission"}
+													>
+														{isSelected ? (
+															<CheckSquare size={19} className="text-black" />
+														) : (
+															<Square size={19} />
+														)}
+													</button>
+												)}
+
+												<div className="flex justify-between items-start mb-3 sm:mb-4 pr-8">
 													<div className="p-2 sm:p-3 bg-white rounded-xl sm:rounded-2xl shadow-sm border border-gray-100">
 														{perm.icon}
 													</div>
-													{isSelected && (
-														<CheckCircle2
-															size={18}
-															className="text-black sm:w-5.5 sm:h-5.5"
-														/>
+													{isSelected && !isEditable && (
+														<CheckCircle2 size={18} className="text-black" />
 													)}
 												</div>
-												<h4 className="font-bold text-gray-900 text-sm sm:text-base">
+
+												<h4 className="font-bold text-gray-900 text-sm sm:text-base pr-6">
 													{perm.label}
 												</h4>
 												<p className="text-[10px] sm:text-xs text-gray-400 mt-1 font-medium leading-relaxed">
@@ -144,6 +198,7 @@ export const RoleForm: React.FC<RoleFormProps> = ({
 					})}
 				</div>
 
+				{/* Action Buttons */}
 				<div className="flex justify-end gap-3 sm:gap-4">
 					<button
 						type="button"
