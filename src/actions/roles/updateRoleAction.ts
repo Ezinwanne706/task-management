@@ -1,17 +1,18 @@
-// /* eslint-disable @typescript-eslint/no-explicit-any */
-// // src/actions/roles/updateRoleAction.ts
+/* eslint-disable @typescript-eslint/no-explicit-any */
+// src/actions/roles/updateRoleAction.ts
 
 import Cookies from "js-cookie";
 
 export interface UpdateRolePayload {
 	roleId: string;
-	orgName: string;
+	orgName: string;     // Consider renaming this to 'name' later if possible
 }
 
 export interface UpdateRoleResponse {
-	data?: any;
+	success: boolean;
 	status: boolean;
 	message: string;
+	data?: any;
 }
 
 export async function updateRoleAction(
@@ -24,46 +25,61 @@ export async function updateRoleAction(
 	}
 
 	const token = Cookies.get("accessToken");
-	const orgId = Cookies.get("organizationId");
+	const orgId = Cookies.get("organizationId") || 'O-8MK40T3K62';
 
 	if (!token) {
-		throw new Error("No access token found");
+		return {
+			success: false,
+			status: false,
+			message: "No access token found",
+		};
 	}
 
 	const requestBody = {
-		orgId: orgId,
+		orgId,
 		roleId: payload.roleId,
-		orgName: payload.orgName,
+		orgName: payload.orgName,     // or 'name' depending on backend expectation
 	};
 
 	const endpoint = `${BASE_URL}/api/v1/UserManagement/role/update-role`;
 
-	const response = await fetch(endpoint, {
-		method: "PUT",
-		headers: {
-			"Content-Type": "application/json",
-			Authorization: `Bearer ${token}`,
-		},
-		body: JSON.stringify(requestBody),
-	});
+	try {
+		const response = await fetch(endpoint, {
+			method: "PUT",
+			headers: {
+				"Content-Type": "application/json",
+				Authorization: `Bearer ${token}`,
+			},
+			body: JSON.stringify(requestBody),
+		});
 
-	// Safely parse — server may return empty body (e.g. 204 No Content)
-	const data = await response.json();
-	// const data = text ? JSON.parse(text) : {};
+		const data = await response.json().catch(() => ({}));
 
-	console.log(data);
+		console.log("📡 Update Role Response:", data);
 
-	if (!response.ok) {
+		if (!response.ok) {
+			return {
+				success: false,
+				status: false,
+				message: data.message || "Failed to update role",
+				data: data.data || null,
+			};
+		}
+
+		// Success case
 		return {
-			status: false,
-			message: "An error occurred",
+			success: true,
+			status: true,
+			message: data.message || "Role updated successfully",
 			data: data.data || null,
 		};
-	}
 
-	return {
-		status: true,
-		message: "Role updated successfully",
-		data: data.data || null,
-	};
+	} catch (error: any) {
+		console.error("❌ Update Role Error:", error);
+		return {
+			success: false,
+			status: false,
+			message: error.message || "An unexpected error occurred while updating role",
+		};
+	}
 }
