@@ -15,7 +15,7 @@ export const getDepartmentsAction = async (values: {
 
     const queryParams = new URLSearchParams({
       currentPage: String(currentPage || 1),
-      pageSize: String(pageSize || 10),
+      pageSize: String(pageSize || 100),
       search: String(search|| ""),
       organizationId: String(organizationId||"")
     });

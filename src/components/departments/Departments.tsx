@@ -32,7 +32,7 @@ interface Department {
 function DeleteDepartmentModal({ isOpen, onClose, onConfirm, isLoading }: any) {
   if (!isOpen) return null;
   return (
-    <div className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
       <div className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl animate-in fade-in zoom-in duration-200">
         <div className="flex items-center justify-center w-12 h-12 mx-auto mb-4 bg-red-100 rounded-full">
           <AlertCircle className="w-6 h-6 text-red-600" />
@@ -72,7 +72,6 @@ const DepartmentPage = () => {
   const [idToDelete, setIdToDelete] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
-    // Only proceed if organizationId exists
     if (!realUser?.organizationId) return;
     
     setIsLoading(true);
@@ -84,22 +83,18 @@ const DepartmentPage = () => {
             search: searchTerm,
             organizationId: realUser.organizationId 
         }),
-        getUsersAction({ pageSize: 100 }), 
+        getUsersAction({ 
+            pageSize: 100, 
+            organizationId: realUser.organizationId 
+        }), 
       ]);
  
       const userList = userRes?.data || [];
  
       if (deptRes.success) {
-        // Filter: Keep only departments that match the logged-in user's organizationId
-        const filteredDepts = deptRes.data.filter(
-            (item: any) => String(item.organizationId) === String(realUser.organizationId)
-        );
+        setTotalItems(deptRes.total || 0);
 
-        // UPDATE: Set total items based on the filtered list length
-        // This ensures pagination buttons correctly reflect your org's data only
-        setTotalItems(filteredDepts.length);
-
-        const normalized: Department[] = filteredDepts.map((item: any) => {
+        const normalized: Department[] = deptRes.data.map((item: any) => {
           const deptId = item.id; 
           const teamLeadUser = userList.find((u: any) => 
             u.departmentId === deptId && 
@@ -127,7 +122,6 @@ const DepartmentPage = () => {
  
         setDepartments(normalized);
         
-        // Logical view management
         if (normalized.length === 0 && currentPage === 1 && searchTerm === '') setView('empty');
         else setView('table');
       }
@@ -136,7 +130,7 @@ const DepartmentPage = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [currentPage, searchTerm, showToast, realUser?.organizationId]);
+  }, [currentPage, searchTerm, showToast, realUser?.organizationId, pageSize]);
 
   useEffect(() => {
     const timer = setTimeout(() => { loadData(); }, 400);

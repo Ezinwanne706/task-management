@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, CheckCircle, Loader2 } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle, Loader2 } from 'lucide-react';
 import toast, { Toaster } from 'react-hot-toast';
 
 import ProjectDetailsStep from './ProjectDetailsStep';
@@ -23,6 +23,11 @@ type FormData = {
     teamLeads: string[]; 
 };
 
+const slugify = (text: string) => {
+    return text.toString().toLowerCase().trim()
+      .replace(/\s+/g, '-').replace(/[^\w-]+/g, '').replace(/--+/g, '-');    
+};
+
 export default function CreateProject() {
     const router = useRouter();
     const { addProject } = useProjects();
@@ -30,7 +35,6 @@ export default function CreateProject() {
     
     const [currentStep, setCurrentStep] = useState(1);
     const [searchQuery, setSearchQuery] = useState('');
-    
     const [allUsers, setAllUsers] = useState<User[]>([]);
     const [allDepartments, setAllDepartments] = useState<any[]>([]);
     const [usersLoading, setUsersLoading] = useState(true);
@@ -53,7 +57,6 @@ export default function CreateProject() {
                     getUsersAction({ pageSize: 100 }),
                     getDepartmentsAction({ pageSize: 100 })
                 ]);
-                
                 if (userRes.success) setAllUsers(userRes.data);
                 if (deptRes.success) setAllDepartments(deptRes.data);
             } finally {
@@ -76,8 +79,7 @@ export default function CreateProject() {
                 return;
             }
         } else if (currentStep === 2) {
-            // Updated to check for .id based on your DB object
-            if (formData.teamLeads.length === 0 && !realUser?.userId) {
+            if (formData.teamLeads.length === 0) {
                 toast.error('Please select at least one team lead.');
                 return;
             }
@@ -113,24 +115,24 @@ export default function CreateProject() {
         setIsSubmitting(true);
         try {
             const combinedUserIds = Array.from(new Set([...formData.teamLeads, creatorId]));
-            
             const payload: CreateProjectPayload = {
                 title: formData.title,
                 description: formData.description || " ",
                 deadline: new Date(formData.deadline).toISOString(),
                 dueDate: new Date(formData.deadline).toISOString(),
-                organizationId: orgId, // Dynamic ID from your DB object
+                organizationId: orgId,
                 userIds: combinedUserIds, 
                 projectPriority: formData.priority === 'mid' ? 'MEDIUM' : (formData.priority.toUpperCase() as 'LOW' | 'HIGH')
             };
 
             const response = await createProject(payload);
 
-            if (response && response.status) {
-                const generatedSlug = formData.title.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '');
+            if (response && (response.status || response.message)) {
+                const finalSlug = `${slugify(formData.title)}-${response.data.id.split('-').pop()?.toLowerCase()}`;
+
                 const finalProjectData = {
                     ...response.data,
-                    slug: response.data?.slug || generatedSlug,
+                    slug: finalSlug,
                     teamLeads: combinedUserIds, 
                     title: formData.title, 
                     projectPriority: payload.projectPriority, 
@@ -141,7 +143,7 @@ export default function CreateProject() {
                 addProject(finalProjectData); 
                 toast.success('Project created successfully!');
                 setIsSuccess(true);
-                setTimeout(() => router.push(`/dashboard/projects/${finalProjectData.slug}`), 1500);
+                setTimeout(() => router.push(`/dashboard/projects/${finalSlug}`), 1500);
             } else {
                 toast.error(response?.message || 'Failed to create project');
             }
@@ -156,9 +158,7 @@ export default function CreateProject() {
         return (
             <div className='min-h-screen bg-white flex items-center justify-center'>
                 <div className='text-center'>
-                    <div className='relative mb-4'>
-                         <CheckCircle className='h-16 w-16 text-green-600 mx-auto' />
-                    </div>
+                    <CheckCircle className='h-16 w-16 text-green-600 mx-auto mb-4' />
                     <h2 className='text-2xl font-bold text-gray-900'>Project Created!</h2>
                     <p className='text-gray-500 mt-2 font-medium'>Redirecting to your new project...</p>
                 </div>
@@ -166,13 +166,12 @@ export default function CreateProject() {
         );
     }
 
-    const previewTeamLeads = Array.from(new Set([...formData.teamLeads, realUser?.userId || '']));
-
     return (
         <div className='min-h-screen bg-white'>
             <Toaster position="top-right" />
             <div className='flex flex-col lg:flex-row h-full min-h-screen'>
-                <div className='lg:w-1/4 p-12 bg-white border-gray-100'>
+                {/* Stepper Sidebar - Restored original Padding/BG */}
+                <div className='lg:w-1/4 p-12 bg-white'>
                     <nav>
                         <ol className='space-y-0'>
                             {steps.map((step) => (
@@ -181,7 +180,7 @@ export default function CreateProject() {
                                         <div className={`absolute left-[21px] top-11 w-0.5 h-12 ${step.id < currentStep ? 'bg-blue-600' : 'bg-gray-200'}`} />
                                     )}
                                     <div className='flex items-center'>
-                                        <span className={`h-11 w-11 flex items-center justify-center rounded-full font-bold transition-colors ${
+                                        <span className={`h-11 w-11 flex items-center justify-center rounded-full font-bold ${
                                             step.id <= currentStep ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-500'
                                         }`}>
                                             {step.id < currentStep ? <Check className='h-6 w-6' /> : step.id}
@@ -196,6 +195,7 @@ export default function CreateProject() {
                     </nav>
                 </div>
 
+                {/* Content Area - Restored White BG and spacing */}
                 <div className='flex-1 p-12 overflow-y-auto'>
                     <div className='max-w-3xl mx-auto space-y-8'>
                         <div className='bg-white rounded-3xl'>
@@ -207,24 +207,17 @@ export default function CreateProject() {
                             )}
                             {currentStep === 2 && (
                                 <AddMembersStep 
-                                    formData={formData} 
-                                    users={allUsers}
-                                    departments={allDepartments}
-                                    isLoading={usersLoading}
-                                    searchQuery={searchQuery} 
-                                    setSearchQuery={setSearchQuery} 
-                                    handleToggleTeamLead={handleToggleTeamLead} 
-                                    handleRemoveTeamLead={handleRemoveTeamLead} 
+                                    formData={formData} users={allUsers} departments={allDepartments}
+                                    isLoading={usersLoading} searchQuery={searchQuery} setSearchQuery={setSearchQuery} 
+                                    handleToggleTeamLead={handleToggleTeamLead} handleRemoveTeamLead={handleRemoveTeamLead} 
                                 />
                             )}
                             {currentStep === 3 && (
-                                <ReviewStep 
-                                    formData={{...formData, teamLeads: previewTeamLeads}} 
-                                    users={allUsers} 
-                                />
+                                <ReviewStep formData={{...formData, teamLeads: Array.from(new Set([...formData.teamLeads, realUser?.userId || '']))}} users={allUsers} />
                             )}
                         </div>
 
+                        {/* Actions - Restored original Button designs */}
                         <div className='flex justify-between pt-10 border-t border-gray-100'>
                             <button 
                                 onClick={() => currentStep > 1 && setCurrentStep(c => c - 1)} 
@@ -234,7 +227,7 @@ export default function CreateProject() {
                                 Previous Step
                             </button>
                             <div className='flex gap-4'>
-                                <button onClick={() => router.back()} disabled={isSubmitting} className='px-6 py-3 border border-gray-200 text-gray-600 font-bold rounded-2xl hover:bg-gray-50 transition-all'>
+                                <button onClick={() => router.back()} disabled={isSubmitting} className='px-6 py-3 border border-gray-200 text-gray-600 font-bold rounded-2xl hover:bg-gray-50'>
                                     Cancel
                                 </button>
                                 <button 
@@ -245,7 +238,13 @@ export default function CreateProject() {
                                     {isSubmitting ? (
                                         <><Loader2 className="animate-spin h-4 w-4" /><span>Launching...</span></>
                                     ) : (
-                                        <span>{currentStep < 3 ? 'Proceed ->' : 'Create Project'}</span>
+                                        <span className="flex items-center gap-2">
+                                            {currentStep < 3 ? (
+                                                <>Proceed <ArrowRight size={16} strokeWidth={3} className="mt-0.5" /></>
+                                            ) : (
+                                                'Create Project'
+                                            )}
+                                        </span>
                                     )}
                                 </button>
                             </div>

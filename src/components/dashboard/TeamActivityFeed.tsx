@@ -9,32 +9,8 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useUser } from '@/context/UserContext';
 
 // --- API ACTIONS ---
-import { getTasksAction } from '@/actions/tasks/getAllTask';
+import { getRecentActivity } from '@/actions/analytics/getRecentActivity';
 import { getUsersAction } from '@/actions/users/getAllUsers';
-import { getProjectsAction } from '@/actions/projects/getProject';
-
-function ActivityItem({ name, action, task, time, initials }: any) {
-    return (
-        <div className="flex gap-4 py-5 border-b border-gray-50 last:border-0 group flex-1 items-center">
-            <Avatar className="h-10 w-10 shrink-0 border border-gray-100 shadow-sm relative overflow-hidden">
-                <AvatarFallback className="bg-blue-50 text-[#1D58D8] text-[10px] font-bold uppercase">
-                    {initials}
-                </AvatarFallback>
-            </Avatar>
-
-            <div className="flex-1 space-y-1">
-                <p className="text-[14px] leading-relaxed text-[#344054]">
-                    <span className="font-bold text-[#101828] group-hover:text-[#1D58D8] transition-colors">
-                        {name} 
-                    </span> 
-                    {' '}{action} <br /> 
-                    <span className="font-semibold italic text-[#667085]">“{task}”</span> 
-                </p>
-                <p className="text-[12px] text-[#98A2B3] font-medium">{time}</p>
-            </div>
-        </div>
-    );
-}
 
 export default function TeamActivityFeed() {
     const { realUser } = useUser();
@@ -46,65 +22,69 @@ export default function TeamActivityFeed() {
 
         setIsLoading(true);
         try {
-            const [taskRes, userRes, projectRes] = await Promise.all([
-                getTasksAction({ pageSize: 50 } as any),
-                getUsersAction({ pageSize: 100 } as any),
-                getProjectsAction({ pageSize: 30 } as any)
+            // 1. Fetch activities and users in parallel
+            const [activityRes, usersRes] = await Promise.all([
+                getRecentActivity({
+                    organizationId: realUser.organizationId,
+                    timeRange: 'last7days',
+                    topLimit: 10,
+                }),
+                getUsersAction({ pageSize: 100 }) 
             ]);
 
-            const allUsers = Array.isArray(userRes.data) ? userRes.data : [];
-            const rawTasks = Array.isArray(taskRes?.data?.tasks) ? taskRes.data.tasks : (Array.isArray(taskRes.data) ? taskRes.data : []);
-            const rawProjects = Array.isArray(projectRes?.data) ? projectRes.data : [];
+            if (activityRes?.success && activityRes.data) {
+                const { recentTasks = [], recentProjects = [] } = activityRes.data;
+                const userList = Array.isArray(usersRes.data) ? usersRes.data : [];
+                
+                // Create a lookup map for O(1) user identification
+                const userMap = new Map(userList.map((u: any) => [String(u.id || u.userId), u]));
 
-            // 1. MAP TASKS (Look inside assignees for Org ID)
-            const taskActivities = rawTasks
-                .filter((t: any) => {
-                    // Check if task belongs to this org via its assignees list
-                    return t.assignees?.some((a: any) => String(a.organizationId) === String(realUser.organizationId));
-                })
-                .map((task: any) => {
-                    // Use the logic that successfully showed names
-                    const targetId = task.assigneeIds?.[0] || task.assigneeId || task.assignees?.[0]?.userId;
-                    const user = allUsers.find((u: any) => String(u.id || u.userId) === String(targetId));
-
-                    const status = (task.taskStatus || "").toUpperCase();
-                    let actionLabel = 'added a new task';
-                    if (status === 'COMPLETED' || status === 'DONE') actionLabel = 'completed task';
-                    if (status === 'IN_PROGRESS') actionLabel = 'started working on';
-
-                    const fName = user?.firstName;
-                    const lName = user?.lastName;
-                    
+                const getMemberInfo = (userId: string) => {
+                    const user = userMap.get(String(userId));
+                    if (!user) return { name: "Team Member", initials: "TM" };
+                    const fName = user.firstName || "";
+                    const lName = user.lastName || "";
                     return {
-                        name: fName ? `${fName} ${lName || ''}`.trim() : 'Team Member',
-                        action: actionLabel,
-                        task: task.title || 'Untitled Task',
+                        name: `${fName} ${lName}`.trim(),
+                        initials: (fName[0] || "T") + (lName[0] || "M")
+                    };
+                };
+
+                // 2. Map Tasks
+                const taskItems = recentTasks.map((task: any) => {
+                    const member = getMemberInfo(task.createdBy);
+                    return {
+                        ...member,
+                        action: task.taskStatus === 'DONE' ? "completed task" : "created task",
+                        target: task.title || "Untitled Task",
                         time: task.createdAt,
-                        initials: fName ? `${fName[0]}${lName?.[0] || ''}`.toUpperCase() : "TM",
+                        type: 'TASK'
                     };
                 });
 
-            // 2. MAP PROJECTS (Simply stating they were created)
-            const projectActivities = rawProjects
-                .filter((p: any) => String(p.organizationId) === String(realUser.organizationId))
-                .map((project: any) => ({
-                    name: "Project",
-                    action: "was created",
-                    task: project.projectName || project.title || 'New Project',
-                    time: project.createdAt,
-                    initials: "PR",
-                }));
+                // 3. Map Projects
+                const projectItems = recentProjects.map((proj: any) => {
+                    const member = getMemberInfo(proj.createdBy);
+                    return {
+                        ...member,
+                        action: "created project",
+                        target: proj.projectName || proj.title || "New Project",
+                        time: proj.createdAt,
+                        type: 'PROJECT'
+                    };
+                });
 
-            // 3. COMBINE, SORT & FORMAT
-            const combined = [...taskActivities, ...projectActivities]
-                .sort((a, b) => new Date(b.time || 0).getTime() - new Date(a.time || 0).getTime())
-                .slice(0, 6)
-                .map(item => ({
-                    ...item,
-                    time: item.time ? formatTimeAgo(new Date(item.time)) : 'Just now'
-                }));
+                // 4. Combine and Sort
+                const combined = [...taskItems, ...projectItems]
+                    .sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime())
+                    .slice(0, 8)
+                    .map(item => ({
+                        ...item,
+                        time: formatTimeAgo(new Date(item.time))
+                    }));
 
-            setActivities(combined);
+                setActivities(combined);
+            }
         } catch (error) {
             console.error("Activity Feed Error:", error);
         } finally {
@@ -131,27 +111,55 @@ export default function TeamActivityFeed() {
             <div className='flex justify-between items-center mb-6 shrink-0'>
                 <div className='flex items-center gap-2'>
                     <Image src='/Calendar13.svg' width={24} height={24} alt='' />
-                    <h2 className='font-bold text-xl text-[#101828]'>Team Activity Feed</h2>
+                    <h2 className='font-bold text-xl text-[#101828]'>Team Activity</h2>
                 </div>
                 <ViewAllButton href='/dashboard/teamleads' customColor='#1D58D8' />
             </div>
 
-            <div className='flex-grow flex flex-col justify-between overflow-hidden min-h-[400px]'>
+            <div className='flex-grow flex flex-col overflow-hidden min-h-[400px]'>
                 {isLoading && activities.length === 0 ? (
                     <div className="flex-1 flex items-center justify-center">
                         <Loader2 className="animate-spin text-blue-600 w-8 h-8" />
                     </div>
                 ) : activities.length === 0 ? (
                     <div className="flex-1 flex items-center justify-center text-gray-400 text-sm">
-                        No recent updates found.
+                        No recent activity found.
                     </div>
                 ) : (
-                    activities.map((activity, idx) => (
-                        <ActivityItem key={idx} {...activity} />
-                    ))
+                    <div className="divide-y divide-gray-50">
+                        {activities.map((activity, idx) => (
+                            <ActivityItem key={idx} {...activity} />
+                        ))}
+                    </div>
                 )}
             </div>
         </Card>
+    );
+}
+
+function ActivityItem({ name, action, target, time, initials }: any) {
+    return (
+        <div className="flex gap-4 py-4 group items-start">
+            <Avatar className={`h-10 w-10 shrink-0 border border-gray-100 `}>
+                <AvatarFallback className={'bg-blue-50 text-[#1D58D8] text-[10px] font-bold uppercase'}>
+                    {initials}
+                </AvatarFallback>
+            </Avatar>
+            <div className="flex-1 min-w-0">
+                <p className="text-[14px] leading-snug text-[#344054]">
+                    <span className="font-bold text-[#101828]">{name}</span> {action}
+                </p>
+                <p className="text-[14px] font-semibold italic text-[#667085] truncate mt-0.5">
+                    “{target}”
+                </p>
+                <div className="flex items-center gap-2 mt-1">
+                   <p className="text-[11px] text-[#98A2B3] font-medium">{time}</p>
+                   {/* <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase ${isProject ? 'bg-purple-100 text-purple-600' : 'bg-blue-100 text-blue-600'}`}>
+                        {type}
+                   </span> */}
+                </div>
+            </div>
+        </div>
     );
 }
 
