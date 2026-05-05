@@ -9,7 +9,7 @@ export const TUTORIALS: Record<string, TutorialVideo> = {
   onboarding: {
     id: 'onboarding',
     title: 'ProTrack Tutorial',
-    src: '/Protrack executive tutorial.mp4', 
+    src: '/Protrack.mp4', 
     description: 'A complete walkthrough of your new productivity workspace. Learn how to navigate through projects, team leads and track tasks.'
   },
 };

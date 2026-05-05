@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
@@ -9,6 +8,7 @@ import { createComment } from '@/actions/comments/postComments';
 import { getComments } from '@/actions/comments/getComments';
 import { deleteComment } from '@/actions/comments/deleteComments';
 import { editComment } from '@/actions/comments/editComments';
+import { getUsersAction, User } from "@/actions/users/getAllUsers";
 import { useUser } from '@/context/UserContext'; 
 import toast from 'react-hot-toast';
 
@@ -27,12 +27,13 @@ export default function CommentsSection({
 }: CommentsSectionProps) {
     const { realUser } = useUser(); 
     const [comments, setComments] = useState<any[]>([]);
+    const [orgUsers, setOrgUsers] = useState<User[]>([]);
     const [isFetching, setIsFetching] = useState(true);
     const [isPosting, setIsPosting] = useState(false);
     const [openMenuId, setOpenMenuId] = useState<string | null>(null);
     const [editingId, setEditingId] = useState<string | null>(null);
     const [editText, setEditText] = useState('');
-    const [showInput, setShowInput] = useState(false); // STATE FOR TOGGLE
+    const [showInput, setShowInput] = useState(false); 
 
     useEffect(() => {
         const handleClickOutside = () => setOpenMenuId(null);
@@ -44,21 +45,33 @@ export default function CommentsSection({
         if (!projectId) return;
         setIsFetching(true);
         try {
-            const res = await getComments(projectId);
-            if (res.success) {
-                const serverData = Array.isArray(res.data) ? res.data : (res.data?.comments || []);
+            // 1. Fetch Organization Users and Comments in parallel
+            const [usersRes, commentsRes] = await Promise.all([
+                getUsersAction({ pageSize: 100 }),
+                getComments(projectId)
+            ]);
+
+            const userList = usersRes.success ? usersRes.data : [];
+            setOrgUsers(userList);
+
+            if (commentsRes.success) {
+                const serverData = Array.isArray(commentsRes.data) 
+                    ? commentsRes.data 
+                    : (commentsRes.data?.comments || []);
                 
+                // 2. Hydrate names using the organization user list
                 const hydratedData = serverData.map((c: any) => {
                     const isMe = c.userId === currentUserId;
-                    const [fName, ...lNameParts] = (realUser?.fullName || "").split(" ");
-                    const lName = lNameParts.join(" ");
+                    
+                    // Find the user in the organization list
+                    const matchedUser = userList.find((u: User) => u.id === c.userId);
 
                     return {
                         ...c,
                         user: {
                             ...c.user,
-                            firstName: c.user?.firstName || c.user?.first_name || (isMe ? fName : ''),
-                            lastName: c.user?.lastName || c.user?.last_name || (isMe ? lName : '')
+                            firstName: matchedUser?.firstName || c.user?.firstName ,
+                            lastName: matchedUser?.lastName || c.user?.lastName
                         }
                     };
                 });
@@ -82,7 +95,7 @@ export default function CommentsSection({
             const res = await createComment({ projectId, userId: currentUserId, comment: text });
             if (res.success) {
                 toast.success("Comment added");
-                setShowInput(false); // HIDE AFTER POSTING
+                setShowInput(false); 
                 loadData();
             }
         } finally {
@@ -112,7 +125,6 @@ export default function CommentsSection({
 
     return (
         <div className={`flex flex-col h-full ${hideHeader ? 'py-0' : 'py-4'}`}>
-            {/* Header logic with Plus button */}
             {!hideHeader && (
                 <div className="flex items-center justify-between mb-6 shrink-0">
                     <div className='flex items-center gap-2'>
@@ -130,7 +142,6 @@ export default function CommentsSection({
                 </div>
             )}
 
-            {/* Conditional Input Section */}
             {showInput && (
                 <div className="animate-in fade-in slide-in-from-top-2 duration-300">
                     <CommentInput onAddComment={handleAddComment} />
@@ -140,12 +151,14 @@ export default function CommentsSection({
             <div className='space-y-6 mb-4 flex-1 overflow-y-auto custom-scrollbar min-h-0 pt-2'>
                 {comments.length > 0 ? (
                     comments.map((comment) => {
-                        const displayName = `${comment.user?.firstName || ''} ${comment.user?.lastName || ''}`.trim() || 'User';
+                        const firstName = comment.user?.firstName || '';
+                        const lastName = comment.user?.lastName || '';
+                        const displayName = `${firstName} ${lastName}`.trim() || 'User';
 
                         return (
                             <div key={comment.id} className='relative flex items-start gap-4'>
                                 <div className="h-8 w-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center text-[10px] font-bold shrink-0 mt-1">
-                                    {displayName?.[0] || 'U'}
+                                    {displayName !== 'User' ? displayName[0].toUpperCase() : 'U'}
                                 </div>
                                 <div className='flex-1 min-w-0'>
                                     <div className='flex items-center justify-between'>
@@ -181,7 +194,13 @@ export default function CommentsSection({
 
                                     {editingId === comment.id ? (
                                         <div className="mt-2 flex flex-col gap-2">
-                                            <textarea value={editText} onChange={(e) => setEditText(e.target.value)} className="w-full p-2 text-sm border border-blue-200 rounded-lg bg-blue-50/30 focus:outline-none focus:ring-1 focus:ring-blue-500" rows={2} autoFocus />
+                                            <textarea 
+                                                value={editText} 
+                                                onChange={(e) => setEditText(e.target.value)} 
+                                                className="w-full p-2 text-sm border border-blue-200 rounded-lg bg-blue-50/30 focus:outline-none focus:ring-1 focus:ring-blue-500" 
+                                                rows={2} 
+                                                autoFocus 
+                                            />
                                             <div className="flex justify-end gap-2">
                                                 <button onClick={() => setEditingId(null)} className="p-1 text-gray-400 hover:text-gray-600"><X size={16} /></button>
                                                 <button onClick={() => handleSaveEdit(comment.id)} className="p-1 text-blue-600 hover:text-blue-700"><Check size={16} /></button>
@@ -203,7 +222,6 @@ export default function CommentsSection({
                 )}
             </div>
 
-            {/* Bottom Section */}
             {onViewAll && (
                 <div className="mt-auto shrink-0 bg-white pt-2">
                     <button onClick={onViewAll} className="w-full flex items-center justify-center gap-2 py-3 border border-gray-200 rounded-xl text-gray-700 font-medium hover:bg-gray-50 transition-colors group">

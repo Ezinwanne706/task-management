@@ -253,17 +253,17 @@ const DepartmentPage = () => {
   );
  
   return (
-    <div className="max-w-7xl mx-auto px-6 py-10">
+    <div className="max-w-7xl mx-auto px-4 md:px-6 py-10">
       <DeleteDepartmentModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} onConfirm={confirmDelete} isLoading={isSubmitting} />
       
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
         <div>
-          <h1 className="text-4xl font-extrabold text-gray-900 tracking-tight">Departments</h1>
-          <p className="text-sm text-gray-500 mt-2 font-medium">Manage your organizational units</p>
+          <h1 className="text-3xl md:text-4xl font-extrabold text-gray-900 tracking-tight text-center md:text-left">Departments</h1>
+          <p className="text-sm text-gray-500 mt-2 font-medium text-center md:text-left">Manage your organizational units</p>
         </div>
 
-        <div className="flex items-center gap-3 flex-1 max-w-2xl justify-end">
-          <div className="relative flex-1 max-w-md">
+        <div className="flex flex-col sm:flex-row items-center gap-3 flex-1 max-w-2xl justify-end">
+          <div className="relative w-full sm:flex-1 sm:max-w-md">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <input
               type="text"
@@ -273,21 +273,21 @@ const DepartmentPage = () => {
               className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-xl outline-none text-sm font-medium shadow-sm"
             />
           </div>
-          <button onClick={() => { setEditingId(null); setDepartmentName(''); setDescription(''); setCurrentLeadName(null); setView('form'); }} className="flex items-center gap-2 px-6 py-3.5 bg-black text-white rounded-xl font-bold hover:bg-gray-800 transition-all shadow-md active:scale-95 text-sm whitespace-nowrap">
+          <button onClick={() => { setEditingId(null); setDepartmentName(''); setDescription(''); setCurrentLeadName(null); setView('form'); }} className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3.5 bg-black text-white rounded-xl font-bold hover:bg-gray-800 transition-all shadow-md active:scale-95 text-sm whitespace-nowrap">
             <Plus size={18} /> Create Department
           </button>
         </div>
       </div>
 
-      <div className="bg-white border border-gray-200 rounded-4xl overflow-hidden shadow-sm flex flex-col min-h-100">
+      <div className="bg-white border border-gray-200 rounded-2xl md:rounded-4xl overflow-hidden shadow-sm flex flex-col min-h-100">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full text-left border-collapse min-w-[700px]">
             <thead>
               <tr className="bg-gray-50/50 border-b border-gray-100 text-[11px] font-black text-gray-400 uppercase tracking-[0.15em]">
-                <th className="px-10 py-5">Department Name</th>
-                <th className="px-10 py-5">Lead</th>
-                <th className="px-10 py-5">Status</th>
-                <th className="px-5 py-5 text-right w-16"></th>
+                <th className="px-6 md:px-10 py-5">Department Name</th>
+                <th className="px-6 md:px-10 py-5">Lead</th>
+                <th className="px-6 md:px-10 py-5">Status</th>
+                <th className="px-4 md:px-5 py-5 text-right w-16"></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 relative">
@@ -300,22 +300,26 @@ const DepartmentPage = () => {
               ) : departments.length > 0 ? (
                 departments.map((dept) => (
                   <tr key={dept.departmentId} className="hover:bg-gray-50/40 transition-colors group">
-                    <td className="px-10 py-7">
-                      <span className="font-bold text-gray-900 block text-base group-hover:text-blue-600 transition-colors">{dept.departmentName}</span>
-                      <span className="text-xs text-gray-400 font-medium mt-1 block max-w-xs truncate">{dept.description}</span>
+                    <td className="px-6 md:px-10 py-7">
+                      <span className="font-bold text-gray-900 block text-sm md:text-base group-hover:text-blue-600 transition-colors">{dept.departmentName}</span>
+                      <span className="text-xs text-gray-400 font-medium mt-1 block max-w-[150px] md:max-w-xs truncate">{dept.description}</span>
                     </td>
-                    <td className="px-10 py-7 text-sm font-bold text-gray-900">
+                    <td className="px-6 md:px-10 py-7 text-sm font-bold text-gray-900">
                       {dept.leadName || <span className="text-gray-400 italic font-medium">Not Assigned</span>}
                     </td>
-                    <td className="px-10 py-7">{renderStatusBadge(dept)}</td>
-                    <td className="px-5 py-7 text-right relative">
-                      <button onClick={() => setActiveMenu(activeMenu === dept.departmentId ? null : dept.departmentId)} className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-500 hover:text-gray-900">
+                    <td className="px-6 md:px-10 py-7">{renderStatusBadge(dept)}</td>
+                    <td className="px-4 md:px-5 py-7 text-right relative">
+                      <button 
+                        onClick={() => setActiveMenu(activeMenu === dept.departmentId ? null : dept.departmentId)} 
+                        className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-500 hover:text-gray-900 z-30"
+                      >
                         <MoreVertical size={20} strokeWidth={3}/>
                       </button>
+                      
                       {activeMenu === dept.departmentId && (
                         <>
-                          <div className="fixed inset-0 z-10" onClick={() => setActiveMenu(null)} />
-                          <div className="absolute right-10 top-12 w-40 bg-white border border-gray-100 rounded-xl shadow-2xl z-20 py-1.5">
+                          <div className="fixed inset-0 z-40" onClick={() => setActiveMenu(null)} />
+                          <div className="absolute right-4 md:right-10 top-12 w-40 bg-white border border-gray-100 rounded-xl shadow-2xl z-50 py-1.5 animate-in fade-in slide-in-from-top-2 duration-200">
                             <button onClick={() => { 
                               setEditingId(dept.departmentId); 
                               setDepartmentName(dept.departmentName); 
@@ -347,7 +351,7 @@ const DepartmentPage = () => {
         </div>
 
         {totalItems > pageSize && (
-          <div className="px-10 py-6 border-t border-gray-100 flex items-center justify-between bg-white rounded-b-4xl mt-auto">
+          <div className="px-6 md:px-10 py-6 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between bg-white rounded-b-2xl md:rounded-b-4xl mt-auto gap-4">
              <p className="text-sm text-gray-500 font-medium italic">
               Showing <span className="text-gray-900 font-bold">{(currentPage - 1) * pageSize + 1} - {Math.min(currentPage * pageSize, totalItems)}</span> of <span className="text-gray-900 font-bold">{totalItems}</span>
             </p>

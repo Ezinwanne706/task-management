@@ -131,11 +131,15 @@ export default function TasksSection({ projectId }: { projectId: string }) {
   const handleFormSubmit = async (data: any) => {
     if (!currentUserId) return;
     try {
+      // Determine taskStatus from form data
+      const currentStatus = data.taskStatus || "TO_DO";
+
       const payload: CreateTaskPayload = {
         title: data.title || data.task,
         description: data.description || " ",
         deadline: data.deadline,
-        taskStatus: data.taskStatus || "TO_DO",
+        taskStatus: currentStatus,
+        isCompleted: currentStatus === "COMPLETED", 
         taskPriority: data.taskPriority || "LOW",
         taskType: "PROJECT",
         projectId: projectId,
@@ -150,6 +154,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
         if (finalId && data.assigneeIds?.length > 0) {
           await assignTaskAction(finalId, { userIds: data.assigneeIds });
         }
+        
         showToast(editingTask ? "Task updated" : "Task created", "success");
         setIsModalOpen(false);
         setEditingTask(null);
