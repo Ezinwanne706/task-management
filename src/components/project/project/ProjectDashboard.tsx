@@ -20,24 +20,28 @@ export default function ProjectDashboard({ activeTab, setActiveTab }: ProjectDas
   const [priorityFilter, setPriorityFilter] = useState<string>('All');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const projectsPerPage = 8; // Adjusted for 4-column grid
+  const projectsPerPage = 8; 
 
   useEffect(() => { setCurrentPage(1); }, [activeTab, priorityFilter]);
 
+  // 1. GET ALL PROJECTS WITHIN THE ORGANISATION
+  const orgProjects = useMemo(() => {
+    const allProjects = Array.isArray(projects) ? projects : [];
+    if (!realUser?.organizationId) return allProjects;
+    
+    return allProjects.filter(p => String(p.organizationId) === String(realUser.organizationId));
+  }, [projects, realUser?.organizationId]);
+
+  // 2. APPLY SUB-FILTERS (MY PROJECTS & PRIORITY)
   const filteredProjects = useMemo(() => {
-    let result = Array.isArray(projects) ? projects : [];
+    let result = [...orgProjects];
 
-    // 1. ORGANIZATION FILTER
-    if (realUser?.organizationId) {
-      result = result.filter(p => String(p.organizationId) === String(realUser.organizationId));
-    }
-
-    // 2. "MY PROJECTS" FILTER (Created By Me)
+    // "MY PROJECTS" FILTER (Created By Me)
     if (activeTab === 'my' && realUser?.userId) {
       result = result.filter(p => String(p.createdBy) === String(realUser.userId));
     }
 
-    // 3. PRIORITY FILTER
+    // PRIORITY FILTER
     if (priorityFilter !== 'All') {
       result = result.filter(p => 
         p.projectPriority?.toString().toUpperCase() === priorityFilter.toUpperCase()
@@ -45,7 +49,7 @@ export default function ProjectDashboard({ activeTab, setActiveTab }: ProjectDas
     }
     
     return result;
-  }, [projects, activeTab, realUser, priorityFilter]);
+  }, [orgProjects, activeTab, realUser?.userId, priorityFilter]);
 
   const totalPages = Math.ceil(filteredProjects.length / projectsPerPage);
   const currentProjects = filteredProjects.slice(
@@ -103,11 +107,11 @@ export default function ProjectDashboard({ activeTab, setActiveTab }: ProjectDas
       {/* Tab Switcher */}
       <div className='mb-6 flex gap-6 border-b border-gray-200'>
         <button onClick={() => setActiveTab('all')} className={`pb-3 text-sm font-bold relative transition-colors ${activeTab === 'all' ? 'text-blue-600' : 'text-gray-500 hover:text-gray-700'}`}>
-          All Projects ({projects.length})
+          All Projects ({orgProjects.length})
           {activeTab === 'all' && <div className='absolute bottom-0 left-0 w-full h-0.5 bg-blue-600' />}
         </button>
         <button onClick={() => setActiveTab('my')} className={`pb-3 text-sm font-bold relative transition-colors ${activeTab === 'my' ? 'text-blue-600' : 'text-gray-500 hover:text-gray-700'}`}>
-          My Projects ({projects.filter(p => String(p.createdBy) === String(realUser?.userId)).length})
+          My Projects ({orgProjects.filter(p => String(p.createdBy) === String(realUser?.userId)).length})
           {activeTab === 'my' && <div className='absolute bottom-0 left-0 w-full h-0.5 bg-blue-600' />}
         </button>
       </div>
