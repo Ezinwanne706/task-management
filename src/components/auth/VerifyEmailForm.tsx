@@ -109,7 +109,7 @@ export default function SignupForm() {
 
 	return (
 		<div className='min-h-screen flex items-center justify-center bg-white p-6 relative'>
-			<div className='w-full max-w-[440px] flex flex-col items-center'>
+			<div className='w-full max-w-110 flex flex-col items-center'>
 				<div className='mb-8'>
 					<Image
 						src='/Protrack.svg'

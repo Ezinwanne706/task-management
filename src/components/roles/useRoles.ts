@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable react-hooks/exhaustive-deps */
 /* eslint-disable react-hooks/set-state-in-effect */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -35,6 +36,11 @@ export const useRoles = () => {
 	const [isSearchOpen, setIsSearchOpen] = useState(false);
 	const [refreshKey, setRefreshKey] = useState(0);
 	const [originalPermissions, setOriginalPermissions] = useState<string[]>([]);
+	
+	// Pagination state
+	const [currentPage, setCurrentPage] = useState(1);
+	const [totalItems, setTotalItems] = useState(0);
+	const pageSize = 10;
 
 	const { showToast } = useToast();
 
@@ -70,10 +76,13 @@ export const useRoles = () => {
 		setLoading(true);
 		try {
 			const token = getToken();
+			const orgId = getOrganizationId();
+			
 			if (!token) {
 				console.warn("No access token found, using mock data");
 				setRoles(MOCK_ROLES);
 				setFilteredRoles(MOCK_ROLES);
+				setTotalItems(MOCK_ROLES.length);
 				return;
 			}
 
@@ -82,10 +91,27 @@ export const useRoles = () => {
 				console.warn("Reporting API base URL not configured, using mock data");
 				setRoles(MOCK_ROLES);
 				setFilteredRoles(MOCK_ROLES);
+				setTotalItems(MOCK_ROLES.length);
 				return;
 			}
 
-			const endpoint = `${BASE_URL}/api/v1/roles`;
+			// Build URL with pagination and search parameters
+			const queryParams = new URLSearchParams({
+				currentPage: String(currentPage),
+				pageSize: String(pageSize),
+			});
+			
+			if (searchQuery) {
+				queryParams.append("search", searchQuery);
+			}
+			
+			if (orgId) {
+				queryParams.append("organizationId", orgId);
+			}
+
+			const endpoint = `${BASE_URL}/api/v1/roles${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
+			console.log("📍 Fetching roles from:", endpoint);
+			
 			const response = await fetch(endpoint, {
 				method: "GET",
 				headers: {
@@ -98,25 +124,33 @@ export const useRoles = () => {
 				throw new Error(`HTTP error! status: ${response.status}`);
 
 			const data = await response.json();
+			console.log("📡 Roles API response:", data);
+			
 			let rolesArray: any[] = [];
+			let total = 0;
 
-			if (
-				data?.status === true &&
-				data?.data?.roles &&
-				Array.isArray(data.data.roles)
-			) {
+			// Handle different response structures
+			if (data?.status === true && data?.data?.roles && Array.isArray(data.data.roles)) {
 				rolesArray = data.data.roles;
+				total = data.data?.total || data.data?.roles.length || 0;
 			} else if (data?.data && Array.isArray(data.data)) {
 				rolesArray = data.data;
+				total = data.total || data.data.length || 0;
 			} else if (Array.isArray(data)) {
 				rolesArray = data;
+				total = data.length;
+			} else if (data?.roles && Array.isArray(data.roles)) {
+				rolesArray = data.roles;
+				total = data.total || data.roles.length || 0;
 			}
+
+			setTotalItems(total || rolesArray.length);
 
 			if (rolesArray.length > 0) {
 				const mappedRoles = rolesArray.map((role: any) => ({
 					id: role.id,
 					name: role.name,
-					createdAt: role.dateCreated,
+					createdAt: role.dateCreated || role.createdAt,
 					status: role.status,
 					organizationId: role.organizationId,
 					createdBy: role.createdBy,
@@ -125,35 +159,40 @@ export const useRoles = () => {
 				setRoles(mappedRoles);
 				setFilteredRoles(mappedRoles);
 			} else {
-				setRoles(MOCK_ROLES);
-				setFilteredRoles(MOCK_ROLES);
+				setRoles([]);
+				setFilteredRoles([]);
+				if (currentPage === 1 && !searchQuery) {
+					setRoles(MOCK_ROLES);
+					setFilteredRoles(MOCK_ROLES);
+					setTotalItems(MOCK_ROLES.length);
+				}
 			}
 		} catch (err) {
 			console.error("Role Fetch Error:", err);
 			setRoles(MOCK_ROLES);
 			setFilteredRoles(MOCK_ROLES);
+			setTotalItems(MOCK_ROLES.length);
 			toast.error("Failed to load roles. Using demo data.");
 		} finally {
 			setLoading(false);
 		}
-	}, [refreshKey]);
+	}, [refreshKey, currentPage, searchQuery, pageSize]);
 
+	// Reset to page 1 when search query changes
+	useEffect(() => {
+		setCurrentPage(1);
+	}, [searchQuery]);
+
+	// Fetch roles when dependencies change
 	useEffect(() => {
 		fetchRoles();
 	}, [fetchRoles]);
 
-	useEffect(() => {
-		if (searchQuery.trim() === "") {
-			setFilteredRoles(roles);
-		} else {
-			const filtered = roles.filter((role) =>
-				role.name.toLowerCase().includes(searchQuery.toLowerCase()),
-			);
-			setFilteredRoles(filtered);
-		}
-	}, [searchQuery, roles]);
-
 	const forceRefresh = () => setRefreshKey((prev) => prev + 1);
+
+	const handlePageChange = (page: number) => {
+		setCurrentPage(page);
+	};
 
 	// ==================== NEW: Toggle All in Category ====================
 	const toggleAllInCategory = (category: string) => {
@@ -189,15 +228,20 @@ export const useRoles = () => {
 	};
 
 	const addLocalRole = (newRole: Role) => {
+		// Add to beginning of current page or refresh
 		const updatedRoles = [newRole, ...roles];
 		setRoles(updatedRoles);
 		setFilteredRoles(updatedRoles);
+		// Increase total count
+		setTotalItems(prev => prev + 1);
 	};
 
 	const removeLocalRole = (roleId: string) => {
 		const updatedRoles = roles.filter((role) => role.id !== roleId);
 		setRoles(updatedRoles);
 		setFilteredRoles(updatedRoles);
+		// Decrease total count
+		setTotalItems(prev => prev - 1);
 	};
 
 	const handleUpdateRole = async (newName: string) => {
@@ -206,7 +250,7 @@ export const useRoles = () => {
 		try {
 			const result = await updateRoleAction({
 				roleId: editingRoleId,
-				orgName: newName,        // Change to "name" if your action expects "name"
+				orgName: newName,
 			});
 
 			if (result?.data || result?.success) {
@@ -421,6 +465,9 @@ export const useRoles = () => {
 		roleToDelete,
 		searchQuery,
 		isSearchOpen,
+		currentPage,
+		totalItems,
+		pageSize,
 		setView,
 		setName,
 		setIsEditable,
@@ -437,6 +484,7 @@ export const useRoles = () => {
 		setRoleToDelete,
 		originalPermissions,
 		handleUpdatePermissions,
-		toggleAllInCategory,           // New function
+		toggleAllInCategory,
+		handlePageChange,
 	};
 };

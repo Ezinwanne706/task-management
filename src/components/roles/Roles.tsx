@@ -1,11 +1,10 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-"use client";
+'use client';
 
-import React from "react";
-import { useRoles } from "./useRoles";
-import { RoleTable } from "./RoleTable";
-import { RoleForm } from "./RoleForm";
-import { DeleteConfirmModal } from "./DeleteConfirmModal";
+import React from 'react';
+import { useRoles } from './useRoles';
+import { RoleTable } from './RoleTable';
+import { RoleForm } from './RoleForm';
+import { DeleteConfirmModal } from './DeleteConfirmModal';
 
 const RoleManagement = () => {
 	const {
@@ -23,6 +22,9 @@ const RoleManagement = () => {
 		roleToDelete,
 		searchQuery,
 		isSearchOpen,
+		currentPage,
+		totalItems,
+		pageSize,
 		setView,
 		setName,
 		setIsEditable,
@@ -37,24 +39,25 @@ const RoleManagement = () => {
 		setDeleteModalOpen,
 		setRoleToDelete,
 		handleUpdatePermissions,
-		toggleAllInCategory,        // ← New: Added from hook
+		toggleAllInCategory,
+		handlePageChange,
 	} = useRoles();
 
 	const handleClearSearch = () => {
-		setSearchQuery("");
+		setSearchQuery('');
 		setIsSearchOpen(false);
 	};
 
 	const handleCreateNew = () => {
 		resetForm();
-		setView("form");
+		setView('form');
 	};
 
 	const handleBack = () => {
-		setView("table");
+		setView('table');
 	};
 
-	if (view === "form") {
+	if (view === 'form') {
 		return (
 			<RoleForm
 				editingRoleId={editingRoleId}
@@ -64,7 +67,7 @@ const RoleManagement = () => {
 				isSaving={isSaving}
 				onNameChange={setName}
 				onTogglePermission={togglePermission}
-				onToggleAllInCategory={toggleAllInCategory}     // ← New: Passed here
+				onToggleAllInCategory={toggleAllInCategory}
 				onSubmit={async (e) => {
 					e.preventDefault();
 
@@ -81,7 +84,7 @@ const RoleManagement = () => {
 					}
 
 					resetForm();
-					setView("table");
+					setView('table');
 				}}
 				onBack={handleBack}
 				onToggleEditable={() => setIsEditable(!isEditable)}
@@ -98,7 +101,7 @@ const RoleManagement = () => {
 					setRoleToDelete(null);
 				}}
 				onConfirm={handleDeleteRole}
-				roleName={roleToDelete?.name || ""}
+				roleName={roleToDelete?.name || ''}
 				isDeleting={deletingRoleId !== null}
 			/>
 			<RoleTable
@@ -108,6 +111,9 @@ const RoleManagement = () => {
 				searchQuery={searchQuery}
 				isSearchOpen={isSearchOpen}
 				deletingRoleId={deletingRoleId}
+				currentPage={currentPage}
+				totalItems={totalItems}
+				pageSize={pageSize}
 				onSearchChange={setSearchQuery}
 				onClearSearch={handleClearSearch}
 				onOpenSearch={() => setIsSearchOpen(true)}
@@ -115,6 +121,7 @@ const RoleManagement = () => {
 				onEdit={handleEdit}
 				onDelete={openDeleteModal}
 				onCreateNew={handleCreateNew}
+				onPageChange={handlePageChange}
 			/>
 		</>
 	);
