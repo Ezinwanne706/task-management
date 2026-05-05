@@ -1,87 +1,85 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // src/actions/roles/updateRoleAction.ts
 
-'use server';
-
-import { cookies } from 'next/headers';
+import Cookies from "js-cookie";
 
 export interface UpdateRolePayload {
 	roleId: string;
-	name: string;
+	orgName: string;     // Consider renaming this to 'name' later if possible
 }
 
 export interface UpdateRoleResponse {
 	success: boolean;
 	status: boolean;
 	message: string;
+	data?: any;
 }
 
-export async function updateRoleAction(payload: UpdateRolePayload): Promise<UpdateRoleResponse> {
-	try {
-		const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
-		
-		if (!BASE_URL) {
-			throw new Error('Authentication API base URL not configured');
-		}
+export async function updateRoleAction(
+	payload: UpdateRolePayload,
+): Promise<UpdateRoleResponse> {
+	const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
 
-		const cookieStore = await cookies();
-		const token = cookieStore.get('accessToken')?.value;
-		const orgId = cookieStore.get('organizationId')?.value || 'O-8MK40T3K62';
+	if (!BASE_URL) {
+		throw new Error("Authentication API base URL not configured");
+	}
 
-		if (!token) {
-			throw new Error('No access token found');
-		}
+	const token = Cookies.get("accessToken");
+	const orgId = Cookies.get("organizationId") || 'O-8MK40T3K62';
 
-		// FIXED: Use 'name' instead of 'orgName' - matches your working payload
-		const requestBody = {
-			orgId: orgId,
-			roleId: payload.roleId,
-			name: payload.name.toUpperCase(),
+	if (!token) {
+		return {
+			success: false,
+			status: false,
+			message: "No access token found",
 		};
+	}
 
-		const endpoint = `${BASE_URL}/api/v1/UserManagement/role/update-role`;
-		console.log('📍 Updating role:', endpoint);
-		console.log('📦 Request body:', requestBody);
+	const requestBody = {
+		orgId,
+		roleId: payload.roleId,
+		orgName: payload.orgName,     // or 'name' depending on backend expectation
+	};
 
+	const endpoint = `${BASE_URL}/api/v1/UserManagement/role/update-role`;
+
+	try {
 		const response = await fetch(endpoint, {
-			method: 'PUT',
+			method: "PUT",
 			headers: {
-				'Content-Type': 'application/json',
-				'Authorization': `Bearer ${token}`,
+				"Content-Type": "application/json",
+				Authorization: `Bearer ${token}`,
 			},
 			body: JSON.stringify(requestBody),
 		});
 
-		const data = await response.json();
-		console.log('📡 Update role response:', data);
+		const data = await response.json().catch(() => ({}));
+
+		console.log("📡 Update Role Response:", data);
 
 		if (!response.ok) {
 			return {
 				success: false,
 				status: false,
-				message: data.message || 'Failed to update role',
+				message: data.message || "Failed to update role",
+				data: data.data || null,
 			};
 		}
 
-		if (data.status === true) {
-			return {
-				success: true,
-				status: true,
-				message: data.message || 'Role updated successfully',
-			};
-		}
-
+		// Success case
 		return {
-			success: false,
-			status: false,
-			message: data.message || 'Failed to update role',
+			success: true,
+			status: true,
+			message: data.message || "Role updated successfully",
+			data: data.data || null,
 		};
+
 	} catch (error: any) {
-		console.error('Update role error:', error);
+		console.error("❌ Update Role Error:", error);
 		return {
 			success: false,
 			status: false,
-			message: error.message || 'Failed to update role',
+			message: error.message || "An unexpected error occurred while updating role",
 		};
 	}
 }

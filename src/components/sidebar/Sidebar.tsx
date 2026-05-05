@@ -1,6 +1,7 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 'use client';
 
-import React, { memo, useState } from 'react';
+import React, { memo, useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -35,22 +36,39 @@ const CreateNewSection = memo(({
     collapsed, 
     onNewTaskClick,
     onNewProjectClick,
-    onCreateDeptClick 
+    onCreateDeptClick,
+    onItemClick 
 }: { 
     isMobile: boolean; 
     collapsed: boolean;
     onNewTaskClick: () => void;
     onNewProjectClick: () => void;
     onCreateDeptClick: () => void;
+    onItemClick?: () => void;
 }) => {
     const [isHovered, setIsHovered] = useState(false);
     const showFull = isMobile || !collapsed;
 
+    const handleTaskClick = () => {
+        onNewTaskClick();
+        onItemClick?.();
+    };
+
+    const handleProjectClick = () => {
+        onNewProjectClick();
+        onItemClick?.();
+    };
+
+    const handleDeptClick = () => {
+        onCreateDeptClick();
+        onItemClick?.();
+    };
+
     return (
         <div 
             className="mb-4"
-            onMouseEnter={() => setIsHovered(true)}
-            onMouseLeave={() => setIsHovered(false)}
+            onMouseEnter={() => !isMobile && setIsHovered(true)}
+            onMouseLeave={() => !isMobile && setIsHovered(false)}
         >
             <div
                 className={cn(
@@ -60,37 +78,34 @@ const CreateNewSection = memo(({
                 )}
             >
                 {showFull && <span className="text-sm font-semibold tracking-tight">Create New</span>} 
-                <Plus className={cn("w-5 h-5 stroke-[2.5px] text-white bg-black rounded-md", !showFull && "mx-auto")} />
+                <Plus className={cn("w-5 h-5 stroke-[2.5px] text-white bg-black rounded-md p-0.5", !showFull && "mx-auto")} />
             </div>
 
             {showFull && (
                 <div className={cn(
-                    'grid transition-all duration-300 ease-in-out overflow-hidden',
-                    isHovered ? 'grid-rows-[1fr] opacity-100 mt-2' : 'grid-rows-[0fr] opacity-0 mt-0'
+                    'transition-all duration-300 ease-in-out overflow-hidden',
+                    (isMobile || isHovered) ? 'max-h-48 opacity-100 mt-2' : 'max-h-0 opacity-0 mt-0'
                 )}>
-                    <div className="min-h-0 bg-white border border-gray-100 rounded-2xl shadow-sm py-2">
+                    <div className="bg-white border border-gray-100 rounded-2xl shadow-sm py-2">
                         <button 
-                            onClick={(e) => { e.stopPropagation(); onNewTaskClick(); }}
+                            onClick={handleTaskClick}
                             className="w-full flex items-center gap-3 px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
                         >
-                            <div className=" flex items-center gap-3" />
-                            <Image src='/Document Add-2.svg' alt='Logo' width={12} height={12} priority />
+                            <Image src='/Document Add-2.svg' alt='Task' width={16} height={16} priority />
                             Task
                         </button>
                         <button 
-                            onClick={(e) => { e.stopPropagation(); onNewProjectClick(); }}
+                            onClick={handleProjectClick}
                             className="w-full flex items-center gap-3 px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
                         >
-                           <div className=" flex items-center gap-3" />
-                            <Image src='/Folder copy.svg' alt='Logo' width={12} height={12} priority />
-                             Project
+                            <Image src='/Folder copy.svg' alt='Project' width={16} height={16} priority />
+                            Project
                         </button>
                         <button 
-                            onClick={(e) => { e.stopPropagation(); onCreateDeptClick(); }}
+                            onClick={handleDeptClick}
                             className="w-full flex items-center gap-3 px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
                         >
-                            <div className=" flex items-center gap-3" />
-                            <Image src='/Ferris Wheel-2.svg' alt='Logo' width={12} height={12} priority />
+                            <Image src='/Ferris Wheel-2.svg' alt='Department' width={16} height={16} priority />
                             Department
                         </button>
                     </div>
@@ -106,7 +121,41 @@ export default function Sidebar() {
     const pathname = usePathname();
     const router = useRouter();
     const { collapsed, toggleSidebar } = useSidebar();
-    const [mobileOpen, setMobileOpen] = React.useState(false);
+    const [mobileOpen, setMobileOpen] = useState(false);
+    const [isMobile, setIsMobile] = useState(false);
+
+    // Handle window resize and initial mobile detection
+    useEffect(() => {
+        const checkMobile = () => {
+            setIsMobile(window.innerWidth < 768);
+            if (window.innerWidth >= 768) {
+                setMobileOpen(false);
+            }
+        };
+        
+        checkMobile();
+        window.addEventListener('resize', checkMobile);
+        
+        return () => window.removeEventListener('resize', checkMobile);
+    }, []);
+
+    // Close mobile sidebar when route changes
+    useEffect(() => {
+        setMobileOpen(false);
+    }, [pathname]);
+
+    // Prevent body scroll when mobile sidebar is open
+    useEffect(() => {
+        if (mobileOpen) {
+            document.body.style.overflow = 'hidden';
+        } else {
+            document.body.style.overflow = 'unset';
+        }
+        
+        return () => {
+            document.body.style.overflow = 'unset';
+        };
+    }, [mobileOpen]);
 
     const handleNewTaskRoute = () => {
         setMobileOpen(false);
@@ -128,17 +177,29 @@ export default function Sidebar() {
         return pathname?.startsWith(href);
     };
 
-    const handleMobileToggle = () => setMobileOpen(!mobileOpen);
+    const handleMobileToggle = () => {
+        setMobileOpen(!mobileOpen);
+    };
+
+    const handleLinkClick = () => {
+        setMobileOpen(false);
+    };
 
     const EXPANDED_WIDTH = 272;
     const COLLAPSED_WIDTH = 88;
 
     return (
         <>
-            <button onClick={handleMobileToggle} className='md:hidden fixed top-4 left-4 z-50 p-2 bg-white rounded-lg shadow-lg border border-gray-200'>
-                <Menu className='w-6 h-6 text-gray-700' suppressHydrationWarning/>
+            {/* Mobile Menu Button */}
+            <button 
+                onClick={handleMobileToggle} 
+                className='md:hidden fixed top-4 left-4 z-50 p-2.5 bg-white rounded-xl shadow-lg border border-gray-200 hover:bg-gray-50 transition-all duration-200'
+                aria-label="Toggle menu"
+            >
+                <Menu className='w-5 h-5 text-gray-700' suppressHydrationWarning/>
             </button>
 
+            {/* Desktop Sidebar */}
             <aside
                 className={cn(
                     'hidden md:flex md:flex-col h-screen bg-white border-r border-gray-200 transition-all duration-300 fixed top-0 left-0 z-40',
@@ -153,9 +214,15 @@ export default function Sidebar() {
                             <span className='text-xl font-normal text-gray-900'>ProTrack</span>
                         </div>
                     ) : (
-                        <div className='mx-auto'><Image src='/Protrack.svg' alt='Logo' width={24} height={24} priority /></div>
+                        <div className='mx-auto'>
+                            <Image src='/Protrack.svg' alt='Logo' width={28} height={28} priority />
+                        </div>
                     )}
-                    <button onClick={toggleSidebar} className='absolute w-8 h-8 flex items-center justify-center rounded-full bg-white border border-gray-300 top-6 right-[-16px] shadow-sm hover:bg-gray-50 transition-colors'>
+                    <button 
+                        onClick={toggleSidebar} 
+                        className='absolute w-8 h-8 flex items-center justify-center rounded-full bg-white border border-gray-300 top-6 right-[-16px] shadow-sm hover:bg-gray-50 transition-colors'
+                        aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                    >
                         {collapsed ? <ChevronRight className='w-4 h-4 text-gray-600' /> : <ChevronLeft className='w-4 h-4 text-gray-600' />}
                     </button>
                 </div>
@@ -188,39 +255,110 @@ export default function Sidebar() {
                 </nav>
 
                 <div className='px-4 pb-6 space-y-1'>
-                    {bottomItems.map((item) => (
-                        <Link key={item.href} href={item.href} className={cn('flex items-center rounded-[10px] p-3 group', item.name === 'Logout' ? 'text-red-600 hover:bg-red-50' : 'text-gray-600 hover:bg-gray-50', collapsed ? 'justify-center' : '')}>
-                            <Image src={item.icon} alt="" width={20} height={20} />
-                            {!collapsed && <span className='ml-3 text-sm font-medium'>{item.name}</span>}
-                        </Link>
-                    ))}
+                    {bottomItems.map((item) => {
+                        const isLogout = item.name === 'Logout';
+                        return (
+                            <Link 
+                                key={item.href} 
+                                href={item.href} 
+                                className={cn(
+                                    'flex items-center rounded-[10px] p-3 transition-colors group',
+                                    isLogout ? 'text-red-600 hover:bg-red-50' : 'text-gray-600 hover:bg-gray-50',
+                                    collapsed ? 'justify-center' : ''
+                                )}
+                            >
+                                <Image src={item.icon} alt="" width={20} height={20} />
+                                {!collapsed && <span className='ml-3 text-sm font-medium whitespace-nowrap'>{item.name}</span>}
+                            </Link>
+                        );
+                    })}
                 </div>
             </aside>
 
-            {/* Mobile Sidebar */}
-            <aside className={cn('fixed top-0 left-0 h-screen bg-white shadow-xl z-50 transition-transform duration-300 md:hidden flex flex-col', mobileOpen ? 'translate-x-0' : '-translate-x-full')} style={{ width: `${EXPANDED_WIDTH}px` }}>
-                <div className='h-[72px] flex items-center justify-between px-6 border-b border-gray-100'>
-                    <div className='flex items-center gap-3'><Image src='/Protrack.svg' alt='Logo' width={32} height={32} /><span className='text-xl font-normal'>ProTrack</span></div>
-                    <button onClick={handleMobileToggle}><X className='w-4 h-4 text-gray-600' /></button>
-                </div>
-                <nav className='flex-1 px-4 py-6 space-y-2'>
-                    <CreateNewSection 
-                        isMobile={true} 
-                        collapsed={false} 
-                        onNewTaskClick={handleNewTaskRoute} 
-                        onNewProjectClick={handleNewProjectRoute}
-                        onCreateDeptClick={handleCreateDeptRoute} 
-                    />
-                    {navigationItems.map((item) => (
-                        <Link key={item.href} href={item.href} onClick={handleMobileToggle} className={cn('flex items-center rounded-[10px] p-3', isActive(item.href) ? 'bg-[#EFF4FF]' : '')}>
-                            <Image src={item.icon} alt="" width={20} height={20} />
-                            <span className='ml-3 text-sm font-medium'>{item.name}</span>
-                        </Link>
-                    ))}
-                </nav>
-            </aside>
+            {/* Mobile Sidebar Drawer */}
+            <>
+                {/* Backdrop */}
+                <div 
+                    className={cn(
+                        'fixed inset-0 bg-black/50 backdrop-blur-sm z-40 md:hidden transition-opacity duration-300',
+                        mobileOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+                    )} 
+                    onClick={handleMobileToggle} 
+                />
+                
+                {/* Sidebar */}
+                <aside 
+                    className={cn(
+                        'fixed top-0 left-0 h-full bg-white shadow-2xl z-50 md:hidden flex flex-col transition-transform duration-300 ease-in-out',
+                        'w-[280px] sm:w-[300px]'
+                    )}
+                    style={{ transform: mobileOpen ? 'translateX(0)' : 'translateX(-100%)' }}
+                >
+                    <div className='h-[72px] flex items-center justify-between px-6 border-b border-gray-100'>
+                        <div className='flex items-center gap-3'>
+                            <Image src='/Protrack.svg' alt='Logo' width={32} height={32} priority />
+                            <span className='text-xl font-bold text-gray-900'>ProTrack</span>
+                        </div>
+                        <button 
+                            onClick={handleMobileToggle} 
+                            className='p-2 rounded-lg hover:bg-gray-100 transition-colors'
+                            aria-label="Close menu"
+                        >
+                            <X className='w-5 h-5 text-gray-600' />
+                        </button>
+                    </div>
+                    
+                    <nav className='flex-1 px-4 py-6 overflow-y-auto'>
+                        <CreateNewSection 
+                            isMobile={true} 
+                            collapsed={false} 
+                            onNewTaskClick={handleNewTaskRoute} 
+                            onNewProjectClick={handleNewProjectRoute}
+                            onCreateDeptClick={handleCreateDeptRoute}
+                            onItemClick={handleLinkClick}
+                        />
+                        
+                        <div className='space-y-1'>
+                            {navigationItems.map((item) => (
+                                <Link 
+                                    key={item.href} 
+                                    href={item.href} 
+                                    onClick={handleLinkClick}
+                                    className={cn(
+                                        'flex items-center rounded-xl p-3 transition-colors',
+                                        isActive(item.href) ? 'bg-[#EFF4FF] text-gray-900' : 'text-gray-600 hover:bg-gray-50'
+                                    )}
+                                >
+                                    <Image src={item.icon} alt="" width={20} height={20} />
+                                    <span className='ml-3 text-sm font-medium'>{item.name}</span>
+                                </Link>
+                            ))}
+                        </div>
+                        
+                        <div className='mt-6 pt-6 border-t border-gray-100 space-y-1'>
+                            {bottomItems.map((item) => {
+                                const isLogout = item.name === 'Logout';
+                                return (
+                                    <Link 
+                                        key={item.href} 
+                                        href={item.href} 
+                                        onClick={handleLinkClick}
+                                        className={cn(
+                                            'flex items-center rounded-xl p-3 transition-colors',
+                                            isLogout ? 'text-red-600 hover:bg-red-50' : 'text-gray-600 hover:bg-gray-50'
+                                        )}
+                                    >
+                                        <Image src={item.icon} alt="" width={20} height={20} />
+                                        <span className='ml-3 text-sm font-medium'>{item.name}</span>
+                                    </Link>
+                                );
+                            })}
+                        </div>
+                    </nav>
+                </aside>
+            </>
 
-            {mobileOpen && <div className='fixed inset-0 bg-black/30 backdrop-blur-sm z-40 md:hidden' onClick={handleMobileToggle} />}
+            {/* Spacer for desktop layout */}
             <div className='hidden md:block flex-shrink-0 transition-all duration-300' style={{ width: collapsed ? `${COLLAPSED_WIDTH}px` : `${EXPANDED_WIDTH}px` }} />
         </>
     );

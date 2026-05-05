@@ -1,5 +1,3 @@
-// src/components/roles/Roles.tsx
-
 'use client';
 
 import React from 'react';
@@ -24,6 +22,9 @@ const RoleManagement = () => {
 		roleToDelete,
 		searchQuery,
 		isSearchOpen,
+		currentPage,
+		totalItems,
+		pageSize,
 		setView,
 		setName,
 		setIsEditable,
@@ -37,6 +38,9 @@ const RoleManagement = () => {
 		togglePermission,
 		setDeleteModalOpen,
 		setRoleToDelete,
+		handleUpdatePermissions,
+		toggleAllInCategory,
+		handlePageChange,
 	} = useRoles();
 
 	const handleClearSearch = () => {
@@ -63,7 +67,25 @@ const RoleManagement = () => {
 				isSaving={isSaving}
 				onNameChange={setName}
 				onTogglePermission={togglePermission}
-				onSubmit={handleSaveRole}
+				onToggleAllInCategory={toggleAllInCategory}
+				onSubmit={async (e) => {
+					e.preventDefault();
+
+					const permissionsMap = Object.fromEntries(
+						selectedPermissions.map((p) => [p, true]),
+					);
+
+					await handleSaveRole(e);
+
+					if (editingRoleId) {
+						await handleUpdatePermissions({
+							permissions: permissionsMap,
+						});
+					}
+
+					resetForm();
+					setView('table');
+				}}
 				onBack={handleBack}
 				onToggleEditable={() => setIsEditable(!isEditable)}
 			/>
@@ -89,6 +111,9 @@ const RoleManagement = () => {
 				searchQuery={searchQuery}
 				isSearchOpen={isSearchOpen}
 				deletingRoleId={deletingRoleId}
+				currentPage={currentPage}
+				totalItems={totalItems}
+				pageSize={pageSize}
 				onSearchChange={setSearchQuery}
 				onClearSearch={handleClearSearch}
 				onOpenSearch={() => setIsSearchOpen(true)}
@@ -96,6 +121,7 @@ const RoleManagement = () => {
 				onEdit={handleEdit}
 				onDelete={openDeleteModal}
 				onCreateNew={handleCreateNew}
+				onPageChange={handlePageChange}
 			/>
 		</>
 	);
