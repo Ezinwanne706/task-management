@@ -1,5 +1,6 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable react-hooks/set-state-in-effect */
-/* eslint-disable react/no-unescaped-entities */
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
@@ -143,7 +144,7 @@ export default function SignupForm() {
 	if (step === 'otp') {
 		return (
 			<div className='min-h-screen flex items-center justify-center bg-white p-6'>
-				<div className='w-full max-w-[440px] text-center'>
+				<div className='w-full max-w-110 text-center'>
 					<h1 className='text-2xl font-black mb-4'>Verify Email</h1>
 					<p className='mb-6 text-gray-500 text-sm'>
 						Enter code sent to <b className='text-black'>{email}</b>
@@ -228,7 +229,7 @@ export default function SignupForm() {
 			/>
 			<form
 				onSubmit={handleSignUpSubmit}
-				className='w-full max-w-[440px]'
+				className='w-full max-w-110'
 			>
 				<h1 className='text-2xl font-black mb-2 text-center'>
 					Complete Your Setup
