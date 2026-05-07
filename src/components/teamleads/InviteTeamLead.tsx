@@ -323,11 +323,11 @@ const InviteLead: React.FC<InviteLeadProps> = ({
                                     className='mr-2'
                                 />
                                 <h2 className='text-xl font-bold text-black'>
-                                    Invite Team Member
+                                    Invite Users
                                 </h2>
                             </div>
                             <p className='text-gray-400'>
-                                Select user type, role, and department, then invite team members.
+                                Select user type, role, and department, then invite users to platform.
                             </p>
                         </div>
 
@@ -449,7 +449,7 @@ const InviteLead: React.FC<InviteLeadProps> = ({
                                     <label className='block text-gray-700' htmlFor='departmentId'>
                                         Department <span className='text-red-500'>*</span>
                                     </label>
-                                    <button
+                                    {/* <button
                                         type="button"   // ← FIXED: Important!
                                         onClick={() => setShowCreateDepartmentModal(true)}
                                         className='text-xs text-blue-600 hover:text-blue-700 flex items-center gap-1'
@@ -457,7 +457,7 @@ const InviteLead: React.FC<InviteLeadProps> = ({
                                     >
                                         <Plus size={12} />
                                         Create New
-                                    </button>
+                                    </button> */}
                                 </div>
                                 <select
                                     id='departmentId'
@@ -487,7 +487,7 @@ const InviteLead: React.FC<InviteLeadProps> = ({
                                     <label className='block text-gray-700 font-bold' htmlFor='roleId'>
                                         Role <span className='text-red-500'>*</span>
                                     </label>
-                                    <button
+                                    {/* <button
                                         type="button"   // ← FIXED: Important!
                                         onClick={() => setShowCreateRoleModal(true)}
                                         className='text-xs text-blue-600 hover:text-blue-700 flex items-center gap-1'
@@ -495,7 +495,7 @@ const InviteLead: React.FC<InviteLeadProps> = ({
                                     >
                                         <Plus size={12} />
                                         Create New
-                                    </button>
+                                    </button> */}
                                 </div>
 
                                 <select

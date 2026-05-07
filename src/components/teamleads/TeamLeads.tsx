@@ -62,7 +62,7 @@ const TeamLeadsContent: React.FC = () => {
               className="w-full md:w-auto bg-black hover:bg-gray-800 text-white font-bold py-2.5 px-5 rounded-lg transition-colors flex items-center justify-center whitespace-nowrap"
               suppressHydrationWarning
             >
-              + Invite Team Leads
+              + Invite Users
             </button>
           </div>
         </div>

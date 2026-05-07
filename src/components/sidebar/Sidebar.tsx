@@ -18,7 +18,7 @@ interface NavigationItem {
 const navigationItems: NavigationItem[] = [
     { name: 'Dashboard', icon: '/Widget.svg', href: '/dashboard' },
     { name: 'Departments', icon: '/Ferris Wheel-2.svg', href: '/dashboard/departments' },
-    { name: 'Team Leads', icon: '/Workshop.svg', href: '/dashboard/teamleads' },
+    { name: 'Users', icon: '/Workshop.svg', href: '/dashboard/teamleads' },
     { name: 'Projects', icon: '/Folder copy.svg', href: '/dashboard/project' },
     { name: 'My Tasks', icon: '/Document Add-2.svg', href: '/dashboard/my-tasks' },
     { name: 'Reports', icon: '/reports.svg', href: '/dashboard/reports' },
