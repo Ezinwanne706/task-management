@@ -1,3 +1,4 @@
+/* eslint-disable react/no-unescaped-entities */
 import { Tour } from 'nextstepjs';
 
 const steps: Tour[] = [
