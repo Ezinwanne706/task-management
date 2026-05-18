@@ -1,7 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-effect */
-/* eslint-disable react-hooks/static-components */
-/* eslint-disable react-hooks/preserve-manual-memoization */
-/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import { Search, ChevronDown, ListFilter, Menu, HelpCircle, X, PlayCircle, Loader2, ArrowRight, User as UserIcon, ShieldCheck, LogOut } from 'lucide-react';
@@ -278,11 +274,11 @@ export const ProfileMenu = () => {
         </AnimatePresence>
       </div>
 
-      <button className="p-1.5 rounded-lg hover:bg-gray-100 relative" suppressHydrationWarning>
+      {/* <button className="p-1.5 rounded-lg hover:bg-gray-100 relative" suppressHydrationWarning>
         <div className="relative w-6 h-6 md:w-8 md:h-8">
           <Image src="/Notification (3).svg" alt="Notifications" fill className="object-contain" />
         </div>
-      </button>
+      </button> */}
 
       <div className="relative" ref={profileMenuRef}>
         <button 
