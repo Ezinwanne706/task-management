@@ -16,7 +16,9 @@ export interface CreateRoleResponse {
 	};
 }
 
-export async function createRole(roleName: string): Promise<CreateRoleResponse> {
+export async function createRole(
+	roleName: string,
+): Promise<CreateRoleResponse> {
 	try {
 		console.log('📝 Creating role:', roleName);
 
@@ -44,13 +46,17 @@ export async function createRole(roleName: string): Promise<CreateRoleResponse> 
 			orgId: orgId,
 			name: roleName.toUpperCase().trim(),
 			permissions: [
-				{ permissionName: "CAN_VIEW_TASK" },
-				{ permissionName: "CAN_CREATE_TASK" },
-				{ permissionName: "CAN_EDIT_TASK" },
-				{ permissionName: "CAN_COMPLETE_TASK" },
-				{ permissionName: "CAN_CREATE_COMMENT" },
-				{ permissionName: "CAN_UPLOAD_PROJECT_FILE" },
-			]
+				{ permissionName: 'CAN_VIEW_TASK' },
+				{ permissionName: 'CAN_CREATE_TASK' },
+				{ permissionName: 'CAN_EDIT_TASK' },
+				{ permissionName: 'CAN_COMPLETE_TASK' },
+				{ permissionName: 'CAN_CREATE_COMMENT' },
+				{ permissionName: 'CAN_UPLOAD_PROJECT_FILE' },
+				{ permissionName: 'CAN_VIEW_REPORTS' },
+				{ permissionName: 'CAN_MANAGE_TEAM' },
+				{ permissionName: 'CAN_MANAGE_ROLES' },
+				{ permissionName: 'CAN_MANAGE_ORGANIZATION' },
+			],
 		};
 
 		console.log('📤 Sending payload:', JSON.stringify(payload, null, 2));
@@ -59,7 +65,7 @@ export async function createRole(roleName: string): Promise<CreateRoleResponse> 
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json',
-				'Authorization': `Bearer ${token}`,
+				Authorization: `Bearer ${token}`,
 			},
 			body: JSON.stringify(payload),
 		});

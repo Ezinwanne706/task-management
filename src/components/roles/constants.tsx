@@ -42,28 +42,60 @@ export const PERMISSIONS: Permission[] = [
 		id: 'CAN_SUSPEND_USER',
 		label: 'Suspend User',
 		description: 'Suspend user accounts.',
-		icon: <UserCog size={20} className='text-red-500' />,
+		icon: (
+			<UserCog
+				size={20}
+				className='text-red-500'
+			/>
+		),
 		category: 'User Management',
 	},
 	{
 		id: 'CAN_DELETE_USER',
 		label: 'Delete User',
 		description: 'Permanently delete user accounts.',
-		icon: <Trash2 size={20} className='text-red-500' />,
+		icon: (
+			<Trash2
+				size={20}
+				className='text-red-500'
+			/>
+		),
 		category: 'User Management',
 	},
 	{
 		id: 'CAN_INVITE_USER',
 		label: 'Invite User',
 		description: 'Send invitations to new team members.',
-		icon: <UserPlus size={20} className='text-green-500' />,
+		icon: (
+			<UserPlus
+				size={20}
+				className='text-green-500'
+			/>
+		),
 		category: 'User Management',
 	},
 	{
 		id: 'CAN_ADD_USER_TO_ROLE',
 		label: 'Add User to Role',
 		description: 'Assign users to specific roles.',
-		icon: <UserCog size={20} className='text-purple-500' />,
+		icon: (
+			<UserCog
+				size={20}
+				className='text-purple-500'
+			/>
+		),
+		category: 'User Management',
+	},
+	{
+		id: 'CAN_EDIT_USER',
+		label: 'Edit User',
+		description: 'Modify user details and permissions.',
+		icon: (
+			<Edit3
+				size={20}
+				className='text-amber-500'
+			/>
+		),
 		category: 'User Management',
 	},
 	// Role Management
@@ -71,21 +103,36 @@ export const PERMISSIONS: Permission[] = [
 		id: 'CAN_CREATE_ROLE',
 		label: 'Create Roles',
 		description: 'Define new roles and permission sets.',
-		icon: <ShieldCheck size={20} className='text-blue-500' />,
+		icon: (
+			<ShieldCheck
+				size={20}
+				className='text-blue-500'
+			/>
+		),
 		category: 'Role Management',
 	},
 	{
 		id: 'CAN_UPDATE_ROLE',
 		label: 'Update Roles',
 		description: 'Modify existing role permissions.',
-		icon: <Edit3 size={20} className='text-amber-500' />,
+		icon: (
+			<Edit3
+				size={20}
+				className='text-amber-500'
+			/>
+		),
 		category: 'Role Management',
 	},
 	{
 		id: 'CAN_DELETE_ROLE',
 		label: 'Delete Roles',
 		description: 'Remove existing roles from the system.',
-		icon: <Trash2 size={20} className='text-red-500' />,
+		icon: (
+			<Trash2
+				size={20}
+				className='text-red-500'
+			/>
+		),
 		category: 'Role Management',
 	},
 	// Organization Management
@@ -93,14 +140,24 @@ export const PERMISSIONS: Permission[] = [
 		id: 'CAN_CREATE_ORGANIZATION',
 		label: 'Create Organization',
 		description: 'Create new organizations within the platform.',
-		icon: <Building2 size={20} className='text-blue-500' />,
+		icon: (
+			<Building2
+				size={20}
+				className='text-blue-500'
+			/>
+		),
 		category: 'Organization',
 	},
 	{
 		id: 'CAN_DELETE_ORGANIZATION',
 		label: 'Delete Organization',
 		description: 'Remove organizations from the platform.',
-		icon: <Trash2 size={20} className='text-red-500' />,
+		icon: (
+			<Trash2
+				size={20}
+				className='text-red-500'
+			/>
+		),
 		category: 'Organization',
 	},
 	// Project Management
@@ -108,28 +165,48 @@ export const PERMISSIONS: Permission[] = [
 		id: 'CAN_CREATE_PROJECT',
 		label: 'Create Projects',
 		description: 'Initiate new projects and workspaces.',
-		icon: <FolderPlus size={20} className='text-green-500' />,
+		icon: (
+			<FolderPlus
+				size={20}
+				className='text-green-500'
+			/>
+		),
 		category: 'Project',
 	},
 	{
 		id: 'CAN_UPDATE_PROJECT',
 		label: 'Update Projects',
 		description: 'Modify project details and settings.',
-		icon: <Edit3 size={20} className='text-amber-500' />,
+		icon: (
+			<Edit3
+				size={20}
+				className='text-amber-500'
+			/>
+		),
 		category: 'Project',
 	},
 	{
 		id: 'CAN_DELETE_PROJECT',
 		label: 'Delete Projects',
 		description: 'Remove projects from the workspace.',
-		icon: <Trash2 size={20} className='text-red-500' />,
+		icon: (
+			<Trash2
+				size={20}
+				className='text-red-500'
+			/>
+		),
 		category: 'Project',
 	},
 	{
 		id: 'CAN_UPLOAD_PROJECT_FILE',
 		label: 'Upload Files',
 		description: 'Upload files to projects.',
-		icon: <FolderPlus size={20} className='text-cyan-500' />,
+		icon: (
+			<FolderPlus
+				size={20}
+				className='text-cyan-500'
+			/>
+		),
 		category: 'Project',
 	},
 	// Task Management
@@ -137,35 +214,60 @@ export const PERMISSIONS: Permission[] = [
 		id: 'CAN_CREATE_TASK',
 		label: 'Create Tasks',
 		description: 'Create new tasks within projects.',
-		icon: <CheckCircle2 size={20} className='text-teal-500' />,
+		icon: (
+			<CheckCircle2
+				size={20}
+				className='text-teal-500'
+			/>
+		),
 		category: 'Task',
 	},
 	{
 		id: 'CAN_VIEW_TASK',
 		label: 'View Tasks',
 		description: 'View task details and progress.',
-		icon: <Eye size={20} className='text-gray-500' />,
+		icon: (
+			<Eye
+				size={20}
+				className='text-gray-500'
+			/>
+		),
 		category: 'Task',
 	},
 	{
 		id: 'CAN_EDIT_TASK',
 		label: 'Edit Tasks',
 		description: 'Modify task details and status.',
-		icon: <Edit3 size={20} className='text-amber-500' />,
+		icon: (
+			<Edit3
+				size={20}
+				className='text-amber-500'
+			/>
+		),
 		category: 'Task',
 	},
 	{
 		id: 'CAN_COMPLETE_TASK',
 		label: 'Complete Tasks',
 		description: 'Mark tasks as completed.',
-		icon: <CheckCircle2 size={20} className='text-emerald-500' />,
+		icon: (
+			<CheckCircle2
+				size={20}
+				className='text-emerald-500'
+			/>
+		),
 		category: 'Task',
 	},
 	{
 		id: 'CAN_DELETE_TASK',
 		label: 'Delete Tasks',
 		description: 'Remove tasks from projects.',
-		icon: <Trash2 size={20} className='text-red-500' />,
+		icon: (
+			<Trash2
+				size={20}
+				className='text-red-500'
+			/>
+		),
 		category: 'Task',
 	},
 	// Comment Management
@@ -173,7 +275,12 @@ export const PERMISSIONS: Permission[] = [
 		id: 'CAN_CREATE_COMMENT',
 		label: 'Create Comments',
 		description: 'Add comments to tasks and projects.',
-		icon: <Eye size={20} className='text-gray-500' />,
+		icon: (
+			<Eye
+				size={20}
+				className='text-gray-500'
+			/>
+		),
 		category: 'Comment',
 	},
 	// Department Management
@@ -181,21 +288,36 @@ export const PERMISSIONS: Permission[] = [
 		id: 'ASSIGN_LEAD_TO_DEPARTMENT',
 		label: 'Assign Lead to Department',
 		description: 'Assign team leads to departments.',
-		icon: <UserCog size={20} className='text-purple-500' />,
+		icon: (
+			<UserCog
+				size={20}
+				className='text-purple-500'
+			/>
+		),
 		category: 'Department',
 	},
 	{
 		id: 'CREATE_DEPARTMENT',
 		label: 'Create Department',
 		description: 'Create new organizational departments.',
-		icon: <Building2 size={20} className='text-indigo-500' />,
+		icon: (
+			<Building2
+				size={20}
+				className='text-indigo-500'
+			/>
+		),
 		category: 'Department',
 	},
 	{
 		id: 'DELETE_DEPARTMENT',
 		label: 'Delete Department',
 		description: 'Remove departments from the organization.',
-		icon: <Trash2 size={20} className='text-red-500' />,
+		icon: (
+			<Trash2
+				size={20}
+				className='text-red-500'
+			/>
+		),
 		category: 'Department',
 	},
 ];

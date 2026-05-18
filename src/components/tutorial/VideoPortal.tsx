@@ -9,19 +9,13 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X,Loader2,Play,Pause,Maximize2,Minimize2,GripHorizontal,PlayCircle,MessageCircleQuestionMark,Gauge, FastForward, Rewind,Volume2, VolumeX,
-    Volume1,
-    Footprints,
-    Maximize,
-    Layout,
-} from 'lucide-react';
+import { X, Loader2, Play, Pause, Maximize2, Minimize2, GripHorizontal, PlayCircle, MessageCircleQuestionMark, Gauge, FastForward, Rewind, Volume2, VolumeX, Volume1, Layout } from 'lucide-react';
 import { TUTORIALS, TutorialVideo } from './video-data';
 import { useNextStep } from 'nextstepjs';
-// Assuming you have a hook or context to get the current user
-import { useUser } from '@/context/UserContext'; 
+import { useUser } from '@/context/UserContext';
 
 export default function VideoPortal() {
-    const { realUser } = useUser(); // Get user with dateRegistered property
+    const { realUser } = useUser();
     const [activeVideo, setActiveVideo] = useState<TutorialVideo | null>(null);
     const [showWelcomeCard, setShowWelcomeCard] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
@@ -47,31 +41,6 @@ export default function VideoPortal() {
 
     const aspectRatio = 16 / 9;
 
-    useEffect(() => {
-        const userId = realUser?.userId;
-        const dateRegistered = realUser?.dateRegistered;
-
-        if (!userId || !dateRegistered) return;
-
-        const checkRegistrationWindow = () => {
-            const registrationDate = new Date(dateRegistered as string).getTime();
-            const now = new Date().getTime();
-            
-            const diffInMinutes = (now - registrationDate) / (1000 * 60);
-
-            const alreadyShown = localStorage.getItem(`tutorial_shown_${userId}`);
-            if (diffInMinutes >= 10 && diffInMinutes <= 20 && !alreadyShown) {
-                setShowWelcomeCard(true);
-                localStorage.setItem(`tutorial_shown_${userId}`, 'true');
-            }
-        };
-
-        checkRegistrationWindow();
-
-        const interval = setInterval(checkRegistrationWindow, 60000);
-        return () => clearInterval(interval);
-    }, [realUser?.userId, realUser?.dateRegistered]); 
-
     const handlePresetSize = useCallback((type: 'full' | 'half' | 'quarter') => {
         const screenW = window.innerWidth;
         let targetWidth = 0;
@@ -86,7 +55,7 @@ export default function VideoPortal() {
 
         targetWidth = Math.max(300, Math.min(targetWidth, 1400));
         setPlayerSize({ width: targetWidth, height: targetWidth / aspectRatio });
-    }, []);
+    }, [aspectRatio]);
 
     const formatTime = (seconds: number) => {
         const mins = Math.floor(seconds / 60);
@@ -142,6 +111,21 @@ export default function VideoPortal() {
         }
     };
 
+    const togglePlay = () => {
+        if (!videoRef.current) return;
+        if (videoRef.current.paused) {
+            videoRef.current.play();
+        } else {
+            videoRef.current.pause();
+        }
+    };
+
+    const setSpeed = (rate: number) => {
+        setPlaybackRate(rate);
+        if (videoRef.current) videoRef.current.playbackRate = rate;
+        setShowSpeedMenu(false);
+    };
+
     const startVideoTour = useCallback(
         (id: string) => {
             const video = TUTORIALS[id];
@@ -167,11 +151,12 @@ export default function VideoPortal() {
     };
 
     const handleResizeMove = (e: MouseEvent) => {
+        if (!playerRef.current) return;
         const newWidth = Math.max(
             300,
             Math.min(
                 window.innerWidth * 0.95,
-                e.clientX - (playerRef.current?.getBoundingClientRect().left || 0),
+                e.clientX - (playerRef.current.getBoundingClientRect().left || 0),
             ),
         );
         setPlayerSize({ width: newWidth, height: newWidth / aspectRatio });
@@ -188,10 +173,13 @@ export default function VideoPortal() {
         if (!containerRef.current) return;
         try {
             if (!isFullscreen) {
-                if (containerRef.current.requestFullscreen)
+                if (containerRef.current.requestFullscreen) {
                     await containerRef.current.requestFullscreen();
+                }
             } else {
-                if (document.exitFullscreen) await document.exitFullscreen();
+                if (document.exitFullscreen) {
+                    await document.exitFullscreen();
+                }
             }
         } catch (err) {
             console.error(err);
@@ -204,6 +192,37 @@ export default function VideoPortal() {
         startNextStep('maintour');
     };
 
+    const handleDecline = () => {
+        localStorage.setItem('protrack_welcome_played', 'true');
+        setShowWelcomeCard(false);
+        window.dispatchEvent(new Event('tutorial-skipped'));
+    };
+
+    useEffect(() => {
+        const userId = realUser?.userId;
+        const dateRegistered = realUser?.dateRegistered;
+
+        if (!userId || !dateRegistered) return;
+
+        const checkRegistrationWindow = () => {
+            const registrationDate = new Date(dateRegistered as string).getTime();
+            const now = new Date().getTime();
+            
+            const diffInMinutes = (now - registrationDate) / (1000 * 60);
+
+            const alreadyShown = localStorage.getItem(`tutorial_shown_${userId}`);
+            if (diffInMinutes >= 10 && diffInMinutes <= 20 && !alreadyShown) {
+                setShowWelcomeCard(true);
+                localStorage.setItem(`tutorial_shown_${userId}`, 'true');
+            }
+        };
+
+        checkRegistrationWindow();
+
+        const interval = setInterval(checkRegistrationWindow, 60000);
+        return () => clearInterval(interval);
+    }, [realUser?.userId, realUser?.dateRegistered]);
+
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             if (!activeVideo) return;
@@ -214,39 +233,23 @@ export default function VideoPortal() {
                 togglePlay();
             }
         };
+        
         const handleFsChange = () => setIsFullscreen(!!document.fullscreenElement);
+        
         document.addEventListener('fullscreenchange', handleFsChange);
         window.addEventListener('keydown', handleKeyDown);
+        
         return () => {
             window.removeEventListener('keydown', handleKeyDown);
             document.removeEventListener('fullscreenchange', handleFsChange);
         };
     }, [activeVideo, duration]);
 
-    const handleDecline = () => {
-        localStorage.setItem('protrack_welcome_played', 'true');
-        setShowWelcomeCard(false);
-        window.dispatchEvent(new Event('tutorial-skipped'));
-    };
-
-    const togglePlay = () => {
-        if (!videoRef.current) return;
-        videoRef.current.paused
-            ? videoRef.current.play()
-            : videoRef.current.pause();
-    };
-
-    const setSpeed = (rate: number) => {
-        setPlaybackRate(rate);
-        if (videoRef.current) videoRef.current.playbackRate = rate;
-        setShowSpeedMenu(false);
-    };
-
     useEffect(() => {
         setMounted(true);
-        // We removed the automatic trigger here as it's now handled by the registration check
         const handleManualPlay = (e: any) => startVideoTour(e.detail.id);
         window.addEventListener('play-tutorial', handleManualPlay as EventListener);
+        
         return () => {
             window.removeEventListener(
                 'play-tutorial',
@@ -258,7 +261,7 @@ export default function VideoPortal() {
     if (!mounted) return null;
 
     return createPortal(
-        <div className='fixed inset-0 pointer-events-none z-10000 flex items-center justify-center p-4'>
+        <div className='fixed inset-0 pointer-events-none z-[10000] flex items-center justify-center p-4'>
             <div
                 ref={constraintsRef}
                 className='absolute inset-0 pointer-events-none'
@@ -277,7 +280,7 @@ export default function VideoPortal() {
                             initial={{ scale: 0.9, opacity: 0, y: 30 }}
                             animate={{ scale: 1, opacity: 1, y: 0 }}
                             exit={{ scale: 0.9, opacity: 0, y: 30 }}
-                            className='relative bg-white rounded-4xl md:rounded-[2.5rem] p-6 md:p-10 shadow-2xl w-full max-w-105 pointer-events-auto text-center border border-gray-100'
+                            className='relative bg-white rounded-4xl md:rounded-[2.5rem] p-6 md:p-10 shadow-2xl w-full max-w-[420px] pointer-events-auto text-center border border-gray-100'
                         >
                             <div className='w-16 h-16 md:w-20 md:h-20 bg-blue-600 rounded-3xl md:rounded-4xl flex items-center justify-center mx-auto mb-6 md:mb-8 shadow-xl shadow-blue-200'>
                                 <MessageCircleQuestionMark
@@ -323,7 +326,7 @@ export default function VideoPortal() {
                         animate={{
                             scale: 1,
                             opacity: 1,
-                            width: isFullscreen ? '100vw' : playerSize.width,
+                            width: isFullscreen ? '100vw' : (playerSize.width || 640),
                             height: isFullscreen ? '100vh' : 'auto',
                             borderRadius: isFullscreen ? 0 : '2rem',
                         }}
@@ -347,7 +350,7 @@ export default function VideoPortal() {
                                     className='p-2 hover:bg-white/10 rounded-lg text-zinc-400'
                                     title='Full Width'
                                 >
-                                    <Maximize size={16} />
+                                    <Maximize2 size={16} />
                                 </button>
                                 <button
                                     onClick={() => handlePresetSize('half')}
@@ -395,15 +398,18 @@ export default function VideoPortal() {
                                 playsInline
                                 muted={isMuted}
                                 onTimeUpdate={handleProgress}
-                                onLoadedMetadata={() =>
-                                    setDuration(videoRef.current?.duration || 0)
-                                }
+                                onLoadedMetadata={() => {
+                                    if (videoRef.current) {
+                                        setDuration(videoRef.current.duration || 0);
+                                    }
+                                }}
                                 onPlay={() => setIsPaused(false)}
                                 onPause={() => setIsPaused(true)}
                                 onCanPlay={() => {
                                     setIsLoading(false);
-                                    if (videoRef.current)
+                                    if (videoRef.current) {
                                         videoRef.current.playbackRate = playbackRate;
+                                    }
                                 }}
                                 onEnded={() => setIsFinished(true)}
                                 className={`w-full h-full object-contain ${isLoading ? 'opacity-0' : 'opacity-100'}`}
@@ -418,7 +424,6 @@ export default function VideoPortal() {
                                         >
                                             <Rewind
                                                 size={24}
-                                                fill='currentColor'
                                             />
                                         </button>
                                         <button
@@ -427,12 +432,10 @@ export default function VideoPortal() {
                                         >
                                             {isPaused ? (
                                                 <Play
-                                                    fill='white'
                                                     size={24}
                                                 />
                                             ) : (
                                                 <Pause
-                                                    fill='white'
                                                     size={24}
                                                 />
                                             )}
@@ -443,12 +446,11 @@ export default function VideoPortal() {
                                         >
                                             <FastForward
                                                 size={24}
-                                                fill='currentColor'
                                             />
                                         </button>
                                     </div>
 
-                                    <div className='absolute bottom-0 left-0 right-0 p-3 md:p-4 bg-linear-to-t from-black/90 to-transparent'>
+                                    <div className='absolute bottom-0 left-0 right-0 p-3 md:p-4 bg-gradient-to-t from-black/90 to-transparent'>
                                         <div className='flex items-center gap-2 mb-2'>
                                             <span className='text-[9px] font-mono text-zinc-300'>
                                                 {formatTime(currentTime)}
@@ -509,7 +511,7 @@ export default function VideoPortal() {
                                                             initial={{ opacity: 0, y: 10 }}
                                                             animate={{ opacity: 1, y: 0 }}
                                                             exit={{ opacity: 0, y: 10 }}
-                                                            className='absolute bottom-10 right-0 bg-zinc-900 border border-white/10 rounded-xl overflow-hidden flex flex-col min-w-15'
+                                                            className='absolute bottom-10 right-0 bg-zinc-900 border border-white/10 rounded-xl overflow-hidden flex flex-col min-w-[60px]'
                                                         >
                                                             {[2, 1.5, 1, 0.5].map((rate) => (
                                                                 <button
