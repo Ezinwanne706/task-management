@@ -84,7 +84,7 @@ export default function Dashboard() {
             const [deptRes, userRes, taskRes, projectRes, memberRes, roleRes] = await Promise.all([
                 getDepartmentsAction({ organizationId: orgId, pageSize: 100 }),
                 getUsersAction({ organizationId: orgId, pageSize: 100 }),
-                getTasksAction({ pageSize: 100 }),
+                getTasksAction({ organizationId: orgId, pageSize: 100 }),
                 getProjectsAction({ organizationId: orgId, pageSize: 100 }),
                 getMembers({ organizationId: orgId, pageSize: 100 }), 
                 getRolesAction({ organizationId: orgId, pageSize: 100 })

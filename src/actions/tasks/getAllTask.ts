@@ -62,6 +62,7 @@ export const getTasksAction = async (values: {
   pageSize?: number;
   search?: string;
   projectId?: string;
+  organizationId?: string;
   taskStatus?: 'TO_DO' | 'IN_PROGRESS' | 'DONE';
   taskPriority?: 'LOW' | 'MEDIUM' | 'HIGH';
   taskType?: 'PERSONAL' | 'PROJECT' ;
@@ -71,7 +72,7 @@ export const getTasksAction = async (values: {
   filters?: { [key: string]: string | boolean };
 }) => {
   try {
-    const { currentPage, pageSize, search, projectId, taskStatus, taskPriority, taskType, createdBy, modifiedBy, assigneeId, filters } = values;
+    const { currentPage, pageSize, search, projectId, organizationId, taskStatus, taskPriority, taskType, createdBy, modifiedBy, assigneeId, filters } = values;
     const BASE_URL = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
     const token = Cookies.get("accessToken");
 
@@ -80,6 +81,7 @@ export const getTasksAction = async (values: {
     if (pageSize) queryParams.append('pageSize', String(pageSize || 10));
     if (search) queryParams.append('search', search);
     if (projectId) queryParams.append('projectId', projectId);
+    if (organizationId) queryParams.append('organizationId', organizationId);
     if (taskStatus) queryParams.append('taskStatus', taskStatus);
     if (taskPriority) queryParams.append('taskPriority', taskPriority);
     if (taskType) queryParams.append('taskType', taskType);

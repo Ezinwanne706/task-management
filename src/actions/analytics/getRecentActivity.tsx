@@ -2,10 +2,10 @@ import { fetchData } from '@/utils/fetchData';
 import Cookies from "js-cookie";
 
 export const getRecentActivity = async (values: {
-  timeRange?: string;
+  timeRange?: 'today' | 'yesterday' | 'last7days' | 'last30days'| 'last90days' | 'thisWeek' | 'lastWeek' | 'thisMonth'| 'lastMonth' | 'thisQuarter' | 'thisYear' | 'custom';
   startDate?: string;
   endDate?: string;
-  groupBy?: string;
+  groupBy?: 'day' | 'week' | 'month' | 'quarter'|'year';
   organizationId?: string;
   departmentId?: string;
   projectId?: string;

@@ -81,7 +81,6 @@ const TeamLeadsContent: React.FC = () => {
   );
 };
 
-// Wrap in Suspense to prevent build-time errors with useSearchParams
 const TeamLeads: React.FC = () => (
   <Suspense fallback={<div>Loading...</div>}>
     <TeamLeadsContent />
