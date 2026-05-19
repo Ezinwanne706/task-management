@@ -114,8 +114,8 @@ export default function CommentsSection({
     };
 
     const handleDelete = async (id: string) => {
-        if (!confirm("Delete this comment?")) return;
-        setOpenMenuId(null);
+        // if (!confirm("Delete this comment?")) return;
+        // setOpenMenuId(null);
         const res = await deleteComment(id);
         if (res.success) {
             toast.success("Comment deleted");

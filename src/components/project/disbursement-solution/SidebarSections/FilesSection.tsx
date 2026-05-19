@@ -116,13 +116,13 @@ export default function FilesSection({ projectId, hideHeader = false }: { projec
     };
 
     const handleDelete = async (fileId: string) => {
-        if(!confirm("Delete this file?")) return;
+        // if(!confirm("Delete this file?")) return;
         setDeletingId(fileId);
         try {
             const res = await deleteProjectFile(fileId) as any;
             if (res.success) {
                 setFiles(prev => prev.filter(f => f.id !== fileId));
-                showToast("File removed", "success");
+                // showToast("File removed", "success");
             }
         } finally {
             setDeletingId(null);
