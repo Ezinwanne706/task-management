@@ -47,7 +47,7 @@ export async function getDepartmentLeadsAction(params: {
     return { 
       success: false, 
       data: [], 
-      error: error.message || "An unexpected error occurred" 
+      error: error.message 
     };
   }
 }

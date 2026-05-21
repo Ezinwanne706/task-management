@@ -22,6 +22,7 @@ const navigationItems: NavigationItem[] = [
     { name: 'Projects', icon: '/Folder copy.svg', href: '/dashboard/project' },
     { name: 'My Tasks', icon: '/Document Add-2.svg', href: '/dashboard/my-tasks' },
     { name: 'Reports', icon: '/reports.svg', href: '/dashboard/reports' },
+    { name: 'Approval', icon: '/reports.svg', href: '/dashboard/approval' },
 ];
 
 const bottomItems: NavigationItem[] = [

@@ -4,7 +4,7 @@ export const deleteUserInvite = async (invitationId: string) => {
   
   const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
 
-  const endpoint = `${BASE_URL}/api/v1/UserManagement/invitation/delete-invite/${invitationId}`;
+  const endpoint = `${BASE_URL}/api/v1/UserManagement/invitation/delete-invite?invitationId=${invitationId}`;
 
   const token = Cookies.get("accessToken");
 

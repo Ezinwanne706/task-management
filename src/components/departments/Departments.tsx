@@ -166,8 +166,8 @@ const DepartmentPage = () => {
       } else {
           showToast(res?.message || "Operation failed", "error");
       }
-    } catch (error) {
-      showToast("Save failed", "error");
+    } catch (error: any) {
+      showToast(error?.message, "error");
     } finally {
       setIsSubmitting(false);
     }
