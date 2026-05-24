@@ -116,10 +116,10 @@ function ProjectContent() {
             All Projects
             {activeTab === 'all' && <div className='absolute bottom-0 left-0 w-full h-0.5 bg-blue-600' />}
           </button>
-          {/* <button onClick={() => setActiveTab('my')} className={`pb-3 text-sm font-semibold relative ${activeTab === 'my' ? 'text-blue-600' : 'text-gray-500'}`}>
+          <button onClick={() => setActiveTab('my')} className={`pb-3 text-sm font-semibold relative ${activeTab === 'my' ? 'text-blue-600' : 'text-gray-500'}`}>
             My Projects
             {activeTab === 'my' && <div className='absolute bottom-0 left-0 w-full h-0.5 bg-blue-600' />}
-          </button> */}
+          </button>
         </div>
 
         {/* Empty State */}

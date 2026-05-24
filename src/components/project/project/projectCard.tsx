@@ -16,17 +16,33 @@ const ProjectCard = ({ project }: ProjectCardProps) => {
 
     useEffect(() => { setIsClient(true); }, []);
     if (!project) return null;
-    const { title, projectPriority, progress, slug, teamLeads = [], tasks, deadline, description } = project;
+    
+    const { title, projectPriority, progress, slug, teamLeads = [], tasks, deadline, description, approvalStatus } = project;
+    
     const normalizedPriority = projectPriority 
         ? (projectPriority.charAt(0).toUpperCase() + projectPriority.slice(1).toLowerCase()) 
         : 'Low';
 
+    const normalizedStatus = approvalStatus 
+        ? (approvalStatus.charAt(0).toUpperCase() + approvalStatus.slice(1).toLowerCase()) 
+        : 'Pending';
+
+    // Check if the card should be interactive
+    const isClickable = approvalStatus?.toUpperCase() === 'APPROVED';
+
     const getPriorityStyles = (p: string) => {
         switch (p.toUpperCase()) { 
-            case 'HIGH': return 'bg-red-50 text-red-600 border-red-100';
+            case 'HIGH': 
+            case 'DECLINED': 
+                return 'bg-red-50 text-red-600 border-red-100';
             case 'MEDIUM': 
-            case 'MID': return 'bg-orange-50 text-orange-500 border-orange-100';
-            default: return 'bg-green-50 text-green-600 border-green-100';
+            case 'MID': 
+            case 'PENDING': 
+                return 'bg-orange-50 text-orange-500 border-orange-100';
+            case 'LOW':
+            case 'APPROVED':
+            default: 
+                return 'bg-green-50 text-green-600 border-green-100';
         }
     };
     
@@ -48,11 +64,29 @@ const ProjectCard = ({ project }: ProjectCardProps) => {
 
     return (
         <div 
-            className='bg-white border border-gray-100 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-300 cursor-pointer w-full flex flex-col h-full'
-            onClick={() => router.push(`/dashboard/projects/${slug}`)}
+            className={`bg-white border border-gray-100 rounded-2xl p-5 shadow-sm w-full flex flex-col h-full transition-all duration-300 ${
+                isClickable 
+                    ? 'hover:shadow-md cursor-pointer' 
+                    : 'cursor-not-allowed opacity-95'
+            }`}
+            onClick={() => isClickable && router.push(`/dashboard/projects/${slug}`)}
         >
-            {/* HEADER: Title & Priority */}
-            <div className='flex justify-between items-center mb-3'>
+            {/* HEADER CONTAINER */}
+            <div className='flex flex-col gap-3 mb-3'>
+                
+                {/* TOP ROW: Priority Label & Approval Status Badge side-by-side on the same level */}
+                <div className='flex justify-between items-center w-full'>
+                    <span className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold border capitalize shrink-0 ${getPriorityStyles(normalizedPriority)}`}>
+                        <Flag size={10} fill='currentColor' />
+                        {normalizedPriority} 
+                    </span>
+
+                    <span className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold border capitalize shrink-0 ${getPriorityStyles(normalizedStatus)}`}>
+                        {normalizedStatus}
+                    </span>
+                </div>
+
+                {/* BOTTOM ROW: Project Title */}
                 <div className='flex items-center gap-2 overflow-hidden'>
                     <div className='shrink-0'>
                         <Image src='/folder.svg' alt='Folder' width={20} height={20} />
@@ -61,15 +95,11 @@ const ProjectCard = ({ project }: ProjectCardProps) => {
                         {title}
                     </h3>
                 </div>
-                <span className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold border capitalize shrink-0 ${getPriorityStyles(normalizedPriority)}`}>
-                    <Flag size={10} fill='currentColor' />
-                    {normalizedPriority}
-                </span>
             </div>
 
-            {/* DESCRIPTION: Compact & limited to 2 lines */}
+            {/* DESCRIPTION */}
             <p className='text-[12px] text-gray-400 line-clamp-2 mb-5 leading-relaxed min-h-[32px]'>
-                {description || "No description provided for this project."}
+                {description}
             </p>
 
             {/* TASK STATS */}
@@ -89,6 +119,7 @@ const ProjectCard = ({ project }: ProjectCardProps) => {
                 </div>
             </div>
 
+            {/* PROGRESS BAR */}
             <div className='flex items-center gap-2.5 mb-5'>
                 <div className='flex-1 bg-gray-100 rounded-full h-2.5 overflow-hidden'>
                     <div
@@ -104,7 +135,7 @@ const ProjectCard = ({ project }: ProjectCardProps) => {
                 <span className='text-[11px] font-bold' style={{ color: getProgressColor(progress) }}>{progress}%</span>
             </div>
 
-            {/* FOOTER: Team Leads (Initials) & Date */}
+            {/* FOOTER: Team Leads & Date */}
             <div className='flex justify-between items-center pt-3 border-t border-gray-100 mt-auto'>
                 <div className='flex -space-x-2'>
                     {teamLeads.slice(0, 3).map((name, i) => (

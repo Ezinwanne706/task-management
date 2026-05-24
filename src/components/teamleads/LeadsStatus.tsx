@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -18,7 +18,7 @@ import { getUsersAction } from '@/actions/users/getAllUsers';
 import { getTasksAction } from '@/actions/tasks/getAllTask';
 import { getDepartmentsAction } from '@/actions/departments/getDepartment';
 import { getMembers } from '@/actions/members/getMembers'; 
-import { getUserInvites } from '@/actions/users/getUserInvites'; 
+import { getUserInvites } from '@/actions/invite/getUserInvites'; 
 import { deleteUserInvite } from '@/actions/invite/deleteUserInvite'; 
 
 const LeadsStatus: React.FC = () => {

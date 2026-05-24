@@ -88,14 +88,14 @@ export default function FileandComments({
                 projectId={projectId} 
                 currentUserId={currentUserId} 
                 onViewAll={undefined} 
-                hideHeader={true} // <--- This now correctly tells the child to hide its header
+                hideHeader={true}
               />
             </div>
           ) : (
             <div className="flex-1 overflow-y-auto px-4 animate-in fade-in duration-300">
               <FilesSection 
                 projectId={projectId} 
-                hideHeader={true} // <--- Same here for Files
+                hideHeader={true} 
               />
             </div>
           )}

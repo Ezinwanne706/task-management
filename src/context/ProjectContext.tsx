@@ -68,7 +68,13 @@ export const ProjectProvider = ({ children }: { children: React.ReactNode }) => 
     setLoading(true);
     try {
       const [projectRes, usersRes] = await Promise.all([
-        getProjectsAction(),
+        getProjectsAction(
+          { 
+          organizationId: realUser.organizationId, 
+          pageSize: 100, 
+          currentPage: 1 
+        }
+        ),
         getUsersAction({ pageSize: 100 }),
       ]);
 

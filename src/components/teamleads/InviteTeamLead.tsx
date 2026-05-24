@@ -92,15 +92,21 @@ const InviteLead: React.FC<InviteLeadProps> = ({
     const [inviteError, setInviteError] = useState<string | null>(null);
     const [showCreateRoleModal, setShowCreateRoleModal] = useState(false);
     const [showCreateDepartmentModal, setShowCreateDepartmentModal] = useState(false);
+    const [currentPage, setCurrentPage] = useState<number>(1);
+    const [totalPages, setTotalPages] = useState<number>(1);
+    const [totalCount, setTotalCount] = useState<number>(0);
+      
+      const PAGE_SIZE = 10; 
 
     const { inviteLead } = useInviteTeamLead();
     const [isOtherRole, setIsOtherRole] = useState(false);
     const [customRoleName, setCustomRoleName] = useState('');
 
-    const getOrganizationId = (): string => {
-        const orgId = Cookies.get('organizationId');
-        return orgId || 'O-8MK40T3K62';
-    };
+    
+const getOrganizationId = (): string | undefined => {
+    const orgId = Cookies.get('organizationId');
+    return orgId;
+};
 
     const loadData = async () => {
         setLoadingData(true);
@@ -110,12 +116,14 @@ const InviteLead: React.FC<InviteLeadProps> = ({
 
             const [deptsResult, rolesResult] = await Promise.all([
                 getDepartmentsAction({
-                    organizationId: orgId,
-                    pageSize: 100
+                    organizationId: orgId, 
+          currentPage: currentPage, 
+          pageSize: PAGE_SIZE,
                 }),
                 getRolesAction({
-                    organizationId: orgId,
-                    pageSize: 100
+                    organizationId: orgId, 
+          currentPage: currentPage, 
+          pageSize: PAGE_SIZE,
                 }),
             ]);
 
