@@ -21,7 +21,7 @@ const LeadsWorkspace: React.FC<LeadsWorkspaceProps> = ({ lead, onClose, setCurre
 
   // --- Pagination State ---
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 5; // Adjust this number as needed
+  const itemsPerPage = 10; // Adjust this number as needed
 
   const leadId = lead?.id;
   const orgId = lead?.organizationId;
@@ -33,7 +33,9 @@ const LeadsWorkspace: React.FC<LeadsWorkspaceProps> = ({ lead, onClose, setCurre
       try {
         const [membersRes, projectsRes, usersRes] = await Promise.all([
           getMembers({ userId: leadId.toString(), pageSize: 100 }),
-          getProjectsAction(),
+          getProjectsAction({organizationId: orgId, 
+    pageSize: 100, 
+    currentPage: 1}),
           getUsersAction({ pageSize: 100 }) 
         ]);
 

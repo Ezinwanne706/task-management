@@ -21,18 +21,24 @@ interface ProjectApproval {
   approvedBy: string | null; 
   declinedBy: string | null; 
   reason?: string;
+  approverId: string[];
 }
 
 const ApprovalPage = () => {
   const { realUser } = useUser();
   const ORGANIZATION_ID = realUser?.organizationId;
+  const CURRENT_USER_ID = realUser?.userId;
 
+  const [activeTab, setActiveTab] = useState<'all' | 'my'>('all');
   const [approvals, setApprovals] = useState<ProjectApproval[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [totalPages, setTotalPages] = useState<number>(1);
-  const [totalCount, setTotalCount] = useState<number>(0);
+  
+  // Track separate counts for both tabs so they don't overwrite each other
+  const [allCount, setAllCount] = useState<number>(0);
+  const [myCount, setMyCount] = useState<number>(0);
   
   const PAGE_SIZE = 10; 
   const [activeDropdownId, setActiveDropdownId] = useState<string | null>(null);
@@ -50,23 +56,53 @@ const ApprovalPage = () => {
     reason: '',
   });
 
+  // Reset pagination page to 1 on search queries or tab view toggles
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeTab, searchTerm]);
+
+  // Background sync for the "My Approvals" count indicator badge
+  useEffect(() => {
+    if (!ORGANIZATION_ID || !CURRENT_USER_ID) return;
+
+    const fetchMyCountOnly = async () => {
+      try {
+        const res = await getProjectsAction({
+          organizationId: ORGANIZATION_ID,
+          approverId: CURRENT_USER_ID,
+          pageSize: 1, // Minimize payload footprint since we just need the metadata total
+        });
+        if (res.success) {
+          setMyCount(res.total || 0);
+        }
+      } catch (err) {
+        console.error("Error fetching background tab counts:", err);
+      }
+    };
+
+    fetchMyCountOnly();
+  }, [ORGANIZATION_ID, CURRENT_USER_ID, approvals]); // Updates if approvals alter status
+
   const fetchData = useCallback(async () => {
     if (!ORGANIZATION_ID) return;
     setLoading(true);
     try {
+      // Server-side filtration criteria based on active tab view
+      const projectFilters: any = {
+        organizationId: ORGANIZATION_ID, 
+        currentPage: currentPage, 
+        pageSize: PAGE_SIZE,
+        search: searchTerm || undefined
+      };
+
+      if (activeTab === 'my' && CURRENT_USER_ID) {
+        projectFilters.approverId = CURRENT_USER_ID;
+      }
+
       const [projectsRes, usersRes, deptsRes] = await Promise.all([
-        getProjectsAction({ 
-          organizationId: ORGANIZATION_ID, 
-          currentPage: currentPage, 
-          pageSize: PAGE_SIZE,
-          search: searchTerm || undefined
-        }),
-        getUsersAction({ organizationId: ORGANIZATION_ID, 
-          currentPage: currentPage, 
-          pageSize: PAGE_SIZE, }),
-        getDepartmentsAction({ organizationId: ORGANIZATION_ID, 
-          currentPage: currentPage, 
-          pageSize: PAGE_SIZE, })
+        getProjectsAction(projectFilters),
+        getUsersAction({ organizationId: ORGANIZATION_ID, pageSize: 100 }),
+        getDepartmentsAction({ organizationId: ORGANIZATION_ID, pageSize: 100 })
       ]);
 
       const userLookup: Record<string, { name: string; departmentId: string }> = {};
@@ -114,6 +150,12 @@ const ApprovalPage = () => {
             resolvedHandledByName = userLookup[proj.declinedBy]?.name || proj.declinedBy;
           }
 
+          const rawApproverIds = Array.isArray(proj.approverIds) 
+            ? proj.approverIds 
+            : Array.isArray(proj.approverIDs) 
+            ? proj.approverIDs 
+            : [];
+
           return {
             id: proj.id,
             projectName: proj.title || 'Untitled Project',
@@ -123,12 +165,17 @@ const ApprovalPage = () => {
             approvalStatus: finalApprovalStatus,
             approvedBy: finalApprovalStatus === 'APPROVED' ? resolvedHandledByName : null,
             declinedBy: finalApprovalStatus === 'DECLINED' ? resolvedHandledByName : null,
-            reason: proj.declineReason || ''
+            reason: proj.declineReason || '',
+            approverId: rawApproverIds.map((id: any) => String(id))
           };
         });
 
         setApprovals(mappedApprovals);
-        setTotalCount(projectsRes.total || mappedApprovals.length);
+        
+        // Dynamically update context targets without causing visual layout state snaps
+        if (activeTab === 'all') {
+          setAllCount(projectsRes.total || mappedApprovals.length);
+        }
         setTotalPages(Math.ceil((projectsRes.total || mappedApprovals.length) / PAGE_SIZE) || 1);
       }
     } catch (err) {
@@ -137,7 +184,7 @@ const ApprovalPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [ORGANIZATION_ID, currentPage, searchTerm]);
+  }, [ORGANIZATION_ID, currentPage, searchTerm, activeTab, CURRENT_USER_ID]);
 
   useEffect(() => {
     fetchData();
@@ -148,7 +195,6 @@ const ApprovalPage = () => {
     setActiveDropdownId(null);
   };
 
-  // 3. REWRITE SUBMIT HANDLER TO CALL BACKEND APIS
   const handleStatusSubmit = async () => {
     const { targetItemId, type, reason } = modalConfig;
     if (!targetItemId || !type) return;
@@ -158,20 +204,17 @@ const ApprovalPage = () => {
       return;
     }
 
-    setIsSubmitting(true); // Lock the button
+    setIsSubmitting(true);
 
     try {
-      const activeUserDisplayName = `${realUser?.fullName || ''} `.trim() || 'Current User';
-      let apiResponse;
-
-      // Execute the correct API call based on the modal type
+      const activeUserDisplayName = `${realUser?.fullName || ''}`.trim() || 'Current User';
+      
       if (type === 'APPROVE') {
-        apiResponse = await approveProject(targetItemId, { reason });
+        await approveProject(targetItemId, { reason });
       } else {
-        apiResponse = await declineProject(targetItemId, { reason });
+        await declineProject(targetItemId, { reason });
       }
 
-      // 4. UPDATE UI STATE ONLY IF API SUCCEEDS
       setApprovals(prev => prev.map(item => {
         if (item.id === targetItemId) {
           return {
@@ -192,14 +235,14 @@ const ApprovalPage = () => {
       console.error("Status modification error:", error);
       toast.error(error?.message || "Could not execute structural status modification routines.");
     } finally {
-      setIsSubmitting(false); // Unlock the button
+      setIsSubmitting(false);
     }
   };
 
   return (
     <div className="bg-gray-50 min-h-screen p-6 rounded-xl">
-      {/* ... [Search Header Wrapper and Main Table stay exactly the same] ... */}
-      <div className="  mb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      {/* Search Header Wrapper */}
+      <div className="mb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Approvals</h1>
           <p className="text-sm text-gray-500">Manage approvals of incoming projects.</p>
@@ -210,10 +253,34 @@ const ApprovalPage = () => {
             type="text"
             placeholder="Search projects by title..."
             value={searchTerm}
-            onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
+            onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full py-2 pl-10 pr-4 text-sm border border-gray-200 rounded-lg bg-gray-50 outline-none focus:border-blue-500 transition-colors"
           />
         </div>
+      </div>
+
+      {/* Tab Controls Selector layout with side badge numbers */}
+      <div className="mb-6 flex gap-6 border-b border-gray-200">
+        <button 
+          onClick={() => setActiveTab('all')} 
+          className={`pb-3 text-sm font-bold relative transition-colors flex items-center gap-2 ${activeTab === 'all' ? 'text-blue-600' : 'text-gray-500 hover:text-gray-700'}`}
+        >
+          <span>All Approvals</span>
+          <span className={`text-xs px-2 py-0.5 rounded-full ${activeTab === 'all' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>
+            {allCount}
+          </span>
+          {activeTab === 'all' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-blue-600" />}
+        </button>
+        <button 
+          onClick={() => setActiveTab('my')} 
+          className={`pb-3 text-sm font-bold relative transition-colors flex items-center gap-2 ${activeTab === 'my' ? 'text-blue-600' : 'text-gray-500 hover:text-gray-700'}`}
+        >
+          <span>My Approvals</span>
+          <span className={`text-xs px-2 py-0.5 rounded-full ${activeTab === 'my' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>
+            {myCount}
+          </span>
+          {activeTab === 'my' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-blue-600" />}
+        </button>
       </div>
 
       <div className="bg-white rounded-xl shadow-sm p-6 min-h-[400px] flex flex-col justify-between">
@@ -227,7 +294,7 @@ const ApprovalPage = () => {
               <p className="text-gray-400 text-sm">No workspace approvals matching criteria rules.</p>
             </div>
           ) : (
-            <table className="w-full text-left  ">
+            <table className="w-full text-left">
               <thead>
                 <tr className="text-gray-500 text-sm font-black uppercase tracking-widest">
                   <th className="px-4 py-3">Project Title</th>
@@ -257,7 +324,7 @@ const ApprovalPage = () => {
                       <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                         item.priority === 'HIGH' ? 'bg-red-50 text-red-600 border border-red-100' :
                         item.priority === 'MEDIUM' ? 'bg-amber-50 text-amber-600 border border-amber-100' :
-                        'bg-blue-50 text-blue-600 border border-blue-100'
+                        'bg-green-50 text-green-600 border border-green-100'
                       }`}>
                         {item.priority}
                       </span>
@@ -321,7 +388,7 @@ const ApprovalPage = () => {
           <div className="flex items-center justify-between border-t border-gray-100 pt-4 mt-6">
             <p className="text-xs font-medium text-gray-500">
               Showing <span className="font-bold text-gray-800">{approvals.length}</span> of{" "}
-              <span className="font-bold text-gray-800">{totalCount}</span> entries
+              <span className="font-bold text-gray-800">{activeTab === 'all' ? allCount : myCount}</span> entries
             </p>
             <div className="flex items-center gap-2">
               <button
@@ -356,7 +423,6 @@ const ApprovalPage = () => {
               exit={{ opacity: 0 }}
               className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[100]"
               onClick={() => {
-                // Prevent closing if we are currently submitting to the backend
                 if (!isSubmitting) setModalConfig({ isOpen: false, type: null, targetItemId: null, reason: '' });
               }}
             />
@@ -399,8 +465,6 @@ const ApprovalPage = () => {
                   >
                     Cancel
                   </button>
-                  
-                  {/* 5. ADD LOADING SPINNER TO SUBMIT BUTTON */}
                   <button
                     onClick={handleStatusSubmit}
                     disabled={isSubmitting}
@@ -412,7 +476,7 @@ const ApprovalPage = () => {
                     {isSubmitting ? 'Processing...' : 'Confirm Decision'}
                   </button>
                 </div>
-              </div>
+              </div> 
             </motion.div>
           </>
         )}

@@ -22,11 +22,11 @@ const navigationItems: NavigationItem[] = [
     { name: 'Projects', icon: '/Folder copy.svg', href: '/dashboard/project' },
     { name: 'My Tasks', icon: '/Document Add-2.svg', href: '/dashboard/my-tasks' },
     { name: 'Reports', icon: '/reports.svg', href: '/dashboard/reports' },
-    { name: 'Approval', icon: '/reports.svg', href: '/dashboard/approval' },
+    { name: 'Approval', icon: '/Check Square.svg', href: '/dashboard/approval' },
 ];
 
 const bottomItems: NavigationItem[] = [
-    { name: 'Roles & Permissions', icon: '/support.svg', href: '/dashboard/roles' },
+    { name: 'Roles & Permissions', icon: '/Roles.svg', href: '/dashboard/roles' },
     { name: 'Support', icon: '/support.svg', href: '/dashboard/support' },
     { name: 'Settings', icon: '/Settings1.svg', href: '/dashboard/settings' },
     { name: 'Logout', icon: '/Logout-5.svg', href: '/dashboard/logout' },

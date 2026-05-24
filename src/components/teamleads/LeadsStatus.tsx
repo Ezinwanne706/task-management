@@ -85,10 +85,10 @@ const LeadsStatus: React.FC = () => {
 
         const dataArray = userRes.data || [];
         const usersWithMetrics = await Promise.all(dataArray.map(async (user: any) => {
-          const memberRes = await getMembers({ userId: user.id, pageSize: PAGE_SIZE });
+          const memberRes = await getMembers({ userId: user.id, pageSize: 100 });
           const membershipCount = memberRes.success ? memberRes.data.length : 0;
 
-          const taskRes = await getTasksAction({ assigneeId: user.id, pageSize: PAGE_SIZE } as any);
+          const taskRes = await getTasksAction({ assigneeId: user.id, pageSize: 100 } as any);
           const rawTasks = Array.isArray(taskRes?.data?.tasks) ? taskRes.data.tasks : (Array.isArray(taskRes.data) ? taskRes.data : []);
           const tasks = rawTasks.filter((t: any) => t.assignees?.some((a: any) => String(a.organizationId) === String(ORGANIZATION_ID)));
           

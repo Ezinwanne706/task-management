@@ -42,7 +42,7 @@ export default function SupportComponent() {
           <FaqSection />
         </section>
 
-        <section className="flex justify-center">
+        {/* <section className="flex justify-center">
           <div className="w-full max-w-2xl bg-white p-10 rounded-[3rem] border border-gray-100 shadow-sm">
             <div className="text-center mb-8">
               <h2 className="text-2xl font-bold text-gray-900">Still have questions?</h2>
@@ -50,7 +50,7 @@ export default function SupportComponent() {
             </div>
             <ContactForm onSend={() => triggerToast("Message sent! We'll get back to you soon.")} />
           </div>
-        </section>
+        </section> */}
       </div>
     </div>
   );
