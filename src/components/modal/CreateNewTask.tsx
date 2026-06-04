@@ -8,6 +8,7 @@ import { CreateTaskPayload, TaskStatus, TaskPriority } from '@/actions/tasks/cre
 import { assignTaskAction } from '@/actions/tasks/assignTask'; 
 import { getMembers } from '@/actions/members/getMembers';
 import { getUsersAction, User } from '@/actions/users/getAllUsers';
+import { getDepartmentsAction } from '@/actions/departments/getDepartment';
 import { format, isAfter, startOfDay } from 'date-fns';
 import toast from 'react-hot-toast';
 
@@ -46,11 +47,23 @@ export default function CreateTaskModal({
   
   const [rawProjectMembers, setRawProjectMembers] = useState<any[]>([]);
   const [systemUsers, setSystemUsers] = useState<User[]>([]);
+  const [departments, setDepartments] = useState<any[]>([]);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
   const dropdownRef = useRef<HTMLDivElement>(null);
   const maxDate = useMemo(() => projectDeadline ? new Date(projectDeadline) : null, [projectDeadline]);
+
+  // Click outside implementation for assignee dropdown dismissal
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setShowUserDropdown(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   useEffect(() => {
     if (isOpen) {
@@ -81,8 +94,13 @@ export default function CreateTaskModal({
     const loadData = async () => {
       setIsLoading(true);
       try {
-        const usersRes = await getUsersAction({ pageSize: 100 });
+        const [usersRes, deptsRes] = await Promise.all([
+          getUsersAction({ pageSize: 100 }),
+          getDepartmentsAction({ pageSize: 100 })
+        ]);
+        
         if (usersRes?.success) setSystemUsers(usersRes.data);
+        if (deptsRes?.success) setDepartments(deptsRes.data || []);
 
         if (taskType === 'PROJECT' && projectId) {
           const membersRes = await getMembers({ projectId, pageSize: 100 });
@@ -97,16 +115,31 @@ export default function CreateTaskModal({
     loadData();
   }, [isOpen, taskType, projectId]);
 
+  // Gather user metadata profiles dynamically (Name, UserType, and Department Name lookup)
   const finalMembers = useMemo(() => {
     return rawProjectMembers.map((m) => {
-      const userMatch = systemUsers.find((u) => u.id === m.userId);
+      const userMatch = systemUsers.find((u) => u.id === m.userId || u.userId === m.userId);
+      
+      let userType = "";
+      let deptName = "General";
+
+      if (userMatch) {
+        userType = (userMatch as any).userType || (userMatch as any).role || "";
+        const deptMatch = departments.find(d => d.id === userMatch.departmentId);
+        if (deptMatch) deptName = deptMatch.name || deptMatch.departmentName || "General";
+      }
+      
+      // Compute tracking subtitle block layout
+      const dynamicSubtitle = userType ? `${userType} • ${deptName}` : deptName;
+
       return {
         userId: m.userId,
         firstName: userMatch?.firstName || m.user?.firstName || "Team",
         lastName: userMatch?.lastName || m.user?.lastName || "Member",
+        subtitle: dynamicSubtitle,
       };
     });
-  }, [rawProjectMembers, systemUsers]);
+  }, [rawProjectMembers, systemUsers, departments]);
 
   const selectedMember = finalMembers.find(m => m.userId === selectedAssigneeId);
 
@@ -200,13 +233,17 @@ export default function CreateTaskModal({
                     <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold text-white uppercase ${selectedMember ? 'bg-blue-600' : 'bg-gray-200'}`}>
                       {selectedMember ? selectedMember.firstName[0] : <UserMinus size={14} className="text-gray-500" />}
                     </div>
-                    <div className="flex flex-col">
-                        <span className={`text-sm font-bold ${selectedMember ? 'text-gray-900' : 'text-gray-400'}`}>
+                    <div className="flex flex-col min-w-0">
+                        <span className={`text-sm font-bold truncate ${selectedMember ? 'text-gray-900' : 'text-gray-400'}`}>
                         {selectedMember ? `${selectedMember.firstName} ${selectedMember.lastName}` : 'Unassigned'}
                         </span>
-                        {!selectedMember && <span className="text-[10px] text-gray-400">Click to assign team member</span>}
+                        {selectedMember ? (
+                          <span className="text-[10px] text-gray-500 font-medium uppercase tracking-wider truncate">{selectedMember.subtitle}</span>
+                        ) : (
+                          <span className="text-[10px] text-gray-400">Click to assign team member</span>
+                        )}
                     </div>
-                    <ChevronDown className={`ml-auto w-4 h-4 text-gray-400 transition-transform ${showUserDropdown ? 'rotate-180' : ''}`} />
+                    <ChevronDown className={`ml-auto w-4 h-4 text-gray-400 transition-transform flex-shrink-0 ${showUserDropdown ? 'rotate-180' : ''}`} />
                   </div>
 
                   {showUserDropdown && (
@@ -215,7 +252,7 @@ export default function CreateTaskModal({
                         <Search size={14} className="text-gray-400" />
                         <input className="bg-transparent text-xs outline-none w-full" placeholder="Search team..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} onClick={(e) => e.stopPropagation()} />
                       </div>
-                      <div className="max-h-48 overflow-y-auto">
+                      <div className="max-h-56 overflow-y-auto">
                         <div 
                           onClick={() => { setSelectedAssigneeId(''); setShowUserDropdown(false); }} 
                           className="px-4 py-3 hover:bg-red-50 cursor-pointer flex items-center gap-3 text-sm border-b border-gray-50 group"
@@ -227,10 +264,15 @@ export default function CreateTaskModal({
                         </div>
 
                         {finalMembers.filter(m => `${m.firstName} ${m.lastName}`.toLowerCase().includes(searchTerm.toLowerCase())).map(m => (
-                          <div key={m.userId} onClick={() => { setSelectedAssigneeId(m.userId); setShowUserDropdown(false); }} className="px-4 py-2.5 hover:bg-blue-50 cursor-pointer flex items-center gap-3 text-sm">
-                            <div className="w-7 h-7 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-[10px] font-bold">{m.firstName[0]}</div>
-                            <span className="font-medium">{m.firstName} {m.lastName}</span>
-                            {m.userId === currentUserId && <span className="text-[9px] bg-blue-600 text-white px-1.5 py-0.5 rounded ml-auto">You</span>}
+                          <div key={m.userId} onClick={() => { setSelectedAssigneeId(m.userId); setShowUserDropdown(false); }} className="px-4 py-2.5 hover:bg-blue-50 cursor-pointer flex items-center gap-3">
+                            <div className="w-7 h-7 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-[10px] font-bold flex-shrink-0">{m.firstName[0]}</div>
+                            <div className="flex flex-col min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-bold text-gray-900 truncate">{m.firstName} {m.lastName}</span>
+                                {m.userId === currentUserId && <span className="text-[9px] bg-blue-600 text-white px-1.5 py-0.5 rounded flex-shrink-0">You</span>}
+                              </div>
+                              <span className="text-[11px] text-gray-500 uppercase tracking-wider font-bold truncate">{m.subtitle}</span>
+                            </div>
                           </div>
                         ))}
                       </div>

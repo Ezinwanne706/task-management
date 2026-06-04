@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -227,233 +226,272 @@ const LeadsStatus: React.FC = () => {
       </div>
 
       {/* Main List Section */}
-      <div className="bg-white rounded-lg shadow-sm p-4 min-h-[500px] flex flex-col">
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 space-y-4 lg:space-y-0">
-          <h2 className="text-xl font-bold text-black capitalize">
-            {viewMode === 'members' ? (USER_TYPES.find(t => t.id === selectedUserType)?.name) : "User Invitations"}
-          </h2>
-          
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center space-y-2 sm:space-y-0 sm:space-x-2 w-full lg:w-auto">
-            <div className="relative w-full sm:w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <input
-                type="text"
-                placeholder={viewMode === 'members' ? "Search staff..." : "Search invites..."}
-                value={searchTerm}
-                onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-                className="w-full py-2.5 pl-10 pr-4 text-sm border border-gray-200 rounded-lg bg-gray-50 outline-none"
-              />
-            </div>
-
-            {viewMode === 'members' && (
-              <div className="relative">
-                <button
-                  onClick={() => setIsTypeFilterOpen(!isTypeFilterOpen)}
-                  className="flex items-center px-4 py-2.5 border border-gray-300 rounded-lg bg-gray-50 hover:bg-gray-100 min-w-[200px] justify-between text-sm font-bold text-black"
-                >
-                  {USER_TYPES.find(t => t.id === selectedUserType)?.name}
-                  <span className="text-[10px] opacity-50 ml-2">▼</span>
-                </button>
-                {isTypeFilterOpen && (
-                  <div className="absolute top-full right-0 mt-1 w-full sm:w-64 bg-white border border-gray-200 rounded-xl shadow-xl z-50 p-1 overflow-hidden">
-                    {USER_TYPES.map((type) => (
-                      <button 
-                        key={type.id}
-                        className={`block w-full px-4 py-2 text-left rounded-lg text-sm mb-1 transition-all ${
-                          selectedUserType === type.id ? 'bg-blue-600 text-white font-bold' : 'hover:bg-gray-50 text-gray-700'
-                        }`} 
-                        onClick={() => handleTypeChange(type.id)}
-                      >
-                        {type.name}
-                      </button>
-                    ))}
-                  </div>
-                )}
+      <div className="bg-white rounded-lg shadow-sm p-4 min-h-[500px] flex flex-col justify-between">
+        <div>
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 space-y-4 lg:space-y-0">
+            <h2 className="text-xl font-bold text-black capitalize">
+              {viewMode === 'members' ? (USER_TYPES.find(t => t.id === selectedUserType)?.name) : "User Invitations"}
+            </h2>
+            
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center space-y-2 sm:space-y-0 sm:space-x-2 w-full lg:w-auto">
+              <div className="relative w-full sm:w-64">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <input
+                  type="text"
+                  placeholder={viewMode === 'members' ? "Search staff..." : "Search invites..."}
+                  value={searchTerm}
+                  onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
+                  className="w-full py-2.5 pl-10 pr-4 text-sm border border-gray-200 rounded-lg bg-gray-50 outline-none"
+                />
               </div>
-            )}
+
+              {viewMode === 'members' && (
+                <div className="relative">
+                  <button
+                    onClick={() => setIsTypeFilterOpen(!isTypeFilterOpen)}
+                    className="flex items-center px-4 py-2.5 border border-gray-300 rounded-lg bg-gray-50 hover:bg-gray-100 min-w-[200px] justify-between text-sm font-bold text-black"
+                  >
+                    {USER_TYPES.find(t => t.id === selectedUserType)?.name}
+                    <span className="text-[10px] opacity-50 ml-2">▼</span>
+                  </button>
+                  {isTypeFilterOpen && (
+                    <div className="absolute top-full right-0 mt-1 w-full sm:w-64 bg-white border border-gray-200 rounded-xl shadow-xl z-50 p-1 overflow-hidden">
+                      {USER_TYPES.map((type) => (
+                        <button 
+                          key={type.id}
+                          className={`block w-full px-4 py-2 text-left rounded-lg text-sm mb-1 transition-all ${
+                            selectedUserType === type.id ? 'bg-blue-600 text-white font-bold' : 'hover:bg-gray-50 text-gray-700'
+                          }`} 
+                          onClick={() => handleTypeChange(type.id)}
+                        >
+                          {type.name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
+
+          {loading ? (
+             <div className="flex-1 flex flex-col items-center justify-center py-20">
+               <Loader2 className="animate-spin text-blue-600" size={32} />
+             </div>
+          ) : viewMode === 'members' ? (
+            /* STAFF GRID VIEW */
+            users.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-20 px-4 text-center">
+                <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mb-6">
+                   <UserPlus className="w-10 h-10 text-gray-300" />
+                </div>
+                <h3 className="text-gray-900 font-bold text-lg mb-2">No staff members found</h3>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+                {users.map((user) => {
+                  const roleData = roles.find(r => String(r.id) === String(user.roleId));
+                  return (
+                    <div key={user.id} className="border border-gray-100 rounded-2xl p-6 bg-white shadow-sm relative hover:shadow-md transition-all duration-300 flex flex-col justify-between">
+                      <div>
+                        <div className="absolute top-6 right-6 px-3 py-1 bg-gray-50 rounded-lg border border-gray-100 text-[10px] font-bold text-gray-400 uppercase">
+                          {user.deptName}
+                        </div>
+                        <div className="flex items-start gap-4 mb-6">
+                          <div className="w-14 h-14 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 font-bold text-xl uppercase shrink-0 border border-blue-100">
+                            {user.firstName?.[0]}{user.lastName?.[0]}
+                          </div>
+                          <div className="pr-16">
+                            <h3 className="text-lg font-bold text-gray-900 capitalize leading-none mb-2 truncate">
+                              {user.firstName} {user.lastName}
+                            </h3>
+                            <p className="text-gray-400 text-[11px] font-black uppercase tracking-wider">
+                              {roleData ? roleData.name.replace(/_/g, ' ') : user.userType?.replace(/_/g, ' ') || 'Staff'}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-6 text-gray-500 mb-6 text-sm font-bold">
+                          <span className="flex items-center gap-1.5">
+                            <FolderOpenDot size={14} className="text-blue-500" /> {user.activeProjects} Projects 
+                          </span>
+                          <span className={`flex items-center gap-1.5 ${user.overdue > 0 ? 'text-red-500' : ''}`}>
+                            <AlertTriangle size={14} /> 
+                            {user.overdue} Overdue
+                          </span>
+                        </div>
+                      </div>
+                      <div>
+                        <div className="mb-6">
+                          <div className="flex items-center justify-between mb-2">
+                            <p className="text-gray-500 text-xs font-bold">Completion Rate</p>
+                            <span className="text-sm font-bold text-blue-600">{Math.round(user.completionRate)}%</span>
+                          </div>
+                          <div className="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
+                            <motion.div
+                              initial={{ width: 0 }}
+                              animate={{ width: `${user.completionRate}%` }}
+                              transition={{ duration: 0.8 }}
+                              className="bg-blue-500 h-full rounded-full"
+                            />
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => setSelectedLeadId(user.id)}
+                          className="w-fit pr-4 py-2 text-blue-600 font-bold text-xs flex items-center hover:translate-x-1 transition-transform"
+                        >
+                          View Profile
+                          <img src="/oui_arrow-right.svg" className="w-4 h-4 ml-2" alt="arrow" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )
+          ) : (
+            /* INVITED USERS TABLE VIEW */
+            invitedUsers.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-20 px-4 text-center">
+                <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mb-6">
+                   <Mail className="w-10 h-10 text-gray-300" />
+                </div>
+                <h3 className="text-gray-900 font-bold text-lg mb-2">No invitations found</h3>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-separate border-spacing-y-2">
+                  <thead>
+                    <tr className="text-gray-400 text-[11px] font-black uppercase tracking-widest">
+                      <th className="px-4 py-3">User</th>
+                      <th className="px-4 py-3">Contact</th>
+                      <th className="px-4 py-3">Invited By</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3">Date/Time</th>
+                      <th className="px-4 py-3">Expiry</th>
+                      <th className="px-4 py-3 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {invitedUsers.map((invite) => (
+                      <tr key={invite.id} className="bg-white border border-gray-50 hover:bg-gray-50 transition-colors group">
+                        <td className="px-4 py-4 rounded-l-xl border-y border-l border-gray-100">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 text-xs font-bold">
+                              {invite.firstName?.[0]}{invite.lastName?.[0]}
+                            </div>
+                            <div>
+                              <p className="text-sm font-bold text-gray-900 capitalize">{invite.firstName} {invite.lastName}</p>
+                              <p className="text-[10px] text-gray-400 font-bold uppercase">{invite.userType?.replace(/_/g, ' ')}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-4 border-y border-gray-100">
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-1.5 text-gray-600 text-xs font-bold">
+                              <Mail size={12} className="text-blue-500" /> {invite.email}
+                            </div>
+                            <div className="text-[10px] text-gray-400 font-bold pl-[18px]">{invite.phoneNumber || 'N/A'}</div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-4 border-y border-gray-100">
+                          <div 
+                            className="flex items-center gap-1.5 text-xs text-gray-500 cursor-help"
+                            title={invite.createdBy}
+                          >
+                            <User size={12} className="text-gray-300 shrink-0" />
+                            <span className="truncate max-w-[80px] font-medium italic">
+                              {invite.createdBy}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-4 border-y border-gray-100">
+                          <span className={`px-2 py-1 rounded-md text-[10px] font-black uppercase ${
+                            invite.status === 'SUCCESSFUL' ? 'bg-green-50 text-green-600' : 'bg-amber-50 text-amber-600'
+                          }`}>
+                            {invite.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-4 border-y border-gray-100">
+                          <div className="text-xs text-gray-600 font-medium">{new Date(invite.createdAt).toLocaleDateString()}</div>
+                          <div className="text-[10px] text-gray-400">{new Date(invite.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                        </td>
+                        <td className="px-4 py-4 border-y border-gray-100">
+                          <div className="flex items-center gap-1 text-[10px] font-bold text-red-400">
+                            <Clock size={12} />
+                            {new Date(invite.inviteExpiryTime).toLocaleDateString()}
+                          </div>
+                        </td>
+                        <td className="px-4 py-4 rounded-r-xl border-y border-r border-gray-100 text-right relative">
+                          <button 
+                            onClick={() => setActiveDropdownId(activeDropdownId === invite.id ? null : invite.id)}
+                            className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 transition-colors"
+                          >
+                            <MoreVertical size={18} />
+                          </button>
+
+                          <AnimatePresence>
+                            {activeDropdownId === invite.id && (
+                              <>
+                                <div className="fixed inset-0 z-10" onClick={() => setActiveDropdownId(null)} />
+                                <motion.div
+                                  initial={{ opacity: 0, scale: 0.95, y: -10 }}
+                                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                                  exit={{ opacity: 0, scale: 0.95, y: -10 }}
+                                  className="absolute right-4 top-12 w-48 bg-white border border-gray-100 rounded-xl shadow-xl z-20 overflow-hidden"
+                                >
+                                  <button 
+                                    onClick={() => { setSelectedInviteForAction(invite); setActiveDropdownId(null); }}
+                                    className="w-full flex items-center gap-3 px-4 py-3 text-xs font-bold text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
+                                  >
+                                    <RefreshCw size={14} /> Update / Resend
+                                  </button>
+                                  <button 
+                                    onClick={() => { setInviteToDelete(invite); setActiveDropdownId(null); }}
+                                    className="w-full flex items-center gap-3 px-4 py-3 text-xs font-bold text-red-500 hover:bg-red-50 transition-colors border-t border-gray-50"
+                                  >
+                                    <Trash2 size={14} /> Delete Invite
+                                  </button>
+                                </motion.div>
+                              </>
+                            )}
+                          </AnimatePresence>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )
+          )}
         </div>
 
-        {loading ? (
-           <div className="flex-1 flex flex-col items-center justify-center py-20">
-             <Loader2 className="animate-spin text-blue-600" size={32} />
-           </div>
-        ) : viewMode === 'members' ? (
-          /* STAFF GRID VIEW */
-          users.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-20 px-4 text-center">
-              <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mb-6">
-                 <UserPlus className="w-10 h-10 text-gray-300" />
-              </div>
-              <h3 className="text-gray-900 font-bold text-lg mb-2">No staff members found</h3>
+        {/* SHARED PAGINATION CONTROLS FOOTER */}
+        {!loading && totalPages > 1 && (
+          <div className="flex items-center justify-between border-t border-gray-100 pt-4 mt-6">
+            <p className="text-xs font-medium text-gray-500">
+              Showing <span className="font-bold text-gray-800">
+                {viewMode === 'members' ? users.length : invitedUsers.length}
+              </span> of <span className="font-bold text-gray-800">{totalCount}</span> records
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                disabled={currentPage === 1}
+                className="p-2 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-40"
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <span className="text-xs font-bold text-gray-700 px-2">
+                Page {currentPage} of {totalPages}
+              </span>
+              <button
+                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                disabled={currentPage === totalPages}
+                className="p-2 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-40"
+              >
+                <ChevronRight size={16} />
+              </button>
             </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 flex-1 items-stretch">
-              {users.map((user) => {
-                const roleData = roles.find(r => String(r.id) === String(user.roleId));
-                return (
-                  <div key={user.id} className="border border-gray-100 rounded-2xl p-6 bg-white shadow-sm relative hover:shadow-md transition-all duration-300 flex flex-col justify-between">
-                    <div>
-                      <div className="absolute top-6 right-6 px-3 py-1 bg-gray-50 rounded-lg border border-gray-100 text-[10px] font-bold text-gray-400 uppercase">
-                        {user.deptName}
-                      </div>
-                      <div className="flex items-start gap-4 mb-6">
-                        <div className="w-14 h-14 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 font-bold text-xl uppercase shrink-0 border border-blue-100">
-                          {user.firstName?.[0]}{user.lastName?.[0]}
-                        </div>
-                        <div className="pr-16">
-                          <h3 className="text-lg font-bold text-gray-900 capitalize leading-none mb-2 truncate">
-                            {user.firstName} {user.lastName}
-                          </h3>
-                          <p className="text-gray-400 text-[11px] font-black uppercase tracking-wider">
-                            {roleData ? roleData.name.replace(/_/g, ' ') : user.userType?.replace(/_/g, ' ') || 'Staff'}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-6 text-gray-500 mb-6 text-sm font-bold">
-                        <span className="flex items-center gap-1.5">
-                          <FolderOpenDot size={14} className="text-blue-500" /> {user.activeProjects} Projects 
-                        </span>
-                        <span className={`flex items-center gap-1.5 ${user.overdue > 0 ? 'text-red-500' : ''}`}>
-                          <AlertTriangle size={14} /> 
-                          {user.overdue} Overdue
-                        </span>
-                      </div>
-                    </div>
-                    <div>
-                      <div className="mb-6">
-                        <div className="flex items-center justify-between mb-2">
-                          <p className="text-gray-500 text-xs font-bold">Completion Rate</p>
-                          <span className="text-sm font-bold text-blue-600">{Math.round(user.completionRate)}%</span>
-                        </div>
-                        <div className="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
-                          <motion.div
-                            initial={{ width: 0 }}
-                            animate={{ width: `${user.completionRate}%` }}
-                            transition={{ duration: 0.8 }}
-                            className="bg-blue-500 h-full rounded-full"
-                          />
-                        </div>
-                      </div>
-                      <button
-                        onClick={() => setSelectedLeadId(user.id)}
-                        className="w-fit pr-4 py-2 text-blue-600 font-bold text-xs flex items-center hover:translate-x-1 transition-transform"
-                      >
-                        View Profile
-                        <img src="/oui_arrow-right.svg" className="w-4 h-4 ml-2" alt="arrow" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )
-        ) : (
-          /* INVITED USERS TABLE VIEW */
-          <div className="flex-1 overflow-x-auto">
-            <table className="w-full text-left border-separate border-spacing-y-2">
-              <thead>
-                <tr className="text-gray-400 text-[11px] font-black uppercase tracking-widest">
-                  <th className="px-4 py-3">User</th>
-                  <th className="px-4 py-3">Contact</th>
-                  <th className="px-4 py-3">Invited By</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Date/Time</th>
-                  <th className="px-4 py-3">Expiry</th>
-                  <th className="px-4 py-3 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {invitedUsers.map((invite) => (
-                  <tr key={invite.id} className="bg-white border border-gray-50 hover:bg-gray-50 transition-colors group">
-                    <td className="px-4 py-4 rounded-l-xl border-y border-l border-gray-100">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 text-xs font-bold">
-                          {invite.firstName?.[0]}{invite.lastName?.[0]}
-                        </div>
-                        <div>
-                          <p className="text-sm font-bold text-gray-900 capitalize">{invite.firstName} {invite.lastName}</p>
-                          <p className="text-[10px] text-gray-400 font-bold uppercase">{invite.userType?.replace(/_/g, ' ')}</p>
-                        </div>
-                      </div>
-                    </td>
-                    {/* CONTACT (PROMINENT / FULL) */}
-                    <td className="px-4 py-4 border-y border-gray-100">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-1.5 text-gray-600 text-xs font-bold">
-                          <Mail size={12} className="text-blue-500" /> {invite.email}
-                        </div>
-                        <div className="text-[10px] text-gray-400 font-bold pl-[18px]">{invite.phoneNumber || 'N/A'}</div>
-                      </div>
-                    </td>
-                    {/* INVITED BY (MINIMIZED / TRUNCATED) */}
-                    <td className="px-4 py-4 border-y border-gray-100">
-                      <div 
-                        className="flex items-center gap-1.5 text-xs text-gray-500 cursor-help"
-                        title={invite.createdBy}
-                      >
-                        <User size={12} className="text-gray-300 shrink-0" />
-                        <span className="truncate max-w-[80px] font-medium italic">
-                          {invite.createdBy}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-4 border-y border-gray-100">
-                      <span className={`px-2 py-1 rounded-md text-[10px] font-black uppercase ${
-                        invite.status === 'SUCCESSFUL' ? 'bg-green-50 text-green-600' : 'bg-amber-50 text-amber-600'
-                      }`}>
-                        {invite.status}
-                      </span>
-                    </td>
-                    <td className="px-4 py-4 border-y border-gray-100">
-                      <div className="text-xs text-gray-600 font-medium">{new Date(invite.createdAt).toLocaleDateString()}</div>
-                      <div className="text-[10px] text-gray-400">{new Date(invite.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
-                    </td>
-                    <td className="px-4 py-4 border-y border-gray-100">
-                      <div className="flex items-center gap-1 text-[10px] font-bold text-red-400">
-                        <Clock size={12} />
-                        {new Date(invite.inviteExpiryTime).toLocaleDateString()}
-                      </div>
-                    </td>
-                    <td className="px-4 py-4 rounded-r-xl border-y border-r border-gray-100 text-right relative">
-                      <button 
-                        onClick={() => setActiveDropdownId(activeDropdownId === invite.id ? null : invite.id)}
-                        className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 transition-colors"
-                      >
-                        <MoreVertical size={18} />
-                      </button>
-
-                      <AnimatePresence>
-                        {activeDropdownId === invite.id && (
-                          <>
-                            <div className="fixed inset-0 z-10" onClick={() => setActiveDropdownId(null)} />
-                            <motion.div
-                              initial={{ opacity: 0, scale: 0.95, y: -10 }}
-                              animate={{ opacity: 1, scale: 1, y: 0 }}
-                              exit={{ opacity: 0, scale: 0.95, y: -10 }}
-                              className="absolute right-4 top-12 w-48 bg-white border border-gray-100 rounded-xl shadow-xl z-20 overflow-hidden"
-                            >
-                              <button 
-                                onClick={() => { setSelectedInviteForAction(invite); setActiveDropdownId(null); }}
-                                className="w-full flex items-center gap-3 px-4 py-3 text-xs font-bold text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
-                              >
-                                <RefreshCw size={14} /> Update / Resend
-                              </button>
-                              <button 
-                                onClick={() => { setInviteToDelete(invite); setActiveDropdownId(null); }}
-                                className="w-full flex items-center gap-3 px-4 py-3 text-xs font-bold text-red-500 hover:bg-red-50 transition-colors border-t border-gray-50"
-                              >
-                                <Trash2 size={14} /> Delete Invite
-                              </button>
-                            </motion.div>
-                          </>
-                        )}
-                      </AnimatePresence>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
           </div>
         )}
       </div>

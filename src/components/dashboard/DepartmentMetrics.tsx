@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import Card from './Card';
-import Calendar from '../ui/Calendar';
+// import Calendar from '../ui/Calendar';
 
 // Import the hook from your Dashboard file
 import { useDashboardData } from './Dashboard'; 
@@ -78,8 +78,9 @@ export default function DepartmentMetrics() {
             className='bg-white border border-[#EAECF0] shadow-sm'
         >
             <div className='flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 md:mb-12 gap-4'>
-                <Calendar variant='header' label='Department Performance Metrics' />
-                <Calendar variant='button' label='This week' />
+                 <h2 className='font-bold text-xl text-[#101828]'>Department Metrics</h2>
+                {/* <Calendar variant='header' label='Department Performance Metrics' />
+                <Calendar variant='button' label='This week' /> */}
             </div>
 
             <div className='space-y-12 md:space-y-16 min-h-[300px]'>
