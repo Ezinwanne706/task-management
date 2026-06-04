@@ -44,11 +44,11 @@ export const useDashboardData = () => {
 // 2. Header Component
 function DashboardHeader() {
     return (
-        <div>
-            <h1 className='font-dm-sans font-semibold text-[28px] leading-tight tracking-[-0.02em] text-[#101828]'>
+        <div className="text-left">
+            <h1 className='font-dm-sans font-semibold text-2xl md:text-[28px] xl:text-[32px] 2xl:text-[36px] leading-tight tracking-[-0.02em] text-[#101828]'>
                 Executive Dashboard
             </h1>
-            <p className='font-dm-sans font-medium text-base leading-tight tracking-[-0.03em] text-[#667085] mt-1'>
+            <p className='font-dm-sans font-medium text-sm md:text-base xl:text-lg text-[#667085] mt-1'>
                 Organization-wide overview and team performance metrics
             </p>
         </div>
@@ -57,7 +57,7 @@ function DashboardHeader() {
 
 // 3. Main Dashboard Component
 export default function Dashboard() {
-    const { realUser } = useUser(); // Get the logged-in user's info
+    const { realUser } = useUser(); 
     const [isLoading, setIsLoading] = useState(true);
     const [isOrgModalOpen, setIsOrgModalOpen] = useState(false); 
     
@@ -71,7 +71,6 @@ export default function Dashboard() {
     });
 
     const fetchAllDashboardData = useCallback(async () => {
-        // CRITICAL: Stop if we don't have an organization ID yet
         const orgId = realUser?.organizationId;
         if (!orgId) {
             setIsLoading(false);
@@ -80,7 +79,6 @@ export default function Dashboard() {
 
         setIsLoading(true);
         try {
-            // Every action now includes the organizationId filter
             const [deptRes, userRes, taskRes, projectRes, memberRes, roleRes] = await Promise.all([
                 getDepartmentsAction({ organizationId: orgId, pageSize: 100 }),
                 getUsersAction({ organizationId: orgId, pageSize: 100 }),
@@ -112,7 +110,7 @@ export default function Dashboard() {
 
     if (isLoading) {
         return (
-            <div className='min-h-screen bg-[#F9FAFB] flex items-center justify-center'>
+            <div className='min-h-screen bg-[#F9FAFB] flex items-center justify-center p-4'>
                 <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
             </div>
         );
@@ -120,43 +118,60 @@ export default function Dashboard() {
 
     return (
         <DashboardDataContext.Provider value={{ ...dashboardData, isLoading, refresh: fetchAllDashboardData }}>
-            <div className='min-h-screen bg-[#F9FAFB] p-6 md:p-8 flex flex-col items-center'>
+            {/* 
+               WIDESCREEN EXPANSION FIXES:
+               - Changed items-center to items-stretch so the contents pull out to the screen edges.
+               - Used responsive horizontal paddings (px-*) to keep it clean but maximized.
+            */}
+            <div className='min-h-screen bg-[#F9FAFB] px-4 py-6 sm:p-6 md:p-8 xl:px-12 2xl:px-16 w-full flex flex-col items-stretch overflow-x-hidden'>
                 <CreateOrganizationModal 
                     isOpen={isOrgModalOpen} 
                     onClose={() => setIsOrgModalOpen(false)} 
                 />
 
-                <div className='w-full max-w-[1350px] space-y-8'>
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                        <div id='dashboard' className="flex-1">
+                {/* 
+                   THE FILL FIX: 
+                   - Removed max-w-7xl and max-w-[1440px]. Replaced with w-full.
+                   - Added xl:gap-8 and 2xl:gap-10 to expand vertical grid spacing on huge panels.
+                */}
+                <div className='w-full space-y-6 md:space-y-8 xl:space-y-10 2xl:space-y-12'>
+                    
+                    {/* Header wraps flawlessly at absolute width */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-100 pb-4 xl:pb-6">
+                        <div id='dashboard' className="w-full sm:flex-1">
                             <DashboardHeader />
                         </div>
                         
-                        <div className="flex-shrink-0">
+                        <div className="w-full sm:w-auto flex-shrink-0">
                             <button 
                                 onClick={() => setIsOrgModalOpen(true)}
-                                className="flex items-center gap-2 px-8 py-4 bg-black text-white rounded-2xl font-black hover:bg-gray-800 transition-all shadow-xl active:scale-95 text-xs uppercase tracking-widest"
+                                className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 sm:px-8 py-3.5 sm:py-4 bg-black text-white rounded-2xl font-black hover:bg-gray-800 transition-all shadow-xl active:scale-95 text-xs uppercase tracking-widest"
                             >
-                                <Plus size={18} strokeWidth={3} />
+                                <Plus size={16} strokeWidth={3} />
                                 Create Organisation
                             </button>
                         </div>
                     </div>
 
-                    <div id='dashboard_overview'>
+                    <div id='dashboard_overview' className="w-full">
                         <OverviewSection />
                     </div>
 
-                    <div className='grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-6 items-stretch'>
-                        <div id='dashboard_teamlead'>
+                    {/* 
+                       WIDESCREEN SIDE-BY-SIDE SPLIT:
+                       - On massive screens (2xl:), we utilize a wider 2fr to 1fr or 2.2fr to 1fr grid system. 
+                       - This keeps the Team Activity Feed on the right from getting awkwardly wide, while letting the Team Leads Overview claim the lions share of the ultra-wide space.
+                    */}
+                    <div className='grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] xl:grid-cols-[1.8fr_1fr] 2xl:grid-cols-[2.2fr_1fr] gap-6 xl:gap-8 2xl:gap-10 items-start lg:items-stretch w-full'>
+                        <div id='dashboard_teamlead' className="w-full overflow-hidden">
                             <TeamLeadsOverview />
                         </div>
-                        <div id='dashboard_teamactivity'>
+                        <div id='dashboard_teamactivity' className="w-full overflow-hidden">
                             <TeamActivityFeed />
                         </div>
                     </div>
 
-                    <div id='dashboard_performance'>
+                    <div id='dashboard_performance' className="w-full">
                         <DepartmentMetrics />
                     </div>
                 </div>

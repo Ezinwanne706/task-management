@@ -92,9 +92,14 @@ export default function MembersSection({
       })
       .map(u => {
         const dept = departments.find(d => d.id === u.departmentId);
+        const deptLabel = dept ? (dept.name || dept.departmentName) : "General";
+        const typeLabel = (u as any).userType || (u as any).role || "";
+        
         return {
           ...u,
-          deptName: dept ? (dept.name || dept.departmentName) : "General"
+          deptName: deptLabel,
+          userType: typeLabel,
+          suggestionDisplay: typeLabel ? `${typeLabel} • ${deptLabel}` : deptLabel
         };
       });
   }, [systemUsers, projectMembers, departments, currentProject]);
@@ -105,19 +110,26 @@ export default function MembersSection({
       
       let fullName = "Unknown Member";
       let deptName = "General";
+      let userType = "";
       let avatarUrl = "/Profile.svg";
 
       if (userMatch) {
         fullName = `${userMatch.firstName} ${userMatch.lastName}`.trim();
         const deptMatch = departments.find(d => d.id === userMatch.departmentId);
         if (deptMatch) deptName = deptMatch.name || deptMatch.departmentName;
+        
+        // Extract dynamically matching userType/Role variant patterns from the User record data payload
+        userType = (userMatch as any).userType || (userMatch as any).role || "";
         avatarUrl = userMatch.avatarUrl || "/Profile.svg";
       }
+
+      // Combine metadata fields into a readable structural secondary description block
+      const roleLabel = userType ? `${userType} • ${deptName}` : deptName;
 
       return {
         id: m.userId, 
         name: fullName,
-        role: deptName,
+        role: roleLabel,
         avatar: avatarUrl,
       };
     });
@@ -144,7 +156,7 @@ export default function MembersSection({
     try {
       const response = await addMember(projectId, { userIds: [matchedUser.id] }) as any;
       if (response.status || response.success) {
-        toast.success(`Member added`);
+        // toast.success(`Member added`);
         setUserInput("");
         setIsAdding(false);
         await loadProjectMembers();
@@ -214,7 +226,7 @@ export default function MembersSection({
                 <option 
                   key={u.id} 
                   value={`${u.firstName} ${u.lastName}`} 
-                  label={`${u.deptName}`} 
+                  label={u.suggestionDisplay} 
                 />
               ))}
             </datalist>

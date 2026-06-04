@@ -120,7 +120,6 @@ export default function MyTasksPage() {
             if (result.success) {
                 const rawTasks = result.data.tasks || result.data || [];
 
-                // Normalization: Ensure isCompleted is true if taskStatus is COMPLETED
                 const normalizedTasks = rawTasks.map((t: any) => ({
                     ...t,
                     isCompleted: t.taskStatus === "COMPLETED"
@@ -220,7 +219,6 @@ export default function MyTasksPage() {
                 taskPriority: (data.taskPriority as string) === "MID" ? "MEDIUM" : data.taskPriority,
                 assigneeIds: isPersonal ? [] : (data.assigneeIds?.length ? data.assigneeIds : [verifiedUserId]),
                 projectId: isPersonal ? null : data.projectId,
-                // Sync boolean with status string for the API call
                 isCompleted: data.taskStatus === "COMPLETED"
             };
 
@@ -279,21 +277,24 @@ export default function MyTasksPage() {
     };
 
     const tasksCreated = tasks.length;
-    // Updated metrics to ensure we count strictly by taskStatus string or synced boolean
     const completedCount = tasks.filter((t) => t?.taskStatus === "COMPLETED").length;
     const overdueCount = tasks.filter((t) => t?.overdue === true && t?.taskStatus !== "COMPLETED").length;
     const progressPercentage = tasksCreated > 0 ? Math.round((completedCount / tasksCreated) * 100) : 0;
 
     if (authLoading || (isLoading && !verifiedUserId)) {
         return (
-            <div className="flex-1 flex items-center justify-center h-screen">
+            <div className="flex-1 flex items-center justify-center h-screen bg-[#F9FAFB]">
                 <Loader2 className="w-10 h-10 animate-spin text-blue-600" />
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen bg-gray-50 flex flex-col lg:flex-row overflow-hidden">
+        /* 
+           FIX: Allowed parent panel wrapper to fill space via items-stretch 
+           while maintaining clean padding offsets on extra wide layouts
+        */
+        <div className="min-h-screen bg-gray-50 flex flex-col lg:flex-row items-stretch w-full overflow-x-hidden">
             <CreateNewTask
                 isOpen={isModalOpen}
                 taskType={(editingTask?.taskType as "PERSONAL" | "PROJECT") || "PERSONAL"}
@@ -313,16 +314,22 @@ export default function MyTasksPage() {
                 isLoading={!!isProcessingId}
             />
 
-            <div className="flex-1 flex flex-col min-w-0 overflow-y-auto h-screen">
-                <header className="px-8 py-6">
-                    <div className="max-w-7xl mx-auto space-y-6">
+            {/* 
+               FIX: Container changed to flex-1 items-stretch and given matching
+               fluid responsive grid alignment bounds (px-4 py-6 sm:p-6 md:p-8 xl:px-12 2xl:px-16)
+            */}
+            <div className="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto items-stretch">
+                
+                {/* FIX: Stripped max-w-7xl constraint entirely and substituted clean width bounds */}
+                <header className="w-full px-4 pt-6 sm:px-6 md:px-8 xl:px-12 2xl:px-16 pb-4">
+                    <div className="w-full space-y-6">
                         <div className="flex items-center gap-3">
                             <Image src="/Group.svg" alt="Logo" width={32} height={32} />
-                            <h1 className="text-2xl font-bold text-gray-800">My Tasks</h1>
+                            <h1 className="text-2xl md:text-[28px] font-bold text-gray-800 tracking-tight">My Tasks</h1>
                         </div>
 
-                        <div className="flex justify-between items-center">
-                            <nav className="flex gap-6">
+                        <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4">
+                            <nav className="flex gap-6 border-b border-gray-100 sm:border-none">
                                 {["all", "personal", "project"].map((type) => (
                                     <button
                                         key={type}
@@ -335,7 +342,7 @@ export default function MyTasksPage() {
                                 ))}
                             </nav>
 
-                            <div className="flex gap-3 relative">
+                            <div className="flex items-center justify-end gap-3 relative">
                                 <button
                                     onClick={() => setIsFilterDropdownOpen(!isFilterDropdownOpen)}
                                     className={`inline-flex items-center gap-2 bg-white px-4 py-2 rounded-xl text-sm font-bold border shadow-sm transition-all ${isFilterDropdownOpen ? 'border-blue-500 ring-2 ring-blue-50' : 'border-gray-100'}`}
@@ -381,7 +388,7 @@ export default function MyTasksPage() {
                                     </div>
                                 )}
 
-                                <button onClick={() => { setEditingTask(null); setIsModalOpen(true); }} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold bg-black text-white">
+                                <button onClick={() => { setEditingTask(null); setIsModalOpen(true); }} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold bg-black text-white hover:bg-gray-800 transition-colors">
                                     <Plus size={16} /> New Task
                                 </button>
                             </div>
@@ -389,14 +396,15 @@ export default function MyTasksPage() {
                     </div>
                 </header>
 
-                <main className="max-w-7xl mx-auto w-full p-8 flex-1">
+                {/* FIX: Removed max-w-7xl from main panel and mapped alignment boundaries exactly to header */}
+                <main className="w-full px-4 py-6 sm:px-6 md:px-8 xl:px-12 2xl:px-16 flex-1">
                     {isLoading && tasks.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center py-20">
+                        <div className="w-full flex flex-col items-center justify-center py-20 bg-white border border-gray-100 rounded-2xl shadow-sm">
                             <Loader2 className="w-10 h-10 animate-spin text-blue-600 mb-4" />
                             <p className="text-gray-500 font-medium">Loading tasks...</p>
                         </div>
                     ) : hydratedTasks.length > 0 ? (
-                        <div className="space-y-6">
+                        <div className="space-y-6 w-full">
                             <TaskTable
                                 title="This Week's To-Do"
                                 count={totalThisWeekCount}
@@ -427,7 +435,7 @@ export default function MyTasksPage() {
                             />
 
                             {totalPages > 1 && (
-                                <div className="flex items-center justify-center gap-6 mt-10 py-4 border-t border-gray-100">
+                                <div className="flex items-center justify-center gap-6 mt-10 py-4 border-t border-gray-100 w-full">
                                     <button
                                         onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                                         disabled={currentPage === 1}
@@ -452,11 +460,11 @@ export default function MyTasksPage() {
                             )}
                         </div>
                     ) : (
-                        <div className="flex-1 flex flex-col items-center justify-center py-20">
+                        <div className="w-full flex flex-col items-center justify-center py-20 bg-white border border-gray-100 rounded-2xl shadow-sm">
                             <Image src="/not-found.svg" alt="No tasks" width={280} height={280} />
                             <h3 className="text-xl font-bold text-gray-800 mt-4">You don’t have any tasks yet</h3>
-                            <p>Your tasks will appear here once you create them</p>
-                            <button onClick={() => { setEditingTask(null); setIsModalOpen(true); }} className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-black text-white shadow-lg hover:bg-gray-800 transition-all active:scale-95">
+                            <p className="text-gray-500 text-sm mt-1">Your tasks will appear here once you create them</p>
+                            <button onClick={() => { setEditingTask(null); setIsModalOpen(true); }} className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-black text-white shadow-lg hover:bg-gray-800 transition-all active:scale-95 text-sm">
                                 <Plus size={18} /> Create Task
                             </button>
                         </div>
@@ -464,7 +472,8 @@ export default function MyTasksPage() {
                 </main>
             </div>
 
-            <div className="w-80 shrink-0 bg-white border-l border-gray-100">
+            {/* FIX: Extended width to 96 (w-96) on ultra-wides to properly balance massive content row layout spans */}
+            <div className="hidden md:block w-80 xl:w-92 2xl:w-96 shrink-0 bg-white border-l border-gray-100 h-screen">
                 <TaskSidebar tasksCreated={tasksCreated} overdueTasks={overdueCount} completedTasks={completedCount} progressPercentage={progressPercentage} />
             </div>
         </div>
