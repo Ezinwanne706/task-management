@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-/* eslint-disable react/no-unescaped-entities */
+ 
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -53,8 +53,19 @@ export default function ResetPasswordForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    // Validation
     if (!otp || otp.length !== 6) {
       setError('Please enter a valid 6-digit verification code');
+      return;
+    }
+
+    if (!newPassword) {
+      setError('Please enter a new password');
+      return;
+    }
+
+    if (!confirmPassword) {
+      setError('Please confirm your password');
       return;
     }
 
@@ -73,7 +84,8 @@ export default function ResetPasswordForm() {
     setError('');
 
     try {
-      const response = await resetPassword(email, newPassword, otp);
+      // FIXED: Pass confirmPassword as third parameter
+      const response = await resetPassword(email, newPassword, confirmPassword, otp);
 
       if (response.status) {
         setSuccess(true);
@@ -121,7 +133,7 @@ export default function ResetPasswordForm() {
   if (success) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white p-6">
-        <div className="w-full max-w-[440px] flex flex-col items-center text-center">
+        <div className="w-full max-w-110 flex flex-col items-center text-center">
           <div className="mb-6 p-4 bg-green-100 rounded-full w-20 h-20 mx-auto flex items-center justify-center">
             <CheckCircle2 className="text-green-600" size={40} />
           </div>
@@ -141,7 +153,7 @@ export default function ResetPasswordForm() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-white p-6">
-      <div className="w-full max-w-[440px] flex flex-col items-center animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="w-full max-w-110 flex flex-col items-center animate-in fade-in slide-in-from-bottom-4 duration-700">
         {/* Logo */}
         <div className="mb-8 p-3 bg-gray-900 rounded-xl shadow-lg">
           <Image src="/Protrack.svg" alt="ProTrack Logo" width={32} height={32} priority />
@@ -173,7 +185,7 @@ export default function ResetPasswordForm() {
 
         {error && (
           <div className="w-full mb-4 p-4 bg-red-50 border border-red-100 rounded-xl flex items-start gap-2 text-red-600 text-sm">
-            <AlertCircle size={16} className="mt-0.5 flex-shrink-0" />
+            <AlertCircle size={16} className="mt-0.5 shrink-0" />
             <span>{error}</span>
           </div>
         )}
