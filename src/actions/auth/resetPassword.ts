@@ -9,6 +9,7 @@ import {
 export interface ResetPasswordPayload {
 	email: string;
 	newPassword: string;
+	confirmPassword: string;  // ADDED: confirmPassword field
 	token: string;
 	ipAddress?: string;
 	deviceDetails?: string;
@@ -25,6 +26,7 @@ export interface ResetPasswordResponse {
 export const resetPassword = async (
 	email: string,
 	newPassword: string,
+	confirmPassword: string,
 	token: string,
 ): Promise<ResetPasswordResponse> => {
 	try {
@@ -34,6 +36,12 @@ export const resetPassword = async (
 		}
 		if (!newPassword) {
 			throw new Error('New password is required');
+		}
+		if (!confirmPassword) {
+			throw new Error('Confirm password is required');
+		}
+		if (newPassword !== confirmPassword) {
+			throw new Error('Passwords do not match');
 		}
 		if (!token || token.length !== 6) {
 			throw new Error('Please enter a valid 6-digit OTP');
@@ -55,6 +63,7 @@ export const resetPassword = async (
 		const payload: ResetPasswordPayload = {
 			email,
 			newPassword,
+			confirmPassword,
 			token,
 			ipAddress: ipAddress || '0.0.0.0',
 			deviceDetails: deviceDetails.platform || 'web',
@@ -66,6 +75,7 @@ export const resetPassword = async (
 		console.log('🔐 Reset Password Payload:', {
 			...payload,
 			newPassword: '********',
+			confirmPassword: '********',
 			token: '******',
 		});
 
@@ -77,7 +87,6 @@ export const resetPassword = async (
 		}
 
 		const endpoint = `${BASE_URL}/api/v1/Authentication/reset-password`;
-		// console.log('📍 Endpoint:', endpoint);
 
 		// Use fetchData - public endpoint
 		const response = await fetchData<ResetPasswordResponse>(endpoint, {
@@ -89,11 +98,8 @@ export const resetPassword = async (
 			throw new Error('No response received from server');
 		}
 
-		// console.log('✅ Password reset successful');
 		return response;
 	} catch (error: any) {
-		// console.error('❌ Reset password error:', error);
-
 		if (error.message?.includes('OTP') || error.message?.includes('token')) {
 			throw new Error('Invalid or expired verification code');
 		}
