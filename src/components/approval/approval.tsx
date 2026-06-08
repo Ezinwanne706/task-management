@@ -56,32 +56,31 @@ const ApprovalPage = () => {
     reason: '',
   });
 
-  // Reset pagination page to 1 on search queries or tab view toggles
   useEffect(() => {
     setCurrentPage(1);
   }, [activeTab, searchTerm]);
 
   // Background sync for the "My Approvals" count indicator badge
-  useEffect(() => {
-    if (!ORGANIZATION_ID || !CURRENT_USER_ID) return;
+  // useEffect(() => {
+  //   if (!ORGANIZATION_ID || !CURRENT_USER_ID) return;
 
-    const fetchMyCountOnly = async () => {
-      try {
-        const res = await getProjectsAction({
-          organizationId: ORGANIZATION_ID,
-          approverId: CURRENT_USER_ID,
-          pageSize: 1, // Minimize payload footprint since we just need the metadata total
-        });
-        if (res.success) {
-          setMyCount(res.total || 0);
-        }
-      } catch (err) {
-        console.error("Error fetching background tab counts:", err);
-      }
-    };
+  //   const fetchMyCountOnly = async () => {
+  //     try {
+  //       const res = await getProjectsAction({
+  //         organizationId: ORGANIZATION_ID,
+  //         approverId: CURRENT_USER_ID,
+  //         pageSize: 1, 
+  //       });
+  //       if (res.success) {
+  //         setMyCount(res.total || 0);
+  //       }
+  //     } catch (err) {
+  //       console.error("Error fetching background tab counts:", err);
+  //     }
+  //   };
 
-    fetchMyCountOnly();
-  }, [ORGANIZATION_ID, CURRENT_USER_ID, approvals]); // Updates if approvals alter status
+  //   fetchMyCountOnly();
+  // }, [ORGANIZATION_ID, CURRENT_USER_ID, approvals]); // Updates if approvals alter status
 
   const fetchData = useCallback(async () => {
     if (!ORGANIZATION_ID) return;
@@ -271,7 +270,7 @@ const ApprovalPage = () => {
           </span>
           {activeTab === 'all' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-blue-600" />}
         </button>
-        <button 
+        {/* <button 
           onClick={() => setActiveTab('my')} 
           className={`pb-3 text-sm font-bold relative transition-colors flex items-center gap-2 ${activeTab === 'my' ? 'text-blue-600' : 'text-gray-500 hover:text-gray-700'}`}
         >
@@ -280,7 +279,7 @@ const ApprovalPage = () => {
             {myCount}
           </span>
           {activeTab === 'my' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-blue-600" />}
-        </button>
+        </button> */}
       </div>
 
       <div className="bg-white rounded-xl shadow-sm p-6 min-h-[400px] flex flex-col justify-between">

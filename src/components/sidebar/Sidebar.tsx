@@ -31,91 +31,91 @@ const bottomItems: NavigationItem[] = [
     { name: 'Logout', icon: '/Logout-5.svg', href: '/dashboard/logout' },
 ];
 
-const CreateNewSection = memo(({ 
-    isMobile, 
-    collapsed, 
-    onNewTaskClick,
-    onNewProjectClick,
-    onCreateDeptClick,
-    onItemClick 
-}: { 
-    isMobile: boolean; 
-    collapsed: boolean;
-    onNewTaskClick: () => void;
-    onNewProjectClick: () => void;
-    onCreateDeptClick: () => void;
-    onItemClick?: () => void;
-}) => {
-    const [isHovered, setIsHovered] = useState(false);
-    const showFull = isMobile || !collapsed;
+// const CreateNewSection = memo(({ 
+//     isMobile, 
+//     collapsed, 
+//     onNewTaskClick,
+//     onNewProjectClick,
+//     onCreateDeptClick,
+//     onItemClick 
+// }: { 
+//     isMobile: boolean; 
+//     collapsed: boolean;
+//     onNewTaskClick: () => void;
+//     onNewProjectClick: () => void;
+//     onCreateDeptClick: () => void;
+//     onItemClick?: () => void;
+// }) => {
+//     const [isHovered, setIsHovered] = useState(false);
+//     const showFull = isMobile || !collapsed;
 
-    const handleTaskClick = () => {
-        onNewTaskClick();
-        onItemClick?.();
-    };
+//     const handleTaskClick = () => {
+//         onNewTaskClick();
+//         onItemClick?.();
+//     };
 
-    const handleProjectClick = () => {
-        onNewProjectClick();
-        onItemClick?.();
-    };
+//     const handleProjectClick = () => {
+//         onNewProjectClick();
+//         onItemClick?.();
+//     };
 
-    const handleDeptClick = () => {
-        onCreateDeptClick();
-        onItemClick?.();
-    };
+//     const handleDeptClick = () => {
+//         onCreateDeptClick();
+//         onItemClick?.();
+//     };
 
-    return (
-        <div 
-            className="mb-4"
-            onMouseEnter={() => !isMobile && setIsHovered(true)}
-            onMouseLeave={() => !isMobile && setIsHovered(false)}
-        >
-            <div
-                className={cn(
-                    'flex items-center transition-all duration-200 shadow-sm cursor-pointer select-none border-2 border-gray-100',
-                    'bg-white text-black hover:bg-gray-50',
-                    showFull ? 'justify-between px-4 py-3.5 rounded-xl' : 'justify-center p-3.5 rounded-xl'
-                )}
-            >
-                {showFull && <span className="text-sm font-semibold tracking-tight">Create New</span>} 
-                <Plus className={cn("w-5 h-5 stroke-[2.5px] text-white bg-black rounded-md p-0.5", !showFull && "mx-auto")} />
-            </div>
+//     return (
+//         <div 
+//             className="mb-4"
+//             onMouseEnter={() => !isMobile && setIsHovered(true)}
+//             onMouseLeave={() => !isMobile && setIsHovered(false)}
+//         >
+//             <div
+//                 className={cn(
+//                     'flex items-center transition-all duration-200 shadow-sm cursor-pointer select-none border-2 border-gray-100',
+//                     'bg-white text-black hover:bg-gray-50',
+//                     showFull ? 'justify-between px-4 py-3.5 rounded-xl' : 'justify-center p-3.5 rounded-xl'
+//                 )}
+//             >
+//                 {showFull && <span className="text-sm font-semibold tracking-tight">Create New</span>} 
+//                 <Plus className={cn("w-5 h-5 stroke-[2.5px] text-white bg-black rounded-md p-0.5", !showFull && "mx-auto")} />
+//             </div>
 
-            {showFull && (
-                <div className={cn(
-                    'transition-all duration-300 ease-in-out overflow-hidden',
-                    (isMobile || isHovered) ? 'max-h-48 opacity-100 mt-2' : 'max-h-0 opacity-0 mt-0'
-                )}>
-                    <div className="bg-white border border-gray-100 rounded-2xl shadow-sm py-2">
-                        <button 
-                            onClick={handleTaskClick}
-                            className="w-full flex items-center gap-3 px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-                        >
-                            <Image src='/Document Add-2.svg' alt='Task' width={16} height={16} priority />
-                            Task
-                        </button>
-                        <button 
-                            onClick={handleProjectClick}
-                            className="w-full flex items-center gap-3 px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-                        >
-                            <Image src='/Folder copy.svg' alt='Project' width={16} height={16} priority />
-                            Project
-                        </button>
-                        <button 
-                            onClick={handleDeptClick}
-                            className="w-full flex items-center gap-3 px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-                        >
-                            <Image src='/Ferris Wheel-2.svg' alt='Department' width={16} height={16} priority />
-                            Department
-                        </button>
-                    </div>
-                </div>
-            )}
-        </div>
-    );
-});
+//             {showFull && (
+//                 <div className={cn(
+//                     'transition-all duration-300 ease-in-out overflow-hidden',
+//                     (isMobile || isHovered) ? 'max-h-48 opacity-100 mt-2' : 'max-h-0 opacity-0 mt-0'
+//                 )}>
+//                     <div className="bg-white border border-gray-100 rounded-2xl shadow-sm py-2">
+//                         <button 
+//                             onClick={handleTaskClick}
+//                             className="w-full flex items-center gap-3 px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+//                         >
+//                             <Image src='/Document Add-2.svg' alt='Task' width={16} height={16} priority />
+//                             Task
+//                         </button>
+//                         <button 
+//                             onClick={handleProjectClick}
+//                             className="w-full flex items-center gap-3 px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+//                         >
+//                             <Image src='/Folder copy.svg' alt='Project' width={16} height={16} priority />
+//                             Project
+//                         </button>
+//                         <button 
+//                             onClick={handleDeptClick}
+//                             className="w-full flex items-center gap-3 px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+//                         >
+//                             <Image src='/Ferris Wheel-2.svg' alt='Department' width={16} height={16} priority />
+//                             Department
+//                         </button>
+//                     </div>
+//                 </div>
+//             )}
+//         </div>
+//     );
+// });
 
-CreateNewSection.displayName = 'CreateNewSection';
+// CreateNewSection.displayName = 'CreateNewSection';
 
 export default function Sidebar() {
     const pathname = usePathname();
@@ -228,13 +228,13 @@ export default function Sidebar() {
                 </div>
 
                 <nav className='flex-1 px-4 py-6 space-y-2 overflow-y-auto'>
-                    <CreateNewSection 
+                    {/* <CreateNewSection 
                         isMobile={false} 
                         collapsed={collapsed} 
                         onNewTaskClick={handleNewTaskRoute}
                         onNewProjectClick={handleNewProjectRoute}
                         onCreateDeptClick={handleCreateDeptRoute}
-                    />
+                    /> */}
 
                     {navigationItems.map((item) => (
                         <Link 
@@ -309,14 +309,14 @@ export default function Sidebar() {
                     </div>
                     
                     <nav className='flex-1 px-4 py-6 overflow-y-auto'>
-                        <CreateNewSection 
+                        {/* <CreateNewSection 
                             isMobile={true} 
                             collapsed={false} 
                             onNewTaskClick={handleNewTaskRoute} 
                             onNewProjectClick={handleNewProjectRoute}
                             onCreateDeptClick={handleCreateDeptRoute}
                             onItemClick={handleLinkClick}
-                        />
+                        /> */}
                         
                         <div className='space-y-1'>
                             {navigationItems.map((item) => (
