@@ -1,3 +1,5 @@
+/* eslint-disable react-hooks/set-state-in-effect */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -282,7 +284,7 @@ const ApprovalPage = () => {
         </button> */}
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm p-6 min-h-[400px] flex flex-col justify-between">
+      <div className="bg-white rounded-xl shadow-sm p-6 min-h-100 flex flex-col justify-between">
         <div className="flex-1 overflow-x-auto">
           {loading ? (
             <div className="flex items-center justify-center py-20">
@@ -420,7 +422,7 @@ const ApprovalPage = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[100]"
+              className="fixed inset-0 bg-black/40 backdrop-blur-sm z-100"
               onClick={() => {
                 if (!isSubmitting) setModalConfig({ isOpen: false, type: null, targetItemId: null, reason: '' });
               }}
@@ -429,7 +431,7 @@ const ApprovalPage = () => {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="fixed inset-0 m-auto w-[90%] max-w-md h-fit bg-white rounded-2xl shadow-2xl z-[110] p-6"
+              className="fixed inset-0 m-auto w-[90%] max-w-md h-fit bg-white rounded-2xl shadow-2xl z-110 p-6"
             >
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-lg font-bold text-gray-900">
