@@ -5,6 +5,7 @@ import { useRoles } from './useRoles';
 import { RoleTable } from './RoleTable';
 import { RoleForm } from './RoleForm';
 import { DeleteConfirmModal } from './DeleteConfirmModal';
+import toast from 'react-hot-toast';
 
 const RoleManagement = () => {
 	const {
@@ -57,6 +58,43 @@ const RoleManagement = () => {
 		setView('table');
 	};
 
+	// FIXED: Handle form submission with proper flow
+	const handleFormSubmit = async (e: React.FormEvent) => {
+		e.preventDefault();
+
+		// Validation
+		if (!name.trim()) {
+			toast.error('Please enter a role name');
+			return;
+		}
+
+		if (selectedPermissions.length === 0) {
+			toast.error('Please select at least one permission for the role');
+			return;
+		}
+
+		if (editingRoleId) {
+			// Editing existing role
+			await handleSaveRole(e);
+
+			// After role name update, update permissions if needed
+			const permissionsMap = Object.fromEntries(
+				selectedPermissions.map((p) => [p, true]),
+			);
+			await handleUpdatePermissions({
+				permissions: permissionsMap,
+			});
+
+			toast.success('Role updated successfully');
+		} else {
+			// Creating new role - handleSaveRole already creates the role
+			await handleSaveRole(e);
+		}
+
+		resetForm();
+		setView('table');
+	};
+
 	if (view === 'form') {
 		return (
 			<RoleForm
@@ -68,24 +106,7 @@ const RoleManagement = () => {
 				onNameChange={setName}
 				onTogglePermission={togglePermission}
 				onToggleAllInCategory={toggleAllInCategory}
-				onSubmit={async (e) => {
-					e.preventDefault();
-
-					const permissionsMap = Object.fromEntries(
-						selectedPermissions.map((p) => [p, true]),
-					);
-
-					await handleSaveRole(e);
-
-					if (editingRoleId) {
-						await handleUpdatePermissions({
-							permissions: permissionsMap,
-						});
-					}
-
-					resetForm();
-					setView('table');
-				}}
+				onSubmit={handleFormSubmit}
 				onBack={handleBack}
 				onToggleEditable={() => setIsEditable(!isEditable)}
 			/>

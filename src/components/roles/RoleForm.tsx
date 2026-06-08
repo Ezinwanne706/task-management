@@ -12,6 +12,7 @@ import {
 	Square,
 } from "lucide-react";
 import { PERMISSIONS, PERMISSION_CATEGORIES } from "./constants";
+import { toast } from "react-hot-toast";
 
 interface RoleFormProps {
 	editingRoleId: string | null;
@@ -21,7 +22,7 @@ interface RoleFormProps {
 	isSaving: boolean;
 	onNameChange: (name: string) => void;
 	onTogglePermission: (permissionId: string) => void;
-	onToggleAllInCategory: (category: string) => void;     // ← New Prop
+	onToggleAllInCategory: (category: string) => void;
 	onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
 	onBack: () => void;
 	onToggleEditable: () => void;
@@ -40,6 +41,26 @@ export const RoleForm: React.FC<RoleFormProps> = ({
 	onBack,
 	onToggleEditable,
 }) => {
+	// Validation function before submission
+	const handleSubmitWithValidation = (e: React.FormEvent<HTMLFormElement>) => {
+		e.preventDefault();
+		
+		// Check if role name is provided
+		if (!name.trim()) {
+			toast.error("Please enter a role name");
+			return;
+		}
+		
+		// Check if at least one permission is selected
+		if (selectedPermissions.length === 0) {
+			toast.error("Please select at least one permission for the role");
+			return;
+		}
+		
+		// If validation passes, call the parent onSubmit
+		onSubmit(e);
+	};
+
 	return (
 		<div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
 			<div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
@@ -75,7 +96,7 @@ export const RoleForm: React.FC<RoleFormProps> = ({
 				</p>
 			</div>
 
-			<form onSubmit={onSubmit} className="space-y-6 sm:space-y-8">
+			<form onSubmit={handleSubmitWithValidation} className="space-y-6 sm:space-y-8">
 				{/* Role Title */}
 				<div className="bg-white p-4 sm:p-8 border border-gray-200 rounded-2xl sm:rounded-[2.5rem] shadow-sm">
 					<label className="block text-lg sm:text-xl font-bold text-gray-900 mb-4">
