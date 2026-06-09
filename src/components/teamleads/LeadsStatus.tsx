@@ -194,10 +194,10 @@ const LeadsStatus: React.FC = () => {
                 Invited Users
               </button>
             </div>
-            <div className="flex items-center gap-2 px-3 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-600">
+            {/* <div className="flex items-center gap-2 px-3 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-600">
               <Calendar className="w-4 h-4" />
               <span>This Week</span>
-            </div>
+            </div> */}
           </div>
         </div>
 
