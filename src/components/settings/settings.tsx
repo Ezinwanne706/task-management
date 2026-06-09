@@ -1,11 +1,9 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-/* eslint-disable react-hooks/set-state-in-effect */
 'use client';
 import { useState, useRef, useEffect } from 'react';
 import { User, Lock, Bell, Camera, Settings, Loader2 } from 'lucide-react';
 import ProfileForm from '@/components/settings/ProfileForm';
 import PasswordForm from '@/components/settings/PasswordForm';
-import NotificationForm from '@/components/settings/NotificationForm';
+// import NotificationForm from '@/components/settings/NotificationForm';
 import { useToast } from '@/components/ui/toast';
 import Cookies from 'js-cookie';
 
@@ -133,7 +131,7 @@ export default function SettingsComponent() {
   const menu = [
     { id: 'profile', label: 'Profile', icon: User },
     { id: 'security', label: 'Security', icon: Lock },
-    { id: 'notifications', label: 'Notifications', icon: Bell },
+    // { id: 'notifications', label: 'Notifications', icon: Bell },
   ];
 
   if (loading) {
@@ -230,7 +228,7 @@ export default function SettingsComponent() {
             }
           }} />}
           {tab === 'security' && <PasswordForm onSave={() => showToast('Password changed successfully!', 'success')} />}
-          {tab === 'notifications' && <NotificationForm onSave={(msg) => showToast(msg, 'info')} />}
+          {/* {tab === 'notifications' && <NotificationForm onSave={(msg) => showToast(msg, 'info')} />} */}
         </main>
       </div>
     </div>

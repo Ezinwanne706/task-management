@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import {
-  ListTodo, Plus, MoreVertical, Flag, Trash2, Edit2, Search, Loader2,
+  ListTodo, Plus, MoreVertical, Flag, Trash2, Edit2, Search, Loader2, AlertCircle,
 } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { isAfter, startOfDay } from "date-fns";
@@ -17,11 +17,56 @@ import { assignTaskAction } from "@/actions/tasks/assignTask";
 import { getMembers } from "@/actions/members/getMembers";
 import { getUsersAction, User } from "@/actions/users/getAllUsers";
 import { getTasksByUserAction } from "@/actions/tasks/getUserTasks";
-import { useUser } from "@/context/UserContext"; 
+import { useUser } from "@/context/UserContext";
+
+// --- Delete Modal Component ---
+function DeleteTaskModal({
+  isOpen,
+  onClose,
+  onConfirm,
+  isLoading,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  isLoading: boolean;
+}) {
+  if (!isOpen) return null;
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+      <div className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl animate-in fade-in zoom-in duration-200">
+        <div className="flex items-center justify-center w-12 h-12 mx-auto mb-4 bg-red-100 rounded-full">
+          <AlertCircle className="w-6 h-6 text-red-600" />
+        </div>
+        <h3 className="mb-2 text-xl font-bold text-center text-gray-900">Delete Task?</h3>
+        <p className="mb-6 text-sm text-center text-gray-500">
+          This action cannot be undone. This will permanently remove the task.
+        </p>
+        <div className="flex gap-3">
+          <button
+            onClick={onClose}
+            disabled={isLoading}
+            className="flex-1 px-4 py-2 text-sm font-bold text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={onConfirm}
+            disabled={isLoading}
+            className="flex-1 px-4 py-2 text-sm font-bold text-white bg-red-600 rounded-xl hover:bg-red-700 transition-colors flex items-center justify-center gap-2"
+          >
+            {isLoading && <Loader2 size={14} className="animate-spin" />}
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function TasksSection({ projectId }: { projectId: string }) {
   const { showToast } = useToast();
-  const { realUser } = useUser(); 
+  const { realUser } = useUser();
 
   const [tasks, setTasks] = useState<any[]>([]);
   const [systemUsers, setSystemUsers] = useState<User[]>([]);
@@ -33,11 +78,16 @@ export default function TasksSection({ projectId }: { projectId: string }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [showOnlyMyTasks, setShowOnlyMyTasks] = useState(false);
 
-  const currentUserId = realUser?.userId; 
+  // --- Delete Modal State ---
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const currentUserId = realUser?.userId;
 
   const loadData = useCallback(
     async (isSilent = false) => {
-      if (!projectId || !currentUserId) return; 
+      if (!projectId || !currentUserId) return;
       if (!isSilent) setIsLoading(true);
       try {
         const [usersRes, membersRes] = await Promise.all([
@@ -51,10 +101,10 @@ export default function TasksSection({ projectId }: { projectId: string }) {
         if (showOnlyMyTasks) {
           tasksRes = await getTasksByUserAction(currentUserId);
         } else {
-          tasksRes = await getTasksAction({ 
-            projectId, 
-            pageSize: 100, 
-            search: searchQuery 
+          tasksRes = await getTasksAction({
+            projectId,
+            pageSize: 100,
+            search: searchQuery,
           });
         }
 
@@ -95,8 +145,8 @@ export default function TasksSection({ projectId }: { projectId: string }) {
 
     return tasks.map((task) => {
       const assigneeId =
-        task.assigneeId || 
-        task.userId || 
+        task.assigneeId ||
+        task.userId ||
         task.assigneeIds?.[0] ||
         task.assignees?.[0]?.userId ||
         task.assignees?.[0]?.id;
@@ -107,8 +157,8 @@ export default function TasksSection({ projectId }: { projectId: string }) {
       if (showOnlyMyTasks) {
         owner = { name: "You", avatar: null };
       } else if (assigneeId) {
-        const match = projectMembers.find((m) => m.id === assigneeId) || 
-                      systemUsers.find((u) => u.id === assigneeId);
+        const match = projectMembers.find((m) => m.id === assigneeId) ||
+          systemUsers.find((u) => u.id === assigneeId);
         if (match) {
           owner = {
             name: 'name' in match ? match.name : `${match.firstName} ${match.lastName}`,
@@ -131,22 +181,20 @@ export default function TasksSection({ projectId }: { projectId: string }) {
   const handleFormSubmit = async (data: any) => {
     if (!currentUserId) return;
     try {
-      // Determine taskStatus from form data
       const currentStatus = data.taskStatus || "TO_DO";
-
       const payload: CreateTaskPayload = {
         title: data.title || data.task,
         description: data.description || " ",
         deadline: data.deadline,
         taskStatus: currentStatus,
-        isCompleted: currentStatus === "COMPLETED", 
+        isCompleted: currentStatus === "COMPLETED",
         taskPriority: data.taskPriority || "LOW",
         taskType: "PROJECT",
         projectId: projectId,
       };
 
-      const res: any = editingTask 
-        ? await updateTaskAction(editingTask.id, payload) 
+      const res: any = editingTask
+        ? await updateTaskAction(editingTask.id, payload)
         : await createTaskAction(payload);
 
       if (res?.success || res?.status) {
@@ -154,7 +202,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
         if (finalId && data.assigneeIds?.length > 0) {
           await assignTaskAction(finalId, { userIds: data.assigneeIds });
         }
-        
+
         showToast(editingTask ? "Task updated" : "Task created", "success");
         setIsModalOpen(false);
         setEditingTask(null);
@@ -162,6 +210,24 @@ export default function TasksSection({ projectId }: { projectId: string }) {
       }
     } catch (e) {
       showToast("Error saving task", "error");
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!taskToDelete) return;
+    setIsDeleting(true);
+    try {
+      const res = await deleteTaskAction(taskToDelete);
+      if (res?.message || res?.status) {
+        showToast("Task deleted", "success");
+        loadData(true);
+      }
+    } catch (error) {
+      showToast("Error deleting", "error");
+    } finally {
+      setIsDeleting(false);
+      setIsDeleteModalOpen(false);
+      setTaskToDelete(null);
     }
   };
 
@@ -182,19 +248,6 @@ export default function TasksSection({ projectId }: { projectId: string }) {
     }
   };
 
-  const handleDelete = async (taskId: string) => {
-    if (!confirm("Delete this task?")) return;
-    try {
-      const res = await deleteTaskAction(taskId);
-      if (res?.message || res?.status) {
-        showToast("Task deleted", "success");
-        loadData(true);
-      }
-    } catch (error) {
-      showToast("Error deleting", "error");
-    }
-  };
-
   const filteredTasks = useMemo(() => {
     return hydratedTasks.filter((task) =>
       task.title?.toLowerCase().includes(searchQuery.toLowerCase())
@@ -203,6 +256,13 @@ export default function TasksSection({ projectId }: { projectId: string }) {
 
   return (
     <div className="bg-white border border-gray-100 overflow-hidden rounded-xl">
+      <DeleteTaskModal
+        isOpen={isDeleteModalOpen}
+        onClose={() => setIsDeleteModalOpen(false)}
+        onConfirm={confirmDelete}
+        isLoading={isDeleting}
+      />
+
       <div className="p-6">
         <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
           <div className="flex items-center gap-3">
@@ -213,12 +273,12 @@ export default function TasksSection({ projectId }: { projectId: string }) {
           </div>
           <div className="flex items-center gap-3 w-full sm:w-auto">
             <div className="relative flex items-center">
-               <Search className="absolute left-3 text-gray-400" size={16} />
-               <input 
-                type="text" placeholder="Search..." 
+              <Search className="absolute left-3 text-gray-400" size={16} />
+              <input
+                type="text" placeholder="Search..."
                 className="pl-9 pr-4 py-2 border border-gray-200 rounded-lg text-sm outline-none w-48 focus:border-blue-500 transition-all"
                 value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
-               />
+              />
             </div>
             <button onClick={() => setIsModalOpen(true)} className="flex items-center gap-2 px-4 py-2 bg-[#1D2939] text-white rounded-lg text-sm font-semibold hover:bg-black transition-colors">
               <Plus size={18} /> New Task
@@ -246,7 +306,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
           </thead>
           <tbody className="bg-white">
             {isLoading ? (
-              <tr><td colSpan={6} className="py-10 text-center text-gray-400"><Loader2 className="animate-spin inline mr-2"/> Loading...</td></tr>
+              <tr><td colSpan={6} className="py-10 text-center text-gray-400"><Loader2 className="animate-spin inline mr-2" /> Loading...</td></tr>
             ) : filteredTasks.length > 0 ? (
               filteredTasks.map((task) => (
                 <tr key={task.id} className="hover:bg-gray-50 group border-b border-gray-50">
@@ -254,7 +314,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
                   <td className="py-4 px-4">
                     <div className="flex items-center gap-2">
                       <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold border border-white overflow-hidden ${task.owner.name === "Unassigned" ? "bg-gray-100 text-gray-400" : "bg-blue-100 text-blue-600"}`}>
-                        {task.owner.avatar ? <img src={task.owner.avatar} alt=""/> : (task.owner.name?.charAt(0) || "?")}
+                        {task.owner.avatar ? <img src={task.owner.avatar} alt="" /> : (task.owner.name?.charAt(0) || "?")}
                       </div>
                       <span className={`text-xs font-medium ${task.owner.name === "Unassigned" ? "text-gray-400 italic" : "text-gray-700"}`}>{task.owner.name}</span>
                     </div>
@@ -270,7 +330,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
                     </span>
                   </td>
                   <td className="py-4 px-4 text-xs font-medium text-gray-600">
-                     {task.deadline ? new Date(task.deadline).toLocaleDateString('en-GB') : '--/--/----'}
+                    {task.deadline ? new Date(task.deadline).toLocaleDateString('en-GB') : '--/--/----'}
                   </td>
                   <td className="py-4 px-6 text-right relative">
                     <button onClick={() => setOpenOptionsId(openOptionsId === task.id ? null : task.id)} className="p-1.5 text-gray-400 border border-gray-200 rounded-lg hover:bg-white hover:shadow-sm">
@@ -278,8 +338,17 @@ export default function TasksSection({ projectId }: { projectId: string }) {
                     </button>
                     {openOptionsId === task.id && (
                       <div className="absolute right-6 mt-1 w-36 bg-white border border-gray-100 rounded-lg shadow-xl z-50 py-1">
-                        <button onClick={() => { setEditingTask({...task, task: task.title}); setIsModalOpen(true); setOpenOptionsId(null); }} className="w-full px-4 py-2 text-xs font-bold text-left text-gray-700 hover:bg-gray-50 flex items-center gap-2"><Edit2 size={12}/> Edit</button>
-                        <button onClick={() => handleDelete(task.id)} className="w-full px-4 py-2 text-xs font-bold text-left text-red-600 hover:bg-red-50 flex items-center gap-2 border-t border-gray-50"><Trash2 size={12}/> Delete</button>
+                        <button onClick={() => { setEditingTask({ ...task, task: task.title }); setIsModalOpen(true); setOpenOptionsId(null); }} className="w-full px-4 py-2 text-xs font-bold text-left text-gray-700 hover:bg-gray-50 flex items-center gap-2"><Edit2 size={12} /> Edit</button>
+                        <button
+                          onClick={() => {
+                            setTaskToDelete(task.id);
+                            setIsDeleteModalOpen(true);
+                            setOpenOptionsId(null);
+                          }}
+                          className="w-full px-4 py-2 text-xs font-bold text-left text-red-600 hover:bg-red-50 flex items-center gap-2 border-t border-gray-50"
+                        >
+                          <Trash2 size={12} /> Delete
+                        </button>
                       </div>
                     )}
                   </td>
@@ -290,14 +359,14 @@ export default function TasksSection({ projectId }: { projectId: string }) {
                 <td colSpan={6} className="py-20 text-center">
                   <div className="flex flex-col items-center justify-center space-y-2">
                     <p className="text-m font-bold text-gray-900">
-                      {showOnlyMyTasks 
-                        ? "You have not been assigned any tasks on this project yet" 
+                      {showOnlyMyTasks
+                        ? "You have not been assigned any tasks on this project yet"
                         : "No Tasks On This Project Yet"}
                     </p>
                     {!showOnlyMyTasks && (
-                      <button 
+                      <button
                         onClick={() => setIsModalOpen(true)}
-                        className="text-white font-bold text-s  border rounded-lg bg-gray-800 hover:bg-black p-2"
+                        className="text-white font-bold text-s border rounded-lg bg-gray-800 hover:bg-black p-2"
                       >
                         + Create a new task
                       </button>

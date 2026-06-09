@@ -132,12 +132,14 @@ export default function CreateProject() {
 
                 const finalProjectData = {
                     ...response.data,
+                    id: response.data.id || '',
                     slug: finalSlug,
                     teamLeads: combinedUserIds, 
                     title: formData.title, 
                     projectPriority: payload.projectPriority, 
                     progress: 0, 
                     tasks: { completed: 0, total: 0, dueSoon: 0 },
+                    members: response.data.members || response.data.users || combinedUserIds.map(id => ({ id, userId: id })),
                 };
 
                 addProject(finalProjectData); 
@@ -170,7 +172,7 @@ export default function CreateProject() {
         <div className='min-h-screen bg-white'>
             <Toaster position="top-right" />
             <div className='flex flex-col lg:flex-row h-full min-h-screen'>
-                {/* Stepper Sidebar - Restored original Padding/BG */}
+                {/* Stepper Sidebar */}
                 <div className='lg:w-1/4 p-12 bg-white'>
                     <nav>
                         <ol className='space-y-0'>
@@ -195,7 +197,7 @@ export default function CreateProject() {
                     </nav>
                 </div>
 
-                {/* Content Area - Restored White BG and spacing */}
+                {/* Content Area */}
                 <div className='flex-1 p-12 overflow-y-auto'>
                     <div className='max-w-3xl mx-auto space-y-8'>
                         <div className='bg-white rounded-3xl'>
@@ -217,7 +219,7 @@ export default function CreateProject() {
                             )}
                         </div>
 
-                        {/* Actions - Restored original Button designs */}
+                        {/* Actions */}
                         <div className='flex justify-between pt-10 border-t border-gray-100'>
                             <button 
                                 onClick={() => currentStep > 1 && setCurrentStep(c => c - 1)} 

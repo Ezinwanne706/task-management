@@ -9,20 +9,16 @@ import React, {
   useRef,
 } from "react";
 import { getProjectsAction } from "@/actions/projects/getProject";
-import { getTasksAction } from "@/actions/tasks/getAllTask";
-import { getMembers } from "@/actions/members/getMembers";
-import { getUsersAction } from "@/actions/users/getAllUsers";
 import { useUser } from "@/context/UserContext";
 
-// --- Helper: Generate a URL-friendly slug ---
 const slugify = (text: string) => {
   return text
     .toString()
     .toLowerCase()
     .trim()
-    .replace(/\s+/g, '-')     // Replace spaces with -
-    .replace(/[^\w-]+/g, '')  // Remove all non-word chars
-    .replace(/--+/g, '-');    // Replace multiple - with single -
+    .replace(/\s+/g, '-')     
+    .replace(/[^\w-]+/g, '')  
+    .replace(/--+/g, '-');    
 };
 
 export interface Project {
@@ -31,7 +27,7 @@ export interface Project {
   description?: string;
   projectPriority: "HIGH" | "MEDIUM" | "LOW" | string;
   progress: number;
-  slug: string; // This will now hold the readable name
+  slug: string; 
   deadline?: string;
   tasks: {
     total: number;
@@ -40,6 +36,7 @@ export interface Project {
   };
   notifications?: number;
   teamLeads: string[];
+  members: any[];
   [key: string]: any;
 }
 
@@ -67,80 +64,49 @@ export const ProjectProvider = ({ children }: { children: React.ReactNode }) => 
     
     setLoading(true);
     try {
-      const [projectRes, usersRes] = await Promise.all([
-        getProjectsAction(
-          { 
-          organizationId: realUser.organizationId, 
-          pageSize: 100, 
-          currentPage: 1 
-        }
-        ),
-        getUsersAction({ pageSize: 100 }),
-      ]);
+      // One single network request to get the payload you provided
+      const projectRes = await getProjectsAction({ 
+        organizationId: realUser.organizationId, 
+        pageSize: 100, 
+        currentPage: 1 
+      });
 
-      const systemUsers = usersRes?.success ? usersRes.data : [];
+      // Handle both raw object response variations safely
+      const responseData = projectRes?.data?.projects || projectRes?.data;
 
-      if (projectRes?.success && Array.isArray(projectRes.data)) {
-        const enrichedProjects = await Promise.all(
-          projectRes.data.map(async (p: any) => {
-            let taskStats = { total: 0, completed: 0, dueSoon: 0 };
-            let progress = 0;
-            let membersList: string[] = [];
+      if (projectRes?.success && Array.isArray(responseData)) {
+        const optimizedProjects = responseData.map((p: any) => {
+          const projectTitle = p.title || "Untitled Project";
+          
+          // 1. Calculate task stats instantly from the pre-attached array
+          const rawTasks = Array.isArray(p.tasks) ? p.tasks : [];
+          const totalTasks = rawTasks.length;
+          const completedTasks = rawTasks.filter((t: any) => 
+            ["COMPLETED", "DONE"].includes(t?.taskStatus?.toUpperCase())
+          ).length;
 
-            try {
-              const [taskRes, membersRes] = await Promise.all([
-                getTasksAction({ projectId: p.id, pageSize: 100 }),
-                getMembers({ projectId: p.id, pageSize: 100 }),
-              ]);
+          // 2. Format member fallbacks for mapping displays
+          const rawMembers = Array.isArray(p.members) ? p.members : [];
 
-              const taskData: any = taskRes?.data;
-              const taskList = Array.isArray(taskData) 
-                ? taskData 
-                : (taskData?.tasks || []);
+          return {
+            ...p,
+            title: projectTitle,
+            slug: p.slug || `${slugify(projectTitle)}-${p.id.split('-').pop()?.toLowerCase()}`,
+            description: p.description || "",
+            deadline: p.deadline || p.dueDate || "",
+            progress: totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0,
+            tasks: {
+              total: totalTasks,
+              completed: completedTasks,
+              dueSoon: totalTasks - completedTasks
+            },
+            // Maintain compatibility with your ProjectCard UI loops
+            teamLeads: p.teamLeads || [],
+            members: rawMembers
+          };
+        });
 
-              if (Array.isArray(taskList)) {
-                const total = taskList.length;
-                const completed = taskList.filter((t: any) => 
-                  ["COMPLETED", "DONE"].includes(t?.taskStatus?.toUpperCase())
-                ).length;
-                
-                taskStats = { total, completed, dueSoon: total - completed };
-                progress = total > 0 ? Math.round((completed / total) * 100) : 0;
-              }
-
-              const memberData: any = membersRes?.data;
-              if (membersRes?.success && Array.isArray(memberData)) {
-                membersList = memberData
-                  .filter((m: any) => m !== null)
-                  .map((m: any) => {
-                    const userMatch = systemUsers.find((u: any) => u.id === m?.userId);
-                    if (userMatch) return `${userMatch.firstName} ${userMatch.lastName}`.trim();
-                    return m?.user?.firstName ? `${m.user.firstName} ${m.user.lastName}` : "Team Member";
-                  });
-              }
-            } catch (err) {
-              console.error(`Failed to enrich project ${p.id}`, err);
-            }
-
-            const projectTitle = p.title || p.projectTitle || "Untitled Project";
-
-            return {
-              ...p,
-              title: projectTitle,
-              /** * FIXED SLUG LOGIC: 
-               * Creates "get-monitors-9vcp" instead of the raw ID 
-               */
-              slug: p.slug || `${slugify(projectTitle)}-${p.id.split('-').pop()?.toLowerCase()}`,
-              description: p.description || "",
-              tasks: taskStats,
-              progress: progress || p.progress || 0,
-              teamLeads: membersList,
-              deadline: p.deadline || p.endDate || "",
-            };
-          })
-        );
-
-        setProjects(enrichedProjects);
+        setProjects(optimizedProjects);
         hasFetched.current = true;
       }
     } catch (error) {
