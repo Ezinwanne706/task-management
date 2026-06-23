@@ -15,6 +15,8 @@ export interface ProjectResponse {
   statusCode: number;
   message: string;
   data: {
+    users: any;
+    members: any;
     slug: string;
     id: string;
     title: string;

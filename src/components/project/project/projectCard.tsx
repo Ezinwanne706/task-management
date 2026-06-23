@@ -8,16 +8,17 @@ import type { Project } from '@/context/ProjectContext';
 
 interface ProjectCardProps {
     project: Project;
+    userDirectory?: Record<string, string>; // Receives cross-referenced name mappings
 }
 
-const ProjectCard = ({ project }: ProjectCardProps) => {
+const ProjectCard = ({ project, userDirectory = {} }: ProjectCardProps) => {
     const router = useRouter();
     const [isClient, setIsClient] = useState(false);
 
     useEffect(() => { setIsClient(true); }, []);
     if (!project) return null;
     
-    const { title, projectPriority, progress, slug, teamLeads = [], tasks, deadline, description, approvalStatus } = project;
+    const { title, projectPriority, progress, slug, members = [], tasks, deadline, description, approvalStatus } = project;
     
     const normalizedPriority = projectPriority 
         ? (projectPriority.charAt(0).toUpperCase() + projectPriority.slice(1).toLowerCase()) 
@@ -27,7 +28,6 @@ const ProjectCard = ({ project }: ProjectCardProps) => {
         ? (approvalStatus.charAt(0).toUpperCase() + approvalStatus.slice(1).toLowerCase()) 
         : 'Pending';
 
-    // Check if the card should be interactive
     const isClickable = approvalStatus?.toUpperCase() === 'APPROVED';
 
     const getPriorityStyles = (p: string) => {
@@ -46,20 +46,29 @@ const ProjectCard = ({ project }: ProjectCardProps) => {
         }
     };
     
-
     const getProgressColor = (val: number) => {
         if (val < 30) return '#EF4444'; 
         if (val < 80) return '#D97706'; 
         return '#16A34A';
     };
 
-    const getInitials = (name: string) => {
-        if (!name) return "?";
-        const parts = name.trim().split(' ');
-        if (parts.length >= 2) {
-            return (parts[0][0] + parts[1][0]).toUpperCase();
+    // Cross-references your system users list to extract genuine names & initials
+    const getUserDisplayDetails = (memberObj: any) => {
+        if (!memberObj) return { name: "Team Member", initials: "TM" };
+        
+        const userId = memberObj.userId || memberObj.id;
+        const matchedName = userDirectory[userId];
+
+        if (matchedName) {
+            const parts = matchedName.split(' ');
+            const initials = parts.length >= 2 
+                ? (parts[0][0] + parts[1][0]).toUpperCase() 
+                : matchedName[0].toUpperCase();
+            return { name: matchedName, initials };
         }
-        return name[0].toUpperCase();
+
+        // Fallback layout if name isn't found in master directory
+        return { name: "Team Member", initials: "TM" };
     };
 
     return (
@@ -73,8 +82,6 @@ const ProjectCard = ({ project }: ProjectCardProps) => {
         >
             {/* HEADER CONTAINER */}
             <div className='flex flex-col gap-3 mb-3'>
-                
-                {/* TOP ROW: Priority Label & Approval Status Badge side-by-side on the same level */}
                 <div className='flex justify-between items-center w-full'>
                     <span className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold border capitalize shrink-0 ${getPriorityStyles(normalizedPriority)}`}>
                         <Flag size={10} fill='currentColor' />
@@ -86,7 +93,6 @@ const ProjectCard = ({ project }: ProjectCardProps) => {
                     </span>
                 </div>
 
-                {/* BOTTOM ROW: Project Title */}
                 <div className='flex items-center gap-2 overflow-hidden'>
                     <div className='shrink-0'>
                         <Image src='/folder.svg' alt='Folder' width={20} height={20} />
@@ -99,7 +105,7 @@ const ProjectCard = ({ project }: ProjectCardProps) => {
 
             {/* DESCRIPTION */}
             <p className='text-[12px] text-gray-400 line-clamp-2 mb-5 leading-relaxed min-h-[32px]'>
-                {description}
+                {description || "No description provided."}
             </p>
 
             {/* TASK STATS */}
@@ -135,28 +141,31 @@ const ProjectCard = ({ project }: ProjectCardProps) => {
                 <span className='text-[11px] font-bold' style={{ color: getProgressColor(progress) }}>{progress}%</span>
             </div>
 
-            {/* FOOTER: Team Leads & Date */}
+            {/* FOOTER: Members List & Date */}
             <div className='flex justify-between items-center pt-3 border-t border-gray-100 mt-auto'>
                 <div className='flex -space-x-2'>
-                    {teamLeads.slice(0, 3).map((name, i) => (
-                        <div 
-                            key={i} 
-                            title={name}
-                            className='w-7 h-7 rounded-full border-2 border-white bg-blue-100 flex items-center justify-center text-[9px] font-bold text-blue-600 shadow-sm'
-                        >
-                            {getInitials(name)}
-                        </div>
-                    ))}
-                    {teamLeads.length > 3 && (
+                    {members.slice(0, 3).map((member, i) => {
+                        const { name, initials } = getUserDisplayDetails(member);
+                        return (
+                            <div 
+                                key={member?.id || i} 
+                                title={name}
+                                className='w-7 h-7 rounded-full border-2 border-white bg-blue-100 flex items-center justify-center text-[9px] font-bold text-blue-600 shadow-sm'
+                            >
+                                {initials}
+                            </div>
+                        );
+                    })}
+                    {members.length > 3 && (
                         <div className='w-7 h-7 rounded-full border-2 border-white bg-gray-100 flex items-center justify-center text-[9px] font-bold text-gray-600'>
-                            +{teamLeads.length - 3}
+                            +{members.length - 3}
                         </div>
                     )}
                 </div>
                 
                 <div className='flex items-center gap-1.5 text-[11px] font-bold text-gray-400'>
                     <Calendar size={13} />
-                    {deadline ? new Date(deadline).toLocaleDateString('en-GB', { 
+                    {deadline && !isNaN(Date.parse(deadline)) ? new Date(deadline).toLocaleDateString('en-GB', { 
                         day: '2-digit', month: '2-digit', year: '2-digit' 
                     }) : 'N/A'}
                 </div>
