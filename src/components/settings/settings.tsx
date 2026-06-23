@@ -269,20 +269,34 @@ export default function SettingsComponent() {
 						<div className='h-1.5 w-10 bg-blue-600 rounded-full mt-2' />
 					</div>
 
-          {tab === 'profile' && <ProfileForm onSave={() => {
-            showToast('Profile updated successfully!', 'success');
-            // Refresh user data after profile update
-            const userDataStr = localStorage.getItem('userData');
-            if (userDataStr) {
-              const userData = JSON.parse(userDataStr);
-              if (userData.fullName) setUserName(userData.fullName);
-              if (userData.role) setUserRole(userData.role);
-            }
-          }} />}
-          {tab === 'security' && <PasswordForm onSave={() => showToast('Password changed successfully!', 'success')} />}
-          {/* {tab === 'notifications' && <NotificationForm onSave={(msg) => showToast(msg, 'info')} />} */}
-        </main>
-      </div>
-    </div>
-  );
+					{tab === 'profile' && (
+						<ProfileForm
+							onSave={() => {
+								showToast('Profile updated successfully!', 'success');
+								// Refresh user data after profile update
+								const userDataStr = localStorage.getItem('userData');
+								if (userDataStr) {
+									const userData = JSON.parse(userDataStr);
+									if (userData.fullName) setUserName(userData.fullName);
+									if (userData.role) setUserRole(userData.role);
+									const phone = userData?.phoneNumber || userData?.phone || '';
+									if (phone) setUserPhone(phone);
+								}
+							}}
+						/>
+					)}
+					{tab === 'security' && (
+						<PasswordForm
+							onSave={() =>
+								showToast('Password changed successfully!', 'success')
+							}
+						/>
+					)}
+					{/* {tab === 'notifications' && (
+						<NotificationForm onSave={(msg) => showToast(msg, 'info')} />
+					)} */}
+				</main>
+			</div>
+		</div>
+	);
 }
