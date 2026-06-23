@@ -6,6 +6,7 @@ import PasswordForm from '@/components/settings/PasswordForm';
 // import NotificationForm from '@/components/settings/NotificationForm';
 import { useToast } from '@/components/ui/toast';
 import Cookies from 'js-cookie';
+import Image from 'next/image';
 
 export default function SettingsComponent() {
   const { showToast } = useToast();
