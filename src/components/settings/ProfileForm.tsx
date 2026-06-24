@@ -34,12 +34,9 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
 	useEffect(() => {
 		const loadProfile = () => {
 			try {
-				// Get userId from localStorage
+				// Get userId from localStorage (just for logging, not storing in state)
 				const storedUserId = localStorage.getItem('userId');
 				console.log('📦 Retrieved userId from localStorage:', storedUserId);
-				if (storedUserId) {
-					setUserId(storedUserId);
-				}
 
 				const userDataStr = localStorage.getItem('userData');
 
@@ -317,7 +314,3 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
 		</form>
 	);
 }
-function setUserId(_storedUserId: string) {
-  throw new Error('Function not implemented.');
-}
-
