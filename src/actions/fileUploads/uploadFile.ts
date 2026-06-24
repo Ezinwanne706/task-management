@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { fetchData } from "@/utils/fetchData";
 
 export interface UploadFileResponse {
@@ -23,12 +22,7 @@ export const uploadProjectFiles = async (
     const response = await fetchData<any>(url, {
       method: "POST",
       body: formData,
-      // IMPORTANT: If your fetchData wrapper automatically adds 
-      // 'Content-Type': 'application/json', you must override it 
-      // or ensure the wrapper handles FormData correctly.
       headers: {
-        // 'Content-Type': 'multipart/form-data' <- DO NOT manualy set this either!
-        // Let the browser handle it.
       }
     });
 
