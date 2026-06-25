@@ -1,5 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-/* eslint-disable react-hooks/set-state-in-effect */
+
 'use client';
 
 import React, { memo, useState, useEffect } from 'react';
