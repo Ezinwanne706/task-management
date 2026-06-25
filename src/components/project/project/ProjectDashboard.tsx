@@ -194,6 +194,11 @@ export default function ProjectDashboard({ activeTab, setActiveTab }: ProjectDas
                 + Create Project
               </button>
             </Link>
+            <Link href='/dashboard/changeRequest/requestForm'>
+              <button className='bg-black text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-gray-800 transition-all shadow-sm h-full whitespace-nowrap'>
+                + Change Request
+              </button>
+            </Link>
           </div>
         </div>
       </div>
