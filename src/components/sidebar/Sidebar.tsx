@@ -131,28 +131,26 @@ export default function Sidebar() {
                 </div>
 
                 <nav className='flex-1 px-4 py-6 space-y-2 overflow-y-auto'>
-                    {/* <CreateNewSection 
-                        isMobile={false} 
-                        collapsed={collapsed} 
-                        onNewTaskClick={handleNewTaskRoute}
-                        onNewProjectClick={handleNewProjectRoute}
-                        onCreateDeptClick={handleCreateDeptRoute}
-                    /> */}
-
                     {navigationItems.map((item) => (
                         <Link 
                             key={item.href} 
                             href={item.href} 
                             prefetch={false}
+                            target={item.name === 'Project Request' ? '_blank' : undefined}
+                            rel={item.name === 'Project Request' ? 'noopener noreferrer' : undefined}
                             className={cn(
                                 'flex items-center rounded-[10px] p-3 transition-colors group relative', 
                                 isActive(item.href) ? 'bg-[#EFF4FF] text-gray-900' : 'text-gray-600 hover:bg-gray-50', 
-                                collapsed ? 'justify-center' : ''
+                                collapsed ? 'justify-center' : '',
+                                item.name === 'Project Request' ? 'text-blue-600 hover:bg-blue-50' : ''
                             )}
                         >
                             {isActive(item.href) && !collapsed && <div className='absolute left-0 top-1/2 -translate-y-1/2 w-1 h-10 bg-blue-500 rounded-r-full' />}
                             <Image src={item.icon} alt="" width={20} height={20} className={isActive(item.href) ? 'opacity-100' : 'opacity-70'} />
                             {!collapsed && <span className='ml-3 text-sm font-medium whitespace-nowrap'>{item.name}</span>}
+                            {item.name === 'Project Request' && !collapsed && (
+                                <span className='ml-auto text-[10px] text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full'>New Tab</span>
+                            )}
                         </Link>
                     ))}
                 </nav>
@@ -212,28 +210,25 @@ export default function Sidebar() {
                     </div>
                     
                     <nav className='flex-1 px-4 py-6 overflow-y-auto'>
-                        {/* <CreateNewSection 
-                            isMobile={true} 
-                            collapsed={false} 
-                            onNewTaskClick={handleNewTaskRoute} 
-                            onNewProjectClick={handleNewProjectRoute}
-                            onCreateDeptClick={handleCreateDeptRoute}
-                            onItemClick={handleLinkClick}
-                        /> */}
-                        
                         <div className='space-y-1'>
                             {navigationItems.map((item) => (
                                 <Link 
                                     key={item.href} 
                                     href={item.href} 
                                     onClick={handleLinkClick}
+                                    target={item.name === 'Project Request' ? '_blank' : undefined}
+                                    rel={item.name === 'Project Request' ? 'noopener noreferrer' : undefined}
                                     className={cn(
                                         'flex items-center rounded-xl p-3 transition-colors',
-                                        isActive(item.href) ? 'bg-[#EFF4FF] text-gray-900' : 'text-gray-600 hover:bg-gray-50'
+                                        isActive(item.href) ? 'bg-[#EFF4FF] text-gray-900' : 'text-gray-600 hover:bg-gray-50',
+                                        item.name === 'Project Request' ? 'text-blue-600 hover:bg-blue-50' : ''
                                     )}
                                 >
                                     <Image src={item.icon} alt="" width={20} height={20} />
                                     <span className='ml-3 text-sm font-medium'>{item.name}</span>
+                                    {item.name === 'Project Request' && (
+                                        <span className='ml-auto text-[10px] text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full'>New Tab</span>
+                                    )}
                                 </Link>
                             ))}
                         </div>
