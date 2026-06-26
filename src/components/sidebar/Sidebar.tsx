@@ -24,6 +24,8 @@ const navigationItems: NavigationItem[] = [
     { name: 'My Tasks', icon: '/Document Add-2.svg', href: '/dashboard/my-tasks' },
     { name: 'Reports', icon: '/reports.svg', href: '/dashboard/reports' },
     { name: 'Approvals', icon: '/Check Square.svg', href: '/dashboard/approval' },
+    // NEW: Project Request - opens in new tab
+    { name: 'Project Request', icon: '/Document Add-2.svg', href: 'project-request' },
 ];
 
 const bottomItems: NavigationItem[] = [
@@ -32,92 +34,6 @@ const bottomItems: NavigationItem[] = [
     { name: 'Settings', icon: '/Settings1.svg', href: '/dashboard/settings' },
     { name: 'Logout', icon: '/Logout-5.svg', href: '/dashboard/logout' },
 ];
-
-// const CreateNewSection = memo(({ 
-//     isMobile, 
-//     collapsed, 
-//     onNewTaskClick,
-//     onNewProjectClick,
-//     onCreateDeptClick,
-//     onItemClick 
-// }: { 
-//     isMobile: boolean; 
-//     collapsed: boolean;
-//     onNewTaskClick: () => void;
-//     onNewProjectClick: () => void;
-//     onCreateDeptClick: () => void;
-//     onItemClick?: () => void;
-// }) => {
-//     const [isHovered, setIsHovered] = useState(false);
-//     const showFull = isMobile || !collapsed;
-
-//     const handleTaskClick = () => {
-//         onNewTaskClick();
-//         onItemClick?.();
-//     };
-
-//     const handleProjectClick = () => {
-//         onNewProjectClick();
-//         onItemClick?.();
-//     };
-
-//     const handleDeptClick = () => {
-//         onCreateDeptClick();
-//         onItemClick?.();
-//     };
-
-//     return (
-//         <div 
-//             className="mb-4"
-//             onMouseEnter={() => !isMobile && setIsHovered(true)}
-//             onMouseLeave={() => !isMobile && setIsHovered(false)}
-//         >
-//             <div
-//                 className={cn(
-//                     'flex items-center transition-all duration-200 shadow-sm cursor-pointer select-none border-2 border-gray-100',
-//                     'bg-white text-black hover:bg-gray-50',
-//                     showFull ? 'justify-between px-4 py-3.5 rounded-xl' : 'justify-center p-3.5 rounded-xl'
-//                 )}
-//             >
-//                 {showFull && <span className="text-sm font-semibold tracking-tight">Create New</span>} 
-//                 <Plus className={cn("w-5 h-5 stroke-[2.5px] text-white bg-black rounded-md p-0.5", !showFull && "mx-auto")} />
-//             </div>
-
-//             {showFull && (
-//                 <div className={cn(
-//                     'transition-all duration-300 ease-in-out overflow-hidden',
-//                     (isMobile || isHovered) ? 'max-h-48 opacity-100 mt-2' : 'max-h-0 opacity-0 mt-0'
-//                 )}>
-//                     <div className="bg-white border border-gray-100 rounded-2xl shadow-sm py-2">
-//                         <button 
-//                             onClick={handleTaskClick}
-//                             className="w-full flex items-center gap-3 px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-//                         >
-//                             <Image src='/Document Add-2.svg' alt='Task' width={16} height={16} priority />
-//                             Task
-//                         </button>
-//                         <button 
-//                             onClick={handleProjectClick}
-//                             className="w-full flex items-center gap-3 px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-//                         >
-//                             <Image src='/Folder copy.svg' alt='Project' width={16} height={16} priority />
-//                             Project
-//                         </button>
-//                         <button 
-//                             onClick={handleDeptClick}
-//                             className="w-full flex items-center gap-3 px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-//                         >
-//                             <Image src='/Ferris Wheel-2.svg' alt='Department' width={16} height={16} priority />
-//                             Department
-//                         </button>
-//                     </div>
-//                 </div>
-//             )}
-//         </div>
-//     );
-// });
-
-// CreateNewSection.displayName = 'CreateNewSection';
 
 export default function Sidebar() {
     const pathname = usePathname();
@@ -230,28 +146,26 @@ export default function Sidebar() {
                 </div>
 
                 <nav className='flex-1 px-4 py-6 space-y-2 overflow-y-auto'>
-                    {/* <CreateNewSection 
-                        isMobile={false} 
-                        collapsed={collapsed} 
-                        onNewTaskClick={handleNewTaskRoute}
-                        onNewProjectClick={handleNewProjectRoute}
-                        onCreateDeptClick={handleCreateDeptRoute}
-                    /> */}
-
                     {navigationItems.map((item) => (
                         <Link 
                             key={item.href} 
                             href={item.href} 
                             prefetch={false}
+                            target={item.name === 'Project Request' ? '_blank' : undefined}
+                            rel={item.name === 'Project Request' ? 'noopener noreferrer' : undefined}
                             className={cn(
                                 'flex items-center rounded-[10px] p-3 transition-colors group relative', 
                                 isActive(item.href) ? 'bg-[#EFF4FF] text-gray-900' : 'text-gray-600 hover:bg-gray-50', 
-                                collapsed ? 'justify-center' : ''
+                                collapsed ? 'justify-center' : '',
+                                item.name === 'Project Request' ? 'text-blue-600 hover:bg-blue-50' : ''
                             )}
                         >
                             {isActive(item.href) && !collapsed && <div className='absolute left-0 top-1/2 -translate-y-1/2 w-1 h-10 bg-blue-500 rounded-r-full' />}
                             <Image src={item.icon} alt="" width={20} height={20} className={isActive(item.href) ? 'opacity-100' : 'opacity-70'} />
                             {!collapsed && <span className='ml-3 text-sm font-medium whitespace-nowrap'>{item.name}</span>}
+                            {item.name === 'Project Request' && !collapsed && (
+                                <span className='ml-auto text-[10px] text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full'>New Tab</span>
+                            )}
                         </Link>
                     ))}
                 </nav>
@@ -311,28 +225,25 @@ export default function Sidebar() {
                     </div>
                     
                     <nav className='flex-1 px-4 py-6 overflow-y-auto'>
-                        {/* <CreateNewSection 
-                            isMobile={true} 
-                            collapsed={false} 
-                            onNewTaskClick={handleNewTaskRoute} 
-                            onNewProjectClick={handleNewProjectRoute}
-                            onCreateDeptClick={handleCreateDeptRoute}
-                            onItemClick={handleLinkClick}
-                        /> */}
-                        
                         <div className='space-y-1'>
                             {navigationItems.map((item) => (
                                 <Link 
                                     key={item.href} 
                                     href={item.href} 
                                     onClick={handleLinkClick}
+                                    target={item.name === 'Project Request' ? '_blank' : undefined}
+                                    rel={item.name === 'Project Request' ? 'noopener noreferrer' : undefined}
                                     className={cn(
                                         'flex items-center rounded-xl p-3 transition-colors',
-                                        isActive(item.href) ? 'bg-[#EFF4FF] text-gray-900' : 'text-gray-600 hover:bg-gray-50'
+                                        isActive(item.href) ? 'bg-[#EFF4FF] text-gray-900' : 'text-gray-600 hover:bg-gray-50',
+                                        item.name === 'Project Request' ? 'text-blue-600 hover:bg-blue-50' : ''
                                     )}
                                 >
                                     <Image src={item.icon} alt="" width={20} height={20} />
                                     <span className='ml-3 text-sm font-medium'>{item.name}</span>
+                                    {item.name === 'Project Request' && (
+                                        <span className='ml-auto text-[10px] text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full'>New Tab</span>
+                                    )}
                                 </Link>
                             ))}
                         </div>
