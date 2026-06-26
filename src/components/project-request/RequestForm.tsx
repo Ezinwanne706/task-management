@@ -1,4 +1,3 @@
-/* eslint-disable react/no-unescaped-entities */
 // src/components/RequestForm.tsx
 'use client';
 
@@ -15,8 +14,8 @@ import {
 	Lightbulb,
 	TrendingUp,
 	Target,
-	Building2,
 	Mail,
+	Building2,
 } from 'lucide-react';
 
 // List of Heirs Holdings Subsidiaries
@@ -44,7 +43,7 @@ interface FormData {
 	problem: string;
 	gaps: string;
 	potentialRevenue: string;
-	workEmail: string;
+	emailGroup: string;
 	subsidiary: string;
 	otherSubsidiary: string;
 }
@@ -56,7 +55,7 @@ interface FormErrors {
 	problem?: string;
 	gaps?: string;
 	potentialRevenue?: string;
-	workEmail?: string;
+	emailGroup?: string;
 	subsidiary?: string;
 	attachments?: string;
 }
@@ -69,7 +68,7 @@ export default function RequestForm() {
 		problem: '',
 		gaps: '',
 		potentialRevenue: '',
-		workEmail: '',
+		emailGroup: '',
 		subsidiary: '',
 		otherSubsidiary: '',
 	});
@@ -149,10 +148,10 @@ export default function RequestForm() {
 			newErrors.potentialRevenue = 'Please enter a valid number';
 		}
 
-		if (!formData.workEmail.trim()) {
-			newErrors.workEmail = 'Work email is required';
-		} else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.workEmail)) {
-			newErrors.workEmail = 'Please enter a valid email address';
+		if (!formData.emailGroup.trim()) {
+			newErrors.emailGroup = 'Email group is required';
+		} else if (!formData.emailGroup.includes('@')) {
+			newErrors.emailGroup = 'Please enter a valid email address';
 		}
 
 		if (!formData.subsidiary) {
@@ -192,7 +191,7 @@ export default function RequestForm() {
 			formDataToSend.append('problem', formData.problem);
 			formDataToSend.append('gaps', formData.gaps);
 			formDataToSend.append('potentialRevenue', formData.potentialRevenue);
-			formDataToSend.append('workEmail', formData.workEmail);
+			formDataToSend.append('emailGroup', formData.emailGroup);
 
 			// Get the actual subsidiary name
 			let subsidiaryName = formData.subsidiary;
@@ -210,20 +209,20 @@ export default function RequestForm() {
 				formDataToSend.append('attachments', file);
 			});
 
-			// Uncomment this when you have a real API endpoint
-			/*
-			const response = await fetch('/api/project-request', {
-				method: 'POST',
-				body: formDataToSend,
-			});
-
-			if (!response.ok) {
-				throw new Error('Failed to submit request');
-			}
-			*/
-
 			// Simulate API call (replace with actual endpoint)
 			await new Promise((resolve) => setTimeout(resolve, 2000));
+
+			// Uncomment this when you have a real API endpoint
+			/*
+      const response = await fetch('/api/project-request', {
+        method: 'POST',
+        body: formDataToSend,
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to submit request');
+      }
+      */
 
 			setIsSuccess(true);
 		} catch (error) {
@@ -245,7 +244,7 @@ export default function RequestForm() {
 			problem: '',
 			gaps: '',
 			potentialRevenue: '',
-			workEmail: '',
+			emailGroup: '',
 			subsidiary: '',
 			otherSubsidiary: '',
 		});
@@ -274,7 +273,7 @@ export default function RequestForm() {
 					</p>
 					<p className='text-gray-500 text-sm mb-8'>
 						A confirmation email has been sent to{' '}
-						<strong>{formData.workEmail}</strong>
+						<strong>{formData.emailGroup}</strong>
 					</p>
 					<button
 						onClick={handleReset}
@@ -463,35 +462,7 @@ export default function RequestForm() {
 							)}
 						</div>
 
-						{/* Work Email */}
-						<div className='space-y-2'>
-							<label
-								htmlFor='workEmail'
-								className='flex items-center gap-2 text-sm font-semibold text-gray-700'
-							>
-								<Mail className='w-4 h-4 text-indigo-500' />
-								Work Email <span className='text-red-500'>*</span>
-							</label>
-							<input
-								type='email'
-								id='workEmail'
-								name='workEmail'
-								value={formData.workEmail}
-								onChange={handleChange}
-								placeholder='e.g., onyekachi.ngwobia@redtechlimited.com'
-								className={`w-full px-4 py-3 border ${errors.workEmail ? 'border-red-500' : 'border-gray-300'} rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all outline-none`}
-							/>
-							{errors.workEmail && (
-								<p className='text-sm text-red-500 error-text flex items-center gap-1'>
-									<AlertCircle className='w-4 h-4' /> {errors.workEmail}
-								</p>
-							)}
-							<p className='text-xs text-gray-400'>
-								We'll send the confirmation email to this address.
-							</p>
-						</div>
-
-						{/* Subsidiary Selection */}
+						{/* Subsidiary Selection - NEW */}
 						<div className='space-y-2'>
 							<label
 								htmlFor='subsidiary'
@@ -547,6 +518,32 @@ export default function RequestForm() {
 								/>
 							</div>
 						)}
+
+						{/* Email Group */}
+						<div className='space-y-2'>
+							<label
+								htmlFor='emailGroup'
+								className='flex items-center gap-2 text-sm font-semibold text-gray-700'
+							>
+								<Mail className='w-4 h-4 text-indigo-500' />
+								Email Group (Where to send this request){' '}
+								<span className='text-red-500'>*</span>
+							</label>
+							<input
+								type='email'
+								id='emailGroup'
+								name='emailGroup'
+								value={formData.emailGroup}
+								onChange={handleChange}
+								placeholder='e.g., projects@company.com'
+								className={`w-full px-4 py-3 border ${errors.emailGroup ? 'border-red-500' : 'border-gray-300'} rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all outline-none`}
+							/>
+							{errors.emailGroup && (
+								<p className='text-sm text-red-500 error-text flex items-center gap-1'>
+									<AlertCircle className='w-4 h-4' /> {errors.emailGroup}
+								</p>
+							)}
+						</div>
 
 						{/* File Attachments */}
 						<div className='space-y-2'>
