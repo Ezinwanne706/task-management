@@ -38,7 +38,7 @@ const INITIAL_REQUESTS: ChangeRequestItem[] = [
   {
     id: "CR-001",
     projectName: "Protrack",
-    requestedBy: { name: "Chinedu...", avatar: "CO", isCurrentUser: true },
+    requestedBy: { name: "Chinedum Odii", avatar: "CO", isCurrentUser: true },
     changeStatus: "High",
     approvalStatus: "Pending",
     dateCreated: "10/08/2024",
@@ -56,12 +56,12 @@ const INITIAL_REQUESTS: ChangeRequestItem[] = [
     mitigationNotes: "Isolate active sessions prior to migration execution, route traffic through read-only fallback replication points, and schedule script execution at 2:00 AM WAT.",
     changeCategory: "HIGH",
     riskBenefitsNotes: "While structural migration risks exist, the performance improvements directly shield infrastructure stability from multi-tenant pipeline failures.",
-    selectedLevelIds: ["lvl-4", "lvl-1"],
+    selectedLevelIds: ["lvl-4"],
   },
   {
     id: "CR-002",
     projectName: "IOMC Reno",
-    requestedBy: { name: "Bukola...", avatar: "BA", isCurrentUser: false },
+    requestedBy: { name: "Busola Alao", avatar: "BA", isCurrentUser: false },
     changeStatus: "Mid",
     approvalStatus: "Pending",
     dateCreated: "10/08/2024",
@@ -69,7 +69,7 @@ const INITIAL_REQUESTS: ChangeRequestItem[] = [
   {
     id: "CR-003",
     projectName: "HeirsOne",
-    requestedBy: { name: "Odulu A...", avatar: "OA", isCurrentUser: false },
+    requestedBy: { name: "Odulu Amos", avatar: "OA", isCurrentUser: false },
     changeStatus: "Mid",
     approvalStatus: "Approved",
     dateCreated: "10/08/2024",
@@ -77,7 +77,7 @@ const INITIAL_REQUESTS: ChangeRequestItem[] = [
   {
     id: "CR-004",
     projectName: "System Dev.",
-    requestedBy: { name: "Chinedu...", avatar: "CO", isCurrentUser: true },
+    requestedBy: { name: "Chinedum Odii", avatar: "CO", isCurrentUser: true },
     changeStatus: "Low",
     approvalStatus: "Approved",
     dateCreated: "10/08/2024",
@@ -85,7 +85,7 @@ const INITIAL_REQUESTS: ChangeRequestItem[] = [
   {
     id: "CR-005",
     projectName: "Protrack",
-    requestedBy: { name: "Chinedu...", avatar: "CO", isCurrentUser: true },
+    requestedBy: { name: "Chinedum Odii", avatar: "CO", isCurrentUser: true },
     changeStatus: "High",
     approvalStatus: "Pending",
     dateCreated: "10/08/2024",
@@ -112,7 +112,6 @@ export default function ChangeRequestTable() {
   const [requests] = useState<ChangeRequestItem[]>(INITIAL_REQUESTS);
   const [activeActionId, setActiveActionId] = useState<string | null>(null);
   
-  // Modals Visibility Controls
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState<any | null>(null);
@@ -134,7 +133,7 @@ export default function ChangeRequestTable() {
       {/* Top Heading Block Bar with Unified Action Level controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 bg-gray-50 text-black border border-gray-100 rounded-xl">
+          <div className="p-2 bg-gray-50 text-blue-600 border border-gray-100 rounded-xl">
             <ClipboardList size={20} />
           </div>
           <h1 className="text-xl font-bold text-gray-900 tracking-tight">Change Request</h1>
@@ -176,21 +175,21 @@ export default function ChangeRequestTable() {
             type="button"
             onClick={() => setActiveTab("all")}
             className={`pb-3 relative transition-colors ${
-              activeTab === "all" ? "text-black" : "text-gray-400 hover:text-gray-600"
+              activeTab === "all" ? "text-blue-600" : "text-gray-400 hover:text-gray-600"
             }`}
           >
             All Requests
-            {activeTab === "all" && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-black rounded-full" />}
+            {activeTab === "all" && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full" />}
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("my")}
             className={`pb-3 relative transition-colors ${
-              activeTab === "my" ? "text-black" : "text-gray-400 hover:text-gray-600"
+              activeTab === "my" ? "text-blue-600" : "text-gray-400 hover:text-gray-600"
             }`}
           >
             My Requests
-            {activeTab === "my" && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-black rounded-full" />}
+            {activeTab === "my" && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full" />}
           </button>
         </div>
       </div>
@@ -257,7 +256,7 @@ export default function ChangeRequestTable() {
                   <button
                     type="button"
                     onClick={() => setActiveActionId(activeActionId === row.id ? null : row.id)}
-                    className="p-1.5 text-gray-400 hover:text-white border border-transparent rounded-lg bg-transparent hover:bg-black transition-colors inline-flex items-center justify-center"
+                    className="p-1.5 text-gray-400  border border-transparent rounded-lg bg-transparent hover:bg-gray-100 transition-colors inline-flex items-center justify-center"
                   >
                     <MoreVertical size={14} />
                   </button>

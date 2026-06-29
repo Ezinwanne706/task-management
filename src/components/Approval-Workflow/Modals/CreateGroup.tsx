@@ -90,15 +90,12 @@ export default function CreateGroup({ onSuccessClose }: CreateGroupProps) {
             setFieldValue("groupMembersUserIds", [...values.groupMembersUserIds, userId]);
           };
 
-          // Remove user badge click helper safely typed
           const handleRemoveMember = (userId: string) => {
             setFieldValue(
               "groupMembersUserIds",
               values.groupMembersUserIds.filter((id) => id !== userId)
             );
           };
-
-          // Exclude already added users from the dropdown list selection
           const availableUsers = DUMMY_USERS.filter(
             (user) => !values.groupMembersUserIds.includes(user.id)
           );
@@ -139,7 +136,7 @@ export default function CreateGroup({ onSuccessClose }: CreateGroupProps) {
                   value=""
                   onChange={(e) => {
                     handleAddMember(e.target.value);
-                    e.target.value = ""; // Instantly clear selection value
+                    e.target.value = ""; 
                   }}
                   className="w-full p-3 text-sm bg-gray-50 border border-gray-200 rounded-xl outline-none transition-all focus:bg-white focus:ring-2 focus:ring-black/5"
                 >

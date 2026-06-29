@@ -14,7 +14,6 @@ export default function ChangeRequestUpdateModal({
   onClose,
   onSubmitSuccess,
 }: ChangeRequestUpdateModalProps) {
-  // Form Field States
   const [projectName, setProjectName] = useState("");
   const [workAllocation, setWorkAllocation] = useState("");
   const [controlsRequired, setControlsRequired] = useState("");
@@ -31,7 +30,6 @@ export default function ChangeRequestUpdateModal({
     e.preventDefault();
     setIsSubmitting(true);
 
-    // Mock network request delay
     setTimeout(() => {
       setIsSubmitting(false);
       if (onSubmitSuccess) {
@@ -51,10 +49,7 @@ export default function ChangeRequestUpdateModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-200">
-      {/* Click outside backdrop hook */}
       <div className="fixed inset-0" onClick={onClose} />
-
-      {/* Modal Surface Box */}
       <div className="bg-white rounded-2xl w-full max-w-2xl shadow-xl border border-gray-100 overflow-hidden relative z-10 flex flex-col max-h-[92vh] animate-in zoom-in-95 duration-200">
         
         {/* Header Informational Banner Panel */}

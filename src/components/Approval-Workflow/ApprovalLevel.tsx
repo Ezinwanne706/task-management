@@ -5,14 +5,13 @@ import { Pencil, Trash2, Loader2, Plus } from "lucide-react";
 import AddApprovalLevel from "./Modals/AddApprovalLevel";
 import UpdateApprovalLevel from "./Modals/UpdateApprovalLevel";
 
-// 1. Updated Interface to match ApprovalLevelBlueprint structure safely
 export interface ApprovalLevelItem {
   id: string;
   levelType: string;
   groups: {
     id: string;
     name: string;
-    level: number; // Removed optional modifier (?) to strictly satisfy the blueprint assignment
+    level: number; 
   }[];
 }
 
@@ -145,8 +144,6 @@ export default function ApprovalLevel() {
           </table>
         </div>
       )}
-
-      {/* ================= MODAL OVERLAYS LAYER ================= */}
 
       {/* A. Create Level Dynamic Dialog Block */}
       {activeCreateModal && (

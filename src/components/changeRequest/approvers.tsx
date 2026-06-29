@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import { Layers, Search, X } from "lucide-react";
 
 interface StepProps {
-  // Relax or extend the data boundary to accommodate your layout fields
   data: any; 
   updateFields: (fields: any) => void;
 }
@@ -13,11 +12,11 @@ export default function ApproversSection({ data, updateFields }: StepProps) {
   const [searchTerm, setSearchTerm] = useState("");
 
   const approvalLevelsDirectory = [
-    { id: "lvl-1", levelType: "Level One", groupName: "Compliance" }, 
-    { id: "lvl-2", levelType: "Level Two", groupName: "Product" },
-    { id: "lvl-5", levelType: "Level Five", groupName: "Marketing" },
-    { id: "lvl-4", levelType: "Level Four", groupName: "IT Innovation" },
-    { id: "lvl-6", levelType: "Level Six", groupName: "Product" },
+    { id: "lvl-1", levelType: "Level One", groupNames: ["Compliance"] }, 
+    { id: "lvl-2", levelType: "Level Two", groupNames: ["Product", "Risk Management"] },
+    { id: "lvl-4", levelType: "Level Four", groupNames: ["IT Innovation", "Core Infrastructure", "Security Ops", "Database Admin"] },
+    { id: "lvl-5", levelType: "Level Five", groupNames: ["Marketing", "Growth", "Brand Strategy", "PR", "Content Lifecycle"] },
+    { id: "lvl-6", levelType: "Level Six", groupNames: ["Product", "Engineering", "Design", "QA", "DevOps", "Data Science"] },
   ];
 
   const selectedIds: string[] = data?.selectedLevelIds || [];
@@ -31,10 +30,9 @@ export default function ApproversSection({ data, updateFields }: StepProps) {
     updateFields({ selectedLevelIds: updated });
   };
 
-  // Filter based on typing Level name or Group name
   const filteredLevels = approvalLevelsDirectory.filter((level) =>
     level.levelType.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    level.groupName.toLowerCase().includes(searchTerm.toLowerCase())
+    level.groupNames.some(group => group.toLowerCase().includes(searchTerm.toLowerCase()))
   );
 
   return (
@@ -47,7 +45,7 @@ export default function ApproversSection({ data, updateFields }: StepProps) {
         </div>
         <div>
           <h2 className="text-base font-bold text-gray-900">Approval Level</h2>
-          <p className="text-xs text-gray-500 mt-0.5">Select just one level for change request approval</p>
+          <p className="text-xs text-gray-500 mt-0.5">Select your specific workflow tier for change request authorization</p>
         </div>
       </div>
 
@@ -56,7 +54,7 @@ export default function ApproversSection({ data, updateFields }: StepProps) {
         <Search className="absolute left-3.5 text-gray-400" size={16} />
         <input
           type="text"
-          placeholder="Find a member..."
+          placeholder="Find a level or group..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm outline-none focus:border-gray-400 transition-all shadow-2xs"
@@ -110,14 +108,14 @@ export default function ApproversSection({ data, updateFields }: StepProps) {
                 />
               </th>
               <th className="py-3 px-4 font-bold text-gray-900">Level</th>
-              <th className="py-3 px-4 text-right pr-6 font-bold text-gray-900">Groups</th>
+              <th className="py-3 px-4 text-right pr-6 font-bold text-gray-900">Assigned Groups</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-50 text-xs text-gray-700">
             {filteredLevels.length === 0 ? (
               <tr>
                 <td colSpan={3} className="py-10 text-center text-gray-400 font-medium">
-                  No approval records found.
+                  No approval records matched your criteria.
                 </td>
               </tr>
             ) : (
@@ -143,13 +141,22 @@ export default function ApproversSection({ data, updateFields }: StepProps) {
                     </td>
                     
                     {/* Level Column Label */}
-                    <td className="py-3.5 px-4 font-medium text-gray-800">
+                    <td className="py-3.5 px-4 font-semibold text-gray-800">
                       {level.levelType}
                     </td>
                     
-                    {/* Static Informational Assigned Groups Side-align Column */}
-                    <td className="py-3.5 px-4 text-right pr-6 font-medium text-gray-500">
-                      {level.groupName}
+                    {/* Groups badge grid alignment wrapper */}
+                    <td className="py-3.5 px-4 text-right pr-6">
+                      <div className="flex flex-wrap gap-1.5 justify-end">
+                        {level.groupNames.map((group, index) => (
+                          <span 
+                            key={index}
+                            className="inline-flex px-2 py-0.5 bg-gray-100 text-gray-600 font-medium rounded-md text-[11px] border border-gray-200/40"
+                          >
+                            {group}
+                          </span>
+                        ))}
+                      </div>
                     </td>
                   </tr>
                 );

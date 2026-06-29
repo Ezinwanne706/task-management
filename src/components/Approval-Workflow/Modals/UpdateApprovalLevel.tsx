@@ -14,7 +14,6 @@ const FormSchema = Yup.object().shape({
   ),
 });
 
-// Stripped shapes to represent data structures without relying on internal file types
 interface ApprovalGroupItem {
   id: string;
   name?: string;
@@ -40,7 +39,6 @@ interface FormValues {
   levelNumbers: number[];
 }
 
-// --- Static Stand-in Client Data Blueprints ---
 const DUMMY_LEVEL_TYPES = [
   { id: "type-1", name: "Sequential Review" },
   { id: "type-2", name: "Parallel Review" },
@@ -61,7 +59,6 @@ export default function UpdateApprovalLevel({ levelData, onSuccessClose }: Updat
   const approvalLevelOptions = useMemo(() => DUMMY_LEVEL_TYPES, []);
   const approvalGroupOptions = useMemo(() => DUMMY_GROUPS, []);
 
-  // Syncing string labels into mapped select IDs matching Formik expectations
   useEffect(() => {
     if (approvalLevelOptions.length > 0 && levelData.levelType) {
       const matchingOption = approvalLevelOptions.find(

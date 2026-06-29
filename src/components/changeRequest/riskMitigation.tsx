@@ -9,10 +9,7 @@ interface StepProps {
 }
 
 export default function RiskMitigationSection({ data, updateFields }: StepProps) {
-  // Uniform styling across all select inputs (clean gray borders and icons)
   const dropdownStyle = "w-full p-2.5 pl-8 pr-8 bg-white border border-gray-200 rounded-xl text-xs font-bold outline-none flex items-center justify-between appearance-none cursor-pointer focus:border-gray-400 transition-colors";
-
-  // Priority color system applied strictly to text labels and matching flags
   const getPriorityColor = (value: string) => {
     switch (value?.toUpperCase()) {
       case "HIGH":
@@ -28,12 +25,12 @@ export default function RiskMitigationSection({ data, updateFields }: StepProps)
   const getFlagHexColor = (value: string) => {
     switch (value?.toUpperCase()) {
       case "HIGH":
-        return "#DC2626"; // red-600
+        return "#DC2626"; 
       case "MEDIUM":
-        return "#F59E0B"; // amber-500
+        return "#F59E0B"; 
       case "LOW":
       default:
-        return "#15803D"; // green-700
+        return "#15803D"; 
     }
   };
 

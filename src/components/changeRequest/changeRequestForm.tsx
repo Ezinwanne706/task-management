@@ -6,7 +6,6 @@ import RequestInfoSection from "./requestInfo";
 import RiskMitigationSection from "./riskMitigation";
 import ApproversSection from "./approvers";
 
-// Simple confirmation sub-component for step 4
 function ReviewConfirmSection({ formData, onEditStep }: { formData: any; onEditStep: (step: number) => void }) {
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
@@ -172,7 +171,7 @@ export default function ChangeRequestForm() {
             disabled={currentStep === 1 || isSubmitting}
             className="px-5 py-2.5 text-sm font-bold text-gray-700 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition-all disabled:opacity-40"
           >
-            Cancel
+            Previous
           </button>
 
           {currentStep < 4 ? (
@@ -181,7 +180,7 @@ export default function ChangeRequestForm() {
               onClick={handleNext}
               className="px-6 py-2.5 text-sm font-bold text-white bg-[#1D2939] hover:bg-black rounded-xl transition-colors shadow-sm"
             >
-              Proceed
+              Next
             </button>
           ) : (
             <button

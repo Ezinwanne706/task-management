@@ -21,7 +21,6 @@ export interface ApprovalGroupItem {
   members: Member[];
 }
 
-// --- Static Client-Side Stand-in Workflow Table Records ---
 const INITIAL_GROUPS_DATA: ApprovalGroupItem[] = [
   {
     id: "GRP-101",

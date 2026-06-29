@@ -35,35 +35,34 @@ export default function ChangeRequestDetailsModal({
 }: ChangeRequestDetailsModalProps) {
   if (!isOpen || !requestData) return null;
 
-  // Exact table layout mapping from image_72f342.png
   const mockRiskRows = [
     {
       sn: 1,
       issue: "Database migration failure or data inconsistency during rollout",
-      likelihood: 2,
+      likelihood: "Medium",
       impactArise: "Service downtime, wrong reporting output, or transaction record mismatch",
-      impactScore: 3,
-      riskValue: 6,
+      impactScore: "Medium",
+      riskValue: "Medium",
       category: "Medium",
       controls: "Run migration in staging first, take full DB backup, execute migration scripts with validation checks and rollback plan"
     },
     {
       sn: 2,
       issue: "Integration/API failure across deployed services (Redtech POS / UBA POS / Disbursement PG)",
-      likelihood: 2,
+      likelihood: "Medium",
       impactArise: "Transaction failures, incomplete processing, service disruption",
-      impactScore: 3,
-      riskValue: 6,
+      impactScore: "Medium",
+      riskValue: "Medium",
       category: "Medium",
       controls: "Perform end-to-end integration testing, enable retries, configure alerting/monitoring, and maintain fallback routing to stable channel"
     },
     {
       sn: 3,
       issue: "Reporting dashboards showing inaccurate analytics (wrong data mapping/latency)",
-      likelihood: 2,
+      likelihood: "Medium",
       impactArise: "Misleading decision-making, monitoring gaps, stakeholder distrust",
-      impactScore: 2,
-      riskValue: 4,
+      impactScore: "Low",
+      riskValue: "Medium",
       category: "Medium",
       controls: "Validate reporting schema, reconcile sample transactions, implement logging + audit trails, and monitor dashboard performance post-go-live"
     }
@@ -80,7 +79,7 @@ export default function ChangeRequestDetailsModal({
           <div className="flex items-center gap-2.5 text-gray-900">
             <Clipboard size={18} className="text-gray-600" />
             <h2 className="text-sm font-bold tracking-tight">
-              Change Request Document — {requestData.projectName} ({requestData.id})
+              Change Request Document — {requestData.projectName} 
             </h2>
           </div>
           <button 
@@ -178,9 +177,9 @@ export default function ChangeRequestDetailsModal({
                   <tr className="bg-gray-600 text-white text-[10px] font-bold uppercase border border-gray-600">
                     <th className="py-2 px-2 border border-gray-300 text-center w-[4%]">S/N</th>
                     <th className="py-2 px-3 border border-gray-300 w-[22%]">Potential Issues that may arise from change</th>
-                    <th className="py-2 px-2 border border-gray-300 text-center w-[10%]">Likelihood (1-Low, 2-Medium, 3-High)</th>
+                    <th className="py-2 px-2 border border-gray-300 text-center w-[10%]">Likelihood (Low, Medium, High)</th>
                     <th className="py-2 px-3 border border-gray-300 w-[22%]">Impact if issues arise</th>
-                    <th className="py-2 px-2 border border-gray-300 text-center w-[10%]">Impact (1-Low, 2-Medium, 3-High)</th>
+                    <th className="py-2 px-2 border border-gray-300 text-center w-[10%]">Impact (Low, Medium, High)</th>
                     <th className="py-2 px-2 border border-gray-300 text-center w-[10%]">Risk Value (RV = Likelihood * Impact)</th>
                     <th className="py-2 px-2 border border-gray-300 text-center w-[8%]">Risk Category</th>
                     <th className="py-2 px-3 border border-gray-300 w-[24%]">Control(s) to manage risk</th>
