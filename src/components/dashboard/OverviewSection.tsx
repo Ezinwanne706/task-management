@@ -248,7 +248,7 @@ export default function OverviewSection() {
                         index={5}
                     />
                     <MetricCard
-                        title='Active Projects'
+                        title='All Projects'
                         value={metrics.activeProjects.toString().padStart(2, '0')}
                         subtitle='Cross departmental'
                         iconSrc='/Calendar Mark-3.svg'

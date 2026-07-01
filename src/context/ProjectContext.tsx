@@ -52,6 +52,8 @@ interface ProjectContextType {
 
 export const ProjectContext = createContext<ProjectContextType | undefined>(undefined);
 
+const DUE_SOON_DAYS = 7;
+
 export const ProjectProvider = ({ children }: { children: React.ReactNode }) => {
   const [projects, setProjects] = useState<Project[]>([]);
   const [isLoading, setLoading] = useState(true);
@@ -77,13 +79,27 @@ export const ProjectProvider = ({ children }: { children: React.ReactNode }) => 
       if (projectRes?.success && Array.isArray(responseData)) {
         const optimizedProjects = responseData.map((p: any) => {
           const projectTitle = p.title || "Untitled Project";
-          
-          // 1. Calculate task stats instantly from the pre-attached array
+
+          // 1. Calculate task stats instantly from the pre-attached array,
+          // excluding soft-deleted tasks from every count.
           const rawTasks = Array.isArray(p.tasks) ? p.tasks : [];
-          const totalTasks = rawTasks.length;
-          const completedTasks = rawTasks.filter((t: any) => 
-            ["COMPLETED", "DONE"].includes(t?.taskStatus?.toUpperCase())
+          const activeTasks = rawTasks.filter((t: any) => t?.isDeleted !== true);
+          const totalTasks = activeTasks.length;
+          const completedTasks = activeTasks.filter(
+            (t: any) => t?.isCompleted === true
           ).length;
+
+          // "Due soon" = active, not-yet-completed tasks with a deadline
+          // within the next N days (deleted tasks already excluded above).
+          const now = new Date();
+          const dueSoonCutoff = new Date(
+            now.getTime() + DUE_SOON_DAYS * 24 * 60 * 60 * 1000
+          );
+          const dueSoonTasks = activeTasks.filter((t: any) => {
+            if (t?.isCompleted === true || !t?.deadline) return false;
+            const d = new Date(t.deadline);
+            return d >= now && d <= dueSoonCutoff;
+          }).length;
 
           // 2. Format member fallbacks for mapping displays
           const rawMembers = Array.isArray(p.members) ? p.members : [];
@@ -98,7 +114,7 @@ export const ProjectProvider = ({ children }: { children: React.ReactNode }) => 
             tasks: {
               total: totalTasks,
               completed: completedTasks,
-              dueSoon: totalTasks - completedTasks
+              dueSoon: dueSoonTasks
             },
             // Maintain compatibility with your ProjectCard UI loops
             teamLeads: p.teamLeads || [],

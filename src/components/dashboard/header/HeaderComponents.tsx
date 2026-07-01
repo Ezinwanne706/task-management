@@ -164,7 +164,7 @@ export const SearchInput = () => {
           type="text"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Search task, deadlines, reports..."
+          placeholder="Search for tasks"
           className="w-full py-2.5 pl-10 pr-10 text-sm border border-gray-200 rounded-lg bg-gray-50/50 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
           suppressHydrationWarning
         />
