@@ -22,7 +22,6 @@ export default function MembersSection({
   projectId,
   maxDisplay = 4,
 }: MembersSectionProps) {
-  // Pull projects from context to find the current project's organizationId
   const { refreshProjects, projects } = useProjects();
   
   const [showAll, setShowAll] = useState(false);
@@ -83,9 +82,7 @@ export default function MembersSection({
     
     return systemUsers
       .filter(u => {
-        // 1. Filter out users already in the project
         const isNotMember = !existingUserIds.includes(u.id) && !existingUserIds.includes(u.userId);
-        // 2. Filter by same Organization ID as the project
         const isSameOrg = String(u.organizationId) === String(projectOrgId);
         
         return isNotMember && isSameOrg;
@@ -99,7 +96,8 @@ export default function MembersSection({
           ...u,
           deptName: deptLabel,
           userType: typeLabel,
-          suggestionDisplay: typeLabel ? `${typeLabel} • ${deptLabel}` : deptLabel
+          // Reversed: Department Name shows up first in data suggestions row
+          suggestionDisplay: typeLabel ? `${deptLabel} • ${typeLabel}` : deptLabel
         };
       });
   }, [systemUsers, projectMembers, departments, currentProject]);
@@ -118,13 +116,12 @@ export default function MembersSection({
         const deptMatch = departments.find(d => d.id === userMatch.departmentId);
         if (deptMatch) deptName = deptMatch.name || deptMatch.departmentName;
         
-        // Extract dynamically matching userType/Role variant patterns from the User record data payload
         userType = (userMatch as any).userType || (userMatch as any).role || "";
         avatarUrl = userMatch.avatarUrl || "/Profile.svg";
       }
 
-      // Combine metadata fields into a readable structural secondary description block
-      const roleLabel = userType ? `${userType} • ${deptName}` : deptName;
+      // Reversed: Department name displays first, then the specific Role block matches layout
+      const roleLabel = userType ? `${deptName} • ${userType}` : deptName;
 
       return {
         id: m.userId, 
@@ -156,7 +153,6 @@ export default function MembersSection({
     try {
       const response = await addMember(projectId, { userIds: [matchedUser.id] }) as any;
       if (response.status || response.success) {
-        // toast.success(`Member added`);
         setUserInput("");
         setIsAdding(false);
         await loadProjectMembers();
@@ -199,7 +195,6 @@ export default function MembersSection({
           {isFetchingMembers && <Loader2 size={12} className="animate-spin text-gray-400" />}
         </div>
 
-        {/* Using HydrationSafeButton for the toggle */}
         <HydrationSafeButton
           onClick={() => setIsAdding(!isAdding)}
           className={`p-1.5 rounded-sm transition-all active:scale-95 ${
@@ -231,7 +226,6 @@ export default function MembersSection({
               ))}
             </datalist>
             
-            {/* Using HydrationSafeButton for the add action */}
             <HydrationSafeButton
               onClick={handleAddMember}
               disabled={isLoading}
@@ -246,26 +240,27 @@ export default function MembersSection({
       <div className="space-y-5">
         {!isFetchingMembers && allMembersData.length > 0 ? (
           displayedMembers.map((member) => (
-            <div key={member.id} className="flex items-center justify-between group animate-in fade-in">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-gray-100 flex items-center justify-center border-2 border-white shadow-sm overflow-hidden text-[10px] font-bold text-gray-400">
+            <div key={member.id} className="flex items-center justify-between gap-4 group animate-in fade-in">
+              <div className="flex items-center gap-3 flex-1 min-w-0">
+                <div className="h-10 w-10 rounded-full bg-gray-100 flex items-center justify-center border-2 border-white shadow-sm overflow-hidden text-[10px] font-bold text-gray-400 shrink-0">
                   {member.avatar !== "/Profile.svg" ? (
                     <img src={member.avatar} alt={member.name} className="h-full w-full object-cover" />
                   ) : (
                     member.name.substring(0, 2).toUpperCase()
                   )}
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="text-sm font-bold text-gray-900 truncate">{member.name}</p>
-                  <p className="text-[11px] text-gray-500 truncate uppercase tracking-wider font-bold">{member.role}</p>
+                  <p className="text-[11px] text-gray-500 truncate uppercase tracking-wider font-bold mt-0.5">
+                    {member.role}
+                  </p>
                 </div>
               </div>
               
-              {/* Using HydrationSafeButton for the delete action */}
               <HydrationSafeButton
                 onClick={() => handleDelete(member.id)}
                 disabled={isDeletingId === member.id}
-                className="p-1 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-md transition-all opacity-0 group-hover:opacity-100"
+                className="p-1 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-all shrink-0 md:opacity-0 md:group-hover:opacity-100"
               >
                 {isDeletingId === member.id ? <Loader2 size={14} className="animate-spin" /> : <X size={14} />}
               </HydrationSafeButton>
@@ -280,7 +275,6 @@ export default function MembersSection({
 
       {allMembersData.length > maxDisplay && (
         <div className="mt-6 pt-4 border-t border-gray-50 text-center">
-          {/* Using HydrationSafeButton for the Show More action */}
           <HydrationSafeButton
             onClick={() => setShowAll(!showAll)}
             className="text-[10px] font-black text-gray-400 hover:text-blue-600 uppercase tracking-widest bg-transparent border-none"
