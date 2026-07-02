@@ -138,18 +138,18 @@ export const PERMISSIONS: Permission[] = [
 	},
 
 	// NEW PERMISSION
-	{
-		id: 'CAN_MANAGE_APPROVAL_WORKFLOW',
-		label: 'Manage Approval Workflow',
-		description: 'Create, edit, and manage approval workflows.',
-		icon: (
-			<CheckCircle2
-				size={20}
-				className='text-emerald-500'
-			/>
-		),
-		category: 'Role Management',
-	},
+	// {
+	// 	id: 'CAN_MANAGE_APPROVAL_WORKFLOW',
+	// 	label: 'Manage Approval Workflow',
+	// 	description: 'Create, edit, and manage approval workflows.',
+	// 	icon: (
+	// 		<CheckCircle2
+	// 			size={20}
+	// 			className='text-emerald-500'
+	// 		/>
+	// 	),
+	// 	category: 'Role Management',
+	// },
 
 	// Organization Management
 	{
