@@ -23,7 +23,7 @@ const navigationItems: NavigationItem[] = [
     { name: 'Reports', icon: '/reports.svg', href: '/dashboard/reports' },
     { name: 'Approvals', icon: '/Check Square.svg', href: '/dashboard/approval' },
     // NEW: Project Request - opens in new tab
-    { name: 'Project Request', icon: '/Document Add-2.svg', href: 'project-request' },
+    // { name: 'Project Request', icon: '/Document Add-2.svg', href: 'project-request' },
 ];
 
 const bottomItems: NavigationItem[] = [
