@@ -1,68 +1,193 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { Pencil, Trash2, Loader2, Plus } from "lucide-react";
+import { useQuery, useQueries } from "@tanstack/react-query";
+import { useUser } from "@/context/UserContext";
+import { 
+  getApprovalLevelByOrgAction, 
+  getApprovalLevelsbyIdAction, 
+  getApprovalGroupsbyIdAction,
+} from "@/actions/approvalWorkflow/getApprovalWorkflow";
 import AddApprovalLevel from "./Modals/AddApprovalLevel";
 import UpdateApprovalLevel from "./Modals/UpdateApprovalLevel";
+import { deleteApprovalLevel } from "@/actions/approvalWorkflow/deleteApprovalWorkflow";
+
+export interface GroupItem {
+  id: string;
+  name: string;
+  level: number;
+}
 
 export interface ApprovalLevelItem {
   id: string;
   levelType: string;
-  groups: {
-    id: string;
-    name: string;
-    level: number; 
-  }[];
+  groups: GroupItem[];
+  isDeleted?: boolean;
 }
 
-// --- Static Client-Side Stand-in Table Records ---
-const INITIAL_DUMMY_DATA: ApprovalLevelItem[] = [
-  {
-    id: "LVL-001",
-    levelType: "Level One",
-    groups: [
-      { id: "group-1", name: "Finance & Accounting Group", level: 1 },
-    ],
-  },
-  {
-    id: "LVL-002",
-    levelType: "Level Two",
-    groups: [
-      { id: "group-2", name: "DevOps Infrastructure Team", level: 2 },
-      { id: "group-4", name: "HR Operations Unit", level: 2 },
-    ],
-  },
-];
-
 export default function ApprovalLevel() {
-  const [items, setItems] = useState<ApprovalLevelItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  
-  // Modal tracking variables 
+  const { realUser, isLoading: isUserLoading } = useUser();
+  const organizationId = realUser?.organizationId;
+
+  // Modal states
   const [activeCreateModal, setActiveCreateModal] = useState(false);
   const [activeUpdateRow, setActiveUpdateRow] = useState<ApprovalLevelItem | null>(null);
   const [activeDeleteRow, setActiveDeleteRow] = useState<ApprovalLevelItem | null>(null);
   const [isActionPending, setIsActionPending] = useState(false);
 
-  // Mock initial component dynamic data loader mount
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setItems(INITIAL_DUMMY_DATA);
-      setIsLoading(false);
-    }, 500);
-    return () => clearTimeout(timer);
-  }, []);
+  // 1. Fetch base approval levels for the organization & filter out soft-deleted ones
+  const {
+    data: rawLevelsData = [],
+    isLoading: isLevelsLoading,
+    refetch: refetchLevels,
+  } = useQuery({
+    queryKey: ["approval-levels", organizationId],
+    queryFn: async () => {
+      if (!organizationId) return [];
+      const res = await getApprovalLevelByOrgAction({ organizationId });
+      if (!res.success || !res.data) return [];
+      const list = Array.isArray(res.data) ? res.data : [];
+      
+      // Filter out approval levels where isDeleted is true
+      return list.filter((level: any) => level.isDeleted !== true);
+    },
+    enabled: !isUserLoading && !!organizationId,
+  });
 
-  const handleDelete = () => {
-    if (!activeDeleteRow) return;
+  // 2. Fetch approval level details containing approvalLevelGroups
+  const levelGroupsQueries = useQueries({
+    queries: rawLevelsData.map((level: any) => ({
+      queryKey: ["approval-level-groups", level.id],
+      queryFn: async () => {
+        const res = await getApprovalLevelsbyIdAction({ id: level.id });
+        if (!res.success || !res.data) return [];
+        
+        // Target res.data.approvalLevelGroups
+        const groups = res.data?.approvalLevelGroups || res.data || [];
+        const groupList = Array.isArray(groups) ? groups : [];
+
+        // Filter out nested groups marked as deleted
+        return groupList.filter((g: any) => g.isDeleted !== true);
+      },
+      enabled: !!level.id,
+    })),
+  });
+
+  // 3. Extract unique approvalGroupId strings
+  const uniqueGroupIds = useMemo(() => {
+    const ids = new Set<string>();
+
+    levelGroupsQueries.forEach((query) => {
+      if (query.data && Array.isArray(query.data)) {
+        query.data.forEach((groupRef: any) => {
+          if (groupRef.approvalGroupId) {
+            ids.add(groupRef.approvalGroupId);
+          }
+        });
+      }
+    });
+
+    return Array.from(ids);
+  }, [levelGroupsQueries]);
+
+  // 4. Resolve group metadata
+  const groupDetailsQueries = useQueries({
+    queries: uniqueGroupIds.map((approvalGroupId) => ({
+      queryKey: ["approval-group-by-id", approvalGroupId],
+      queryFn: async () => {
+        const res = await getApprovalGroupsbyIdAction({ id: approvalGroupId });
+        if (!res.success || !res.data) return null;
+        
+        // Ignore group details if soft-deleted
+        if (res.data.isDeleted === true) return null;
+
+        return {
+          id: approvalGroupId,
+          data: res.data,
+        };
+      },
+      enabled: !!approvalGroupId,
+      staleTime: 5 * 60 * 1000,
+    })),
+  });
+
+  // 5. Build lookup map: approvalGroupId -> Group Name
+  const groupNamesMap = useMemo(() => {
+    const map: Record<string, string> = {};
+
+    groupDetailsQueries.forEach((query) => {
+      if (query.data?.data) {
+        const g = query.data.data as any;
+        const id = query.data.id;
+        map[id] = g.name || g.groupName || "Unnamed Group";
+      }
+    });
+
+    return map;
+  }, [groupDetailsQueries]);
+
+  // 6. Assemble final UI items with resolved names
+  const items: ApprovalLevelItem[] = useMemo(() => {
+    return rawLevelsData
+      .filter((level: any) => level.isDeleted !== true)
+      .map((level: any, index: number) => {
+        const levelId = level.id || level._id || "N/A";
+        const rawLevelGroups = levelGroupsQueries[index]?.data || [];
+
+        const groups: GroupItem[] = rawLevelGroups
+          .filter((gRef: any) => gRef.isDeleted !== true)
+          .map((gRef: any) => {
+            const groupId = gRef.approvalGroupId || "";
+            const resolvedName = groupNamesMap[groupId] || "Loading Group Name...";
+
+            return {
+              id: groupId || gRef.id,
+              name: resolvedName,
+              // Guaranteed number type to fix ApprovalLevelBlueprint mismatch
+              level: Number(gRef.level ?? level.levelType ?? 1),
+            };
+          });
+
+        return {
+          id: levelId,
+          levelType: level.levelType ? `Level ${level.levelType}` : "Level 1",
+          groups,
+        };
+      });
+  }, [rawLevelsData, levelGroupsQueries, groupNamesMap]);
+
+  const isLevelGroupsLoading = levelGroupsQueries.some((q) => q.isLoading);
+  const isGroupDetailsLoading = groupDetailsQueries.some((q) => q.isLoading);
+  const isLoading =
+    isUserLoading ||
+    isLevelsLoading ||
+    isLevelGroupsLoading ||
+    isGroupDetailsLoading;
+
+  // Real Delete Action Execution
+  const handleDelete = async () => {
+    if (!activeDeleteRow || !organizationId) return;
     setIsActionPending(true);
 
-    setTimeout(() => {
-      setItems((prev) => prev.filter((item) => item.id !== activeDeleteRow.id));
+    try {
+      const res = await deleteApprovalLevel({
+        id: activeDeleteRow.id,
+        organizationId,
+      });
+
+      if (res.success) {
+        setActiveDeleteRow(null);
+        await refetchLevels();
+      } else {
+        alert(res.message || "Failed to delete approval level.");
+      }
+    } catch (err: any) {
+      console.error("Failed to delete approval level:", err);
+      alert("An unexpected error occurred while deleting.");
+    } finally {
       setIsActionPending(false);
-      setActiveDeleteRow(null);
-      alert("Approval level removed successfully!");
-    }, 700);
+    }
   };
 
   return (
@@ -72,22 +197,29 @@ export default function ApprovalLevel() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-gray-50 pb-5">
         <div>
           <h1 className="text-xl font-bold text-gray-900 tracking-tight">Approval Levels</h1>
-          <p className="text-xs text-gray-500 mt-0.5">View, configure, and manage system fallback approval level sequences.</p>
+          <p className="text-xs text-gray-500 mt-0.5">
+            View, configure, and manage system fallback approval level sequences.
+          </p>
         </div>
         <button
           type="button"
+          disabled={!organizationId}
           onClick={() => setActiveCreateModal(true)}
-          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-black hover:bg-gray-800 text-white text-xs font-bold rounded-xl shadow-xs transition-all whitespace-nowrap"
+          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-black hover:bg-gray-800 text-white text-xs font-bold rounded-xl shadow-xs transition-all whitespace-nowrap disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed"
         >
           <Plus size={14} /> Create Approval Level
         </button>
       </div>
 
-      {/* Structured Independent Data Matrix Component */}
+      {/* Structured Data Matrix Component */}
       {isLoading ? (
         <div className="py-20 flex flex-col items-center justify-center gap-3 text-gray-400">
           <Loader2 className="w-6 h-6 animate-spin text-black" />
-          <p className="text-xs font-medium">Loading approval configurations...</p>
+          <p className="text-xs font-medium">Resolving approval group names...</p>
+        </div>
+      ) : !organizationId ? (
+        <div className="py-16 text-center border border-dashed rounded-xl border-gray-200 text-gray-500 text-xs font-medium">
+          No active organization context found. Please confirm environment setup.
         </div>
       ) : items.length === 0 ? (
         <div className="py-16 text-center border border-dashed rounded-xl border-gray-200">
@@ -107,16 +239,25 @@ export default function ApprovalLevel() {
             <tbody className="divide-y divide-gray-50 text-xs text-gray-700">
               {items.map((row) => (
                 <tr key={row.id} className="hover:bg-gray-50/40 transition-colors">
-                  <td className="py-4 px-4 font-bold text-gray-900 select-all">{row.id}</td>
+                  <td className="py-4 px-4 font-bold text-gray-900 select-all max-w-[100px] truncate" title={row.id}>
+                    {row.id}
+                  </td>
                   <td className="py-4 px-4 font-semibold text-gray-700">{row.levelType}</td>
                   <td className="py-4 px-4">
-                    <div className="flex flex-wrap gap-1.5">
-                      {row.groups.map((g) => (
-                        <span key={g.id} className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-50 text-gray-600 border border-gray-200 rounded-md font-medium text-[11px]">
-                          {g.name}
-                        </span>
-                      ))}
-                    </div>
+                    {row.groups.length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {row.groups.map((g, idx) => (
+                          <span
+                            key={g.id || idx}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-50 text-gray-600 border border-gray-200 rounded-md font-medium text-[11px]"
+                          >
+                            {g.name}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="text-gray-400 italic text-[11px]">No groups linked</span>
+                    )}
                   </td>
                   <td className="py-4 px-4">
                     <div className="flex items-center justify-center gap-2">
@@ -145,46 +286,52 @@ export default function ApprovalLevel() {
         </div>
       )}
 
-      {/* A. Create Level Dynamic Dialog Block */}
+      {/* Modals */}
       {activeCreateModal && (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in duration-200">
           <div className="bg-white rounded-2xl w-full max-w-md shadow-xl border overflow-hidden relative">
-            <button 
+            <button
+              type="button"
               onClick={() => setActiveCreateModal(false)}
               className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-lg font-bold"
             >
               &times;
             </button>
             <div className="p-1">
-              <AddApprovalLevel 
-                onSuccessClose={() => setActiveCreateModal(false)} 
+              <AddApprovalLevel
+                onSuccessClose={() => {
+                  setActiveCreateModal(false);
+                  refetchLevels();
+                }}
               />
             </div>
           </div>
         </div>
       )}
 
-      {/* B. Update Level Dynamic Dialog Block */}
       {activeUpdateRow && (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in duration-200">
           <div className="bg-white rounded-2xl w-full max-w-md shadow-xl border overflow-hidden relative">
-            <button 
+            <button
+              type="button"
               onClick={() => setActiveUpdateRow(null)}
               className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-lg font-bold"
             >
               &times;
             </button>
             <div className="p-1">
-              <UpdateApprovalLevel 
+              <UpdateApprovalLevel
                 levelData={activeUpdateRow}
-                onSuccessClose={() => setActiveUpdateRow(null)} 
+                onSuccessClose={() => {
+                  setActiveUpdateRow(null);
+                  refetchLevels();
+                }}
               />
             </div>
           </div>
         </div>
       )}
 
-      {/* C. Destructive Delete Modal Confirmation Container */}
       {activeDeleteRow && (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in duration-150">
           <div className="bg-white rounded-2xl w-full max-w-sm shadow-xl p-6 space-y-4 border animate-in zoom-in-95 duration-150">
@@ -195,7 +342,7 @@ export default function ApprovalLevel() {
                 <span className="font-bold text-black">"{activeDeleteRow.levelType}"</span>? This step cannot be automatically undone.
               </p>
             </div>
-            
+
             <div className="flex gap-2 justify-end pt-2">
               <button
                 type="button"

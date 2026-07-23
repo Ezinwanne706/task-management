@@ -1,16 +1,16 @@
 import { fetchData } from "@/utils/fetchData";
 
-export async function getOneUserAction(userId: string) {
+export async function getOneUserAction(id: string) {
     const reportingBase = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
 
-    if (!userId) {
+    if (!id) {
         return { 
             success: false, 
             message: "User ID is required" 
         };
     }
 
-    const url = `${reportingBase}/api/v1/users/${userId}`;
+    const url = `${reportingBase}/api/v1/users/${id}`;
 
     try {
         const response = await fetchData<any>(url, {
@@ -29,7 +29,7 @@ export async function getOneUserAction(userId: string) {
         };
 
     } catch (error: any) {
-        console.error(`Error fetching user ${userId}:`, error);
+        console.error(`Error fetching user ${id}:`, error);
         return { 
             success: false, 
             status: false,

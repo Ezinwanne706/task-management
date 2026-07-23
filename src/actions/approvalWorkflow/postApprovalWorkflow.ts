@@ -1,4 +1,6 @@
-import { fetchData } from "@/utils/fetchData";
+import { fetchData } from "@/utils/fetchData"; 
+
+const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
 
 export interface CreateApprovalGroupPayload {
   name: string;
@@ -9,7 +11,7 @@ export interface CreateApprovalGroupPayload {
 
 export const CreateApprovalGroupAction = async (payload: CreateApprovalGroupPayload) => {
   try {
-    const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
+   
     const endpoint = `${BASE_URL}/api/v1/Approvals/create-approval-group`;
 
     const response = await fetchData<any>(endpoint, {
@@ -30,46 +32,41 @@ export const CreateApprovalGroupAction = async (payload: CreateApprovalGroupPayl
   }
 };
 
-export interface CreateApprovalLevelPayload {
 
-  approvalLevelType: "ONE_LEVEL",
-  organizationId: string,
-  approvalGroups: [
-    {
-      groupId: string,
-      level: 0
-    }
-  ]
-
-}
-
-export const CreateApprovalLevelPayload = async (payload: { 
-approvalLevelType: "ONE_LEVEL",
-  organizationId: string,
-  approvalGroups: [
-    {
-      groupId: string,
-      level: 0
-    }
-  ]
- }) => {
+export const CreateApprovalLevelPayload = async (payload: {
+  approvalLevelType: string;
+  organizationId: string;
+  approvalGroups: {
+    groupId: string;
+    level: number;
+  }[];
+}) => {
   try {
-    const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
-  const endpoint = `${BASE_URL}/api/v1/Approvals/create-approval-level`;
+    const endpoint = `${BASE_URL}/api/v1/Approvals/create-approval-level`;
 
     const response = await fetchData<any>(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(payload), 
+      body: JSON.stringify(payload),
     });
 
+    // Check the actual status returned inside the API response body
+    const isSuccess = response?.status === true || response?.statusCode === 200 || response?.statusCode === 201;
+
     return {
-      success: !!response,
-      data: response,
+      success: isSuccess,
+      message: response?.message || "Operation failed",
+      data: response?.data || null,
+      statusCode: response?.statusCode || (isSuccess ? 200 : 400),
     };
-  } catch (error) {
-    return { success: false };
+  } catch (error: any) {
+    return {
+      success: false,
+      message: error?.message || "An unexpected error occurred",
+      data: null,
+      statusCode: 500,
+    };
   }
 };

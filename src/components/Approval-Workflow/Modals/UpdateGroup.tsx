@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { Formik, Form } from "formik";
 import * as Yup from "yup";
+import { editApprovalGroup, editApprovalGroupPayload } from "@/actions/approvalWorkflow/putApprovalWorkflow"; 
 
 const FormSchema = Yup.object().shape({
   name: Yup.string()
@@ -15,21 +16,26 @@ const FormSchema = Yup.object().shape({
   defaultApproverUserId: Yup.string().required("Default Approver is required"),
 });
 
-interface MemberItem {
+// Matches the exact shape built by ApprovalWorkflowBody.tsx
+interface Member {
   id: string;
-  firstName?: string;
-  lastName?: string;
+  email: string;
+  fullName: string;
 }
 
-interface ApprovalGroupBlueprint {
+interface ApprovalGroupItem {
   id: string;
   name: string;
   defaultApproverId: string;
-  members: MemberItem[];
+  defaultApproverFullName: string;
+  defaultApproverEmail: string; 
+  organizationId: string; // Added to capture real data from the approval group
+  members: Member[];
 }
 
 interface UpdateGroupProps {
-  groupData: ApprovalGroupBlueprint;
+  groupData: ApprovalGroupItem;
+  profilesMap?: Record<string, { email: string; fullName: string }>; // Real users from parent cache
   onSuccessClose?: () => void;
 }
 
@@ -41,32 +47,52 @@ interface FormValues {
   organizationId: string;
 }
 
-const DUMMY_USERS = [
-  { id: "user-1", name: "Chinedum Odii" },
-  { id: "user-2", name: "Bukola Alawiye" },
-  { id: "user-3", name: "Odulu Amos" },
-  { id: "user-4", name: "Jane Doe" },
-];
-
-export default function UpdateGroup({ groupData, onSuccessClose }: UpdateGroupProps) {
+export default function UpdateGroup({ groupData, profilesMap, onSuccessClose }: UpdateGroupProps) {
   const [isPending, setIsPending] = useState(false);
 
-  const userOptions = useMemo(() => DUMMY_USERS, []);
 
-  const handleSubmit = (values: FormValues, resetForm: () => void) => {
+  const userOptions = useMemo(() => {
+  return Object.entries(profilesMap || {}).map(([id, profile]) => ({
+    id,
+    name: profile.fullName,
+  }));
+}, [profilesMap]);
+
+  // Pre-populate user selection fields using data the dashboard already downloaded
+  const initialMemberIds = useMemo(() => {
+    return groupData.members.map((m) => m.id);
+  }, [groupData.members]);
+
+  const handleSubmit = async (values: FormValues, resetForm: () => void) => {
     setIsPending(true);
+    try {
+      const payload: editApprovalGroupPayload = {
+        id: values.id,
+        name: values.name,
+        defaultApproverUserId: values.defaultApproverUserId,
+        organizationId: values.organizationId,
+        groupMembersUserIds: values.groupMembersUserIds,
+      };
 
-    setTimeout(() => {
-      console.log("Mocked Group Update Payload:", values);
+      const res = await editApprovalGroup(payload);
+
+      if (res.success) {
+        alert("Approval workflow group updated successfully!");
+        resetForm();
+        if (onSuccessClose) onSuccessClose();
+      } else {
+        alert("Failed to save updates to the server.");
+      }
+    } catch (err) {
+      console.error("Submission error:", err);
+      alert("An unexpected error occurred while saving.");
+    } finally {
       setIsPending(false);
-      resetForm();
-      if (onSuccessClose) onSuccessClose();
-      alert("Approval workflow group updated successfully!");
-    }, 800);
+    }
   };
 
   return (
-    <div className="w-full max-w-md mx-auto p-6 bg-white rounded-2xl border border-gray-100 shadow-sm">
+    <div className="w-full max-w-md mx-auto p-6 bg-white rounded-2xl">
       <div className="mb-6">
         <h2 className="text-lg font-bold text-gray-900 tracking-tight">Update Approval Group</h2>
         <p className="text-xs text-gray-500 mt-0.5">Modify group names, change member rosters, or reassign fallback approvers.</p>
@@ -76,9 +102,9 @@ export default function UpdateGroup({ groupData, onSuccessClose }: UpdateGroupPr
         initialValues={{
           id: groupData.id,
           name: groupData.name,
-          groupMembersUserIds: groupData.members.map((member) => member.id) || [],
+          groupMembersUserIds: initialMemberIds,
           defaultApproverUserId: groupData.defaultApproverId || "",
-          organizationId: "dummy-org-id-123",
+          organizationId: groupData.organizationId || "", // Linked directly to the data context
         }}
         validationSchema={FormSchema}
         enableReinitialize
@@ -95,7 +121,7 @@ export default function UpdateGroup({ groupData, onSuccessClose }: UpdateGroupPr
           dirty,
         }) => (
           <Form className="space-y-5">
-            {/* 1. Group Name input */}
+            {/* 1. Group Name */}
             <div className="space-y-1.5">
               <label htmlFor="name" className="text-xs font-bold text-gray-700 block">
                 Group Name
@@ -119,7 +145,7 @@ export default function UpdateGroup({ groupData, onSuccessClose }: UpdateGroupPr
               )}
             </div>
 
-            {/* 2. Group Members Multi-Selector Selection Box */}
+            {/* 2. Group Members Multi-Selector */}
             <div className="space-y-1.5">
               <label htmlFor="groupMembersUserIds" className="text-xs font-bold text-gray-700 block">
                 Add Group Members <span className="text-gray-400 font-normal">(Hold Ctrl/Cmd)</span>
@@ -159,7 +185,7 @@ export default function UpdateGroup({ groupData, onSuccessClose }: UpdateGroupPr
               )}
             </div>
 
-            {/* 3. Default Fallback Approver Selection Field Dropdown */}
+            {/* 3. Default Fallback Approver */}
             <div className="space-y-1.5">
               <label htmlFor="defaultApproverUserId" className="text-xs font-bold text-gray-700 block">
                 Default Approver
@@ -188,16 +214,16 @@ export default function UpdateGroup({ groupData, onSuccessClose }: UpdateGroupPr
               )}
             </div>
 
-            {/* 4. Action Trigger Button Control block */}
+            {/* 4. Action Trigger Button */}
             <button
               type="submit"
               disabled={!isValid || !dirty || isPending}
-              className="w-full mt-4 py-3 px-4 bg-red-600 text-white font-bold text-sm rounded-xl shadow-sm hover:bg-red-700 active:scale-[0.99] disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed disabled:active:scale-100 transition-all flex items-center justify-center gap-2"
+              className="w-full mt-4 py-3 px-4 bg-black text-white font-bold text-sm rounded-xl shadow-sm hover:bg-gray-800 transition-all flex items-center justify-center gap-2"
             >
               {isPending ? (
                 <>
                   <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  Updating Group Record...
+                  Updating Group...
                 </>
               ) : (
                 "Update Group"
