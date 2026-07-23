@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { memo, useState, useEffect } from 'react';
@@ -21,17 +22,18 @@ const navigationItems: NavigationItem[] = [
     { name: 'Projects', icon: '/Folder copy.svg', href: '/dashboard/project' },
     { name: 'My Tasks', icon: '/Document Add-2.svg', href: '/dashboard/my-tasks' },
     { name: 'Reports', icon: '/reports.svg', href: '/dashboard/reports' },
-    { name: 'Approvals', icon: '/Check Square.svg', href: '/dashboard/approval' },
-    // NEW: Project Request - opens in new tab
-    // { name: 'Project Request', icon: '/Document Add-2.svg', href: 'project-request' },
+    { name: 'Approvals', icon: '/Check Square.svg', href: '/dashboard/projectApproval' },
+    { name: 'Change Request', icon: '/Check Square.svg', href: '/dashboard/changeRequest' },
 ];
 
 const bottomItems: NavigationItem[] = [
+    {name: 'Approval Workflow', icon: '/Roles.svg', href: '/dashboard/approvalWorkflow' },
     { name: 'Roles & Permissions', icon: '/Roles.svg', href: '/dashboard/roles' },
     { name: 'Support', icon: '/support.svg', href: '/dashboard/support' },
     { name: 'Settings', icon: '/Settings1.svg', href: '/dashboard/settings' },
     { name: 'Logout', icon: '/Logout-5.svg', href: '/dashboard/logout' },
 ];
+
 
 export default function Sidebar() {
     const pathname = usePathname();
@@ -72,21 +74,6 @@ export default function Sidebar() {
             document.body.style.overflow = 'unset';
         };
     }, [mobileOpen]);
-
-    const handleNewTaskRoute = () => {
-        setMobileOpen(false);
-        router.push('/dashboard/my-tasks?action=create');
-    };
-
-    const handleNewProjectRoute = () => {
-        setMobileOpen(false);
-        router.push('/dashboard/project?action=create');
-    };
-
-    const handleCreateDeptRoute = () => {
-        setMobileOpen(false);
-        router.push('/dashboard/departments');
-    };
 
     const isActive = (href: string) => {
         if (href === '/dashboard') return pathname === '/dashboard';

@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 import { useState, useEffect } from 'react';
@@ -34,9 +35,12 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
 	useEffect(() => {
 		const loadProfile = () => {
 			try {
-				// Get userId from localStorage (just for logging, not storing in state)
+				// Get userId from localStorage
 				const storedUserId = localStorage.getItem('userId');
 				console.log('📦 Retrieved userId from localStorage:', storedUserId);
+				if (storedUserId) {
+					setUserId(storedUserId);
+				}
 
 				const userDataStr = localStorage.getItem('userData');
 
@@ -314,3 +318,7 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
 		</form>
 	);
 }
+function setUserId(_storedUserId: string) {
+  throw new Error('Function not implemented.');
+}
+
