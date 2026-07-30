@@ -20,14 +20,25 @@ export const editApprovalGroup = async (payload: editApprovalGroupPayload) => {
       body: JSON.stringify(payload), 
     });
 
-    // 2. Safely capture and return the structural data payload
+    const isSuccess =
+      response?.status === true ||
+      response?.statusCode === 200 ||
+      response?.statusCode === 201;
+
     return {
-      success: !!response,
-      data: response,
+      success: isSuccess,
+      message: response?.message || "Operation completed",
+      data: response?.data || null,
+      statusCode: response?.statusCode || (isSuccess ? 200 : 400),
     };
-  } catch (error) {
+  } catch (error: any) {
     console.error("Failed to execute approval group updates:", error);
-    return { success: false };
+    return {
+      success: false,
+      message: error?.message || "An unexpected error occurred",
+      data: null,
+      statusCode: 500,
+    };
   }
 };
 
