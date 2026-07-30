@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { memo, useState, useEffect } from 'react';
@@ -21,9 +20,9 @@ const navigationItems: NavigationItem[] = [
     { name: 'Users', icon: '/Workshop.svg', href: '/dashboard/teamleads' },
     { name: 'Projects', icon: '/Folder copy.svg', href: '/dashboard/project' },
     { name: 'My Tasks', icon: '/Document Add-2.svg', href: '/dashboard/my-tasks' },
-    { name: 'Reports', icon: '/reports.svg', href: '/dashboard/reports' },
+    { name: 'Reports', icon: '/reports.svg', href: '/dashboard/reports' },   
+    { name: 'Change Request', icon: '/pencil-line-4.svg', href: '/dashboard/changeRequest' },
     { name: 'Approvals', icon: '/Check Square.svg', href: '/dashboard/projectApproval' },
-    { name: 'Change Request', icon: '/Check Square.svg', href: '/dashboard/changeRequest' },
 ];
 
 const bottomItems: NavigationItem[] = [
@@ -77,7 +76,7 @@ export default function Sidebar() {
 
     const isActive = (href: string) => {
         if (href === '/dashboard') return pathname === '/dashboard';
-        return pathname?.startsWith(href);
+        return pathname === href || pathname?.startsWith(href + '/');
     };
 
     const handleMobileToggle = () => {

@@ -7,6 +7,7 @@ import toast, { Toaster } from 'react-hot-toast';
 
 import ProjectDetailsStep from './ProjectDetailsStep';
 import AddMembersStep from './AddMembersStep';
+import AddApprovalLevel, { ApprovalLevelOption } from './AddApprovalLevel';
 import ReviewStep from './ReviewStep';
 
 import { useProjects } from '@/context/ProjectContext';
@@ -14,6 +15,7 @@ import { useUser } from '@/context/UserContext';
 import { createProject, CreateProjectPayload } from '@/actions/projects/createProject';
 import { getUsersAction, User } from '@/actions/users/getAllUsers';
 import { getDepartmentsAction } from '@/actions/departments/getDepartment';
+import { getApprovalLevelByOrgAction } from '@/actions/approvalWorkflow/getApprovalWorkflow';
 
 type FormData = {
     title: string; 
@@ -21,6 +23,7 @@ type FormData = {
     deadline: string;
     priority: 'low' | 'mid' | 'high';
     teamLeads: string[]; 
+    approvalLevelId: string;
 };
 
 const slugify = (text: string) => {
@@ -35,9 +38,12 @@ export default function CreateProject() {
     
     const [currentStep, setCurrentStep] = useState(1);
     const [searchQuery, setSearchQuery] = useState('');
+    const [approvalLevelSearchQuery, setApprovalLevelSearchQuery] = useState('');
     const [allUsers, setAllUsers] = useState<User[]>([]);
     const [allDepartments, setAllDepartments] = useState<any[]>([]);
+    const [approvalLevels, setApprovalLevels] = useState<ApprovalLevelOption[]>([]);
     const [usersLoading, setUsersLoading] = useState(true);
+    const [approvalLevelsLoading, setApprovalLevelsLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
 
@@ -47,29 +53,51 @@ export default function CreateProject() {
         deadline: '',
         priority: 'low',
         teamLeads: [],
+        approvalLevelId: '',
     });
 
     useEffect(() => {
         const loadData = async () => {
             setUsersLoading(true);
+            setApprovalLevelsLoading(true);
             try {
-                const [userRes, deptRes] = await Promise.all([
+                const [userRes, deptRes, levelRes] = await Promise.all([
                     getUsersAction({ pageSize: 100 }),
-                    getDepartmentsAction({ pageSize: 100 })
+                    getDepartmentsAction({ pageSize: 100 }),
+                    realUser?.organizationId
+                        ? getApprovalLevelByOrgAction({ organizationId: realUser.organizationId })
+                        : Promise.resolve({ success: false, data: [] } as any),
                 ]);
                 if (userRes.success) setAllUsers(userRes.data);
                 if (deptRes.success) setAllDepartments(deptRes.data);
+
+                if (levelRes.success) {
+                    const list = Array.isArray(levelRes.data) ? levelRes.data : [];
+                    setApprovalLevels(
+                        list
+                            .filter((l: any) => l.isDeleted !== true)
+                            .map((l: any) => ({
+                                id: l.id || l._id || '',
+                                levelType: l.levelType ? `Level ${l.levelType}` : 'Level 1',
+                                groupsCount: Array.isArray(l.approvalLevelGroups)
+                                    ? l.approvalLevelGroups.length
+                                    : undefined,
+                            }))
+                    );
+                }
             } finally {
                 setUsersLoading(false);
+                setApprovalLevelsLoading(false);
             }
         };
         loadData();
-    }, []);
+    }, [realUser?.organizationId]);
 
     const steps = [
         { id: 1, title: 'Project Information' },
         { id: 2, title: 'Add Members' },
-        { id: 3, title: 'Review & Confirm' },
+        { id: 3, title: 'Approval Level' },
+        { id: 4, title: 'Review & Confirm' },
     ];
 
     const handleNext = () => {
@@ -83,8 +111,13 @@ export default function CreateProject() {
                 toast.error('Please select at least one team lead.');
                 return;
             }
+        } else if (currentStep === 3) {
+            if (!formData.approvalLevelId) {
+                toast.error('Please select an approval level.');
+                return;
+            }
         }
-        if (currentStep < 3) setCurrentStep(currentStep + 1);
+        if (currentStep < 4) setCurrentStep(currentStep + 1);
     };
 
     const handleToggleTeamLead = (id: string) => {
@@ -100,6 +133,13 @@ export default function CreateProject() {
         setFormData((prev) => ({
             ...prev,
             teamLeads: prev.teamLeads.filter(itemId => itemId !== id)
+        }));
+    };
+
+    const handleSelectApprovalLevel = (id: string) => {
+        setFormData((prev) => ({
+            ...prev,
+            approvalLevelId: prev.approvalLevelId === id ? '' : id,
         }));
     };
 
@@ -121,9 +161,16 @@ export default function CreateProject() {
                 deadline: new Date(formData.deadline).toISOString(),
                 dueDate: new Date(formData.deadline).toISOString(),
                 organizationId: orgId,
-                userIds: combinedUserIds, 
-                projectPriority: formData.priority === 'mid' ? 'MEDIUM' : (formData.priority.toUpperCase() as 'LOW' | 'HIGH')
+                userIds: combinedUserIds,
+                projectPriority: formData.priority === 'mid' ? 'MEDIUM' : (formData.priority.toUpperCase() as 'LOW' | 'HIGH'),
+                approvalLevelId: ''
             };
+
+            // NOTE: approvalLevelId isn't part of CreateProjectPayload yet.
+            // Attaching it here so the backend can pick it up once the type/API
+            // supports it — update CreateProjectPayload to include this field
+            // properly instead of relying on this cast.
+            (payload as any).approvalLevelId = formData.approvalLevelId;
 
             const response = await createProject(payload);
 
@@ -215,6 +262,16 @@ export default function CreateProject() {
                                 />
                             )}
                             {currentStep === 3 && (
+                                <AddApprovalLevel
+                                    formData={formData}
+                                    approvalLevels={approvalLevels}
+                                    isLoading={approvalLevelsLoading}
+                                    searchQuery={approvalLevelSearchQuery}
+                                    setSearchQuery={setApprovalLevelSearchQuery}
+                                    handleSelectApprovalLevel={handleSelectApprovalLevel}
+                                />
+                            )}
+                            {currentStep === 4 && (
                                 <ReviewStep formData={{...formData, teamLeads: Array.from(new Set([...formData.teamLeads, realUser?.userId || '']))}} users={allUsers} />
                             )}
                         </div>
@@ -233,7 +290,7 @@ export default function CreateProject() {
                                     Cancel
                                 </button>
                                 <button 
-                                    onClick={currentStep < 3 ? handleNext : handleSubmit} 
+                                    onClick={currentStep < 4 ? handleNext : handleSubmit} 
                                     disabled={isSubmitting} 
                                     className='px-8 py-3 bg-black text-white font-bold rounded-2xl flex items-center gap-2 hover:bg-gray-800 transition-all active:scale-95 disabled:bg-gray-400'
                                 >
@@ -241,7 +298,7 @@ export default function CreateProject() {
                                         <><Loader2 className="animate-spin h-4 w-4" /><span>Launching...</span></>
                                     ) : (
                                         <span className="flex items-center gap-2">
-                                            {currentStep < 3 ? (
+                                            {currentStep < 4 ? (
                                                 <>Proceed <ArrowRight size={16} strokeWidth={3} className="mt-0.5" /></>
                                             ) : (
                                                 'Create Project'

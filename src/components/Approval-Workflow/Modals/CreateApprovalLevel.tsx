@@ -60,10 +60,14 @@ export default function AddApprovalLevel({ onSuccessClose }: CreateApprovalProps
       const res = await getApprovalGroupsByOrgAction({ organizationId });
       if (!res.success || !res.data) return [];
       const raw = Array.isArray(res.data) ? res.data : [];
-      return raw.map((g: any) => ({
-        id: g.id || g._id,
-        name: g.name || g.groupName || "Unnamed Group",
-      }));
+      
+      // Filter out deleted groups before mapping
+      return raw
+        .filter((g: any) => g.isDeleted !== true && g.isdeleted !== true)
+        .map((g: any) => ({
+          id: g.id || g._id,
+          name: g.name || g.groupName || "Unnamed Group",
+        }));
     },
     enabled: !isUserLoading && !!organizationId,
   });
@@ -309,13 +313,16 @@ export default function AddApprovalLevel({ onSuccessClose }: CreateApprovalProps
                         </div>
 
                         <div className="w-28 space-y-1">
-                          <label htmlFor={`level-${index}`} className="text-[11px] font-bold text-gray-700">Level</label>
+                          <label htmlFor={`level-${index}`} className="text-[11px] font-bold text-gray-700">
+                            Level
+                          </label>
                           <input
                             id={`level-${index}`}
                             type="number"
                             min="1"
                             max="10"
                             step="1"
+                            disabled // <-- Disables the input
                             value={values.levelNumbers[index] || ""}
                             onChange={(e) => {
                               const val = parseInt(e.target.value) || 1;
@@ -323,11 +330,8 @@ export default function AddApprovalLevel({ onSuccessClose }: CreateApprovalProps
                               newLevelNumbers[index] = val;
                               setFieldValue("levelNumbers", newLevelNumbers, true);
                             }}
-                            className={`w-full p-2.5 bg-white border rounded-lg text-xs font-bold outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none focus:ring-2 focus:ring-black/5 ${
-                              touched.levelNumbers && Array.isArray(errors.levelNumbers) && errors.levelNumbers[index]
-                                ? "border-red-500"
-                                : "border-gray-200 focus:border-black"
-                            }`}
+                            // Updated className to look disabled: bg-gray-100, text-gray-500, cursor-not-allowed
+                            className="w-full p-2.5 bg-gray-100 border border-gray-200 text-gray-500 rounded-lg text-xs font-bold outline-none cursor-not-allowed [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none "
                           />
                         </div>
                       </div>
