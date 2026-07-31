@@ -8,6 +8,7 @@ export interface CreateProjectPayload {
   organizationId: string;
   userIds: string[];
   projectPriority: 'LOW' | 'MEDIUM' | 'HIGH';
+  approvalLevelId: string;
 }
 
 export interface ProjectResponse {

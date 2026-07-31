@@ -1,0 +1,138 @@
+"use client";
+
+import { X, Loader2, Search, ShieldCheck, CheckCircle2 } from 'lucide-react';
+
+export interface ApprovalLevelOption {
+  id: string;
+  levelType: string;
+  groupsCount?: number;
+}
+
+interface Props {
+  formData: any;
+  approvalLevels: ApprovalLevelOption[];
+  isLoading: boolean;
+  searchQuery: string;
+  setSearchQuery: (val: string) => void;
+  handleSelectApprovalLevel: (id: string) => void;
+}
+
+export default function AddApprovalLevel({
+  formData,
+  approvalLevels,
+  isLoading,
+  searchQuery,
+  setSearchQuery,
+  handleSelectApprovalLevel,
+}: Props) {
+  const filteredLevels = approvalLevels.filter((level) =>
+    level.levelType.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const selectedLevel = approvalLevels.find((l) => l.id === formData.approvalLevelId);
+
+  return (
+    <div className='space-y-6'>
+      <div className='border border-gray-200 bg-gray-200 p-6 rounded-b-sm'>
+        <div className='flex items-center mb-2'>
+          <div className='w-12 h-12 mr-4 flex-shrink-0 rounded-xl bg-white border border-gray-200 flex items-center justify-center'>
+            <ShieldCheck className='w-6 h-6 text-gray-700' />
+          </div>
+          <h2 className='text-2xl font-bold text-gray-900'>Approval Level</h2>
+        </div>
+        <p className='text-sm text-gray-600'>
+          Choose the approval level sequence this project should follow. <br />
+          <span className="text-gray-600 font-semibold">Note: Only one approval level can be assigned per project.</span>
+        </p>
+      </div>
+
+      <div className='space-y-5 px-1'>
+        <div className="relative">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+          <input
+            type="text"
+            placeholder="Find an approval level"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full rounded-xl border-2 border-gray-200 py-3 pl-12 pr-6 outline-none focus:border-gray-500 text-base shadow-sm placeholder:text-gray-300"
+          />
+        </div>
+
+        {selectedLevel && (
+          <div className="flex flex-wrap gap-2">
+            <div className="inline-flex items-center rounded-full bg-blue-50 border border-blue-100 px-3 py-1 text-sm">
+              <span className="text-gray-950 font-normal">{selectedLevel.levelType}</span>
+              <button onClick={() => handleSelectApprovalLevel(selectedLevel.id)} className="ml-1.5 text-gray-500">
+                <X size={14} />
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="bg-white">
+          {isLoading ? (
+            <div className="py-10 flex flex-col items-center justify-center text-gray-500">
+              <Loader2 className="animate-spin text-gray-600" size={24} />
+            </div>
+          ) : filteredLevels.length === 0 ? (
+            <div className="py-10 text-center text-sm text-gray-400 font-medium">
+              No approval levels found for your organization.
+            </div>
+          ) : (
+            <div className="overflow-hidden">
+              <div className="grid grid-cols-[1fr,140px] items-center px-4 py-2 border-b border-gray-100">
+                <span className="text-sm font-bold text-gray-900">Level</span>
+                <span className="text-sm font-bold text-gray-900 text-right pr-4">Groups</span>
+              </div>
+
+              <div className="max-h-[400px] overflow-y-auto">
+                {filteredLevels.map((level) => {
+                  const isChecked = formData.approvalLevelId === level.id;
+
+                  return (
+                    <div
+                      key={level.id}
+                      className={`grid grid-cols-[1fr,140px] items-center px-4 py-3 border-b border-gray-50 transition-colors cursor-pointer group
+                        ${isChecked ? 'bg-blue-50' : 'hover:bg-gray-50'}`}
+                      onClick={() => handleSelectApprovalLevel(level.id)}
+                    >
+                      <div className="flex items-center gap-4">
+                        <input
+                          type="radio"
+                          checked={isChecked}
+                          readOnly
+                          className="h-4 w-4 border-gray-300 text-blue-600 shrink-0"
+                        />
+                        <div className="flex items-center gap-3">
+                          <div className={`w-10 h-10 rounded-full shrink-0 flex items-center justify-center border ${isChecked ? 'bg-blue-100 border-blue-200 text-blue-600' : 'bg-gray-100 border-gray-200 text-gray-500'}`}>
+                            <CheckCircle2 size={16} />
+                          </div>
+                          <div className="flex flex-col min-w-0">
+                            <p className="text-sm font-bold truncate leading-tight">
+                              {level.levelType}
+                            </p>
+                            <p className="text-[12px] text-gray-400 truncate">
+                              ID: {level.id}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="pr-4 text-right">
+                        <span className="text-[13px] font-medium text-gray-600">
+                          {typeof level.groupsCount === 'number'
+                            ? `${level.groupsCount} group${level.groupsCount === 1 ? '' : 's'}`
+                            : '—'}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
