@@ -19,6 +19,13 @@ interface TablePageProps<T> {
     description?: string;
     primaryAction?: TablePageAction;
     secondaryActions?: TablePageAction[];
+    // Rendered directly below the title/search row, above the table.
+    // Useful for a tab strip, counter badge, or other sub-header content
+    // that needs to appear after the page title but before the rows.
+    headerExtra?: ReactNode;
+    // Rendered in the header row, immediately before the search box.
+    // Useful for a filter dropdown that should sit to the left of search.
+    filterSlot?: ReactNode;
 
     // Table data
     data: T[];
@@ -63,6 +70,8 @@ export default function TablePage<T>({
     description,
     primaryAction,
     secondaryActions = [],
+    headerExtra,
+    filterSlot,
     data,
     columns,
     rowKey,
@@ -181,8 +190,10 @@ export default function TablePage<T>({
                     )}
                 </div>
 
-                {(searchable || primaryAction || secondaryActions.length > 0) && (
+                {(searchable || primaryAction || secondaryActions.length > 0 || filterSlot) && (
                     <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
+                        {filterSlot}
+
                         {searchable && (
                             <div className="relative w-full sm:w-auto sm:min-w-[240px]">
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
@@ -222,6 +233,8 @@ export default function TablePage<T>({
                     </div>
                 )}
             </div>
+
+            {headerExtra}
 
             {/* Selection summary */}
             {selectable && activeSelected.size > 0 && (

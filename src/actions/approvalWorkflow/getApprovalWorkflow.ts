@@ -51,7 +51,7 @@ export const getApprovalGroupsAction = async (values?: {
     // Validated mapping safely fallback arrays matching production object trees
     return {
       success: response?.status || response?.success || false,
-      data: response?.data?.projects || response?.data || [], 
+      data: response?.data?.items || response?.data || [], 
       total: response?.data?.total || 10, 
       message: response?.message || "Approval Groups fetched successfully",
     };
@@ -101,7 +101,7 @@ const url = `${BASE_URL}/api/v1/approval-groups/organization/${values?.organizat
     // Validated mapping safely fallback arrays matching production object trees
     return {
       success: response?.status || response?.success || false,
-      data: response?.data?.projects || response?.data || [], 
+      data: response?.data?.items || response?.data || [], 
       total: response?.data?.total || 10, 
       message: response?.message || "Approval Groups fetched successfully",
     };
@@ -151,7 +151,7 @@ export const getApprovalGroupsbyIdAction = async (values?: {
     // Validated mapping safely fallback arrays matching production object trees
     return {
       success: response?.status || response?.success || false,
-      data: response?.data?.projects || response?.data || [], 
+      data: response?.data?.items || response?.data || [], 
       total: response?.data?.total || 10, 
       message: response?.message || "Approval Groups fetched successfully",
     };
@@ -201,7 +201,7 @@ export const getApprovalGroupsUsersAction = async (values?: {
     // Validated mapping safely fallback arrays matching production object trees
     return {
       success: response?.status || response?.success || false,
-      data: response?.data?.projects || response?.data || [], 
+      data: response?.data?.items || response?.data || [], 
       total: response?.data?.total || 10, 
       message: response?.message || "Approval Groups fetched successfully",
     };
@@ -216,7 +216,7 @@ export const getApprovalGroupsUsersAction = async (values?: {
   }
 };
 
-
+//geeral get ApprovalLevel
 export const getApprovalLevelsAction = async (values?: {
   currentPage?: number;
   pageSize?: number;
@@ -263,7 +263,7 @@ export const getApprovalLevelsAction = async (values?: {
     // Validated mapping safely fallback arrays matching production object trees
     return {
       success: response?.status || response?.success || false,
-      data: response?.data?.projects || response?.data || [], 
+      data: response?.data?.items || response?.data || [], 
       total: response?.data?.total || 10, 
       message: response?.message || "Approval Levels fetched successfully",
     };
@@ -313,7 +313,7 @@ const url = `${BASE_URL}/api/v1/approval-levels/organization/${values?.organizat
     // Validated mapping safely fallback arrays matching production object trees
     return {
       success: response?.status || response?.success || false,
-      data: response?.data?.projects || response?.data || [], 
+      data: response?.data?.items || response?.data || [], 
       total: response?.data?.total || 10, 
       message: response?.message || "Approval Groups fetched successfully",
     };
@@ -363,7 +363,7 @@ export const getApprovalLevelsbyIdAction = async (values?: {
     // Validated mapping safely fallback arrays matching production object trees
     return {
       success: response?.status || response?.success || false,
-      data: response?.data?.projects || response?.data || [], 
+      data: response?.data?.items || response?.data || [], 
       total: response?.data?.total || 10, 
       message: response?.message || "Approval Groups fetched successfully",
     };
