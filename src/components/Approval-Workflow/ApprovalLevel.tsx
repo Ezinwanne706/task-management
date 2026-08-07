@@ -1,15 +1,11 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useEffect, useState } from "react";
 import { Loader2, Plus } from "lucide-react";
-import { useQuery, useQueries } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { toast } from "react-hot-toast";
 import { useUser } from "@/context/UserContext";
-import {
-  getApprovalLevelByOrgAction,
-  getApprovalLevelsbyIdAction,
-  getApprovalGroupsbyIdAction,
-} from "@/actions/approvalWorkflow/getApprovalWorkflow";
+import { getApprovalLevelsAction } from "@/actions/approvalWorkflow/getApprovalWorkflow";
 import AddApprovalLevel from "./Modals/CreateApprovalLevel";
 import UpdateApprovalLevel from "./Modals/UpdateApprovalLevel";
 import { deleteApprovalLevel } from "@/actions/approvalWorkflow/deleteApprovalWorkflow";
@@ -29,6 +25,11 @@ export interface ApprovalLevelItem {
   isDeleted?: boolean;
 }
 
+const LEVEL_TYPE_WORDS = [
+  "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN",
+];
+const LEVEL_TYPE_OPTIONS = [...LEVEL_TYPE_WORDS.map((w) => `${w}_LEVEL`), "CUSTOM"];
+
 export default function ApprovalLevel() {
   const { realUser, isLoading: isUserLoading } = useUser();
   const organizationId = realUser?.organizationId;
@@ -39,140 +40,67 @@ export default function ApprovalLevel() {
   const [activeDeleteRow, setActiveDeleteRow] = useState<ApprovalLevelItem | null>(null);
   const [isActionPending, setIsActionPending] = useState(false);
 
-  // 1. Fetch base approval levels for the organization & filter out soft-deleted ones
+  // Pagination + search state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [levelTypeFilter, setLevelTypeFilter] = useState("");
+  const pageSize = 10;
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchTerm), 400);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
   const {
-    data: rawLevelsData = [],
+    data: levelsPage,
     isLoading: isLevelsLoading,
     refetch: refetchLevels,
   } = useQuery({
-    queryKey: ["approval-levels", organizationId],
+    queryKey: ["approval-levels", organizationId, currentPage, pageSize, debouncedSearch, levelTypeFilter],
     queryFn: async () => {
-      if (!organizationId) return [];
-      const res = await getApprovalLevelByOrgAction({ organizationId });
-      if (!res.success || !res.data) {
+      if (!organizationId) return { items: [], total: 0 };
+      const res = await getApprovalLevelsAction({
+        organizationId,
+        currentPage,
+        pageSize,
+        search: debouncedSearch || undefined,
+        filters: levelTypeFilter ? { levelType: levelTypeFilter } : undefined,
+      });
+      if (!res.success) {
         if (res.message) toast.error(res.message);
-        return [];
+        return { items: [], total: 0 };
       }
       const list = Array.isArray(res.data) ? res.data : [];
 
-      // Filter out approval levels where isDeleted is true
-      return list.filter((level: any) => level.isDeleted !== true);
+      return {
+        items: list.filter((level: any) => level.isDeleted !== true),
+        total: res.total || 0,
+      };
     },
     enabled: !isUserLoading && !!organizationId,
   });
 
-  // 2. Fetch approval level details containing approvalLevelGroups
-  const levelGroupsQueries = useQueries({
-    queries: rawLevelsData.map((level: any) => ({
-      queryKey: ["approval-level-groups", level.id],
-      queryFn: async () => {
-        const res = await getApprovalLevelsbyIdAction({ id: level.id });
-        if (!res.success || !res.data) {
-          if (res.message) toast.error(res.message);
-          return [];
-        }
+  const rawLevelsData = levelsPage?.items || [];
+  const totalItems = levelsPage?.total || 0;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const isLoading = isUserLoading || isLevelsLoading;
 
-        // Target res.data.approvalLevelGroups
-        const groups = res.data?.approvalLevelGroups || res.data || [];
-        const groupList = Array.isArray(groups) ? groups : [];
+  const items: ApprovalLevelItem[] = rawLevelsData.map((level: any) => {
+    const groups: GroupItem[] = (Array.isArray(level.approvalGroups) ? level.approvalGroups : [])
+      .filter((g: any) => g.isDeleted !== true)
+      .map((g: any) => ({
+        id: g.id,
+        name: g.name || g.groupName || "Unnamed Group",
+        level: Number(level.levelType) || 1,
+      }));
 
-        // Filter out nested groups marked as deleted
-        return groupList.filter((g: any) => g.isDeleted !== true);
-      },
-      enabled: !!level.id,
-    })),
+    return {
+      id: level.id || level._id || "N/A",
+      levelType: level.levelType ? `Level ${level.levelType}` : "Level 1",
+      groups,
+    };
   });
-
-  // 3. Extract unique approvalGroupId strings
-  const uniqueGroupIds = useMemo(() => {
-    const ids = new Set<string>();
-
-    levelGroupsQueries.forEach((query) => {
-      if (query.data && Array.isArray(query.data)) {
-        query.data.forEach((groupRef: any) => {
-          if (groupRef.approvalGroupId) {
-            ids.add(groupRef.approvalGroupId);
-          }
-        });
-      }
-    });
-
-    return Array.from(ids);
-  }, [levelGroupsQueries]);
-
-  // 4. Resolve group metadata
-  const groupDetailsQueries = useQueries({
-    queries: uniqueGroupIds.map((approvalGroupId) => ({
-      queryKey: ["approval-group-by-id", approvalGroupId],
-      queryFn: async () => {
-        const res = await getApprovalGroupsbyIdAction({ id: approvalGroupId });
-        if (!res.success || !res.data) return null;
-
-        // Ignore group details if soft-deleted
-        if (res.data.isDeleted === true) return null;
-
-        return {
-          id: approvalGroupId,
-          data: res.data,
-        };
-      },
-      enabled: !!approvalGroupId,
-      staleTime: 5 * 60 * 1000,
-    })),
-  });
-
-  // 5. Build lookup map: approvalGroupId -> Group Name
-  const groupNamesMap = useMemo(() => {
-    const map: Record<string, string> = {};
-
-    groupDetailsQueries.forEach((query) => {
-      if (query.data?.data) {
-        const g = query.data.data as any;
-        const id = query.data.id;
-        map[id] = g.name || g.groupName || "Unnamed Group";
-      }
-    });
-
-    return map;
-  }, [groupDetailsQueries]);
-
-  // 6. Assemble final UI items with resolved names
-  const items: ApprovalLevelItem[] = useMemo(() => {
-    return rawLevelsData
-      .filter((level: any) => level.isDeleted !== true)
-      .map((level: any, index: number) => {
-        const levelId = level.id || level._id || "N/A";
-        const rawLevelGroups = levelGroupsQueries[index]?.data || [];
-
-        const groups: GroupItem[] = rawLevelGroups
-          .filter((gRef: any) => gRef.isDeleted !== true)
-          .map((gRef: any) => {
-            const groupId = gRef.approvalGroupId || "";
-            const resolvedName = groupNamesMap[groupId] || "Loading Group Name...";
-
-            return {
-              id: groupId || gRef.id,
-              name: resolvedName,
-              // Guaranteed number type to fix ApprovalLevelBlueprint mismatch
-              level: Number(gRef.level ?? level.levelType ?? 1),
-            };
-          });
-
-        return {
-          id: levelId,
-          levelType: level.levelType ? `Level ${level.levelType}` : "Level 1",
-          groups,
-        };
-      });
-  }, [rawLevelsData, levelGroupsQueries, groupNamesMap]);
-
-  const isLevelGroupsLoading = levelGroupsQueries.some((q) => q.isLoading);
-  const isGroupDetailsLoading = groupDetailsQueries.some((q) => q.isLoading);
-  const isLoading =
-    isUserLoading ||
-    isLevelsLoading ||
-    isLevelGroupsLoading ||
-    isGroupDetailsLoading;
 
   // Real Delete Action Execution
   const handleDelete = async () => {
@@ -200,9 +128,6 @@ export default function ApprovalLevel() {
     }
   };
 
-  // --- Table template column definitions -----------------------------
-  // Note: no "actions" column here — CustomTable builds the "..." Edit/Delete
-  // column automatically from the onEdit/onDelete props passed to TablePage below.
   const columns: Column<ApprovalLevelItem>[] = [
     {
       key: "id",
@@ -264,7 +189,24 @@ export default function ApprovalLevel() {
           columns={columns}
           rowKey={(row) => row.id}
           isLoading={isLoading}
-          loadingText="Resolving approval group names..."
+          loadingText="Loading approval levels..."
+          searchable
+          searchPlaceholder="Search levels or groups..."
+          onSearch={(query) => { setSearchTerm(query); setCurrentPage(1); }}
+          filterSlot={
+            <select
+              value={levelTypeFilter}
+              onChange={(e) => { setLevelTypeFilter(e.target.value); setCurrentPage(1); }}
+              className="w-full sm:w-auto px-3 py-2 rounded-xl border border-gray-100 bg-white text-[13px] text-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-300"
+            >
+              <option value="">All Level Types</option>
+              {LEVEL_TYPE_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  {option.replace(/_/g, " ")}
+                </option>
+              ))}
+            </select>
+          }
           emptyTitle="No configuration layers assigned yet."
           emptyDescription=""
           primaryAction={{
@@ -274,6 +216,9 @@ export default function ApprovalLevel() {
           }}
           onEdit={(row) => setActiveUpdateRow(row)}
           onDelete={(row) => setActiveDeleteRow(row)}
+          currentPage={currentPage}
+          hasNextPage={currentPage < totalPages}
+          onPageChange={setCurrentPage}
         />
       )}
 
