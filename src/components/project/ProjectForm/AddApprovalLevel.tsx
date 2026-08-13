@@ -1,35 +1,107 @@
 "use client";
 
-import { X, Loader2, Search, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { useEffect, useState } from "react";
+import { X, Loader2, Search, ShieldCheck, CheckCircle2, ChevronLeft, ChevronRight } from "lucide-react";
+import { useUser } from "@/context/UserContext";
+import { getApprovalLevelsAction } from "@/actions/approvalWorkflow/getApprovalWorkflow";
 
 export interface ApprovalLevelOption {
   id: string;
   levelType: string;
-  groupsCount?: number;
+  groupNames: string[];
 }
 
 interface Props {
   formData: any;
-  approvalLevels: ApprovalLevelOption[];
-  isLoading: boolean;
   searchQuery: string;
   setSearchQuery: (val: string) => void;
-  handleSelectApprovalLevel: (id: string) => void;
+  handleSelectApprovalLevel: (id: string, level?: ApprovalLevelOption) => void;
 }
+
+const PAGE_SIZE = 10;
 
 export default function AddApprovalLevel({
   formData,
-  approvalLevels,
-  isLoading,
   searchQuery,
   setSearchQuery,
   handleSelectApprovalLevel,
 }: Props) {
-  const filteredLevels = approvalLevels.filter((level) =>
-    level.levelType.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const { realUser } = useUser();
+  const organizationId = realUser?.organizationId;
 
-  const selectedLevel = approvalLevels.find((l) => l.id === formData.approvalLevelId);
+  const [approvalLevels, setApprovalLevels] = useState<ApprovalLevelOption[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+
+  // Debounce the search box before it hits the query.
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchQuery), 400);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Any new search resets back to page 1.
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearch]);
+
+  useEffect(() => {
+    if (!organizationId) {
+      setIsLoading(false);
+      return;
+    }
+
+    const loadLevels = async () => {
+      setIsLoading(true);
+      try {
+        // Main paginated approval-levels endpoint — group names now come
+        // back embedded directly as `approvalGroups: [{ id, name }]` on
+        // each level, so no separate group-name lookup is needed.
+        const res = await getApprovalLevelsAction({
+          organizationId,
+          currentPage,
+          pageSize: PAGE_SIZE,
+          search: debouncedSearch || undefined,
+        });
+        if (res.success) {
+          const list = Array.isArray(res.data) ? res.data : [];
+          setApprovalLevels(
+            list
+              .filter((l: any) => l.isDeleted !== true)
+              .map((l: any) => ({
+                id: l.id || l._id || "",
+                levelType: l.levelType ? `Level ${l.levelType}` : "Level 1",
+                groupNames: (Array.isArray(l.approvalGroups) ? l.approvalGroups : [])
+                  .filter((g: any) => g.isDeleted !== true)
+                  .map((g: any) => g.name || g.groupName || "Unnamed Group"),
+              }))
+          );
+          setTotalItems(res.total || 0);
+        }
+      } catch (err) {
+        console.error("Failed to load approval levels:", err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadLevels();
+  }, [organizationId, currentPage, debouncedSearch]);
+
+  const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+
+  // The selected level might not be on the current page, so we can't rely
+  // on `approvalLevels` alone to render its chip — keep the last-seen
+  // option around once matched so the chip doesn't disappear when paging.
+  const [selectedLevelCache, setSelectedLevelCache] = useState<ApprovalLevelOption | null>(null);
+  useEffect(() => {
+    const match = approvalLevels.find((l) => l.id === formData.approvalLevelId);
+    if (match) setSelectedLevelCache(match);
+    if (!formData.approvalLevelId) setSelectedLevelCache(null);
+  }, [approvalLevels, formData.approvalLevelId]);
+
+  const selectedLevel = selectedLevelCache;
 
   return (
     <div className='space-y-6'>
@@ -51,7 +123,7 @@ export default function AddApprovalLevel({
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
           <input
             type="text"
-            placeholder="Find an approval level"
+            placeholder="Find an approval level or group"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full rounded-xl border-2 border-gray-200 py-3 pl-12 pr-6 outline-none focus:border-gray-500 text-base shadow-sm placeholder:text-gray-300"
@@ -62,46 +134,46 @@ export default function AddApprovalLevel({
           <div className="flex flex-wrap gap-2">
             <div className="inline-flex items-center rounded-full bg-blue-50 border border-blue-100 px-3 py-1 text-sm">
               <span className="text-gray-950 font-normal">{selectedLevel.levelType}</span>
-              <button onClick={() => handleSelectApprovalLevel(selectedLevel.id)} className="ml-1.5 text-gray-500">
+              <button onClick={() => handleSelectApprovalLevel(selectedLevel.id, selectedLevel)} className="ml-1.5 text-gray-500">
                 <X size={14} />
               </button>
             </div>
           </div>
         )}
 
-        <div className="bg-white">
+        <div className="bg-white border border-gray-100 rounded-xl overflow-hidden">
           {isLoading ? (
             <div className="py-10 flex flex-col items-center justify-center text-gray-500">
               <Loader2 className="animate-spin text-gray-600" size={24} />
             </div>
-          ) : filteredLevels.length === 0 ? (
+          ) : approvalLevels.length === 0 ? (
             <div className="py-10 text-center text-sm text-gray-400 font-medium">
               No approval levels found for your organization.
             </div>
           ) : (
-            <div className="overflow-hidden">
-              <div className="grid grid-cols-[1fr,140px] items-center px-4 py-2 border-b border-gray-100">
+            <>
+              <div className="grid grid-cols-[1fr,180px] items-center px-4 py-2 border-b border-gray-100">
                 <span className="text-sm font-bold text-gray-900">Level</span>
-                <span className="text-sm font-bold text-gray-900 text-right pr-4">Groups</span>
+                <span className="text-sm font-bold text-gray-900 text-right pr-2">Groups</span>
               </div>
 
               <div className="max-h-[400px] overflow-y-auto">
-                {filteredLevels.map((level) => {
+                {approvalLevels.map((level) => {
                   const isChecked = formData.approvalLevelId === level.id;
 
                   return (
                     <div
                       key={level.id}
-                      className={`grid grid-cols-[1fr,140px] items-center px-4 py-3 border-b border-gray-50 transition-colors cursor-pointer group
+                      className={`grid grid-cols-[1fr,180px] items-start px-4 py-3 border-b border-gray-50 transition-colors cursor-pointer group
                         ${isChecked ? 'bg-blue-50' : 'hover:bg-gray-50'}`}
-                      onClick={() => handleSelectApprovalLevel(level.id)}
+                      onClick={() => handleSelectApprovalLevel(level.id, level)}
                     >
                       <div className="flex items-center gap-4">
                         <input
                           type="radio"
                           checked={isChecked}
                           readOnly
-                          className="h-4 w-4 border-gray-300 text-blue-600 shrink-0"
+                          className="h-4 w-4 border-gray-300 text-blue-600 shrink-0 mt-0.5"
                         />
                         <div className="flex items-center gap-3">
                           <div className={`w-10 h-10 rounded-full shrink-0 flex items-center justify-center border ${isChecked ? 'bg-blue-100 border-blue-200 text-blue-600' : 'bg-gray-100 border-gray-200 text-gray-500'}`}>
@@ -118,18 +190,52 @@ export default function AddApprovalLevel({
                         </div>
                       </div>
 
-                      <div className="pr-4 text-right">
-                        <span className="text-[13px] font-medium text-gray-600">
-                          {typeof level.groupsCount === 'number'
-                            ? `${level.groupsCount} group${level.groupsCount === 1 ? '' : 's'}`
-                            : '—'}
-                        </span>
+                      <div className="pr-2 flex flex-wrap gap-1 justify-end">
+                        {level.groupNames.length > 0 ? (
+                          level.groupNames.map((name, idx) => (
+                            <span
+                              key={idx}
+                              className="inline-flex items-center px-2 py-0.5 bg-gray-50 text-gray-600 border border-gray-200 rounded-md text-[10px] font-medium"
+                            >
+                              {name}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-[12px] text-gray-400 italic">No groups</span>
+                        )}
                       </div>
                     </div>
                   );
                 })}
               </div>
-            </div>
+
+              {/* Pagination footer */}
+              {totalPages > 1 && (
+                <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100">
+                  <span className="text-[12px] text-gray-400 font-medium">
+                    Page {currentPage} of {totalPages}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
+                      disabled={currentPage === 1}
+                      className="flex items-center justify-center w-7 h-7 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
+                      disabled={currentPage === totalPages}
+                      className="flex items-center justify-center w-7 h-7 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                    >
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>

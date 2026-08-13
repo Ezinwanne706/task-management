@@ -65,14 +65,37 @@ export const getTasksAction = async (values: {
   organizationId?: string;
   taskStatus?: 'TO_DO' | 'IN_PROGRESS' | 'DONE';
   taskPriority?: 'LOW' | 'MEDIUM' | 'HIGH';
-  taskType?: 'PERSONAL' | 'PROJECT' ;
+  taskType?: 'PERSONAL' | 'PROJECT';
   createdBy?: string;
   modifiedBy?: string;
   assigneeId?: string;
+  sortBy?: string;
+  sortOrder?: string;
+  deadlineFrom?: string;
+  deadlineTo?: string;
+  overdue?: boolean;
   filters?: { [key: string]: string | boolean };
 }) => {
   try {
-    const { currentPage, pageSize, search, projectId, organizationId, taskStatus, taskPriority, taskType, createdBy, modifiedBy, assigneeId, filters } = values;
+    const {
+      currentPage,
+      pageSize,
+      search,
+      projectId,
+      organizationId,
+      taskStatus,
+      taskPriority,
+      taskType,
+      createdBy,
+      modifiedBy,
+      assigneeId,
+      sortBy,
+      sortOrder,
+      deadlineFrom,
+      deadlineTo,
+      overdue,
+      filters,
+    } = values;
     const BASE_URL = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
     const token = Cookies.get("accessToken");
 
@@ -85,8 +108,14 @@ export const getTasksAction = async (values: {
     if (taskStatus) queryParams.append('taskStatus', taskStatus);
     if (taskPriority) queryParams.append('taskPriority', taskPriority);
     if (taskType) queryParams.append('taskType', taskType);
-      if (createdBy) queryParams.append('createdBy', createdBy);
-      if (assigneeId) queryParams.append('assigneeId', assigneeId);
+    if (createdBy) queryParams.append('createdBy', createdBy);
+    if (modifiedBy) queryParams.append('modifiedBy', modifiedBy);
+    if (assigneeId) queryParams.append('assigneeId', assigneeId);
+    if (sortBy) queryParams.append('sortBy', sortBy);
+    if (sortOrder) queryParams.append('sortOrder', sortOrder);
+    if (deadlineFrom) queryParams.append('deadlineFrom', deadlineFrom);
+    if (deadlineTo) queryParams.append('deadlineTo', deadlineTo);
+    if (overdue !== undefined) queryParams.append('overdue', String(overdue));
 
     if (filters) {
       Object.entries(filters).forEach(([key, value]) => {
@@ -107,7 +136,6 @@ export const getTasksAction = async (values: {
       },
       cache: 'no-store',
     });
-    
 
     return {
       success: response?.status || false,
@@ -126,4 +154,3 @@ export const getTasksAction = async (values: {
     };
   }
 };
- 

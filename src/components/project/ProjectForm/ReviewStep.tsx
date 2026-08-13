@@ -1,7 +1,6 @@
-
 'use client';
 
-import { Calendar, Flag, CheckCircle } from 'lucide-react';
+import { Calendar, Flag, CheckCircle, Layers } from 'lucide-react';
 import { useUser } from '@/context/UserContext';
 
 interface ReviewStepProps {
@@ -92,6 +91,43 @@ export default function ReviewStep({ formData, users }: ReviewStepProps) {
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Approval Level Group */}
+        <div className='p-6 rounded-xl border-2 border-gray-100 bg-white shadow-sm'>
+          <label className='block text-xs font-bold text-gray-400 uppercase tracking-widest mb-3'>
+            Approval Level
+          </label>
+          {formData.approvalLevelId ? (
+            <div className='flex items-start gap-4'>
+              <div className='w-10 h-10 rounded-full bg-blue-50 border-2 border-blue-100 shadow-sm flex items-center justify-center shrink-0'>
+                <Layers className='w-4 h-4 text-blue-600' />
+              </div>
+              <div className='flex-1 min-w-0'>
+                <p className='text-base font-bold text-gray-900'>
+                  {formData.approvalLevelType || 'Selected Level'}
+                </p>
+                <div className='flex flex-wrap gap-1.5 mt-2'>
+                  {formData.approvalLevelGroupNames && formData.approvalLevelGroupNames.length > 0 ? (
+                    formData.approvalLevelGroupNames.map((name: string, idx: number) => (
+                      <span
+                        key={idx}
+                        className='inline-flex items-center px-2 py-0.5 bg-gray-50 text-gray-600 border border-gray-200 rounded-md text-[11px] font-medium'
+                      >
+                        {name}
+                      </span>
+                    ))
+                  ) : (
+                    <span className='text-xs text-gray-400 italic'>No groups linked to this level</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className='p-4 border-2 border-dashed border-gray-100 rounded-xl text-center'>
+              <p className='text-sm text-gray-400 font-medium'>No approval level selected</p>
+            </div>
+          )}
         </div>
 
         {/* Project Members Group */}

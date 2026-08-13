@@ -7,7 +7,7 @@ import toast, { Toaster } from 'react-hot-toast';
 
 import ProjectDetailsStep from './ProjectDetailsStep';
 import AddMembersStep from './AddMembersStep';
-import AddApprovalLevel, { ApprovalLevelOption } from './AddApprovalLevel';
+import AddApprovalLevel from './AddApprovalLevel';
 import ReviewStep from './ReviewStep';
 
 import { useProjects } from '@/context/ProjectContext';
@@ -15,7 +15,6 @@ import { useUser } from '@/context/UserContext';
 import { createProject, CreateProjectPayload } from '@/actions/projects/createProject';
 import { getUsersAction, User } from '@/actions/users/getAllUsers';
 import { getDepartmentsAction } from '@/actions/departments/getDepartment';
-import { getApprovalLevelByOrgAction } from '@/actions/approvalWorkflow/getApprovalWorkflow';
 
 type FormData = {
     title: string; 
@@ -24,6 +23,10 @@ type FormData = {
     priority: 'low' | 'mid' | 'high';
     teamLeads: string[]; 
     approvalLevelId: string;
+    // Display-only — captured at selection time so ReviewStep can show
+    // the chosen level's details without a second fetch.
+    approvalLevelType: string;
+    approvalLevelGroupNames: string[];
 };
 
 const slugify = (text: string) => {
@@ -41,9 +44,7 @@ export default function CreateProject() {
     const [approvalLevelSearchQuery, setApprovalLevelSearchQuery] = useState('');
     const [allUsers, setAllUsers] = useState<User[]>([]);
     const [allDepartments, setAllDepartments] = useState<any[]>([]);
-    const [approvalLevels, setApprovalLevels] = useState<ApprovalLevelOption[]>([]);
     const [usersLoading, setUsersLoading] = useState(true);
-    const [approvalLevelsLoading, setApprovalLevelsLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
 
@@ -54,40 +55,22 @@ export default function CreateProject() {
         priority: 'low',
         teamLeads: [],
         approvalLevelId: '',
+        approvalLevelType: '',
+        approvalLevelGroupNames: [],
     });
 
     useEffect(() => {
         const loadData = async () => {
             setUsersLoading(true);
-            setApprovalLevelsLoading(true);
             try {
-                const [userRes, deptRes, levelRes] = await Promise.all([
+                const [userRes, deptRes] = await Promise.all([
                     getUsersAction({ pageSize: 100 }),
                     getDepartmentsAction({ pageSize: 100 }),
-                    realUser?.organizationId
-                        ? getApprovalLevelByOrgAction({ organizationId: realUser.organizationId })
-                        : Promise.resolve({ success: false, data: [] } as any),
                 ]);
                 if (userRes.success) setAllUsers(userRes.data);
                 if (deptRes.success) setAllDepartments(deptRes.data);
-
-                if (levelRes.success) {
-                    const list = Array.isArray(levelRes.data) ? levelRes.data : [];
-                    setApprovalLevels(
-                        list
-                            .filter((l: any) => l.isDeleted !== true)
-                            .map((l: any) => ({
-                                id: l.id || l._id || '',
-                                levelType: l.levelType ? `Level ${l.levelType}` : 'Level 1',
-                                groupsCount: Array.isArray(l.approvalLevelGroups)
-                                    ? l.approvalLevelGroups.length
-                                    : undefined,
-                            }))
-                    );
-                }
             } finally {
                 setUsersLoading(false);
-                setApprovalLevelsLoading(false);
             }
         };
         loadData();
@@ -136,11 +119,16 @@ export default function CreateProject() {
         }));
     };
 
-    const handleSelectApprovalLevel = (id: string) => {
-        setFormData((prev) => ({
-            ...prev,
-            approvalLevelId: prev.approvalLevelId === id ? '' : id,
-        }));
+    const handleSelectApprovalLevel = (id: string, level?: { levelType: string; groupNames: string[] }) => {
+        setFormData((prev) => {
+            const isDeselecting = prev.approvalLevelId === id;
+            return {
+                ...prev,
+                approvalLevelId: isDeselecting ? '' : id,
+                approvalLevelType: isDeselecting ? '' : (level?.levelType || ''),
+                approvalLevelGroupNames: isDeselecting ? [] : (level?.groupNames || []),
+            };
+        });
     };
 
     const handleSubmit = async () => {
@@ -166,10 +154,6 @@ export default function CreateProject() {
                 approvalLevelId: ''
             };
 
-            // NOTE: approvalLevelId isn't part of CreateProjectPayload yet.
-            // Attaching it here so the backend can pick it up once the type/API
-            // supports it — update CreateProjectPayload to include this field
-            // properly instead of relying on this cast.
             (payload as any).approvalLevelId = formData.approvalLevelId;
 
             const response = await createProject(payload);
@@ -264,8 +248,6 @@ export default function CreateProject() {
                             {currentStep === 3 && (
                                 <AddApprovalLevel
                                     formData={formData}
-                                    approvalLevels={approvalLevels}
-                                    isLoading={approvalLevelsLoading}
                                     searchQuery={approvalLevelSearchQuery}
                                     setSearchQuery={setApprovalLevelSearchQuery}
                                     handleSelectApprovalLevel={handleSelectApprovalLevel}

@@ -118,22 +118,12 @@ export default function Dashboard() {
 
     return (
         <DashboardDataContext.Provider value={{ ...dashboardData, isLoading, refresh: fetchAllDashboardData }}>
-            {/* 
-               WIDESCREEN EXPANSION FIXES:
-               - Changed items-center to items-stretch so the contents pull out to the screen edges.
-               - Used responsive horizontal paddings (px-*) to keep it clean but maximized.
-            */}
             <div className='min-h-screen bg-[#F9FAFB] px-4 py-6 sm:p-6 md:p-8 xl:px-12 2xl:px-16 w-full flex flex-col items-stretch overflow-x-hidden'>
                 <CreateOrganizationModal 
                     isOpen={isOrgModalOpen} 
                     onClose={() => setIsOrgModalOpen(false)} 
                 />
 
-                {/* 
-                   THE FILL FIX: 
-                   - Removed max-w-7xl and max-w-[1440px]. Replaced with w-full.
-                   - Added xl:gap-8 and 2xl:gap-10 to expand vertical grid spacing on huge panels.
-                */}
                 <div className='w-full space-y-6 md:space-y-8 xl:space-y-10 2xl:space-y-12'>
                     
                     {/* Header wraps flawlessly at absolute width */}
@@ -157,11 +147,7 @@ export default function Dashboard() {
                         <OverviewSection />
                     </div>
 
-                    {/* 
-                       WIDESCREEN SIDE-BY-SIDE SPLIT:
-                       - On massive screens (2xl:), we utilize a wider 2fr to 1fr or 2.2fr to 1fr grid system. 
-                       - This keeps the Team Activity Feed on the right from getting awkwardly wide, while letting the Team Leads Overview claim the lions share of the ultra-wide space.
-                    */}
+        
                     <div className='grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] xl:grid-cols-[1.8fr_1fr] 2xl:grid-cols-[2.2fr_1fr] gap-6 xl:gap-8 2xl:gap-10 items-start lg:items-stretch w-full'>
                         <div id='dashboard_teamlead' className="w-full overflow-hidden">
                             <TeamLeadsOverview />
@@ -171,9 +157,9 @@ export default function Dashboard() {
                         </div>
                     </div>
 
-                    <div id='dashboard_performance' className="w-full">
+                    {/* <div id='dashboard_performance' className="w-full">
                         <DepartmentMetrics />
-                    </div>
+                    </div> */}
                 </div>
             </div>
         </DashboardDataContext.Provider>
