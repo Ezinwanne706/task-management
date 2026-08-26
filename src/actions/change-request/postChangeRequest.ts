@@ -2,6 +2,7 @@
 'use client';
 
 import { fetchData } from '@/utils/fetchData';
+import Cookies from 'js-cookie';
 
 interface RiskItem {
   id?: string;
@@ -12,16 +13,16 @@ interface RiskItem {
 export interface CreateChangeRequestPayload {
   projectId: string;
   typeOfChange: string;
-  descOfPresentSituation: string;
-  justOfChange: string;
-  systemOrAssetToChange: string;
-  detailsOfNewChangesRequired: string;
-  benefitOfChange: string;
+  descOfPresent: string;          // Changed from descOfPresentSituation
+  justificationOfChange: string;   // Changed from justOfChange
+  assetToChange: string;          // Changed from systemOrAssetToChange
+  newChangesRequired: string;     // Changed from detailsOfNewChangesRequired
+  benefitsOfChange: string;       // Changed from benefitOfChange
   potentialRisk: string;
   impact: string;
-  likelihoodOfRisk: 'LOW' | 'MEDIUM' | 'HIGH';
-  impactValue: 'LOW' | 'MEDIUM' | 'HIGH';
-  riskValue: 'LOW' | 'MEDIUM' | 'HIGH';
+  likelihoodOfRisk: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  impactValue: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  riskValue: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
   mitigation: string;
   risks: RiskItem[];
   approvalLevel: string;
@@ -59,7 +60,9 @@ export async function createChangeRequest(
       };
     }
 
-    // Get base URL from environment variables
+    const token = Cookies.get('accessToken');
+    
+    // Use MIDDLEWARE service for POST requests
     const BASE_URL = process.env.NEXT_PUBLIC_TASK_MIDDLEWARE_API_URL || 
                       'https://tasktracker-middleware-service.staging.redpay.africa';
 
@@ -72,19 +75,18 @@ export async function createChangeRequest(
       payload: JSON.stringify(payload, null, 2),
     });
 
-    // Using the company's fetchData utility
     const result = await fetchData<ApiResponse>(endpoint, {
       method: 'POST',
       headers: {
         'accept': '*/*',
         'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify(payload),
     });
 
     console.log('📡 Response from fetchData:', result);
 
-    // Check if we got a response
     if (!result) {
       return {
         success: false,
@@ -92,15 +94,12 @@ export async function createChangeRequest(
       };
     }
 
-    // Check if the response indicates success
     const isSuccess = result.status === true || 
                       result.statusCode === 200 || 
                       result.statusCode === 201;
 
     if (!isSuccess) {
-      // Handle specific error cases
       if (result.statusCode === 400) {
-        // Check for specific error messages
         if (result.message?.toLowerCase().includes('approval')) {
           return {
             success: false,
@@ -138,7 +137,6 @@ export async function createChangeRequest(
   } catch (error: any) {
     console.error('❌ Error creating change request:', error);
     
-    // Handle specific error cases
     if (error.message === 'Unauthorized') {
       return {
         success: false,

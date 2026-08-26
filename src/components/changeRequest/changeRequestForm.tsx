@@ -1,3 +1,4 @@
+// src/components/changeRequest/changeRequestForm.tsx
 "use client";
 
 import React, { useState } from "react";
@@ -265,9 +266,9 @@ export default function ChangeRequestForm() {
     // Step 2: Risk & Mitigation
     potentialRisk: "",
     impact: "",
-    likelihoodOfRisk: "LOW" as "LOW" | "MEDIUM" | "HIGH",
-    impactValue: "LOW" as "LOW" | "MEDIUM" | "HIGH",
-    riskValue: "LOW" as "LOW" | "MEDIUM" | "HIGH",
+    likelihoodOfRisk: "LOW" as "LOW" | "MEDIUM" | "HIGH" | "CRITICAL",
+    impactValue: "LOW" as "LOW" | "MEDIUM" | "HIGH" | "CRITICAL",
+    riskValue: "LOW" as "LOW" | "MEDIUM" | "HIGH" | "CRITICAL",
     mitigation: "",
     changeCategory: "LOW" as "LOW" | "MEDIUM" | "HIGH",
     riskBenefitsNotes: "",
@@ -275,9 +276,9 @@ export default function ChangeRequestForm() {
       id: string;
       potentialRisk: string;
       impact: string;
-      likelihoodOfRisk: "LOW" | "MEDIUM" | "HIGH";
-      impactValue: "LOW" | "MEDIUM" | "HIGH";
-      riskValue: "LOW" | "MEDIUM" | "HIGH";
+      likelihoodOfRisk: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+      impactValue: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+      riskValue: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
       mitigation: string;
     }>,
     riskErrors: {} as Record<string, string>,
@@ -435,26 +436,22 @@ export default function ChangeRequestForm() {
         ];
       }
 
-      // Map form data to API payload
+      // Map form data to API payload with CORRECT field names
       const payload: CreateChangeRequestPayload = {
         projectId: formData.projectId,
         typeOfChange: formData.typeOfChange,
-        descOfPresentSituation: formData.presentSituation,
-        justOfChange: formData.justification,
-        systemOrAssetToChange: formData.informationAsset,
-        detailsOfNewChangesRequired: formData.newChangesRequired,
-        benefitOfChange: formData.benefitsOfChange,
-        potentialRisk:
-          formData.riskEntries?.[0]?.potentialRisk || formData.potentialRisk,
+        descOfPresent: formData.presentSituation,           // ✅ Changed
+        justificationOfChange: formData.justification,      // ✅ Changed
+        assetToChange: formData.informationAsset,           // ✅ Changed
+        newChangesRequired: formData.newChangesRequired,    // ✅ Changed
+        benefitsOfChange: formData.benefitsOfChange,        // ✅ Changed
+        potentialRisk: formData.riskEntries?.[0]?.potentialRisk || formData.potentialRisk,
         impact: formData.riskEntries?.[0]?.impact || formData.impact,
-        likelihoodOfRisk:
-          formData.riskEntries?.[0]?.likelihoodOfRisk ||
+        likelihoodOfRisk: formData.riskEntries?.[0]?.likelihoodOfRisk ||
           formData.likelihoodOfRisk,
-        impactValue:
-          formData.riskEntries?.[0]?.impactValue || formData.impactValue,
+        impactValue: formData.riskEntries?.[0]?.impactValue || formData.impactValue,
         riskValue: formData.riskEntries?.[0]?.riskValue || formData.riskValue,
-        mitigation:
-          formData.riskEntries?.[0]?.mitigation || formData.mitigation,
+        mitigation: formData.riskEntries?.[0]?.mitigation || formData.mitigation,
         risks: risksArray,
         approvalLevel: approvalLevelId,
       };

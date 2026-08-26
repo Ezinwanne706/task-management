@@ -7,13 +7,11 @@ import { useSidebar } from '@/providers/sidebar-provider';
 import { ToastProvider } from '@/components/ui/toast';
 import VideoPortal from '@/components/tutorial/VideoPortal';
 import { UserProvider } from '@/context/UserContext';
-import { OrgIdSync } from '@/components/OrgIdSync'; // Import the sync component
+import { OrgIdSync } from '@/components/OrgIdSync';
+import { Toaster } from 'react-hot-toast';   // ← add this
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
 	const { collapsed } = useSidebar();
-
-	const EXPANDED_WIDTH = 272;
-	const COLLAPSED_WIDTH = 88;
 
 	return (
 		<div className="min-h-screen bg-gray-50">
@@ -38,9 +36,34 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 		<SidebarProvider>
 			<ToastProvider>
 				<UserProvider>
-					<OrgIdSync /> {/* Sync organization IDs */}
+					<OrgIdSync />
 					<VideoPortal />
 					<DashboardLayoutContent>{children}</DashboardLayoutContent>
+
+					{/* This is what makes react-hot-toast visible */}
+					<Toaster
+						position="top-right"
+						toastOptions={{
+							duration: 4000,
+							style: {
+								background: '#fff',
+								color: '#333',
+								fontSize: '13px',
+							},
+							success: {
+								iconTheme: {
+									primary: '#10b981',
+									secondary: '#fff',
+								},
+							},
+							error: {
+								iconTheme: {
+									primary: '#ef4444',
+									secondary: '#fff',
+								},
+							},
+						}}
+					/>
 				</UserProvider>
 			</ToastProvider>
 		</SidebarProvider>
