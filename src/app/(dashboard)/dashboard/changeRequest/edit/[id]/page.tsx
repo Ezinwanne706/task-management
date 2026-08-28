@@ -5,7 +5,6 @@ import React, { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Loader2, ArrowLeft } from "lucide-react";
 import { getChangeRequestById } from "@/actions/change-request/getChangeRequestById";
-import { updateChangeRequestStatus } from "@/actions/change-request/updateChangeRequestStatus";
 import { toast } from "react-hot-toast";
 import { updateChangeRequest } from "@/actions/change-request";
 

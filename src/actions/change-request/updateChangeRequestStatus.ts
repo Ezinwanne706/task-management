@@ -33,7 +33,7 @@ export async function deleteChangeRequest(
 
     const endpoint = `${BASE_URL}/api/v1/change-requests/${id}`;
 
-    console.log('📤 Deleting change request:', endpoint);
+    // console.log('📤 Deleting change request:', endpoint);
 
     const result = await fetchData<ApiResponse>(endpoint, {
       method: 'DELETE',
@@ -44,7 +44,7 @@ export async function deleteChangeRequest(
       },
     });
 
-    console.log('📡 Response from fetchData:', result);
+    // console.log('📡 Response from fetchData:', result);
 
     if (!result) {
       return {

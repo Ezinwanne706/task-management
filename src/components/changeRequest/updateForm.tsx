@@ -1,13 +1,21 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { X, Calendar, Loader2 } from "lucide-react";
 import Cookies from "js-cookie";
 import { toast } from "react-hot-toast";
+import { getChangeRequests } from "@/actions/change-request/getChangeRequests";
+import { submitChangeRequestCompletion } from "@/actions/change-request/submitChangeRequestCompletion";
 
 interface ProjectOption {
   id: string;
   name: string;
+}
+
+interface ChangeRequestOption {
+  id: string;
+  label: string;
+  projectId?: string;
 }
 
 interface ChangeRequestUpdateModalProps {
@@ -22,6 +30,7 @@ export default function ChangeRequestUpdateModal({
   onSubmitSuccess,
 }: ChangeRequestUpdateModalProps) {
   const [projectId, setProjectId] = useState("");
+  const [changeRequestId, setChangeRequestId] = useState("");
   const [workAllocation, setWorkAllocation] = useState("");
   const [controlsRequired, setControlsRequired] = useState("");
   const [responsibility, setResponsibility] = useState("");
@@ -30,10 +39,14 @@ export default function ChangeRequestUpdateModal({
   const [effectiveness, setEffectiveness] = useState("");
 
   const [projects, setProjects] = useState<ProjectOption[]>([]);
+  const [changeRequests, setChangeRequests] = useState<ChangeRequestOption[]>(
+    [],
+  );
   const [loadingProjects, setLoadingProjects] = useState(false);
+  const [loadingChangeRequests, setLoadingChangeRequests] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Load real projects when modal opens
+  // Load projects + change requests when modal opens
   useEffect(() => {
     if (!isOpen) return;
 
@@ -50,9 +63,7 @@ export default function ChangeRequestUpdateModal({
           currentPage: "1",
           pageSize: "100",
         });
-        if (organizationId) {
-          params.append("organizationId", organizationId);
-        }
+        if (organizationId) params.append("organizationId", organizationId);
 
         const res = await fetch(
           `${BASE_URL}/api/v1/projects?${params.toString()}`,
@@ -67,27 +78,22 @@ export default function ChangeRequestUpdateModal({
           },
         );
 
-        if (!res.ok) {
-          throw new Error("Failed to load projects");
-        }
+        if (!res.ok) throw new Error("Failed to load projects");
 
         const json = await res.json();
         const list =
-          json?.data?.projects ||
-          json?.data?.items ||
-          json?.data ||
-          [];
+          json?.data?.projects || json?.data?.items || json?.data || [];
 
-        const mapped: ProjectOption[] = (Array.isArray(list) ? list : []).map(
-          (p: any) => ({
+        const mapped: ProjectOption[] = (Array.isArray(list) ? list : [])
+          .map((p: any) => ({
             id: p.id || p.projectId || "",
-            name: p.title || p.name || p.projectName || p.id || "Untitled project",
-          }),
-        );
+            name:
+              p.title || p.name || p.projectName || p.id || "Untitled project",
+          }))
+          .filter((p: ProjectOption) => p.id);
 
-        setProjects(mapped.filter((p) => p.id));
-      } catch (err) {
-        console.error("Failed to load projects:", err);
+        setProjects(mapped);
+      } catch {
         toast.error("Could not load projects. Please try again.");
         setProjects([]);
       } finally {
@@ -95,13 +101,46 @@ export default function ChangeRequestUpdateModal({
       }
     };
 
+    const loadChangeRequests = async () => {
+      setLoadingChangeRequests(true);
+      try {
+        const organizationId = Cookies.get("organizationId");
+        const result = await getChangeRequests({
+          currentPage: 1,
+          pageSize: 100,
+          organizationId: organizationId || undefined,
+        });
+
+        const items = result?.data?.items || [];
+        const mapped: ChangeRequestOption[] = items.map((item: any) => {
+          const typeLabel = item.typeOfChange || "Change request";
+          const projectLabel =
+            item.projectName || item.projectId || "Unknown project";
+          return {
+            id: item.id,
+            projectId: item.projectId,
+            label: `${item.id} — ${typeLabel} (${projectLabel})`,
+          };
+        });
+
+        setChangeRequests(mapped.filter((c) => c.id));
+      } catch {
+        toast.error("Could not load change requests. Please try again.");
+        setChangeRequests([]);
+      } finally {
+        setLoadingChangeRequests(false);
+      }
+    };
+
     loadProjects();
+    loadChangeRequests();
   }, [isOpen]);
 
   // Reset form when closed
   useEffect(() => {
     if (!isOpen) {
       setProjectId("");
+      setChangeRequestId("");
       setWorkAllocation("");
       setControlsRequired("");
       setResponsibility("");
@@ -111,39 +150,60 @@ export default function ChangeRequestUpdateModal({
     }
   }, [isOpen]);
 
+  // Optional: filter CR list by selected project
+  const filteredChangeRequests = useMemo(() => {
+    if (!projectId) return changeRequests;
+    return changeRequests.filter((cr) => cr.projectId === projectId);
+  }, [changeRequests, projectId]);
+
+  // If project filter hides current CR, clear selection
+  useEffect(() => {
+    if (
+      changeRequestId &&
+      projectId &&
+      !filteredChangeRequests.some((c) => c.id === changeRequestId)
+    ) {
+      setChangeRequestId("");
+    }
+  }, [projectId, filteredChangeRequests, changeRequestId]);
+
   if (!isOpen) return null;
 
-  const selectedProjectName =
-    projects.find((p) => p.id === projectId)?.name || "";
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!projectId) {
-      toast.error("Please select a project");
+    if (!changeRequestId) {
+      toast.error("Please select a change request");
+      return;
+    }
+    if (!dateCompleted) {
+      toast.error("Please select the date completed");
       return;
     }
 
     setIsSubmitting(true);
+    try {
+      const result = await submitChangeRequestCompletion(changeRequestId, {
+        workAllocationAndTrainingRequired: workAllocation,
+        controlsRequiredDuringExecution: controlsRequired,
+        responsibility,
+        dateCompleted,
+        challengesAndLessonsLearnt: challenges,
+        effectivenessOfChange: effectiveness,
+      });
 
-    // TODO: replace with real API action when backend endpoint is ready
-    setTimeout(() => {
-      setIsSubmitting(false);
-      if (onSubmitSuccess) {
-        onSubmitSuccess({
-          projectId,
-          projectName: selectedProjectName,
-          workAllocation,
-          controlsRequired,
-          responsibility,
-          dateCompleted,
-          challenges,
-          effectiveness,
-        });
+      if (result.success) {
+        toast.success(result.message || "Feedback submitted successfully");
+        onSubmitSuccess?.(result.data);
+        onClose();
+      } else {
+        toast.error(result.message || "Failed to submit feedback");
       }
-      toast.success("Change request update submitted");
-      onClose();
-    }, 800);
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to submit feedback");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -153,7 +213,12 @@ export default function ChangeRequestUpdateModal({
         {/* Header */}
         <div className="p-6 bg-gray-50/70 border-b border-gray-100 flex items-start gap-3.5 pr-14 relative">
           <div className="p-2.5 bg-white rounded-xl shadow-xs border border-gray-100 text-gray-500 shrink-0">
-            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg
+              className="w-6 h-6"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -167,7 +232,8 @@ export default function ChangeRequestUpdateModal({
               Add Request Feedback
             </h2>
             <p className="text-xs text-gray-500 mt-0.5 font-medium leading-relaxed">
-              Fill in the details that describe the process of the feedback implemented.
+              Select a change request and fill in the completion / feedback
+              details.
             </p>
           </div>
 
@@ -184,21 +250,23 @@ export default function ChangeRequestUpdateModal({
           onSubmit={handleSubmit}
           className="p-6 overflow-y-auto space-y-5 text-xs text-gray-700 font-medium"
         >
-          {/* 1. Project Name — real projects */}
+          {/* Project (optional filter) */}
           <div className="space-y-1.5">
-            <label className="block text-gray-800 font-bold">Project Name</label>
+            <label className="block text-gray-800 font-bold">
+              Project Name{" "}
+              <span className="font-medium text-gray-400">
+                (optional filter)
+              </span>
+            </label>
             <div className="relative">
               <select
                 value={projectId}
                 onChange={(e) => setProjectId(e.target.value)}
-                required
                 disabled={loadingProjects}
                 className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl outline-none focus:border-gray-400 font-medium text-gray-800 appearance-none transition-all shadow-2xs disabled:opacity-60"
               >
-                <option value="" disabled hidden>
-                  {loadingProjects
-                    ? "Loading projects..."
-                    : "Select a project"}
+                <option value="">
+                  {loadingProjects ? "Loading projects..." : "All projects"}
                 </option>
                 {projects.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -210,18 +278,78 @@ export default function ChangeRequestUpdateModal({
                 {loadingProjects ? (
                   <Loader2 size={16} className="animate-spin" />
                 ) : (
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  <svg
+                    className="w-4 h-4"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M19 9l-7 7-7-7"
+                    />
                   </svg>
                 )}
               </div>
             </div>
-            <div className="text-right text-[10px] text-gray-400 font-semibold tracking-wide">
-              {projectId ? "1/100" : "0/100"}
+          </div>
+
+          {/* Change Request — required */}
+          <div className="space-y-1.5">
+            <label className="block text-gray-800 font-bold">
+              Change Request <span className="text-red-500">*</span>
+            </label>
+            <div className="relative">
+              <select
+                value={changeRequestId}
+                onChange={(e) => setChangeRequestId(e.target.value)}
+                required
+                disabled={loadingChangeRequests}
+                className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl outline-none focus:border-gray-400 font-medium text-gray-800 appearance-none transition-all shadow-2xs disabled:opacity-60"
+              >
+                <option value="" disabled hidden>
+                  {loadingChangeRequests
+                    ? "Loading change requests..."
+                    : "Select a change request"}
+                </option>
+                {filteredChangeRequests.length === 0 &&
+                !loadingChangeRequests ? (
+                  <option value="" disabled>
+                    No change requests found
+                  </option>
+                ) : (
+                  filteredChangeRequests.map((cr) => (
+                    <option key={cr.id} value={cr.id}>
+                      {cr.label}
+                    </option>
+                  ))
+                )}
+              </select>
+              <div className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-gray-400">
+                {loadingChangeRequests ? (
+                  <Loader2 size={16} className="animate-spin" />
+                ) : (
+                  <svg
+                    className="w-4 h-4"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M19 9l-7 7-7-7"
+                    />
+                  </svg>
+                )}
+              </div>
             </div>
           </div>
 
-          {/* 2. Work Allocation */}
+          {/* Work Allocation */}
           <div className="space-y-1.5">
             <label className="block text-gray-800 font-bold">
               Work Allocation & Training Required
@@ -238,7 +366,7 @@ export default function ChangeRequestUpdateModal({
             </div>
           </div>
 
-          {/* 3. Controls Required */}
+          {/* Controls Required */}
           <div className="space-y-1.5">
             <label className="block text-gray-800 font-bold">
               Controls Required During Execution
@@ -255,9 +383,11 @@ export default function ChangeRequestUpdateModal({
             </div>
           </div>
 
-          {/* 4. Responsibility */}
+          {/* Responsibility */}
           <div className="space-y-1.5">
-            <label className="block text-gray-800 font-bold">Responsibility</label>
+            <label className="block text-gray-800 font-bold">
+              Responsibility
+            </label>
             <textarea
               value={responsibility}
               onChange={(e) => setResponsibility(e.target.value)}
@@ -270,16 +400,18 @@ export default function ChangeRequestUpdateModal({
             </div>
           </div>
 
-          {/* 5. Date Completed */}
+          {/* Date Completed */}
           <div className="space-y-1.5">
-            <label className="block text-gray-800 font-bold">Date Completed</label>
+            <label className="block text-gray-800 font-bold">
+              Date Completed <span className="text-red-500">*</span>
+            </label>
             <div className="relative">
               <input
                 type="date"
                 value={dateCompleted}
                 onChange={(e) => setDateCompleted(e.target.value)}
                 required
-                className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl outline-none focus:border-gray-400 font-medium text-gray-800 transition-all shadow-2xs dynamic-date-input"
+                className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl outline-none focus:border-gray-400 font-medium text-gray-800 transition-all shadow-2xs"
               />
               <div className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-gray-400 bg-white pl-2">
                 <Calendar size={16} />
@@ -287,7 +419,7 @@ export default function ChangeRequestUpdateModal({
             </div>
           </div>
 
-          {/* 6. Challenges */}
+          {/* Challenges */}
           <div className="space-y-1.5">
             <label className="block text-gray-800 font-bold">
               Challenges & Lessons Learnt
@@ -304,7 +436,7 @@ export default function ChangeRequestUpdateModal({
             </div>
           </div>
 
-          {/* 7. Effectiveness */}
+          {/* Effectiveness */}
           <div className="space-y-1.5">
             <label className="block text-gray-800 font-bold">
               Effectiveness of Change
@@ -333,7 +465,9 @@ export default function ChangeRequestUpdateModal({
             </button>
             <button
               type="submit"
-              disabled={isSubmitting || loadingProjects}
+              disabled={
+                isSubmitting || loadingProjects || loadingChangeRequests
+              }
               className="px-5 py-2.5 bg-[#1C1F26] hover:bg-gray-800 disabled:bg-gray-400 text-white text-xs font-bold rounded-xl transition-all shadow-sm flex items-center gap-1.5"
             >
               {isSubmitting ? (
