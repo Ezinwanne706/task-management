@@ -1,48 +1,58 @@
 // components/OrgIdSync.tsx
 
-'use client';
+"use client";
 
-import { useEffect } from 'react';
-import Cookies from 'js-cookie';
+import { useEffect } from "react";
+import Cookies from "js-cookie";
 
-// Known organization IDs
-const CREATE_ROLE_ORG_ID = 'O-JJPHV78N8J';
-const INVITE_ORG_ID = 'OR-ASK0241SCP0HTF';
+const COOKIE_OPTIONS = {
+  expires: 7,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax" as const,
+  path: "/",
+};
 
+/**
+ * Keeps organization-related IDs available in cookies.
+ * Does NOT hardcode org IDs — login/auth must set them.
+ * Does NOT use localStorage.
+ */
 export function OrgIdSync() {
-	useEffect(() => {
-		// Sync organization IDs between localStorage and cookies
-		
-		// Check if we have the create-role org ID
-		let createRoleOrgId = localStorage.getItem('organizationId');
-		if (!createRoleOrgId) {
-			createRoleOrgId = CREATE_ROLE_ORG_ID;
-			localStorage.setItem('organizationId', createRoleOrgId);
-		}
-		
-		// Set the invite org ID
-		localStorage.setItem('inviteOrgId', INVITE_ORG_ID);
-		
-		// Set cookies for both
-		Cookies.set('organizationId', createRoleOrgId, {
-			expires: 7,
-			secure: true,
-			sameSite: 'lax',
-			path: '/',
-		});
-		
-		Cookies.set('inviteOrgId', INVITE_ORG_ID, {
-			expires: 7,
-			secure: true,
-			sameSite: 'lax',
-			path: '/',
-		});
-		
-		console.log('✅ OrgIdSync completed:', {
-			createRoleOrgId: createRoleOrgId,
-			inviteOrgId: INVITE_ORG_ID,
-		});
-	}, []);
+  useEffect(() => {
+    try {
+      // ---------- organizationId ----------
+      let organizationId = Cookies.get("organizationId") || null;
 
-	return null;
+      if (!organizationId && typeof window !== "undefined") {
+        const fromSession = sessionStorage.getItem("organizationId");
+        if (fromSession) {
+          organizationId = fromSession;
+          Cookies.set("organizationId", organizationId, COOKIE_OPTIONS);
+        }
+      }
+
+      if (organizationId && typeof window !== "undefined") {
+        sessionStorage.setItem("organizationId", organizationId);
+      }
+
+      // ---------- inviteOrgId (optional) ----------
+      let inviteOrgId = Cookies.get("inviteOrgId") || null;
+
+      if (!inviteOrgId && typeof window !== "undefined") {
+        const fromSession = sessionStorage.getItem("inviteOrgId");
+        if (fromSession) {
+          inviteOrgId = fromSession;
+          Cookies.set("inviteOrgId", inviteOrgId, COOKIE_OPTIONS);
+        }
+      }
+
+      if (inviteOrgId && typeof window !== "undefined") {
+        sessionStorage.setItem("inviteOrgId", inviteOrgId);
+      }
+    } catch {
+      // silent — avoid leaking session details
+    }
+  }, []);
+
+  return null;
 }

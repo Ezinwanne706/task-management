@@ -1,24 +1,27 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { Loader2, MoreVertical, X, CheckCircle2, XCircle } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useToast } from '../ui/toast';
-import { useUser } from '@/context/UserContext';
-import { getProjectsAction } from '@/actions/projects/getProject';
-import { getUsersAction } from '@/actions/users/getAllUsers';
-import { getDepartmentsAction } from '@/actions/departments/getDepartment';
-import { approveAction, declineAction } from '@/actions/approvalController/approvalController';
-import TablePage from '../common/TablePage';
-import { Column } from '../common/CustomTable';
+import React, { useState, useEffect, useCallback } from "react";
+import { Loader2, MoreVertical, X, CheckCircle2, XCircle } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useToast } from "../ui/toast";
+import { useUser } from "@/context/UserContext";
+import { getProjectsAction } from "@/actions/projects/getProject";
+import { getUsersAction } from "@/actions/users/getAllUsers";
+import { getDepartmentsAction } from "@/actions/departments/getDepartment";
+import {
+  approveAction,
+  declineAction,
+} from "@/actions/approvalController/approvalController";
+import TablePage from "../common/TablePage";
+import { Column } from "../common/CustomTable";
 
 interface ProjectApproval {
   id: string;
   projectName: string;
   createdBy: string;
   departmentName: string;
-  priority: 'LOW' | 'MEDIUM' | 'HIGH';
-  approvalStatus: 'PENDING' | 'APPROVED' | 'DECLINED';
+  priority: "LOW" | "MEDIUM" | "HIGH";
+  approvalStatus: "PENDING" | "APPROVED" | "DECLINED";
   approvedBy: string | null;
   declinedBy: string | null;
   reason?: string;
@@ -47,7 +50,10 @@ function ApprovalRowActions({
       <AnimatePresence>
         {open && (
           <>
-            <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+            <div
+              className="fixed inset-0 z-10"
+              onClick={() => setOpen(false)}
+            />
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: -10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -87,7 +93,7 @@ const ApprovalPage = () => {
 
   const [approvals, setApprovals] = useState<ProjectApproval[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-  const [searchTerm, setSearchTerm] = useState<string>('');
+  const [searchTerm, setSearchTerm] = useState<string>("");
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [totalPages, setTotalPages] = useState<number>(1);
   const [allCount, setAllCount] = useState<number>(0);
@@ -97,14 +103,14 @@ const ApprovalPage = () => {
 
   const [modalConfig, setModalConfig] = useState<{
     isOpen: boolean;
-    type: 'APPROVE' | 'DECLINE' | null;
+    type: "APPROVE" | "DECLINE" | null;
     targetItemId: string | null;
     reason: string;
   }>({
     isOpen: false,
     type: null,
     targetItemId: null,
-    reason: '',
+    reason: "",
   });
 
   useEffect(() => {
@@ -119,25 +125,30 @@ const ApprovalPage = () => {
         organizationId: ORGANIZATION_ID,
         currentPage: currentPage,
         pageSize: PAGE_SIZE,
-        search: searchTerm || undefined
+        search: searchTerm || undefined,
       };
 
       const [projectsRes, usersRes, deptsRes] = await Promise.all([
         getProjectsAction(projectFilters),
         getUsersAction({ organizationId: ORGANIZATION_ID, pageSize: 100 }),
-        getDepartmentsAction({ organizationId: ORGANIZATION_ID, pageSize: 100 })
+        getDepartmentsAction({
+          organizationId: ORGANIZATION_ID,
+          pageSize: 100,
+        }),
       ]);
 
-      const userLookup: Record<string, { name: string; departmentId: string }> = {};
+      const userLookup: Record<string, { name: string; departmentId: string }> =
+        {};
       const usersArray = usersRes?.data || [];
       if (Array.isArray(usersArray)) {
         usersArray.forEach((user: any) => {
           const targetId = user.id || user.userId;
-          const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim();
+          const fullName =
+            `${user.firstName || ""} ${user.lastName || ""}`.trim();
           if (targetId) {
             userLookup[targetId] = {
-              name: fullName || user.username || 'Unknown User',
-              departmentId: user.departmentId || ''
+              name: fullName || user.username || "Unknown User",
+              departmentId: user.departmentId || "",
             };
           }
         });
@@ -154,48 +165,65 @@ const ApprovalPage = () => {
       }
 
       if (projectsRes.success && Array.isArray(projectsRes.data)) {
-        const mappedApprovals: ProjectApproval[] = projectsRes.data.map((proj: any) => {
-          const finalApprovalStatus = proj.approvalStatus || 'PENDING';
-          const creatorData = userLookup[proj.createdBy];
-          const resolvedCreatorName = creatorData ? creatorData.name : proj.createdBy;
+        const mappedApprovals: ProjectApproval[] = projectsRes.data.map(
+          (proj: any) => {
+            const finalApprovalStatus = proj.approvalStatus || "PENDING";
+            const creatorData = userLookup[proj.createdBy];
+            const resolvedCreatorName = creatorData
+              ? creatorData.name
+              : proj.createdBy;
 
-          let resolvedDeptName = 'General';
-          if (creatorData && creatorData.departmentId) {
-            resolvedDeptName = deptLookup[creatorData.departmentId] || 'General';
-          } else if (proj.department?.name) {
-            resolvedDeptName = proj.department.name;
-          }
+            let resolvedDeptName = "General";
+            if (creatorData && creatorData.departmentId) {
+              resolvedDeptName =
+                deptLookup[creatorData.departmentId] || "General";
+            } else if (proj.department?.name) {
+              resolvedDeptName = proj.department.name;
+            }
 
-          let resolvedHandledByName = '-';
-          if (finalApprovalStatus === 'APPROVED' && proj.approvedBy) {
-            resolvedHandledByName = userLookup[proj.approvedBy]?.name || proj.approvedBy;
-          } else if (finalApprovalStatus === 'DECLINED' && proj.declinedBy) {
-            resolvedHandledByName = userLookup[proj.declinedBy]?.name || proj.declinedBy;
-          }
+            let resolvedHandledByName = "-";
+            if (finalApprovalStatus === "APPROVED" && proj.approvedBy) {
+              resolvedHandledByName =
+                userLookup[proj.approvedBy]?.name || proj.approvedBy;
+            } else if (finalApprovalStatus === "DECLINED" && proj.declinedBy) {
+              resolvedHandledByName =
+                userLookup[proj.declinedBy]?.name || proj.declinedBy;
+            }
 
-          const rawApproverIds = Array.isArray(proj.approverIds)
-            ? proj.approverIds
-            : Array.isArray(proj.approverIDs)
-            ? proj.approverIDs
-            : [];
+            const rawApproverIds = Array.isArray(proj.approverIds)
+              ? proj.approverIds
+              : Array.isArray(proj.approverIDs)
+                ? proj.approverIDs
+                : [];
 
-          return {
-            id: proj.id,
-            projectName: proj.title || 'Untitled Project',
-            createdBy: resolvedCreatorName,
-            departmentName: resolvedDeptName,
-            priority: proj.projectPriority || 'MEDIUM',
-            approvalStatus: finalApprovalStatus,
-            approvedBy: finalApprovalStatus === 'APPROVED' ? resolvedHandledByName : null,
-            declinedBy: finalApprovalStatus === 'DECLINED' ? resolvedHandledByName : null,
-            reason: proj.declineReason || '',
-            approverId: rawApproverIds.map((id: any) => String(id))
-          };
-        });
+            return {
+              id: proj.id,
+              projectName: proj.title || "Untitled Project",
+              createdBy: resolvedCreatorName,
+              departmentName: resolvedDeptName,
+              priority: proj.projectPriority || "MEDIUM",
+              approvalStatus: finalApprovalStatus,
+              approvedBy:
+                finalApprovalStatus === "APPROVED"
+                  ? resolvedHandledByName
+                  : null,
+              declinedBy:
+                finalApprovalStatus === "DECLINED"
+                  ? resolvedHandledByName
+                  : null,
+              reason: proj.declineReason || "",
+              approverId: rawApproverIds.map((id: any) => String(id)),
+            };
+          },
+        );
 
         setApprovals(mappedApprovals);
         setAllCount(projectsRes.total || mappedApprovals.length);
-        setTotalPages(Math.ceil((projectsRes.total || mappedApprovals.length) / PAGE_SIZE) || 1);
+        setTotalPages(
+          Math.ceil(
+            (projectsRes.total || mappedApprovals.length) / PAGE_SIZE,
+          ) || 1,
+        );
       }
     } catch (err) {
       console.error("Aggregation payload load error:", err);
@@ -209,8 +237,8 @@ const ApprovalPage = () => {
     fetchData();
   }, [fetchData]);
 
-  const openActionModal = (id: string, type: 'APPROVE' | 'DECLINE') => {
-    setModalConfig({ isOpen: true, type, targetItemId: id, reason: '' });
+  const openActionModal = (id: string, type: "APPROVE" | "DECLINE") => {
+    setModalConfig({ isOpen: true, type, targetItemId: id, reason: "" });
   };
 
   const handleStatusSubmit = async () => {
@@ -225,44 +253,66 @@ const ApprovalPage = () => {
     setIsSubmitting(true);
 
     try {
-      const activeUserDisplayName = `${realUser?.fullName || ''}`.trim() || 'Current User';
+      const activeUserDisplayName =
+        `${realUser?.fullName || ""}`.trim() || "Current User";
       let response: any;
 
       // Fixed: was referencing an undefined `reasonNote` variable instead of
       // the actual `reason` typed into the modal's textarea.
-      if (type === 'APPROVE') {
+      if (type === "APPROVE") {
         response = await approveAction(targetItemId, { reasonNote: reason });
       } else {
         response = await declineAction(targetItemId, { reasonNote: reason });
       }
 
-      const isSuccess = response && (response.status === true || response.success === true || response.statusCode === 200 || response.statusCode === 201 || !response.status);
+      const isSuccess =
+        response &&
+        (response.status === true ||
+          response.success === true ||
+          response.statusCode === 200 ||
+          response.statusCode === 201 ||
+          !response.status);
 
       if (isSuccess) {
-        setApprovals(prev => prev.map(item => {
-          if (item.id === targetItemId) {
-            return {
-              ...item,
-              approvalStatus: type === 'APPROVE' ? 'APPROVED' : 'DECLINED',
-              approvedBy: type === 'APPROVE' ? activeUserDisplayName : null,
-              declinedBy: type === 'DECLINE' ? activeUserDisplayName : null,
-              reason: reason
-            };
-          }
-          return item;
-        }));
+        setApprovals((prev) =>
+          prev.map((item) => {
+            if (item.id === targetItemId) {
+              return {
+                ...item,
+                approvalStatus: type === "APPROVE" ? "APPROVED" : "DECLINED",
+                approvedBy: type === "APPROVE" ? activeUserDisplayName : null,
+                declinedBy: type === "DECLINE" ? activeUserDisplayName : null,
+                reason: reason,
+              };
+            }
+            return item;
+          }),
+        );
 
-        showToast(response?.message || (type === 'APPROVE' ? 'Project approved successfully.' : 'Project declined successfully.'), "success");
+        showToast(
+          response?.message ||
+            (type === "APPROVE"
+              ? "Project approved successfully."
+              : "Project declined successfully."),
+          "success",
+        );
 
-        setModalConfig({ isOpen: false, type: null, targetItemId: null, reason: '' });
+        setModalConfig({
+          isOpen: false,
+          type: null,
+          targetItemId: null,
+          reason: "",
+        });
         fetchData();
       } else {
-        showToast(response?.message || 'Failed to update approval status.', "error");
+        showToast(
+          response?.message || "Failed to update approval status.",
+          "error",
+        );
       }
-
     } catch (error: any) {
       console.error("Status modification error:", error);
-      showToast(error?.message || 'An unexpected error occurred.', "error");
+      showToast(error?.message || "An unexpected error occurred.", "error");
     } finally {
       setIsSubmitting(false);
     }
@@ -271,66 +321,76 @@ const ApprovalPage = () => {
   // --- Table template column definitions -----------------------------
   const columns: Column<ProjectApproval>[] = [
     {
-      key: 'projectName',
-      header: 'Project Title',
-      cellClassName: 'max-w-xs truncate',
+      key: "projectName",
+      header: "Project Title",
+      cellClassName: "max-w-xs truncate",
       render: (_value, item) => (
         <div className="font-bold text-gray-900">{item.projectName}</div>
       ),
     },
     {
-      key: 'createdBy',
-      header: 'Created By',
-      cellClassName: 'text-gray-600 font-medium',
+      key: "createdBy",
+      header: "Created By",
+      cellClassName: "text-gray-600 font-medium",
     },
     {
-      key: 'departmentName',
-      header: 'Department',
-      cellClassName: 'text-gray-600 font-medium',
+      key: "departmentName",
+      header: "Department",
+      cellClassName: "text-gray-600 font-medium",
     },
     {
-      key: 'priority',
-      header: 'Priority',
+      key: "priority",
+      header: "Priority",
       render: (_value, item) => (
-        <span className={`px-2 py-0.5 rounded-lg text-[10px] font-bold ${
-          item.priority === 'HIGH' ? 'bg-red-50 text-red-600 border border-red-100' :
-          item.priority === 'MEDIUM' ? 'bg-amber-50 text-amber-600 border border-amber-100' :
-          'bg-green-50 text-green-600 border border-green-100'
-        }`}>
+        <span
+          className={`px-2 py-0.5 rounded-lg text-[10px] font-bold ${
+            item.priority === "HIGH"
+              ? "bg-red-50 text-red-600 border border-red-100"
+              : item.priority === "MEDIUM"
+                ? "bg-amber-50 text-amber-600 border border-amber-100"
+                : "bg-green-50 text-green-600 border border-green-100"
+          }`}
+        >
           {item.priority}
         </span>
       ),
     },
     {
-      key: 'approvalStatus',
-      header: 'Status',
+      key: "approvalStatus",
+      header: "Status",
       render: (_value, item) => (
-        <span className={`px-2.5 py-1 rounded-xl text-[10px] font-bold tracking-wide uppercase ${
-          item.approvalStatus === 'APPROVED' ? 'bg-green-50 text-green-700' :
-          item.approvalStatus === 'DECLINED' ? 'bg-red-50 text-red-700' :
-          'bg-amber-50 text-amber-700'
-        }`}>
+        <span
+          className={`px-2.5 py-1 rounded-xl text-[10px] font-bold tracking-wide uppercase ${
+            item.approvalStatus === "APPROVED"
+              ? "bg-green-50 text-green-700"
+              : item.approvalStatus === "DECLINED"
+                ? "bg-red-50 text-red-700"
+                : "bg-amber-50 text-amber-700"
+          }`}
+        >
           {item.approvalStatus}
         </span>
       ),
     },
     {
-      key: 'approvedBy',
-      header: 'Approved By',
-      cellClassName: 'text-xs text-gray-500 font-medium italic',
+      key: "approvedBy",
+      header: "Approved By",
+      cellClassName: "text-xs text-gray-500 font-medium italic",
       render: (_value, item) =>
-        item.approvalStatus === 'APPROVED' ? (item.approvedBy || '-') : (item.declinedBy || '-'),
+        item.approvalStatus === "APPROVED"
+          ? item.approvedBy || "-"
+          : item.declinedBy || "-",
     },
     {
-      key: 'actions',
-      header: 'Actions',
-      headerClassName: 'text-right w-20',
-      cellClassName: 'text-right',
+      key: "actions",
+      header: "Actions",
+      headerClassName: "text-right w-20",
+      cellClassName: "text-right",
       render: (_value, item) => (
         <div className="flex justify-end">
           <ApprovalRowActions
-            onApprove={() => openActionModal(item.id, 'APPROVE')}
-            onDecline={() => openActionModal(item.id, 'DECLINE')}
+            onApprove={() => openActionModal(item.id, "APPROVE")}
+            onDecline={() => openActionModal(item.id, "DECLINE")}
           />
         </div>
       ),
@@ -339,7 +399,6 @@ const ApprovalPage = () => {
 
   return (
     <div className="bg-[#F9FAFB] min-h-screen px-4 py-6 sm:p-6 md:p-8 xl:px-12 2xl:px-16 w-full flex flex-col items-stretch overflow-x-hidden">
-
       {/* Counter Header */}
       <div className="w-full mb-6 flex gap-6 border-b border-gray-200">
         <div className="pb-3 text-sm font-bold text-blue-600 relative flex items-center gap-2">
@@ -378,7 +437,13 @@ const ApprovalPage = () => {
               exit={{ opacity: 0 }}
               className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[150]"
               onClick={() => {
-                if (!isSubmitting) setModalConfig({ isOpen: false, type: null, targetItemId: null, reason: '' });
+                if (!isSubmitting)
+                  setModalConfig({
+                    isOpen: false,
+                    type: null,
+                    targetItemId: null,
+                    reason: "",
+                  });
               }}
             />
             <motion.div
@@ -389,10 +454,19 @@ const ApprovalPage = () => {
             >
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-lg font-bold text-gray-900">
-                  {modalConfig.type === 'APPROVE' ? 'Approve Project' : 'Decline Project'}
+                  {modalConfig.type === "APPROVE"
+                    ? "Approve Project"
+                    : "Decline Project"}
                 </h3>
                 <button
-                  onClick={() => setModalConfig({ isOpen: false, type: null, targetItemId: null, reason: '' })}
+                  onClick={() =>
+                    setModalConfig({
+                      isOpen: false,
+                      type: null,
+                      targetItemId: null,
+                      reason: "",
+                    })
+                  }
                   disabled={isSubmitting}
                   className="p-1 hover:bg-gray-100 rounded-xl text-gray-400 disabled:opacity-50 transition-colors"
                 >
@@ -406,7 +480,12 @@ const ApprovalPage = () => {
                     rows={4}
                     value={modalConfig.reason}
                     disabled={isSubmitting}
-                    onChange={(e) => setModalConfig(prev => ({ ...prev, reason: e.target.value }))}
+                    onChange={(e) =>
+                      setModalConfig((prev) => ({
+                        ...prev,
+                        reason: e.target.value,
+                      }))
+                    }
                     placeholder="Enter reason for approval or decline"
                     className="w-full p-3 border border-gray-200 bg-gray-50 rounded-xl text-sm outline-none focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-50 transition-all resize-none disabled:opacity-60 disabled:cursor-not-allowed"
                   />
@@ -414,7 +493,14 @@ const ApprovalPage = () => {
 
                 <div className="flex gap-3 pt-2">
                   <button
-                    onClick={() => setModalConfig({ isOpen: false, type: null, targetItemId: null, reason: '' })}
+                    onClick={() =>
+                      setModalConfig({
+                        isOpen: false,
+                        type: null,
+                        targetItemId: null,
+                        reason: "",
+                      })
+                    }
                     disabled={isSubmitting}
                     className="flex-1 py-2.5 border border-gray-200 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-50 transition-colors disabled:opacity-50"
                   >
@@ -424,11 +510,15 @@ const ApprovalPage = () => {
                     onClick={handleStatusSubmit}
                     disabled={isSubmitting}
                     className={`flex-1 py-2.5 text-white rounded-xl text-xs font-bold transition-colors flex justify-center items-center gap-2 ${
-                      modalConfig.type === 'APPROVE' ? 'bg-green-600 hover:bg-green-700' : 'bg-red-500 hover:bg-red-600'
+                      modalConfig.type === "APPROVE"
+                        ? "bg-green-600 hover:bg-green-700"
+                        : "bg-red-500 hover:bg-red-600"
                     } disabled:opacity-70 disabled:cursor-not-allowed`}
                   >
-                    {isSubmitting && <Loader2 size={14} className="animate-spin" />}
-                    {isSubmitting ? 'Processing...' : 'Confirm Decision'}
+                    {isSubmitting && (
+                      <Loader2 size={14} className="animate-spin" />
+                    )}
+                    {isSubmitting ? "Processing..." : "Confirm Decision"}
                   </button>
                 </div>
               </div>

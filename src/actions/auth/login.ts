@@ -25,6 +25,13 @@ export interface LoginResponse {
   };
 }
 
+const cookieOptions = (expiresHours?: number) => ({
+  ...(expiresHours ? { expires: expiresHours / 24 } : {}), // js-cookie expires is in days
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "strict" as const,
+  path: "/",
+});
+
 export const loginUser = async (values: {
   email: string;
   password: string;
@@ -61,7 +68,7 @@ export const loginUser = async (values: {
   });
 
   if (!response.ok || !responseData?.status) {
-    throw new Error(responseData?.message);
+    throw new Error(responseData?.message || "Login failed");
   }
 
   const accessToken = String(responseData.data.accessToken);
@@ -72,48 +79,32 @@ export const loginUser = async (values: {
     throw new Error("Invalid token format");
   }
 
-  console.log("📋 Full decoded token:", decodedToken);
-
   if (!decodedToken.exp) {
     throw new Error("Token does not contain an expiration time");
   }
 
-  const expiryHours = Math.ceil(
-    (new Date(decodedToken.exp * 1000).getTime() - Date.now()) /
-      (1000 * 60 * 60),
+  const expiryHours = Math.max(
+    1,
+    Math.ceil(
+      (new Date(decodedToken.exp * 1000).getTime() - Date.now()) /
+        (1000 * 60 * 60),
+    ),
   );
 
-  // Set cookies
-  Cookies.set("accessToken", accessToken, {
-    expires: expiryHours,
-    secure: true,
-    sameSite: "strict",
-    path: "/",
-  });
+  // Auth tokens → cookies only
+  Cookies.set("accessToken", accessToken, cookieOptions(expiryHours));
+  Cookies.set("refreshToken", refreshToken, cookieOptions(expiryHours));
 
-  Cookies.set("refreshToken", refreshToken, {
-    secure: true,
-    sameSite: "strict",
-    path: "/",
-  });
+  const userId =
+    decodedToken.userId ||
+    decodedToken.user_id ||
+    decodedToken.sub ||
+    decodedToken.id ||
+    decodedToken.nameid ||
+    null;
 
-  // Extract userId - try multiple possible field names
-  const userId = decodedToken.userId ||
-                 decodedToken.user_id ||
-                 decodedToken.sub ||
-                 decodedToken.id ||
-                 decodedToken.nameid;
-
-  console.log("👤 Extracted userId:", userId);
-
-  // Store userId in cookie
   if (userId) {
-    Cookies.set("userId", userId, {
-      expires: expiryHours,
-      secure: true,
-      sameSite: "strict",
-      path: "/",
-    });
+    Cookies.set("userId", String(userId), cookieOptions(expiryHours));
   }
 
   const organizationId =
@@ -123,16 +114,20 @@ export const loginUser = async (values: {
     decodedToken.organisationId ||
     null;
 
+  if (organizationId) {
+    Cookies.set(
+      "organizationId",
+      String(organizationId),
+      cookieOptions(expiryHours),
+    );
+  }
+
+  const firstName = decodedToken.firstName || decodedToken.given_name || null;
+  const lastName = decodedToken.lastName || decodedToken.family_name || null;
   const fullName =
     decodedToken.fullName ||
     decodedToken.userName ||
-    (decodedToken.firstName && decodedToken.lastName
-      ? `${decodedToken.firstName} ${decodedToken.lastName}`.trim()
-      : null);
-
-  // Also extract firstName and lastName if available
-  const firstName = decodedToken.firstName || decodedToken.given_name || null;
-  const lastName = decodedToken.lastName || decodedToken.family_name || null;
+    (firstName && lastName ? `${firstName} ${lastName}`.trim() : null);
   const phone = decodedToken.phone || decodedToken.phoneNumber || null;
 
   const userData = {
@@ -140,32 +135,22 @@ export const loginUser = async (values: {
     firstName,
     lastName,
     phone,
-    role: decodedToken.roleName ||
-          decodedToken.role ||
-          decodedToken.userRole ||
-          null,
+    role:
+      decodedToken.roleName ||
+      decodedToken.role ||
+      decodedToken.userRole ||
+      null,
     email: decodedToken.email || values.email,
-    organizationId,
-    userId, // Store userId in userData as well
+    organizationId: organizationId ? String(organizationId) : null,
+    userId: userId ? String(userId) : null,
   };
 
+  // Non-token profile data → sessionStorage only (not localStorage)
   if (typeof window !== "undefined") {
-    localStorage.setItem("userData", JSON.stringify(userData));
-    
-    // Store individual fields for easy access
-    if (userId) localStorage.setItem("userId", userId);
-    if (firstName) localStorage.setItem("userFirstName", firstName);
-    if (lastName) localStorage.setItem("userLastName", lastName);
-    if (phone) localStorage.setItem("userPhone", phone);
-    if (decodedToken.email) localStorage.setItem("userEmail", decodedToken.email);
-    
+    sessionStorage.setItem("userData", JSON.stringify(userData));
+    if (userId) sessionStorage.setItem("userId", String(userId));
     if (organizationId) {
-      localStorage.setItem("organizationId", organizationId);
-      Cookies.set("organizationId", organizationId, {
-        secure: true,
-        sameSite: "strict",
-        path: "/",
-      });
+      sessionStorage.setItem("organizationId", String(organizationId));
     }
   }
 
