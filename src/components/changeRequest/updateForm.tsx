@@ -24,6 +24,20 @@ interface ChangeRequestUpdateModalProps {
   onSubmitSuccess?: (data: any) => void;
 }
 
+type FormErrors = {
+  changeRequestId?: string;
+  workAllocation?: string;
+  controlsRequired?: string;
+  responsibility?: string;
+  dateCompleted?: string;
+  challenges?: string;
+  effectiveness?: string;
+};
+
+function isBlank(value: string) {
+  return !value || !value.trim();
+}
+
 export default function ChangeRequestUpdateModal({
   isOpen,
   onClose,
@@ -38,6 +52,7 @@ export default function ChangeRequestUpdateModal({
   const [challenges, setChallenges] = useState("");
   const [effectiveness, setEffectiveness] = useState("");
 
+  const [errors, setErrors] = useState<FormErrors>({});
   const [projects, setProjects] = useState<ProjectOption[]>([]);
   const [changeRequests, setChangeRequests] = useState<ChangeRequestOption[]>(
     [],
@@ -46,7 +61,6 @@ export default function ChangeRequestUpdateModal({
   const [loadingChangeRequests, setLoadingChangeRequests] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Load projects + change requests when modal opens
   useEffect(() => {
     if (!isOpen) return;
 
@@ -112,18 +126,20 @@ export default function ChangeRequestUpdateModal({
         });
 
         const items = result?.data?.items || [];
-        const mapped: ChangeRequestOption[] = items.map((item: any) => {
-          const typeLabel = item.typeOfChange || "Change request";
-          const projectLabel =
-            item.projectName || item.projectId || "Unknown project";
-          return {
-            id: item.id,
-            projectId: item.projectId,
-            label: `${item.id} — ${typeLabel} (${projectLabel})`,
-          };
-        });
+        const mapped: ChangeRequestOption[] = items
+          .map((item: any) => {
+            const typeLabel = item.typeOfChange || "Change request";
+            const projectLabel =
+              item.projectName || item.projectId || "Unknown project";
+            return {
+              id: item.id,
+              projectId: item.projectId,
+              label: `${item.id} — ${typeLabel} (${projectLabel})`,
+            };
+          })
+          .filter((c: ChangeRequestOption) => c.id);
 
-        setChangeRequests(mapped.filter((c) => c.id));
+        setChangeRequests(mapped);
       } catch {
         toast.error("Could not load change requests. Please try again.");
         setChangeRequests([]);
@@ -136,7 +152,6 @@ export default function ChangeRequestUpdateModal({
     loadChangeRequests();
   }, [isOpen]);
 
-  // Reset form when closed
   useEffect(() => {
     if (!isOpen) {
       setProjectId("");
@@ -147,16 +162,15 @@ export default function ChangeRequestUpdateModal({
       setDateCompleted("");
       setChallenges("");
       setEffectiveness("");
+      setErrors({});
     }
   }, [isOpen]);
 
-  // Optional: filter CR list by selected project
   const filteredChangeRequests = useMemo(() => {
     if (!projectId) return changeRequests;
     return changeRequests.filter((cr) => cr.projectId === projectId);
   }, [changeRequests, projectId]);
 
-  // If project filter hides current CR, clear selection
   useEffect(() => {
     if (
       changeRequestId &&
@@ -169,27 +183,62 @@ export default function ChangeRequestUpdateModal({
 
   if (!isOpen) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const clearFieldError = (key: keyof FormErrors) => {
+    setErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
+
+  const validateForm = (): boolean => {
+    const next: FormErrors = {};
 
     if (!changeRequestId) {
-      toast.error("Please select a change request");
-      return;
+      next.changeRequestId = "Please select a change request";
+    }
+    if (isBlank(workAllocation)) {
+      next.workAllocation = "Work allocation & training is required";
+    }
+    if (isBlank(controlsRequired)) {
+      next.controlsRequired = "Controls required during execution is required";
+    }
+    if (isBlank(responsibility)) {
+      next.responsibility = "Responsibility is required";
     }
     if (!dateCompleted) {
-      toast.error("Please select the date completed");
-      return;
+      next.dateCompleted = "Date completed is required";
     }
+    if (isBlank(challenges)) {
+      next.challenges = "Challenges & lessons learnt is required";
+    }
+    if (isBlank(effectiveness)) {
+      next.effectiveness = "Effectiveness of change is required";
+    }
+
+    setErrors(next);
+
+    if (Object.keys(next).length > 0) {
+      toast.error("Please fill in all required fields");
+      return false;
+    }
+    return true;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validateForm()) return;
 
     setIsSubmitting(true);
     try {
       const result = await submitChangeRequestCompletion(changeRequestId, {
-        workAllocationAndTrainingRequired: workAllocation,
-        controlsRequiredDuringExecution: controlsRequired,
-        responsibility,
+        workAllocationAndTrainingRequired: workAllocation.trim(),
+        controlsRequiredDuringExecution: controlsRequired.trim(),
+        responsibility: responsibility.trim(),
         dateCompleted,
-        challengesAndLessonsLearnt: challenges,
-        effectivenessOfChange: effectiveness,
+        challengesAndLessonsLearnt: challenges.trim(),
+        effectivenessOfChange: effectiveness.trim(),
       });
 
       if (result.success) {
@@ -206,11 +255,29 @@ export default function ChangeRequestUpdateModal({
     }
   };
 
+  const selectClass = (hasError?: boolean) =>
+    `w-full px-3.5 py-2.5 bg-white border rounded-xl outline-none font-medium text-gray-800 appearance-none transition-all shadow-2xs disabled:opacity-60 ${
+      hasError
+        ? "border-red-400 focus:border-red-500"
+        : "border-gray-200 focus:border-gray-400"
+    }`;
+
+  const textareaClass = (hasError?: boolean) =>
+    `w-full min-h-[86px] px-3.5 py-2.5 border rounded-xl outline-none font-medium text-gray-800 placeholder-gray-400 resize-y transition-all shadow-2xs ${
+      hasError
+        ? "border-red-400 focus:border-red-500"
+        : "border-gray-200 focus:border-gray-400"
+    }`;
+
+  const errorText = (msg?: string) =>
+    msg ? (
+      <p className="text-[11px] font-semibold text-red-500 mt-1">{msg}</p>
+    ) : null;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-200">
       <div className="fixed inset-0" onClick={onClose} />
       <div className="bg-white rounded-2xl w-full max-w-2xl shadow-xl border border-gray-100 overflow-hidden relative z-10 flex flex-col max-h-[92vh] animate-in zoom-in-95 duration-200">
-        {/* Header */}
         <div className="p-6 bg-gray-50/70 border-b border-gray-100 flex items-start gap-3.5 pr-14 relative">
           <div className="p-2.5 bg-white rounded-xl shadow-xs border border-gray-100 text-gray-500 shrink-0">
             <svg
@@ -232,11 +299,10 @@ export default function ChangeRequestUpdateModal({
               Add Request Feedback
             </h2>
             <p className="text-xs text-gray-500 mt-0.5 font-medium leading-relaxed">
-              Select a change request and fill in the completion / feedback
+              Select a change request and fill in all completion / feedback
               details.
             </p>
           </div>
-
           <button
             type="button"
             onClick={onClose}
@@ -248,9 +314,10 @@ export default function ChangeRequestUpdateModal({
 
         <form
           onSubmit={handleSubmit}
+          noValidate
           className="p-6 overflow-y-auto space-y-5 text-xs text-gray-700 font-medium"
         >
-          {/* Project (optional filter) */}
+          {/* Project — optional */}
           <div className="space-y-1.5">
             <label className="block text-gray-800 font-bold">
               Project Name{" "}
@@ -263,7 +330,7 @@ export default function ChangeRequestUpdateModal({
                 value={projectId}
                 onChange={(e) => setProjectId(e.target.value)}
                 disabled={loadingProjects}
-                className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl outline-none focus:border-gray-400 font-medium text-gray-800 appearance-none transition-all shadow-2xs disabled:opacity-60"
+                className={selectClass()}
               >
                 <option value="">
                   {loadingProjects ? "Loading projects..." : "All projects"}
@@ -296,7 +363,7 @@ export default function ChangeRequestUpdateModal({
             </div>
           </div>
 
-          {/* Change Request — required */}
+          {/* Change Request */}
           <div className="space-y-1.5">
             <label className="block text-gray-800 font-bold">
               Change Request <span className="text-red-500">*</span>
@@ -304,12 +371,14 @@ export default function ChangeRequestUpdateModal({
             <div className="relative">
               <select
                 value={changeRequestId}
-                onChange={(e) => setChangeRequestId(e.target.value)}
-                required
+                onChange={(e) => {
+                  setChangeRequestId(e.target.value);
+                  clearFieldError("changeRequestId");
+                }}
                 disabled={loadingChangeRequests}
-                className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl outline-none focus:border-gray-400 font-medium text-gray-800 appearance-none transition-all shadow-2xs disabled:opacity-60"
+                className={selectClass(!!errors.changeRequestId)}
               >
-                <option value="" disabled hidden>
+                <option value="">
                   {loadingChangeRequests
                     ? "Loading change requests..."
                     : "Select a change request"}
@@ -347,56 +416,77 @@ export default function ChangeRequestUpdateModal({
                 )}
               </div>
             </div>
+            {errorText(errors.changeRequestId)}
           </div>
 
           {/* Work Allocation */}
           <div className="space-y-1.5">
             <label className="block text-gray-800 font-bold">
-              Work Allocation & Training Required
+              Work Allocation & Training Required{" "}
+              <span className="text-red-500">*</span>
             </label>
             <textarea
               value={workAllocation}
-              onChange={(e) => setWorkAllocation(e.target.value)}
+              onChange={(e) => {
+                setWorkAllocation(e.target.value);
+                clearFieldError("workAllocation");
+              }}
               placeholder="Who is allocated to apply changes and which training is required..."
               maxLength={400}
-              className="w-full min-h-[86px] px-3.5 py-2.5 border border-gray-200 rounded-xl outline-none focus:border-gray-400 font-medium text-gray-800 placeholder-gray-400 resize-y transition-all shadow-2xs"
+              className={textareaClass(!!errors.workAllocation)}
             />
-            <div className="text-right text-[10px] text-gray-400 font-semibold tracking-wide">
-              {workAllocation.length}/400
+            <div className="flex justify-between">
+              {errorText(errors.workAllocation)}
+              <div className="text-right text-[10px] text-gray-400 font-semibold tracking-wide ml-auto">
+                {workAllocation.length}/400
+              </div>
             </div>
           </div>
 
-          {/* Controls Required */}
+          {/* Controls */}
           <div className="space-y-1.5">
             <label className="block text-gray-800 font-bold">
-              Controls Required During Execution
+              Controls Required During Execution{" "}
+              <span className="text-red-500">*</span>
             </label>
             <textarea
               value={controlsRequired}
-              onChange={(e) => setControlsRequired(e.target.value)}
+              onChange={(e) => {
+                setControlsRequired(e.target.value);
+                clearFieldError("controlsRequired");
+              }}
               placeholder="Add a note..."
               maxLength={400}
-              className="w-full min-h-[86px] px-3.5 py-2.5 border border-gray-200 rounded-xl outline-none focus:border-gray-400 font-medium text-gray-800 placeholder-gray-400 resize-y transition-all shadow-2xs"
+              className={textareaClass(!!errors.controlsRequired)}
             />
-            <div className="text-right text-[10px] text-gray-400 font-semibold tracking-wide">
-              {controlsRequired.length}/400
+            <div className="flex justify-between">
+              {errorText(errors.controlsRequired)}
+              <div className="text-right text-[10px] text-gray-400 font-semibold tracking-wide ml-auto">
+                {controlsRequired.length}/400
+              </div>
             </div>
           </div>
 
           {/* Responsibility */}
           <div className="space-y-1.5">
             <label className="block text-gray-800 font-bold">
-              Responsibility
+              Responsibility <span className="text-red-500">*</span>
             </label>
             <textarea
               value={responsibility}
-              onChange={(e) => setResponsibility(e.target.value)}
-              placeholder="For communication of change, disposal of obsolete documents, process, suppliers and updating of documents, etc..."
+              onChange={(e) => {
+                setResponsibility(e.target.value);
+                clearFieldError("responsibility");
+              }}
+              placeholder="For communication of change, disposal of obsolete documents..."
               maxLength={400}
-              className="w-full min-h-[86px] px-3.5 py-2.5 border-2 border-blue-500 rounded-xl outline-none font-medium text-gray-800 placeholder-gray-400 resize-y shadow-2xs bg-white"
+              className={textareaClass(!!errors.responsibility)}
             />
-            <div className="text-right text-[10px] text-gray-400 font-semibold tracking-wide">
-              {responsibility.length}/400
+            <div className="flex justify-between">
+              {errorText(errors.responsibility)}
+              <div className="text-right text-[10px] text-gray-400 font-semibold tracking-wide ml-auto">
+                {responsibility.length}/400
+              </div>
             </div>
           </div>
 
@@ -409,51 +499,70 @@ export default function ChangeRequestUpdateModal({
               <input
                 type="date"
                 value={dateCompleted}
-                onChange={(e) => setDateCompleted(e.target.value)}
-                required
-                className="w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl outline-none focus:border-gray-400 font-medium text-gray-800 transition-all shadow-2xs"
+                onChange={(e) => {
+                  setDateCompleted(e.target.value);
+                  clearFieldError("dateCompleted");
+                }}
+                className={`w-full px-3.5 py-2.5 bg-white border rounded-xl outline-none font-medium text-gray-800 transition-all shadow-2xs ${
+                  errors.dateCompleted
+                    ? "border-red-400 focus:border-red-500"
+                    : "border-gray-200 focus:border-gray-400"
+                }`}
               />
               <div className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-gray-400 bg-white pl-2">
                 <Calendar size={16} />
               </div>
             </div>
+            {errorText(errors.dateCompleted)}
           </div>
 
           {/* Challenges */}
           <div className="space-y-1.5">
             <label className="block text-gray-800 font-bold">
-              Challenges & Lessons Learnt
+              Challenges & Lessons Learnt{" "}
+              <span className="text-red-500">*</span>
             </label>
             <textarea
               value={challenges}
-              onChange={(e) => setChallenges(e.target.value)}
+              onChange={(e) => {
+                setChallenges(e.target.value);
+                clearFieldError("challenges");
+              }}
               placeholder="Add a note..."
               maxLength={400}
-              className="w-full min-h-[86px] px-3.5 py-2.5 border border-gray-200 rounded-xl outline-none focus:border-gray-400 font-medium text-gray-800 placeholder-gray-400 resize-y transition-all shadow-2xs"
+              className={textareaClass(!!errors.challenges)}
             />
-            <div className="text-right text-[10px] text-gray-400 font-semibold tracking-wide">
-              {challenges.length}/400
+            <div className="flex justify-between">
+              {errorText(errors.challenges)}
+              <div className="text-right text-[10px] text-gray-400 font-semibold tracking-wide ml-auto">
+                {challenges.length}/400
+              </div>
             </div>
           </div>
 
           {/* Effectiveness */}
           <div className="space-y-1.5">
             <label className="block text-gray-800 font-bold">
-              Effectiveness of Change
+              Effectiveness of Change <span className="text-red-500">*</span>
             </label>
             <textarea
               value={effectiveness}
-              onChange={(e) => setEffectiveness(e.target.value)}
+              onChange={(e) => {
+                setEffectiveness(e.target.value);
+                clearFieldError("effectiveness");
+              }}
               placeholder="Add a note..."
               maxLength={400}
-              className="w-full min-h-[86px] px-3.5 py-2.5 border border-gray-200 rounded-xl outline-none focus:border-gray-400 font-medium text-gray-800 placeholder-gray-400 resize-y transition-all shadow-2xs"
+              className={textareaClass(!!errors.effectiveness)}
             />
-            <div className="text-right text-[10px] text-gray-400 font-semibold tracking-wide">
-              {effectiveness.length}/400
+            <div className="flex justify-between">
+              {errorText(errors.effectiveness)}
+              <div className="text-right text-[10px] text-gray-400 font-semibold tracking-wide ml-auto">
+                {effectiveness.length}/400
+              </div>
             </div>
           </div>
 
-          {/* Footer */}
           <div className="flex gap-3 justify-end pt-4 border-t border-gray-100">
             <button
               type="button"

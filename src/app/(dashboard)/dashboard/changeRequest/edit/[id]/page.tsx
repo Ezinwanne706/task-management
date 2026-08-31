@@ -1,12 +1,12 @@
-// src/app/dashboard/changeRequest/edit/[id]/page.tsx
+// src/app/(dashboard)/dashboard/changeRequest/edit/[id]/page.tsx
 "use client";
 
 import React, { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Loader2, ArrowLeft } from "lucide-react";
 import { getChangeRequestById } from "@/actions/change-request/getChangeRequestById";
+import { updateChangeRequest } from "@/actions/change-request/updateChangeRequest";
 import { toast } from "react-hot-toast";
-import { updateChangeRequest } from "@/actions/change-request";
 
 export default function EditChangeRequestPage() {
   const params = useParams();
@@ -16,7 +16,7 @@ export default function EditChangeRequestPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [formData, setFormData] = useState<any>({
+  const [formData, setFormData] = useState({
     projectId: "",
     typeOfChange: "",
     descOfPresentSituation: "",
@@ -26,17 +26,20 @@ export default function EditChangeRequestPage() {
     benefitOfChange: "",
     potentialRisk: "",
     impact: "",
-    likelihoodOfRisk: "LOW",
-    impactValue: "LOW",
-    riskValue: "LOW",
+    likelihoodOfRisk: "LOW" as const,
+    impactValue: "LOW" as const,
+    riskValue: "LOW" as const,
     mitigation: "",
-    risks: [],
+    risks: [] as Array<{
+      id?: string;
+      category: string;
+      benefitOfChange: string;
+    }>,
   });
 
   useEffect(() => {
-    if (id) {
-      fetchRequestDetails();
-    }
+    if (id) fetchRequestDetails();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   const fetchRequestDetails = async () => {
@@ -45,15 +48,19 @@ export default function EditChangeRequestPage() {
     try {
       const result = await getChangeRequestById(id);
       if (result.success && result.data) {
-        const data = result.data;
+        const data: any = result.data;
         setFormData({
           projectId: data.projectId || "",
           typeOfChange: data.typeOfChange || "",
-          descOfPresentSituation: data.descOfPresent || "",
-          justOfChange: data.justificationOfChange || "",
-          systemOrAssetToChange: data.assetToChange || "",
-          detailsOfNewChangesRequired: data.newChangesRequired || "",
-          benefitOfChange: data.benefitsOfChange || "",
+          // GET uses short names — map into form fields
+          descOfPresentSituation:
+            data.descOfPresent || data.descOfPresentSituation || "",
+          justOfChange: data.justificationOfChange || data.justOfChange || "",
+          systemOrAssetToChange:
+            data.assetToChange || data.systemOrAssetToChange || "",
+          detailsOfNewChangesRequired:
+            data.newChangesRequired || data.detailsOfNewChangesRequired || "",
+          benefitOfChange: data.benefitsOfChange || data.benefitOfChange || "",
           potentialRisk: data.potentialRisk || "",
           impact: data.impact || "",
           likelihoodOfRisk: data.likelihoodOfRisk || "LOW",
@@ -66,8 +73,7 @@ export default function EditChangeRequestPage() {
         setError(result.message || "Failed to load request details");
         toast.error(result.message || "Failed to load request details");
       }
-    } catch (err: any) {
-      console.error("❌ Error:", err);
+    } catch {
       setError("Failed to load request details");
       toast.error("Failed to load request details");
     } finally {
@@ -81,8 +87,8 @@ export default function EditChangeRequestPage() {
     setError(null);
 
     try {
-      // Prepare payload with correct field names for the PUT endpoint
-      const payload = {
+      // updateChangeRequest maps these to API field names
+      const result = await updateChangeRequest(id, {
         projectId: formData.projectId,
         typeOfChange: formData.typeOfChange,
         descOfPresentSituation: formData.descOfPresentSituation,
@@ -97,19 +103,16 @@ export default function EditChangeRequestPage() {
         riskValue: formData.riskValue,
         mitigation: formData.mitigation,
         risks: formData.risks,
-      };
-
-      const result = await updateChangeRequest(id, payload);
+      });
 
       if (result.success) {
-        toast.success("✅ Change request updated successfully!");
+        toast.success(result.message || "Change request updated successfully");
         router.push("/dashboard/changeRequest");
       } else {
         setError(result.message || "Failed to update change request");
         toast.error(result.message || "Failed to update change request");
       }
-    } catch (err: any) {
-      console.error("❌ Error updating:", err);
+    } catch {
       setError("Failed to update change request");
       toast.error("Failed to update change request");
     } finally {
@@ -118,7 +121,7 @@ export default function EditChangeRequestPage() {
   };
 
   const handleChange = (field: string, value: any) => {
-    setFormData((prev: any) => ({ ...prev, [field]: value }));
+    setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
   if (loading) {
@@ -132,24 +135,8 @@ export default function EditChangeRequestPage() {
     );
   }
 
-  if (error) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh]">
-        <p className="text-red-500">{error}</p>
-        <button
-          type="button"
-          onClick={fetchRequestDetails}
-          className="px-4 py-2 mt-4 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700"
-        >
-          Try Again
-        </button>
-      </div>
-    );
-  }
-
   return (
     <div className="max-w-4xl p-6 mx-auto">
-      {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <button
@@ -170,7 +157,6 @@ export default function EditChangeRequestPage() {
         onSubmit={handleSubmit}
         className="p-6 space-y-6 bg-white border border-gray-100 shadow-sm rounded-xl"
       >
-        {/* Type of Change */}
         <div>
           <label className="block mb-1 text-sm font-medium text-gray-700">
             Type of Change <span className="text-red-500">*</span>
@@ -184,7 +170,6 @@ export default function EditChangeRequestPage() {
           />
         </div>
 
-        {/* Description of Present Situation */}
         <div>
           <label className="block mb-1 text-sm font-medium text-gray-700">
             Description of Present Situation{" "}
@@ -201,7 +186,6 @@ export default function EditChangeRequestPage() {
           />
         </div>
 
-        {/* Justification */}
         <div>
           <label className="block mb-1 text-sm font-medium text-gray-700">
             Justification of Change <span className="text-red-500">*</span>
@@ -215,7 +199,6 @@ export default function EditChangeRequestPage() {
           />
         </div>
 
-        {/* System or Information Asset */}
         <div>
           <label className="block mb-1 text-sm font-medium text-gray-700">
             System or Information Asset <span className="text-red-500">*</span>
@@ -231,7 +214,6 @@ export default function EditChangeRequestPage() {
           />
         </div>
 
-        {/* Details of New Changes Required */}
         <div>
           <label className="block mb-1 text-sm font-medium text-gray-700">
             Details of New Changes Required{" "}
@@ -248,7 +230,6 @@ export default function EditChangeRequestPage() {
           />
         </div>
 
-        {/* Benefits */}
         <div>
           <label className="block mb-1 text-sm font-medium text-gray-700">
             Benefits of Change
@@ -261,7 +242,6 @@ export default function EditChangeRequestPage() {
           />
         </div>
 
-        {/* Risk Section */}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div>
             <label className="block mb-1 text-sm font-medium text-gray-700">
@@ -301,7 +281,6 @@ export default function EditChangeRequestPage() {
           </div>
         </div>
 
-        {/* Risk Values */}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div>
             <label className="block mb-1 text-sm font-medium text-gray-700">
@@ -350,14 +329,12 @@ export default function EditChangeRequestPage() {
           </div>
         </div>
 
-        {/* Error Display */}
         {error && (
           <div className="p-3 text-sm text-red-600 border border-red-200 rounded-lg bg-red-50">
-            ❌ {error}
+            {error}
           </div>
         )}
 
-        {/* Action Buttons */}
         <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
           <button
             type="button"

@@ -9,14 +9,20 @@ interface RiskItem {
   benefitOfChange: string;
 }
 
+/** Form / UI shape (either naming style is accepted) */
 export interface UpdateChangeRequestPayload {
   projectId: string;
   typeOfChange: string;
-  descOfPresentSituation: string;
-  justOfChange: string;
-  systemOrAssetToChange: string;
-  detailsOfNewChangesRequired: string;
-  benefitOfChange: string;
+  descOfPresentSituation?: string;
+  descOfPresent?: string;
+  justOfChange?: string;
+  justificationOfChange?: string;
+  systemOrAssetToChange?: string;
+  assetToChange?: string;
+  detailsOfNewChangesRequired?: string;
+  newChangesRequired?: string;
+  benefitOfChange?: string;
+  benefitsOfChange?: string;
   potentialRisk: string;
   impact: string;
   likelihoodOfRisk: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
@@ -26,23 +32,42 @@ export interface UpdateChangeRequestPayload {
   risks: RiskItem[];
 }
 
+/** Map UI fields → names the API actually persists */
+function toApiBody(payload: UpdateChangeRequestPayload) {
+  return {
+    projectId: payload.projectId,
+    typeOfChange: payload.typeOfChange?.trim() ?? '',
+    descOfPresent:
+      payload.descOfPresent ?? payload.descOfPresentSituation ?? '',
+    justificationOfChange:
+      payload.justificationOfChange ?? payload.justOfChange ?? '',
+    assetToChange:
+      payload.assetToChange ?? payload.systemOrAssetToChange ?? '',
+    newChangesRequired:
+      payload.newChangesRequired ?? payload.detailsOfNewChangesRequired ?? '',
+    benefitsOfChange:
+      payload.benefitsOfChange ?? payload.benefitOfChange ?? '',
+    potentialRisk: payload.potentialRisk ?? '',
+    impact: payload.impact ?? '',
+    likelihoodOfRisk: payload.likelihoodOfRisk,
+    impactValue: payload.impactValue,
+    riskValue: payload.riskValue,
+    mitigation: payload.mitigation ?? '',
+    risks: Array.isArray(payload.risks) ? payload.risks : [],
+  };
+}
+
 /**
- * Client-side function to update a change request
- * PUT /api/v1/change-requests/:id
- * Uses MIDDLEWARE service
+ * PUT /api/v1/change-requests/:id (middleware)
  */
 export async function updateChangeRequest(
   id: string,
-  payload: UpdateChangeRequestPayload
+  payload: UpdateChangeRequestPayload,
 ): Promise<{ success: boolean; message: string; data?: any }> {
   try {
     if (!id) {
-      return {
-        success: false,
-        message: 'Change request ID is required',
-      };
+      return { success: false, message: 'Change request ID is required' };
     }
-
     if (!payload.projectId) {
       return {
         success: false,
@@ -51,30 +76,22 @@ export async function updateChangeRequest(
     }
 
     const token = Cookies.get('accessToken');
-    
-    // Use environment variable with fallback
-    const BASE_URL = process.env.NEXT_PUBLIC_TASK_MIDDLEWARE_API_URL || 
-                      'https://tasktracker-middleware-service.staging.redpay.africa';
+    const BASE_URL =
+      process.env.NEXT_PUBLIC_TASK_MIDDLEWARE_API_URL ||
+      'https://tasktracker-middleware-service.staging.redpay.africa';
+    const fullUrl = `${BASE_URL.replace(/\/+$/, '')}/api/v1/change-requests/${id}`;
 
-    // Ensure we have a clean URL
-    const cleanBaseUrl = BASE_URL.replace(/\/+$/, '');
-    const fullUrl = `${cleanBaseUrl}/api/v1/change-requests/${id}`;
-
-    console.log('📤 PUT Request URL:', fullUrl);
-    console.log('📤 PUT Request ID:', id);
-    console.log('📤 PUT Payload:', JSON.stringify(payload, null, 2));
+    const body = toApiBody(payload);
 
     const response = await fetch(fullUrl, {
       method: 'PUT',
       headers: {
-        'accept': '*/*',
+        accept: '*/*',
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(body),
     });
-
-    console.log('📡 PUT Response status:', response.status);
 
     let result: any;
     const contentType = response.headers.get('content-type');
@@ -88,8 +105,6 @@ export async function updateChangeRequest(
         result = { message: text || 'No response body' };
       }
     }
-
-    console.log('📡 PUT Response data:', result);
 
     if (response.ok) {
       return {
@@ -130,29 +145,31 @@ export async function updateChangeRequest(
 
     return {
       success: false,
-      message: result?.message || `Failed to update change request (Status: ${response.status})`,
+      message:
+        result?.message ||
+        `Failed to update change request (Status: ${response.status})`,
       data: result,
     };
   } catch (error: any) {
-    console.error('❌ Error updating change request:', error);
-
-    if (error.message?.includes('Failed to fetch') || error.message?.includes('NetworkError')) {
+    if (
+      error.message?.includes('Failed to fetch') ||
+      error.message?.includes('NetworkError')
+    ) {
       return {
         success: false,
         message: 'Network error. Please check your connection and try again.',
       };
     }
-
     if (error.message === 'Unauthorized') {
       return {
         success: false,
         message: 'Your session has expired. Please login again.',
       };
     }
-
     return {
       success: false,
-      message: error.message || 'Failed to update change request. Please try again.',
+      message:
+        error.message || 'Failed to update change request. Please try again.',
     };
   }
 }
