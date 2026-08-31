@@ -38,6 +38,16 @@ export interface ChangeRequestDetail {
     benefitOfChange: string;
   }>;
   projectName?: string;
+
+  // Completion / feedback (from PUT .../completion)
+  workAllocationAndTrainingRequired?: string | null;
+  controlsRequiredDuringExecution?: string | null;
+  responsibility?: string | null;
+  dateCompleted?: string | null;
+  challengesAndLessonsLearnt?: string | null;
+  effectivenessOfChange?: string | null;
+  modifiedBy?: string | null;
+  modifiedAt?: string | null;
 }
 
 interface ApiResponse {
@@ -80,8 +90,6 @@ export async function getChangeRequestById(
 
     const endpoint = `${BASE_URL}/api/v1/change-requests/${id}`;
 
-    console.log("📤 Fetching change request by ID:", endpoint);
-
     const result = await fetchData<ApiResponse>(endpoint, {
       method: "GET",
       headers: {
@@ -91,8 +99,6 @@ export async function getChangeRequestById(
       },
       cache: "no-store",
     });
-
-    console.log("📡 Response from fetchData:", result);
 
     if (!result) {
       return {
@@ -131,8 +137,8 @@ export async function getChangeRequestById(
             result.data.projectId;
         }
       }
-    } catch (error) {
-      console.warn("⚠️ Failed to fetch project name:", error);
+    } catch {
+      // keep projectId fallback
     }
 
     // User name
@@ -146,10 +152,6 @@ export async function getChangeRequestById(
         (result.data as any)?.requesterId ??
         (result.data as any)?.originatorId ??
         (result.data as any)?.modifiedBy;
-
-      console.log("👤 Detail item keys:", Object.keys(result.data || {}));
-      console.log("👤 Detail item sample:", result.data);
-      console.log("👤 Resolve createdBy:", createdBy, "orgId:", orgId);
 
       if (orgId && createdBy) {
         const allUsers: any[] = [];
@@ -165,8 +167,6 @@ export async function getChangeRequestById(
           allUsers.push(...batch);
           if (batch.length < 100) break;
         }
-
-        console.log("👤 Total users loaded for name resolve:", allUsers.length);
 
         const matched = allUsers.find(
           (user: any) =>
@@ -185,21 +185,10 @@ export async function getChangeRequestById(
             matched.username ||
             matched.email ||
             String(createdBy);
-          console.log("✅ Matched user name:", createdByName);
-        } else {
-          console.warn("⚠️ No user match for createdBy:", createdBy);
-          if (allUsers[0]) {
-            console.log("👤 Sample user keys:", Object.keys(allUsers[0]));
-            console.log("👤 Sample user id fields:", {
-              id: allUsers[0].id,
-              userId: allUsers[0].userId,
-              _id: allUsers[0]._id,
-            });
-          }
         }
       }
-    } catch (error) {
-      console.warn("⚠️ Failed to resolve createdBy name:", error);
+    } catch {
+      // keep id / Unknown User fallback
     }
 
     return {
@@ -212,8 +201,6 @@ export async function getChangeRequestById(
       },
     };
   } catch (error: any) {
-    console.error("❌ Error fetching change request:", error);
-
     if (error.message === "Unauthorized") {
       return {
         success: false,
