@@ -3,6 +3,8 @@
 
 import React, { useState } from "react";
 import { Check } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { toast } from "react-hot-toast";
 import RequestInfoSection from "./requestInfo";
 import RiskMitigationSection from "./riskMitigation";
 import ApproversSection from "./approvers";
@@ -10,7 +12,6 @@ import {
   createChangeRequest,
   CreateChangeRequestPayload,
 } from "@/actions/change-request/postChangeRequest";
-import { toast } from "react-hot-toast";
 
 function ReviewConfirmSection({
   formData,
@@ -34,6 +35,7 @@ function ReviewConfirmSection({
             1. Request Information
           </h4>
           <button
+            type="button"
             onClick={() => onEditStep(1)}
             className="text-xs font-bold text-black hover:underline"
           >
@@ -82,6 +84,7 @@ function ReviewConfirmSection({
             2. Risk & Mitigation
           </h4>
           <button
+            type="button"
             onClick={() => onEditStep(2)}
             className="text-xs font-bold text-black hover:underline"
           >
@@ -89,7 +92,6 @@ function ReviewConfirmSection({
           </button>
         </div>
 
-        {/* Display multiple risks in review section */}
         {formData.riskEntries && formData.riskEntries.length > 0 ? (
           <div className="space-y-4">
             {formData.riskEntries.map((risk: any, index: number) => (
@@ -118,7 +120,7 @@ function ReviewConfirmSection({
                     <span className="block mb-1 font-semibold text-gray-400 uppercase">
                       Likelihood
                     </span>
-                    <p className="font-bold text-gray-800 text-green-700 uppercase">
+                    <p className="font-bold text-green-700 uppercase">
                       {risk.likelihoodOfRisk || "LOW"}
                     </p>
                   </div>
@@ -126,7 +128,7 @@ function ReviewConfirmSection({
                     <span className="block mb-1 font-semibold text-gray-400 uppercase">
                       Impact Value
                     </span>
-                    <p className="font-bold text-gray-800 text-green-700 uppercase">
+                    <p className="font-bold text-green-700 uppercase">
                       {risk.impactValue || "LOW"}
                     </p>
                   </div>
@@ -134,7 +136,7 @@ function ReviewConfirmSection({
                     <span className="block mb-1 font-semibold text-gray-400 uppercase">
                       Risk Value
                     </span>
-                    <p className="font-bold text-gray-800 text-green-700 uppercase">
+                    <p className="font-bold text-green-700 uppercase">
                       {risk.riskValue || "LOW"}
                     </p>
                   </div>
@@ -159,7 +161,6 @@ function ReviewConfirmSection({
             ))}
           </div>
         ) : (
-          // Fallback to single risk if no riskEntries
           <div className="grid grid-cols-3 gap-4 text-xs">
             <div className="col-span-3">
               <span className="block mb-1 font-semibold text-gray-400 uppercase">
@@ -181,7 +182,7 @@ function ReviewConfirmSection({
               <span className="block mb-1 font-semibold text-gray-400 uppercase">
                 Likelihood
               </span>
-              <p className="font-bold text-gray-800 text-green-700 uppercase">
+              <p className="font-bold text-green-700 uppercase">
                 {formData.likelihoodOfRisk || "LOW"}
               </p>
             </div>
@@ -189,7 +190,7 @@ function ReviewConfirmSection({
               <span className="block mb-1 font-semibold text-gray-400 uppercase">
                 Impact Value
               </span>
-              <p className="font-bold text-gray-800 text-green-700 uppercase">
+              <p className="font-bold text-green-700 uppercase">
                 {formData.impactValue || "LOW"}
               </p>
             </div>
@@ -197,7 +198,7 @@ function ReviewConfirmSection({
               <span className="block mb-1 font-semibold text-gray-400 uppercase">
                 Risk Value
               </span>
-              <p className="font-bold text-gray-800 text-green-700 uppercase">
+              <p className="font-bold text-green-700 uppercase">
                 {formData.riskValue || "LOW"}
               </p>
             </div>
@@ -219,6 +220,7 @@ function ReviewConfirmSection({
             3. Selected Approver(s)
           </h4>
           <button
+            type="button"
             onClick={() => onEditStep(3)}
             className="text-xs font-bold text-black hover:underline"
           >
@@ -227,12 +229,12 @@ function ReviewConfirmSection({
         </div>
         <div className="flex flex-wrap gap-2">
           {formData.selectedLevelIds?.length > 0 ? (
-            formData.selectedLevelIds.map((id: string, idx: number) => (
+            formData.selectedLevelIds.map((id: string) => (
               <span
-                key={idx}
+                key={id}
                 className="inline-flex items-center gap-1.5 px-3 py-1 bg-gray-50 text-gray-700 rounded-full border text-xs font-medium"
               >
-                Level {id.replace("lvl-", "")}
+                {id}
               </span>
             ))
           ) : (
@@ -247,6 +249,7 @@ function ReviewConfirmSection({
 }
 
 export default function ChangeRequestForm() {
+  const router = useRouter();
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -254,7 +257,6 @@ export default function ChangeRequestForm() {
     Record<string, string>
   >({});
   const [formData, setFormData] = useState({
-    // Step 1: Request Information
     projectName: "",
     projectId: "",
     typeOfChange: "",
@@ -263,7 +265,6 @@ export default function ChangeRequestForm() {
     informationAsset: "",
     newChangesRequired: "",
     benefitsOfChange: "",
-    // Step 2: Risk & Mitigation
     potentialRisk: "",
     impact: "",
     likelihoodOfRisk: "LOW" as "LOW" | "MEDIUM" | "HIGH" | "CRITICAL",
@@ -282,7 +283,6 @@ export default function ChangeRequestForm() {
       mitigation: string;
     }>,
     riskErrors: {} as Record<string, string>,
-    // Step 3: Approvers
     selectedLevelIds: [] as string[],
   });
 
@@ -295,7 +295,6 @@ export default function ChangeRequestForm() {
 
   const updateFormData = (fields: Partial<typeof formData>) => {
     setFormData((prev) => ({ ...prev, ...fields }));
-    // Clear validation error for the updated field
     if (Object.keys(fields).some((key) => validationErrors[key])) {
       setValidationErrors((prev) => {
         const newErrors = { ...prev };
@@ -326,9 +325,7 @@ export default function ChangeRequestForm() {
     }
 
     if (step === 2) {
-      // Check if there are risk entries
       if (formData.riskEntries && formData.riskEntries.length > 0) {
-        // Validate each risk entry
         formData.riskEntries.forEach((risk, index) => {
           if (!risk.potentialRisk?.trim())
             errors[`risk_${index}_potentialRisk`] =
@@ -340,7 +337,6 @@ export default function ChangeRequestForm() {
               `Mitigation #${index + 1} is required`;
         });
       } else {
-        // If no riskEntries, validate the current form fields
         if (!formData.potentialRisk?.trim())
           errors.potentialRisk = "Potential risk is required";
         if (!formData.impact?.trim()) errors.impact = "Impact is required";
@@ -367,7 +363,6 @@ export default function ChangeRequestForm() {
 
   const handleNext = () => {
     if (!validateStep(currentStep)) {
-      // Scroll to first error
       const firstError = document.querySelector(".text-red-500");
       if (firstError) {
         firstError.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -383,7 +378,6 @@ export default function ChangeRequestForm() {
   };
 
   const handleSubmit = async () => {
-    // Final validation before submission
     if (!validateStep(1) || !validateStep(2) || !validateStep(3)) {
       setCurrentStep(1);
       return;
@@ -393,7 +387,6 @@ export default function ChangeRequestForm() {
     setSubmitError(null);
 
     try {
-      // Validate that a project is selected
       if (!formData.projectId) {
         setSubmitError("Please select a valid project before submitting.");
         setCurrentStep(1);
@@ -401,7 +394,6 @@ export default function ChangeRequestForm() {
         return;
       }
 
-      // Validate that approval levels are selected
       if (
         !formData.selectedLevelIds ||
         formData.selectedLevelIds.length === 0
@@ -412,21 +404,16 @@ export default function ChangeRequestForm() {
         return;
       }
 
-      // Get the first selected approval level ID
       const approvalLevelId = formData.selectedLevelIds[0];
-      console.log("✅ Selected approval level ID:", approvalLevelId);
 
-      // Prepare risks array from riskEntries or fallback to single risk
-      let risksArray = [];
+      let risksArray: Array<{ category: string; benefitOfChange: string }> = [];
 
       if (formData.riskEntries && formData.riskEntries.length > 0) {
-        // Use multiple risk entries
         risksArray = formData.riskEntries.map((risk) => ({
           category: risk.riskValue || "LOW",
           benefitOfChange: risk.mitigation || "Benefits documented",
         }));
       } else {
-        // Fallback to single risk
         risksArray = [
           {
             category: formData.changeCategory,
@@ -436,61 +423,39 @@ export default function ChangeRequestForm() {
         ];
       }
 
-      // Map form data to API payload with CORRECT field names
       const payload: CreateChangeRequestPayload = {
         projectId: formData.projectId,
         typeOfChange: formData.typeOfChange,
-        descOfPresent: formData.presentSituation,           // ✅ Changed
-        justificationOfChange: formData.justification,      // ✅ Changed
-        assetToChange: formData.informationAsset,           // ✅ Changed
-        newChangesRequired: formData.newChangesRequired,    // ✅ Changed
-        benefitsOfChange: formData.benefitsOfChange,        // ✅ Changed
-        potentialRisk: formData.riskEntries?.[0]?.potentialRisk || formData.potentialRisk,
+        descOfPresent: formData.presentSituation,
+        justificationOfChange: formData.justification,
+        assetToChange: formData.informationAsset,
+        newChangesRequired: formData.newChangesRequired,
+        benefitsOfChange: formData.benefitsOfChange,
+        potentialRisk:
+          formData.riskEntries?.[0]?.potentialRisk || formData.potentialRisk,
         impact: formData.riskEntries?.[0]?.impact || formData.impact,
-        likelihoodOfRisk: formData.riskEntries?.[0]?.likelihoodOfRisk ||
+        likelihoodOfRisk:
+          formData.riskEntries?.[0]?.likelihoodOfRisk ||
           formData.likelihoodOfRisk,
-        impactValue: formData.riskEntries?.[0]?.impactValue || formData.impactValue,
+        impactValue:
+          formData.riskEntries?.[0]?.impactValue || formData.impactValue,
         riskValue: formData.riskEntries?.[0]?.riskValue || formData.riskValue,
-        mitigation: formData.riskEntries?.[0]?.mitigation || formData.mitigation,
+        mitigation:
+          formData.riskEntries?.[0]?.mitigation || formData.mitigation,
         risks: risksArray,
         approvalLevel: approvalLevelId,
       };
 
-      console.log("🚀 Submitting payload:", JSON.stringify(payload, null, 2));
-
       const result = await createChangeRequest(payload);
 
       if (result.success) {
-        toast.success("✅ Change request created successfully!");
-        setTimeout(() => {
-          setCurrentStep(1);
-          setFormData({
-            projectName: "",
-            projectId: "",
-            typeOfChange: "",
-            presentSituation: "",
-            justification: "",
-            informationAsset: "",
-            newChangesRequired: "",
-            benefitsOfChange: "",
-            potentialRisk: "",
-            impact: "",
-            likelihoodOfRisk: "LOW",
-            impactValue: "LOW",
-            riskValue: "LOW",
-            mitigation: "",
-            changeCategory: "LOW",
-            riskBenefitsNotes: "",
-            riskEntries: [],
-            riskErrors: {},
-            selectedLevelIds: [],
-          });
-        }, 2000);
-      } else {
-        setSubmitError(result.message || "Failed to create change request");
+        toast.success("Change request created successfully!");
+        router.push("/dashboard/changeRequest");
+        return;
       }
+
+      setSubmitError(result.message || "Failed to create change request");
     } catch (error: any) {
-      console.error("❌ Submission error:", error);
       setSubmitError(
         error.message || "Something went wrong. Please try again.",
       );
@@ -516,16 +481,26 @@ export default function ChangeRequestForm() {
               >
                 {idx < steps.length - 1 && (
                   <div
-                    className={`absolute left-[13px] top-7 h-10 w-0.5 transition-colors duration-200 -z-10 ${currentStep > step.id ? "bg-blue-600" : "bg-gray-100"}`}
+                    className={`absolute left-[13px] top-7 h-10 w-0.5 transition-colors duration-200 -z-10 ${
+                      currentStep > step.id ? "bg-blue-600" : "bg-gray-100"
+                    }`}
                   />
                 )}
                 <div
-                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all border ${isCompleted ? "bg-blue-600 text-white border-blue-600" : isActive ? "bg-blue-50 text-blue-600 border-blue-600 ring-4 ring-blue-50" : "bg-white text-gray-400 border-gray-200"}`}
+                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all border ${
+                    isCompleted
+                      ? "bg-blue-600 text-white border-blue-600"
+                      : isActive
+                        ? "bg-blue-50 text-blue-600 border-blue-600 ring-4 ring-blue-50"
+                        : "bg-white text-gray-400 border-gray-200"
+                  }`}
                 >
                   {isCompleted ? <Check size={12} strokeWidth={3} /> : step.id}
                 </div>
                 <span
-                  className={`text-sm font-semibold tracking-tight transition-colors ${isActive ? "text-blue-600 font-bold" : "text-gray-500"}`}
+                  className={`text-sm font-semibold tracking-tight transition-colors ${
+                    isActive ? "text-blue-600 font-bold" : "text-gray-500"
+                  }`}
                 >
                   {step.label}
                 </span>
@@ -539,7 +514,7 @@ export default function ChangeRequestForm() {
         <div className="w-full bg-white">
           {submitError && (
             <div className="p-3 mb-4 text-sm text-red-600 border border-red-200 bg-red-50 rounded-xl">
-              ❌ {submitError}
+              {submitError}
             </div>
           )}
           {currentStep === 1 && (

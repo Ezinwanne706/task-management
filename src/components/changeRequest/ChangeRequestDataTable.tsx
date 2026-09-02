@@ -22,7 +22,7 @@ export type TableRow = {
   likelihoodOfRisk?: string;
 };
 
-interface Props {
+interface ChangeRequestDataTableProps {
   rows: TableRow[];
   emptyTitle: string;
   emptySubtitle: string;
@@ -48,7 +48,7 @@ export default function ChangeRequestDataTable({
   onEdit,
   onViewFeedback,
   onEditFeedback,
-}: Props) {
+}: ChangeRequestDataTableProps) {
   return (
     <div className="w-full overflow-x-auto">
       <table className="w-full text-left border-collapse min-w-[800px]">
@@ -102,8 +102,11 @@ export default function ChangeRequestDataTable({
                 </td>
                 <td className="py-3.5 px-4">
                   <div className="flex items-center gap-2">
+                    <div className="w-6 h-6 rounded-full bg-gray-100 border flex items-center justify-center font-bold text-[9px] text-gray-600">
+                      {row.requestedBy?.avatar || "U"}
+                    </div>
                     <span className="font-semibold text-gray-700">
-                      {row.requestedBy.name}
+                      {row.requestedBy?.name || "—"}
                     </span>
                   </div>
                 </td>
@@ -155,7 +158,7 @@ export default function ChangeRequestDataTable({
                         className="fixed inset-0 z-10"
                         onClick={() => setActiveActionId(null)}
                       />
-                      <div className="absolute z-20 w-36 py-1 mt-1 bg-white border border-gray-100 rounded-lg shadow-md right-19 text-left">
+                      <div className="absolute z-20 w-48 py-1 mt-1 bg-white border border-gray-100 rounded-lg shadow-md right-4 text-left">
                         <button
                           type="button"
                           onClick={() => onViewDetails(row)}
@@ -197,7 +200,7 @@ export default function ChangeRequestDataTable({
                         <button
                           type="button"
                           onClick={() => {
-                            downloadChangeRequestPDF(row as any);
+                            void downloadChangeRequestPDF(row as any);
                             setActiveActionId(null);
                           }}
                           className="w-full px-3 py-1.5 hover:bg-gray-50 text-gray-700 text-xs font-semibold text-left border-t border-gray-100"

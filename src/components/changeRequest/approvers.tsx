@@ -27,12 +27,10 @@ interface ApprovalLevel {
   isDeleted?: boolean;
 }
 
-// Get the correct BASE URL from environment
 const BASE_URL =
   process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL ||
   process.env.NEXT_PUBLIC_MIDDLEWARE_API_BASE_URL;
 
-// Helper to get level type display name
 const getLevelTypeDisplay = (levelType: number): string => {
   const map: Record<number, string> = {
     1: "Level One",
@@ -52,56 +50,59 @@ const getApprovalLevels = async ({
 }): Promise<{ success: boolean; data: ApprovalLevel[] }> => {
   try {
     const token = Cookies.get("accessToken");
-    const queryParams = new URLSearchParams();
+    const allLevels: ApprovalLevel[] = [];
 
-    if (organizationId) {
-      queryParams.append("organizationId", organizationId);
+    // Load multiple pages; do NOT filter by a single levelType
+    for (const page of [1, 2, 3, 4, 5]) {
+      const queryParams = new URLSearchParams();
+      if (organizationId) {
+        queryParams.append("organizationId", organizationId);
+      }
+      queryParams.append("currentPage", String(page));
+      queryParams.append("pageSize", "100");
+      queryParams.append("sortBy", "createdAt");
+      queryParams.append("sortOrder", "ASC");
+
+      const url = `${BASE_URL}/api/v1/approval-levels?${queryParams.toString()}`;
+
+      const response = await fetchData<any>(url, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        cache: "no-store",
+      });
+
+      let pageItems: ApprovalLevel[] = [];
+      if (response?.data?.items && Array.isArray(response.data.items)) {
+        pageItems = response.data.items;
+      } else if (response?.data?.data && Array.isArray(response.data.data)) {
+        pageItems = response.data.data;
+      } else if (response?.data && Array.isArray(response.data)) {
+        pageItems = response.data;
+      } else if (Array.isArray(response)) {
+        pageItems = response;
+      }
+
+      allLevels.push(...pageItems);
+
+      const totalPages = response?.data?.totalPages;
+      if (typeof totalPages === "number" && page >= totalPages) break;
+      if (pageItems.length < 100) break;
     }
-    queryParams.append("levelType", "2");
-    queryParams.append("currentPage", "1");
-    queryParams.append("pageSize", "20");
-    queryParams.append("sortBy", "createdAt");
-    queryParams.append("sortOrder", "DESC");
 
-    const url = `${BASE_URL}/api/v1/approval-levels?${queryParams.toString()}`;
-    console.log(`🌐 Trying approval levels URL: ${url}`);
-
-    const response = await fetchData<any>(url, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      cache: "no-store",
-    });
-
-    console.log(`📦 Response from URL:`, response);
-
-    let levelsData: ApprovalLevel[] = [];
-
-    if (response?.data?.items && Array.isArray(response.data.items)) {
-      levelsData = response.data.items;
-    } else if (response?.data?.data && Array.isArray(response.data.data)) {
-      levelsData = response.data.data;
-    } else if (response?.data && Array.isArray(response.data)) {
-      levelsData = response.data;
-    } else if (Array.isArray(response)) {
-      levelsData = response;
-    }
-
-    console.log(`📊 Extracted ${levelsData.length} approval levels`);
+    // De-dupe by id
+    const unique = Array.from(
+      new Map(allLevels.map((l) => [l.id, l])).values(),
+    );
 
     return {
-      success:
-        response?.statusCode === 200 ||
-        response?.status ||
-        response?.success ||
-        false,
-      data: levelsData,
+      success: unique.length > 0,
+      data: unique,
     };
-  } catch (error) {
-    console.error("❌ Error fetching approval levels:", error);
+  } catch {
     return { success: false, data: [] };
   }
 };
@@ -115,20 +116,16 @@ export default function ApproversSection({
   const [loadingLevels, setLoadingLevels] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
 
-  // Use the selectedLevelIds from data (controller manages this)
   const selectedIds: string[] = data?.selectedLevelIds || [];
 
-  // Get organization ID from cookies
   const getOrganizationId = (): string | undefined => {
     try {
-      const orgId = Cookies.get("organizationId");
-      return orgId || undefined;
+      return Cookies.get("organizationId") || undefined;
     } catch {
       return undefined;
     }
   };
 
-  // Fetch approval levels on mount
   useEffect(() => {
     fetchApprovalLevels();
   }, []);
@@ -136,25 +133,10 @@ export default function ApproversSection({
   const fetchApprovalLevels = async () => {
     setLoadingLevels(true);
     try {
-      console.log("🔄 Fetching approval levels...");
       const organizationId = getOrganizationId();
-      console.log("🏢 Organization ID:", organizationId);
-
-      const result = await getApprovalLevels({
-        organizationId: organizationId,
-      });
-
-      console.log("📦 Approval levels fetched:", result);
-
-      if (result.success && result.data && result.data.length > 0) {
-        setApprovalLevels(result.data);
-        console.log("✅ Approval levels set:", result.data.length);
-        return;
-      }
-
-      setApprovalLevels([]);
-    } catch (error) {
-      console.error("❌ Error fetching approval levels:", error);
+      const result = await getApprovalLevels({ organizationId });
+      setApprovalLevels(result.success ? result.data : []);
+    } catch {
       setApprovalLevels([]);
     } finally {
       setLoadingLevels(false);
@@ -166,29 +148,24 @@ export default function ApproversSection({
     const updated = exists
       ? selectedIds.filter((id) => id !== levelId)
       : [...selectedIds, levelId];
-
     updateFields({ selectedLevelIds: updated });
   };
 
-  // Filter levels based on search
   const filteredLevels = approvalLevels.filter((level) => {
     const levelTypeDisplay = getLevelTypeDisplay(level.levelType);
     const searchLower = searchTerm.toLowerCase();
-
     return (
       levelTypeDisplay.toLowerCase().includes(searchLower) ||
-      level.approvalGroups.some((group) =>
-        group.name.toLowerCase().includes(searchLower),
+      (level.approvalGroups || []).some((group) =>
+        (group.name || "").toLowerCase().includes(searchLower),
       )
     );
   });
 
-  // Check if all filtered levels are selected
   const allFilteredSelected =
     filteredLevels.length > 0 &&
     filteredLevels.every((lvl) => selectedIds.includes(lvl.id));
 
-  // Handle select all
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
       const allVisibleIds = filteredLevels.map((lvl) => lvl.id);
@@ -207,7 +184,6 @@ export default function ApproversSection({
 
   return (
     <div className="space-y-6 duration-200 animate-in fade-in">
-      {/* Header Banner Panel */}
       <div className="flex items-start gap-3 p-4 border border-gray-100 bg-gray-50 rounded-2xl">
         <div className="p-2 text-blue-600 bg-white border border-gray-100 rounded-lg shadow-sm">
           <Layers size={20} />
@@ -227,7 +203,6 @@ export default function ApproversSection({
         </div>
       </div>
 
-      {/* Interactive Search Box */}
       <div className="relative flex items-center">
         <Search className="absolute left-3.5 text-gray-400" size={16} />
         <input
@@ -245,18 +220,21 @@ export default function ApproversSection({
         )}
       </div>
 
-      {/* Selected Level Chips Container */}
       {selectedIds.length > 0 && (
         <div className="flex flex-wrap gap-2 p-1">
           {selectedIds.map((id) => {
             const levelItem = approvalLevels.find((item) => item.id === id);
             if (!levelItem) return null;
+            const groups = (levelItem.approvalGroups || [])
+              .map((g) => g.name)
+              .join(", ");
             return (
               <span
                 key={id}
                 className="inline-flex items-center gap-1.5 px-3 py-1 bg-gray-50 border border-gray-200 text-gray-700 rounded-full text-xs font-medium shadow-2xs"
               >
-                {getLevelTypeDisplay(levelItem.levelType).toLowerCase()}
+                {getLevelTypeDisplay(levelItem.levelType)}
+                {groups ? ` · ${groups}` : ""}
                 <button
                   type="button"
                   onClick={() => handleToggleLevelSelection(id)}
@@ -270,7 +248,6 @@ export default function ApproversSection({
         </div>
       )}
 
-      {/* Level Table Matrix Selector Layout */}
       <div className="overflow-hidden bg-white border border-gray-100 shadow-xs rounded-xl">
         {loadingLevels ? (
           <div className="flex items-center justify-center py-10">
@@ -315,7 +292,9 @@ export default function ApproversSection({
                 filteredLevels.map((level) => {
                   const isChecked = selectedIds.includes(level.id);
                   const levelTypeDisplay = getLevelTypeDisplay(level.levelType);
-                  const groupNames = level.approvalGroups.map((g) => g.name);
+                  const groupNames = (level.approvalGroups || []).map(
+                    (g) => g.name,
+                  );
 
                   return (
                     <tr
@@ -325,7 +304,6 @@ export default function ApproversSection({
                         isChecked ? "bg-gray-50/30" : ""
                       }`}
                     >
-                      {/* Checkbox Column */}
                       <td
                         className="py-3.5 px-4"
                         onClick={(e) => e.stopPropagation()}
@@ -337,23 +315,23 @@ export default function ApproversSection({
                           className="w-4 h-4 text-blue-600 border-gray-300 rounded cursor-pointer focus:ring-blue-500"
                         />
                       </td>
-
-                      {/* Level Column Label - Status REMOVED */}
                       <td className="py-3.5 px-4 font-semibold text-gray-800">
                         {levelTypeDisplay}
                       </td>
-
-                      {/* Groups badge grid alignment wrapper */}
                       <td className="py-3.5 px-4 text-right pr-6">
                         <div className="flex flex-wrap gap-1.5 justify-end">
-                          {groupNames.map((group, index) => (
-                            <span
-                              key={index}
-                              className="inline-flex px-2 py-0.5 bg-gray-100 text-gray-600 font-medium rounded-md text-[11px] border border-gray-200/40"
-                            >
-                              {group}
-                            </span>
-                          ))}
+                          {groupNames.length === 0 ? (
+                            <span className="text-gray-400">—</span>
+                          ) : (
+                            groupNames.map((group, index) => (
+                              <span
+                                key={index}
+                                className="inline-flex px-2 py-0.5 bg-gray-100 text-gray-600 font-medium rounded-md text-[11px] border border-gray-200/40"
+                              >
+                                {group}
+                              </span>
+                            ))
+                          )}
                         </div>
                       </td>
                     </tr>
