@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Loader2, ChevronLeft, ChevronRight } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-hot-toast";
 
@@ -147,9 +147,7 @@ export default function ChangeRequestTable() {
   });
 
   const emptyMessage =
-    activeTab === "my" &&
-    displayedRequests.length === 0 &&
-    requests.length > 0
+    activeTab === "my" && displayedRequests.length === 0 && requests.length > 0
       ? {
           title: "No change requests created by you",
           subtitle: "Requests you create will appear here",
@@ -236,65 +234,42 @@ export default function ChangeRequestTable() {
       )}
 
       {!loading && (
-        <>
-          <ChangeRequestDataTable
-            rows={displayedRequests}
-            emptyTitle={emptyMessage.title}
-            emptySubtitle={emptyMessage.subtitle}
-            showClearFilters={isFilterApplied}
-            onClearFilters={clearFilters}
-            activeActionId={activeActionId}
-            setActiveActionId={setActiveActionId}
-            onViewDetails={(row) => {
-              setSelectedRequest(row);
-              setIsDetailsModalOpen(true);
-              setActiveActionId(null);
-            }}
-            onEdit={(row) => {
-              router.push(`/dashboard/changeRequest/edit/${row.id}`);
-              setActiveActionId(null);
-            }}
-            onViewFeedback={(row) => {
-              setFeedbackRequestId(row.id);
-              setFeedbackMode("view");
-              setFeedbackOpen(true);
-              setActiveActionId(null);
-            }}
-            onEditFeedback={(row) => {
-              setFeedbackRequestId(row.id);
-              setFeedbackMode("edit");
-              setFeedbackOpen(true);
-              setActiveActionId(null);
-            }}
-          />
-
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between pt-2">
-              <p className="text-xs text-gray-500">
-                Page {currentPage} of {totalPages}
-                {totalItems > 0 ? ` · ${totalItems} total` : ""}
-              </p>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={currentPage <= 1 || loading}
-                  onClick={() => goToPage(currentPage - 1)}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold border border-gray-200 rounded-lg disabled:opacity-40 hover:bg-gray-50"
-                >
-                  <ChevronLeft size={14} /> Prev
-                </button>
-                <button
-                  type="button"
-                  disabled={currentPage >= totalPages || loading}
-                  onClick={() => goToPage(currentPage + 1)}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold border border-gray-200 rounded-lg disabled:opacity-40 hover:bg-gray-50"
-                >
-                  Next <ChevronRight size={14} />
-                </button>
-              </div>
-            </div>
-          )}
-        </>
+        <ChangeRequestDataTable
+          rows={displayedRequests}
+          emptyTitle={emptyMessage.title}
+          emptySubtitle={emptyMessage.subtitle}
+          showClearFilters={isFilterApplied}
+          onClearFilters={clearFilters}
+          activeActionId={activeActionId}
+          setActiveActionId={setActiveActionId}
+          loading={loading}
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={totalItems}
+          pageSize={PAGE_SIZE}
+          onPageChange={goToPage}
+          onViewDetails={(row) => {
+            setSelectedRequest(row);
+            setIsDetailsModalOpen(true);
+            setActiveActionId(null);
+          }}
+          onEdit={(row) => {
+            router.push(`/dashboard/changeRequest/edit/${row.id}`);
+            setActiveActionId(null);
+          }}
+          onViewFeedback={(row) => {
+            setFeedbackRequestId(row.id);
+            setFeedbackMode("view");
+            setFeedbackOpen(true);
+            setActiveActionId(null);
+          }}
+          onEditFeedback={(row) => {
+            setFeedbackRequestId(row.id);
+            setFeedbackMode("edit");
+            setFeedbackOpen(true);
+            setActiveActionId(null);
+          }}
+        />
       )}
 
       <ChangeRequestUpdateModal
