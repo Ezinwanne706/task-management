@@ -33,115 +33,150 @@ export function ChangeRequestFilterDropdown({
   if (!isOpen) return null;
 
   return (
-    <div className="absolute right-0 z-50 p-4 mt-2 bg-white border border-gray-200 shadow-lg w-80 rounded-xl">
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-gray-900">Filters</h3>
-          <button type="button" onClick={onClose}>
-            <X size={16} className="text-gray-400" />
-          </button>
-        </div>
+    <>
+      {/* Mobile backdrop */}
+      <div
+        className="fixed inset-0 z-40 bg-black/40 sm:hidden"
+        onClick={onClose}
+        aria-hidden
+      />
 
-        <div>
-          <label className="block mb-1 text-xs font-medium text-gray-700">Search</label>
-          <input
-            type="text"
-            placeholder="Search by ID, project, or type..."
-            value={tempFilters.search || ""}
-            onChange={(e) =>
-              setTempFilters({ ...tempFilters, search: e.target.value })
-            }
-            className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
+      {/*
+        Mobile: bottom sheet (full width)
+        sm+: anchored dropdown under the Filter button (parent should be relative)
+      */}
+      <div
+        className="
+          fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto
+          rounded-t-2xl border border-gray-200 bg-white p-4 shadow-2xl
+          sm:absolute sm:inset-auto sm:right-0 sm:bottom-auto sm:mt-2
+          sm:max-h-none sm:w-80 sm:overflow-visible sm:rounded-xl sm:shadow-lg
+        "
+        role="dialog"
+        aria-label="Filters"
+      >
+        {/* Drag hint on mobile */}
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-gray-200 sm:hidden" />
 
-        <div>
-          <label className="block mb-1 text-xs font-medium text-gray-700">
-            Approval Status
-          </label>
-          <select
-            value={tempFilters.approvalStatus || ""}
-            onChange={(e) =>
-              setTempFilters({ ...tempFilters, approvalStatus: e.target.value })
-            }
-            className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            <option value="">All Statuses</option>
-            <option value="PENDING">Pending</option>
-            <option value="APPROVED">Approved</option>
-            <option value="DECLINED">Declined</option>
-          </select>
-        </div>
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-gray-900">Filters</h3>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+              aria-label="Close filters"
+            >
+              <X size={16} />
+            </button>
+          </div>
 
-        <div>
-          <label className="block mb-1 text-xs font-medium text-gray-700">
-            Risk Level
-          </label>
-          <select
-            value={tempFilters.likelihoodOfRisk || ""}
-            onChange={(e) =>
-              setTempFilters({
-                ...tempFilters,
-                likelihoodOfRisk: e.target.value,
-              })
-            }
-            className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            <option value="">All Risks</option>
-            <option value="LOW">Low</option>
-            <option value="MEDIUM">Medium</option>
-            <option value="HIGH">High</option>
-            <option value="CRITICAL">Critical</option>
-          </select>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="block mb-1 text-xs font-medium text-gray-700">
-              From Date
+            <label className="mb-1 block text-xs font-medium text-gray-700">
+              Search
             </label>
             <input
-              type="date"
-              value={tempFilters.fromDate || ""}
+              type="text"
+              placeholder="Search by ID, project, or type..."
+              value={tempFilters.search || ""}
               onChange={(e) =>
-                setTempFilters({ ...tempFilters, fromDate: e.target.value })
+                setTempFilters({ ...tempFilters, search: e.target.value })
               }
-              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 sm:py-2"
             />
           </div>
-          <div>
-            <label className="block mb-1 text-xs font-medium text-gray-700">
-              To Date
-            </label>
-            <input
-              type="date"
-              value={tempFilters.toDate || ""}
-              onChange={(e) =>
-                setTempFilters({ ...tempFilters, toDate: e.target.value })
-              }
-              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-        </div>
 
-        <div className="flex items-center gap-2 pt-2 border-t border-gray-100">
-          <button
-            type="button"
-            onClick={onClear}
-            className="px-4 py-2 text-xs font-medium text-gray-600"
-          >
-            Clear All
-          </button>
-          <button
-            type="button"
-            onClick={onApply}
-            className="flex-1 px-4 py-2 text-xs font-bold text-white bg-blue-600 rounded-lg hover:bg-blue-700"
-          >
-            Apply Filters
-          </button>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-gray-700">
+              Approval Status
+            </label>
+            <select
+              value={tempFilters.approvalStatus || ""}
+              onChange={(e) =>
+                setTempFilters({
+                  ...tempFilters,
+                  approvalStatus: e.target.value,
+                })
+              }
+              className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 sm:py-2"
+            >
+              <option value="">All Statuses</option>
+              <option value="PENDING">Pending</option>
+              <option value="APPROVED">Approved</option>
+              <option value="DECLINED">Declined</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-gray-700">
+              Risk Level
+            </label>
+            <select
+              value={tempFilters.likelihoodOfRisk || ""}
+              onChange={(e) =>
+                setTempFilters({
+                  ...tempFilters,
+                  likelihoodOfRisk: e.target.value,
+                })
+              }
+              className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 sm:py-2"
+            >
+              <option value="">All Risks</option>
+              <option value="LOW">Low</option>
+              <option value="MEDIUM">Medium</option>
+              <option value="HIGH">High</option>
+              <option value="CRITICAL">Critical</option>
+            </select>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-2">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-gray-700">
+                From Date
+              </label>
+              <input
+                type="date"
+                value={tempFilters.fromDate || ""}
+                onChange={(e) =>
+                  setTempFilters({ ...tempFilters, fromDate: e.target.value })
+                }
+                className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 sm:py-2"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-gray-700">
+                To Date
+              </label>
+              <input
+                type="date"
+                value={tempFilters.toDate || ""}
+                onChange={(e) =>
+                  setTempFilters({ ...tempFilters, toDate: e.target.value })
+                }
+                className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 sm:py-2"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col-reverse gap-2 border-t border-gray-100 pt-3 sm:flex-row sm:items-center">
+            <button
+              type="button"
+              onClick={onClear}
+              className="px-4 py-2.5 text-xs font-medium text-gray-600 sm:py-2"
+            >
+              Clear All
+            </button>
+            <button
+              type="button"
+              onClick={onApply}
+              className="flex-1 rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-700 sm:py-2"
+            >
+              Apply Filters
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -170,18 +205,23 @@ export function ChangeRequestFilterChips({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2 mt-2">
-      <span className="text-xs font-medium text-gray-500">Active filters:</span>
+    <div className="mt-2 flex flex-wrap items-center gap-2">
+      <span className="w-full text-xs font-medium text-gray-500 sm:w-auto">
+        Active filters:
+      </span>
       {active.map(([key, value]) => (
         <span
           key={key}
-          className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-blue-700 rounded-full bg-blue-50"
+          className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700"
         >
-          {labels[key] || key}: {String(value)}
+          <span className="truncate">
+            {labels[key] || key}: {String(value)}
+          </span>
           <button
             type="button"
             onClick={() => onRemove(key as keyof FilterState)}
-            className="text-blue-400 hover:text-blue-600"
+            className="shrink-0 text-blue-400 hover:text-blue-600"
+            aria-label={`Remove ${labels[key] || key} filter`}
           >
             <X size={12} />
           </button>
