@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-hot-toast";
 
@@ -27,6 +27,8 @@ import {
   buildFilterParams,
 } from "./utils";
 
+const PAGE_SIZE = 20;
+
 export default function ChangeRequestTable() {
   const router = useRouter();
 
@@ -43,25 +45,39 @@ export default function ChangeRequestTable() {
   const [tempFilters, setTempFilters] = useState<FilterState>({});
   const [isFilterApplied, setIsFilterApplied] = useState(false);
 
-  // Feedback (view / edit)
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedbackMode, setFeedbackMode] = useState<FeedbackModalMode>("view");
   const [feedbackRequestId, setFeedbackRequestId] = useState<string | null>(
     null,
   );
 
-  const fetchChangeRequests = async (overrideFilters?: FilterState) => {
+  const fetchChangeRequests = async (
+    overrideFilters?: FilterState,
+    page: number = currentPage,
+  ) => {
     setLoading(true);
     setError(null);
     const activeFilters = overrideFilters ?? filters;
 
     try {
-      const params = buildFilterParams(filters, overrideFilters);
+      const params = buildFilterParams(filters, overrideFilters, {
+        currentPage: page,
+        pageSize: PAGE_SIZE,
+      });
       const result = await getChangeRequests(params);
 
       if (result.success && Array.isArray(result.data?.items)) {
-        const mapped = mapApiDataToTableData(result.data.items) as TableRow[];
+        const mapped = mapApiDataToTableData(
+          result.data.items,
+        ) as unknown as TableRow[];
         setRequests(mapped);
+        setTotalPages(result.data.totalPages || 1);
+        setTotalItems(result.data.total ?? mapped.length);
+        setCurrentPage(result.data.currentPage || page);
 
         if (mapped.length === 0) {
           const msg = getEmptyFilterMessage(activeFilters);
@@ -69,11 +85,15 @@ export default function ChangeRequestTable() {
         }
       } else {
         setRequests([]);
+        setTotalPages(1);
+        setTotalItems(0);
         setError(result.message || "Failed to load change requests.");
         toast.error(result.message || "Failed to load change requests.");
       }
     } catch {
       setRequests([]);
+      setTotalPages(1);
+      setTotalItems(0);
       setError("Failed to load change requests. Please try again.");
       toast.error("Failed to load change requests. Please try again.");
     } finally {
@@ -82,7 +102,7 @@ export default function ChangeRequestTable() {
   };
 
   useEffect(() => {
-    fetchChangeRequests();
+    fetchChangeRequests(undefined, 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -91,7 +111,8 @@ export default function ChangeRequestTable() {
     setFilters(newFilters);
     setIsFilterApplied(Object.values(newFilters).some(Boolean));
     setIsFilterOpen(false);
-    fetchChangeRequests(newFilters);
+    setCurrentPage(1);
+    fetchChangeRequests(newFilters, 1);
   };
 
   const clearFilters = () => {
@@ -99,7 +120,8 @@ export default function ChangeRequestTable() {
     setTempFilters({});
     setIsFilterApplied(false);
     setIsFilterOpen(false);
-    fetchChangeRequests({});
+    setCurrentPage(1);
+    fetchChangeRequests({}, 1);
     toast.success("Filters cleared");
   };
 
@@ -109,7 +131,14 @@ export default function ChangeRequestTable() {
     setFilters(newFilters);
     setTempFilters(newFilters);
     if (Object.keys(newFilters).length === 0) setIsFilterApplied(false);
-    fetchChangeRequests(newFilters);
+    setCurrentPage(1);
+    fetchChangeRequests(newFilters, 1);
+  };
+
+  const goToPage = (page: number) => {
+    if (page < 1 || page > totalPages || page === currentPage) return;
+    setCurrentPage(page);
+    fetchChangeRequests(undefined, page);
   };
 
   const displayedRequests = requests.filter((req) => {
@@ -130,12 +159,12 @@ export default function ChangeRequestTable() {
   return (
     <div className="relative w-full p-6 mx-auto space-y-6 bg-white max-w-7xl rounded-2xl">
       <ChangeRequestHeader
-        count={displayedRequests.length}
+        count={totalItems}
         loading={loading}
         isFilterApplied={isFilterApplied}
         isFilterOpen={isFilterOpen}
         onRefresh={() => {
-          fetchChangeRequests();
+          fetchChangeRequests(undefined, currentPage);
           toast.success("Refreshing change requests...");
         }}
         onToggleFilter={() => setIsFilterOpen(!isFilterOpen)}
@@ -207,49 +236,76 @@ export default function ChangeRequestTable() {
       )}
 
       {!loading && (
-        <ChangeRequestDataTable
-          rows={displayedRequests}
-          emptyTitle={emptyMessage.title}
-          emptySubtitle={emptyMessage.subtitle}
-          showClearFilters={isFilterApplied}
-          onClearFilters={clearFilters}
-          activeActionId={activeActionId}
-          setActiveActionId={setActiveActionId}
-          onViewDetails={(row) => {
-            setSelectedRequest(row);
-            setIsDetailsModalOpen(true);
-            setActiveActionId(null);
-          }}
-          onEdit={(row) => {
-            router.push(`/dashboard/changeRequest/edit/${row.id}`);
-            setActiveActionId(null);
-          }}
-          onViewFeedback={(row) => {
-            setFeedbackRequestId(row.id);
-            setFeedbackMode("view");
-            setFeedbackOpen(true);
-            setActiveActionId(null);
-          }}
-          onEditFeedback={(row) => {
-            setFeedbackRequestId(row.id);
-            setFeedbackMode("edit");
-            setFeedbackOpen(true);
-            setActiveActionId(null);
-          }}
-        />
+        <>
+          <ChangeRequestDataTable
+            rows={displayedRequests}
+            emptyTitle={emptyMessage.title}
+            emptySubtitle={emptyMessage.subtitle}
+            showClearFilters={isFilterApplied}
+            onClearFilters={clearFilters}
+            activeActionId={activeActionId}
+            setActiveActionId={setActiveActionId}
+            onViewDetails={(row) => {
+              setSelectedRequest(row);
+              setIsDetailsModalOpen(true);
+              setActiveActionId(null);
+            }}
+            onEdit={(row) => {
+              router.push(`/dashboard/changeRequest/edit/${row.id}`);
+              setActiveActionId(null);
+            }}
+            onViewFeedback={(row) => {
+              setFeedbackRequestId(row.id);
+              setFeedbackMode("view");
+              setFeedbackOpen(true);
+              setActiveActionId(null);
+            }}
+            onEditFeedback={(row) => {
+              setFeedbackRequestId(row.id);
+              setFeedbackMode("edit");
+              setFeedbackOpen(true);
+              setActiveActionId(null);
+            }}
+          />
+
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between pt-2">
+              <p className="text-xs text-gray-500">
+                Page {currentPage} of {totalPages}
+                {totalItems > 0 ? ` · ${totalItems} total` : ""}
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={currentPage <= 1 || loading}
+                  onClick={() => goToPage(currentPage - 1)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold border border-gray-200 rounded-lg disabled:opacity-40 hover:bg-gray-50"
+                >
+                  <ChevronLeft size={14} /> Prev
+                </button>
+                <button
+                  type="button"
+                  disabled={currentPage >= totalPages || loading}
+                  onClick={() => goToPage(currentPage + 1)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold border border-gray-200 rounded-lg disabled:opacity-40 hover:bg-gray-50"
+                >
+                  Next <ChevronRight size={14} />
+                </button>
+              </div>
+            </div>
+          )}
+        </>
       )}
 
-      {/* Add Request Feedback (create) */}
       <ChangeRequestUpdateModal
         isOpen={isUpdateModalOpen}
         onClose={() => {
           setIsUpdateModalOpen(false);
           setSelectedRequest(null);
         }}
-        onSubmitSuccess={() => fetchChangeRequests()}
+        onSubmitSuccess={() => fetchChangeRequests(undefined, currentPage)}
       />
 
-      {/* View / Edit Feedback */}
       <ChangeRequestFeedbackModal
         isOpen={feedbackOpen}
         mode={feedbackMode}
@@ -258,10 +314,9 @@ export default function ChangeRequestTable() {
           setFeedbackOpen(false);
           setFeedbackRequestId(null);
         }}
-        onSaved={() => fetchChangeRequests()}
+        onSaved={() => fetchChangeRequests(undefined, currentPage)}
       />
 
-      {/* Change request details */}
       <ChangeRequestDetailsModal
         isOpen={isDetailsModalOpen}
         onClose={() => {

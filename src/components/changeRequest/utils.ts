@@ -158,11 +158,12 @@ export function mapApiDataToTableData(apiItems: any[]): ChangeRequestItem[] {
 export function buildFilterParams(
   filters: FilterState,
   overrideFilters?: FilterState,
+  pagination?: { currentPage?: number; pageSize?: number },
 ) {
   const active = overrideFilters ?? filters;
   const params: Record<string, string | number> = {
-    currentPage: 1,
-    pageSize: 50,
+    currentPage: pagination?.currentPage ?? 1,
+    pageSize: pagination?.pageSize ?? 50,
   };
 
   const orgId = getOrganizationId();

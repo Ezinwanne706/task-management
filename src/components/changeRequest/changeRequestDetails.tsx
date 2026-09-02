@@ -35,13 +35,11 @@ export default function ChangeRequestDetailsModal({
       const result = await getChangeRequestById(requestId);
       if (result.success && result.data) {
         setRequestData(result.data);
-        console.log("✅ Loaded request details:", result.data);
       } else {
         setError(result.message || "Failed to load request details");
         toast.error(result.message || "Failed to load request details");
       }
-    } catch (err: any) {
-      console.error("❌ Error:", err);
+    } catch {
       setError("Failed to load request details");
       toast.error("Failed to load request details");
     } finally {
@@ -56,23 +54,30 @@ export default function ChangeRequestDetailsModal({
     return value;
   };
 
-  const getRiskCategory = () => {
-    if (requestData?.risks && requestData.risks.length > 0) {
-      return requestData.risks[0].category || "N/A";
-    }
-    return "N/A";
-  };
-
-  // Prefer resolved name from enrichment, fall back to ID
   const originatorName =
     requestData?.createdByName || requestData?.createdBy || "Unknown";
+
+  const risks: any[] = Array.isArray(requestData?.risks)
+    ? requestData.risks
+    : [];
+
+  const approvalLevelId =
+    requestData?.approvalLevelId ||
+    requestData?.approvalLevel ||
+    requestData?.approvalLevelID ||
+    null;
+
+  const approvalGroups: any[] =
+    requestData?.approvalGroups ||
+    requestData?.approvalLevel?.approvalGroups ||
+    requestData?.groups ||
+    [];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 duration-200 bg-black/50 backdrop-blur-xs animate-in fade-in">
       <div className="fixed inset-0" onClick={onClose} />
 
       <div className="bg-gray-100 rounded-xl w-full max-w-5xl shadow-2xl border border-gray-200 overflow-hidden relative z-10 flex flex-col max-h-[95vh] animate-in zoom-in-95 duration-200">
-        {/* Modal Header Panel */}
         <div className="relative flex items-center justify-between p-4 bg-white border-b border-gray-200 pr-14 shrink-0">
           <div className="flex items-center gap-2.5 text-gray-900">
             <Clipboard size={18} className="text-gray-600" />
@@ -92,7 +97,6 @@ export default function ChangeRequestDetailsModal({
           </button>
         </div>
 
-        {/* Loading State */}
         {loading && (
           <div className="flex items-center justify-center py-20 bg-white">
             <Loader2 className="w-8 h-8 text-gray-400 animate-spin" />
@@ -102,7 +106,6 @@ export default function ChangeRequestDetailsModal({
           </div>
         )}
 
-        {/* Error State */}
         {!loading && error && (
           <div className="flex flex-col items-center justify-center py-12 bg-white">
             <p className="text-red-500">{error}</p>
@@ -116,10 +119,8 @@ export default function ChangeRequestDetailsModal({
           </div>
         )}
 
-        {/* Content */}
         {!loading && !error && requestData && (
           <div className="p-6 space-y-5 overflow-y-auto text-xs font-medium text-gray-800 bg-white">
-            {/* 1. Originator Block */}
             <div className="space-y-0">
               <div className="bg-gray-600 text-white px-3 py-1.5 font-bold border border-gray-600">
                 Name of person originating request:
@@ -132,7 +133,6 @@ export default function ChangeRequestDetailsModal({
               </div>
             </div>
 
-            {/* 2. Type of Change */}
             <div className="space-y-0">
               <div className="bg-gray-600 text-white px-3 py-1.5 font-bold border border-gray-600">
                 Type of Change
@@ -142,7 +142,6 @@ export default function ChangeRequestDetailsModal({
               </div>
             </div>
 
-            {/* 3. Description of Present Situation */}
             <div className="space-y-0">
               <div className="bg-gray-600 text-white px-3 py-1.5 font-bold border border-gray-600">
                 Description of the present situation that require change.
@@ -152,7 +151,6 @@ export default function ChangeRequestDetailsModal({
               </div>
             </div>
 
-            {/* 4. Justification of Change */}
             <div className="space-y-0">
               <div className="bg-gray-600 text-white px-3 py-1.5 font-bold border border-gray-600">
                 Justification of the change
@@ -162,7 +160,6 @@ export default function ChangeRequestDetailsModal({
               </div>
             </div>
 
-            {/* 5. System / Information Asset Target */}
             <div className="space-y-0">
               <div className="bg-gray-600 text-white px-3 py-1.5 font-bold border border-gray-600">
                 System or information asset to be changed
@@ -172,7 +169,6 @@ export default function ChangeRequestDetailsModal({
               </div>
             </div>
 
-            {/* 6. Details of New Changes Required */}
             <div className="space-y-0">
               <div className="bg-gray-600 text-white px-3 py-1.5 font-bold border border-gray-600">
                 Details of New Change(s) Required
@@ -182,7 +178,6 @@ export default function ChangeRequestDetailsModal({
               </div>
             </div>
 
-            {/* 7. Business Case / Benefits */}
             <div className="space-y-0">
               <div className="bg-gray-600 text-white px-3 py-1.5 font-bold border border-gray-600">
                 Business Case / Benefits of change
@@ -192,7 +187,7 @@ export default function ChangeRequestDetailsModal({
               </div>
             </div>
 
-            {/* 8. Risk Information */}
+            {/* Risk Information — ALL risks */}
             <div className="pt-2 space-y-2">
               <h3 className="text-sm font-bold text-center text-gray-900">
                 Risk Information
@@ -202,16 +197,19 @@ export default function ChangeRequestDetailsModal({
                 <table className="w-full text-left border-collapse min-w-[600px]">
                   <thead>
                     <tr className="bg-gray-600 text-white text-[10px] font-bold uppercase border border-gray-600">
-                      <th className="py-2 px-3 border border-gray-300 w-[30%]">
+                      <th className="py-2 px-3 border border-gray-300 w-[8%]">
+                        #
+                      </th>
+                      <th className="py-2 px-3 border border-gray-300 w-[28%]">
                         Potential Risk
                       </th>
-                      <th className="py-2 px-2 border border-gray-300 text-center w-[15%]">
+                      <th className="py-2 px-2 border border-gray-300 text-center w-[14%]">
                         Likelihood
                       </th>
-                      <th className="py-2 px-3 border border-gray-300 w-[30%]">
+                      <th className="py-2 px-3 border border-gray-300 w-[28%]">
                         Impact
                       </th>
-                      <th className="py-2 px-2 border border-gray-300 text-center w-[15%]">
+                      <th className="py-2 px-2 border border-gray-300 text-center w-[12%]">
                         Risk Value
                       </th>
                       <th className="py-2 px-2 border border-gray-300 text-center w-[10%]">
@@ -220,29 +218,73 @@ export default function ChangeRequestDetailsModal({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-300 text-[11px] text-gray-800 font-medium">
-                    <tr className="transition-colors hover:bg-gray-50/50">
-                      <td className="p-2.5 border border-gray-300 leading-tight">
-                        {getDisplayValue(requestData.potentialRisk)}
-                      </td>
-                      <td className="p-2 font-bold text-center border border-gray-300">
-                        {getDisplayValue(requestData.likelihoodOfRisk)}
-                      </td>
-                      <td className="p-2.5 border border-gray-300 leading-tight text-gray-600">
-                        {getDisplayValue(requestData.impact)}
-                      </td>
-                      <td className="p-2 font-bold text-center border border-gray-300">
-                        {getDisplayValue(requestData.riskValue)}
-                      </td>
-                      <td className="p-2 text-center border border-gray-300">
-                        {getRiskCategory()}
-                      </td>
-                    </tr>
+                    {risks.length > 0 ? (
+                      risks.map((risk, index) => (
+                        <tr
+                          key={risk.id || index}
+                          className="transition-colors hover:bg-gray-50/50"
+                        >
+                          <td className="p-2.5 border border-gray-300 text-center">
+                            {index + 1}
+                          </td>
+                          <td className="p-2.5 border border-gray-300 leading-tight">
+                            {getDisplayValue(
+                              risk.potentialRisk ||
+                                risk.description ||
+                                risk.benefitOfChange ||
+                                requestData.potentialRisk,
+                            )}
+                          </td>
+                          <td className="p-2 font-bold text-center border border-gray-300">
+                            {getDisplayValue(
+                              risk.likelihoodOfRisk ||
+                                requestData.likelihoodOfRisk,
+                            )}
+                          </td>
+                          <td className="p-2.5 border border-gray-300 leading-tight text-gray-600">
+                            {getDisplayValue(risk.impact || requestData.impact)}
+                          </td>
+                          <td className="p-2 font-bold text-center border border-gray-300">
+                            {getDisplayValue(
+                              risk.riskValue ||
+                                risk.category ||
+                                requestData.riskValue,
+                            )}
+                          </td>
+                          <td className="p-2 text-center border border-gray-300">
+                            {getDisplayValue(
+                              risk.category || requestData.riskValue,
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td className="p-2.5 border border-gray-300 text-center">
+                          1
+                        </td>
+                        <td className="p-2.5 border border-gray-300">
+                          {getDisplayValue(requestData.potentialRisk)}
+                        </td>
+                        <td className="p-2 font-bold text-center border border-gray-300">
+                          {getDisplayValue(requestData.likelihoodOfRisk)}
+                        </td>
+                        <td className="p-2.5 border border-gray-300 text-gray-600">
+                          {getDisplayValue(requestData.impact)}
+                        </td>
+                        <td className="p-2 font-bold text-center border border-gray-300">
+                          {getDisplayValue(requestData.riskValue)}
+                        </td>
+                        <td className="p-2 text-center border border-gray-300">
+                          {getDisplayValue(requestData.riskValue)}
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>
             </div>
 
-            {/* 9. Category of Change */}
             <div className="space-y-0">
               <div className="bg-gray-600 text-white px-3 py-1.5 font-bold border border-gray-600">
                 Category of the change (Low, Medium, High)
@@ -252,7 +294,6 @@ export default function ChangeRequestDetailsModal({
               </div>
             </div>
 
-            {/* 10. Mitigation / Fallback Procedures */}
             <div className="space-y-0">
               <div className="bg-gray-600 text-white px-3 py-1.5 font-bold border border-gray-600">
                 Mitigation / Fallback procedures
@@ -262,7 +303,38 @@ export default function ChangeRequestDetailsModal({
               </div>
             </div>
 
-            {/* 11. Approval Status */}
+            {/* Approval Level + Groups */}
+            <div className="space-y-0">
+              <div className="bg-gray-600 text-white px-3 py-1.5 font-bold border border-gray-600">
+                Approval Level
+              </div>
+              <div className="p-3 font-medium text-gray-800 bg-white border border-t-0 border-gray-300">
+                {getDisplayValue(approvalLevelId, "Not specified")}
+              </div>
+            </div>
+
+            <div className="space-y-0">
+              <div className="bg-gray-600 text-white px-3 py-1.5 font-bold border border-gray-600">
+                Approval Groups
+              </div>
+              <div className="p-3 font-medium text-gray-800 bg-white border border-t-0 border-gray-300">
+                {approvalGroups.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {approvalGroups.map((g: any, i: number) => (
+                      <span
+                        key={g.id || i}
+                        className="inline-flex px-2 py-0.5 bg-gray-100 border border-gray-200 rounded-md text-[11px] font-semibold text-gray-700"
+                      >
+                        {g.name || g.groupName || g.id || "Group"}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  "Not specified"
+                )}
+              </div>
+            </div>
+
             <div className="space-y-0">
               <div className="bg-gray-600 text-white px-3 py-1.5 font-bold border border-gray-600">
                 Approval Status
@@ -284,7 +356,6 @@ export default function ChangeRequestDetailsModal({
           </div>
         )}
 
-        {/* Footer */}
         <div className="flex justify-end p-3 border-t border-gray-200 bg-gray-50 shrink-0">
           <button
             type="button"
