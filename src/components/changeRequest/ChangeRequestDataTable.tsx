@@ -102,9 +102,6 @@ export default function ChangeRequestDataTable({
                 </td>
                 <td className="py-3.5 px-4">
                   <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-full bg-gray-100 border flex items-center justify-center font-bold text-[9px] text-gray-600">
-                      {row.requestedBy?.avatar || "U"}
-                    </div>
                     <span className="font-semibold text-gray-700">
                       {row.requestedBy?.name || "—"}
                     </span>
