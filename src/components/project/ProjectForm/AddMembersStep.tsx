@@ -1,6 +1,7 @@
 "use client";
 
-import { X, Loader2, Search } from 'lucide-react';
+import { useState } from 'react';
+import { X, Loader2, Search, ChevronDown } from 'lucide-react';
 import { User } from '@/actions/users/getAllUsers';
 import { useUser } from '@/context/UserContext'; 
 
@@ -25,7 +26,8 @@ export default function AddMembersStep({
   handleToggleTeamLead,
   handleRemoveTeamLead,
 }: Props) {
-  const { realUser } = useUser(); 
+  const { realUser } = useUser();
+  const [selectedDepartment, setSelectedDepartment] = useState<string>('');
   
   const filteredLeads = users.filter((lead) => {
     const matchesOrg = String(lead.organizationId) === String(realUser?.organizationId);
@@ -33,7 +35,10 @@ export default function AddMembersStep({
       .toLowerCase()
       .includes(searchQuery.toLowerCase());
     
-    return matchesOrg && matchesSearch;
+    // Filter by department if selected
+    const matchesDept = !selectedDepartment || String(lead.departmentId) === selectedDepartment;
+    
+    return matchesOrg && matchesSearch && matchesDept;
   });
 
   return (
@@ -50,15 +55,36 @@ export default function AddMembersStep({
       </div>
 
       <div className='space-y-5 px-1'>
-        <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
-          <input
-            type="text"
-            placeholder="Find a member by name or email"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full rounded-xl border-2 border-gray-200 py-3 pl-12 pr-6 outline-none focus:border-gray-500 text-base shadow-sm placeholder:text-gray-300"
-          />
+        {/* Search and Department Filter - Side by Side */}
+        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+          {/* Search Input */}
+          <div className="relative">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <input
+              type="text"
+              placeholder="Find a member by name or email"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full rounded-xl border-2 border-gray-200 py-3 pl-12 pr-6 outline-none focus:border-gray-500 text-base shadow-sm placeholder:text-gray-300"
+            />
+          </div>
+
+          {/* Department Filter Dropdown */}
+          <div className="relative">
+            <select
+              value={selectedDepartment}
+              onChange={(e) => setSelectedDepartment(e.target.value)}
+              className="w-full rounded-xl border-2 border-gray-200 py-3 px-4 outline-none focus:border-gray-500 text-base shadow-sm bg-white appearance-none cursor-pointer"
+            >
+              <option value="">All Departments</option>
+              {Array.isArray(departments) && departments.map((dept) => (
+                <option key={dept.id || dept.departmentId} value={dept.id || dept.departmentId}>
+                  {dept.name || dept.departmentName}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400 pointer-events-none" />
+          </div>
         </div>
 
         {(formData.teamLeads.length > 0 || realUser?.userId) && (
@@ -84,10 +110,14 @@ export default function AddMembersStep({
           </div>
         )}
 
-        <div className="bg-white">
+        <div className="bg-white border border-gray-100 rounded-xl overflow-hidden">
           {isLoading ? (
             <div className="py-10 flex flex-col items-center justify-center text-gray-500">
               <Loader2 className="animate-spin text-gray-600" size={24} />
+            </div>
+          ) : filteredLeads.length === 0 ? (
+            <div className="py-10 text-center text-sm text-gray-400 font-medium">
+              No members found matching your filters.
             </div>
           ) : (
             <div className="overflow-hidden">

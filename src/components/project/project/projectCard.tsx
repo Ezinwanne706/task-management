@@ -4,7 +4,8 @@ import { Calendar, Bell, Flag, ClipboardList } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import type { Project } from '@/context/ProjectContext'; 
+import type { Project } from '@/context/ProjectContext';
+import { ApprovalStatusBadge } from '@/components/common/StatusBadge'; 
 
 interface ProjectCardProps {
     project: Project;
@@ -24,11 +25,20 @@ const ProjectCard = ({ project, userDirectory = {} }: ProjectCardProps) => {
         ? (projectPriority.charAt(0).toUpperCase() + projectPriority.slice(1).toLowerCase()) 
         : 'Low';
 
-    const normalizedStatus = approvalStatus 
-        ? (approvalStatus.charAt(0).toUpperCase() + approvalStatus.slice(1).toLowerCase()) 
-        : 'Pending';
-
-    const isClickable = approvalStatus?.toUpperCase() === 'APPROVED';
+    // ✅ Map approval status to StatusBadge types
+    const getApprovalStatusStyles= (status: string): 'PENDING' | 'APPROVED' | 'DECLINED' => {
+        const normalized = status?.toUpperCase() || 'PENDING';
+        switch (normalized) {
+            case 'APPROVED':
+                return 'APPROVED';
+            case 'PENDING':
+                return 'PENDING';
+            case 'DECLINED':
+                return 'DECLINED';
+            default:
+                return 'PENDING';
+        }
+    };
 
     const getPriorityStyles = (p: string) => {
         switch (p.toUpperCase()) { 
@@ -73,24 +83,21 @@ const ProjectCard = ({ project, userDirectory = {} }: ProjectCardProps) => {
 
     return (
         <div 
-            className={`bg-white border border-gray-100 rounded-2xl p-5 shadow-sm w-full flex flex-col h-full transition-all duration-300 ${
-                isClickable 
-                    ? 'hover:shadow-md cursor-pointer' 
-                    : 'cursor-not-allowed opacity-95'
-            }`}
-            onClick={() => isClickable && router.push(`/dashboard/projects/${slug}`)}
+            className={`bg-white border border-gray-100 rounded-2xl p-5 shadow-sm w-full flex flex-col h-full transition-all duration-300 hover:shadow-md cursor-pointer`}
+            onClick={() => router.push(`/dashboard/projects/${slug}`)}
         >
             {/* HEADER CONTAINER */}
             <div className='flex flex-col gap-3 mb-3'>
-                <div className='flex justify-between items-center w-full'>
+                <div className='flex justify-between items-center w-full gap-2'>
                     <span className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold border capitalize shrink-0 ${getPriorityStyles(normalizedPriority)}`}>
                         <Flag size={10} fill='currentColor' />
                         {normalizedPriority} 
                     </span>
 
-                    <span className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold border capitalize shrink-0 ${getPriorityStyles(normalizedStatus)}`}>
-                        {normalizedStatus}
-                    </span>
+                    {/* ✅ Use StatusBadge for approval status */}
+                    <div className='shrink-0'>
+                        <ApprovalStatusBadge status={getApprovalStatusStyles(approvalStatus)} />
+                    </div>
                 </div>
 
                 <div className='flex items-center gap-2 overflow-hidden'>

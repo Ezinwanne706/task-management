@@ -2,7 +2,7 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import LeadsDetails from '@/components/teamleads/LeadsDetails/LeadsDetails';
+import LeadsDetails from '@/components/teamLeads/LeadsDetails/LeadsDetails';
 import { getRolesAction } from '@/actions/roles/getAllRoles'; 
 
 function Page() {

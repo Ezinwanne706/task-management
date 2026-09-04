@@ -8,6 +8,7 @@ import { useProjects } from '@/context/ProjectContext';
 import { useEffect, useMemo, useState } from 'react';
 import { useUser } from '@/context/UserContext'; 
 import { getUsersAction } from '@/actions/users/getAllUsers';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 const slugify = (text: string) => {
   return text
@@ -224,7 +225,9 @@ export default function ProjectDashboard({ activeTab, setActiveTab }: ProjectDas
         ) : currentProjects.length > 0 ? (
           <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4'>
             {currentProjects.map((p, idx) => (
-              <ProjectCard key={p.id || idx} project={p} userDirectory={userDirectory} />
+              <Link key={p.id || idx} href={`/dashboard/projects/${p.slug}`}>
+                <ProjectCard project={p} userDirectory={userDirectory} />
+              </Link>
             ))}
           </div>
         ) : (

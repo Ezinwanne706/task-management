@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, JSX } from 'react';
 import { 
   ChevronDown, 
   ChevronRight, 
@@ -14,6 +14,17 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { getTasksAction } from "@/actions/tasks/getAllTask";
 import { getDepartmentsAction } from '@/actions/departments/getDepartment';
 import { getUsersAction } from '@/actions/users/getAllUsers';
+import CustomTable, { Column } from '@/components/common/CustomTable2';
+import { StatusBadge, PriorityBadge } from '@/components/common/StatusBadge';
+
+// --- Task Interface ---
+interface Task {
+  id: string;
+  title: string;
+  taskStatus: 'TO_DO' | 'IN_PROGRESS' | 'COMPLETED' | 'OVERDUE';
+  taskPriority: 'LOW' | 'MID' | 'HIGH';
+  deadline: string;
+}
 
 // --- 1. Progress Bar Component ---
 const WorkspaceProgressBar: React.FC<{
@@ -106,6 +117,7 @@ const WorkspacePage: React.FC<{ project: any; leadId: string; expanded: boolean;
       setLoading(false);
     }
   };
+  
   const getDeptNameFromUser = (memberId: string) => {
     if (!memberId) return "General";
     const userInDb = users.find(u => u.id === memberId || u.userId === memberId);
@@ -130,6 +142,79 @@ const WorkspacePage: React.FC<{ project: any; leadId: string; expanded: boolean;
   };
 
   const projectTheme = getPriorityTheme(project.projectPriority);
+
+  // --- Define Columns for CustomTable ---
+  const taskColumns: Column<any>[] = [
+    {
+      key: 'title',
+      header: 'Task Title',
+      render: (_value: unknown, task: any): JSX.Element => (
+        <span className="text-[14px] text-[#344054]">{task.title}</span>
+      ),
+    },
+    {
+      key: 'taskStatus',
+      header: 'Status',
+      render: (_value: unknown, task: any): JSX.Element => {
+        // Map various status formats to standard ones
+        const statusMap: Record<string, 'TO_DO' | 'IN_PROGRESS' | 'COMPLETED' | 'OVERDUE'> = {
+          'to-do': 'TO_DO',
+          'TO_DO': 'TO_DO',
+          'TODO': 'TO_DO',
+          'in-progress': 'IN_PROGRESS',
+          'IN_PROGRESS': 'IN_PROGRESS',
+          'inprogress': 'IN_PROGRESS',
+          'completed': 'COMPLETED',
+          'COMPLETED': 'COMPLETED',
+          'done': 'COMPLETED',
+          'DONE': 'COMPLETED',
+          'overdue': 'OVERDUE',
+          'OVERDUE': 'OVERDUE',
+        };
+        
+        const rawStatus = (task.taskStatus || 'TO_DO').toString().toLowerCase().replace('_', '-');
+        const statusStr = statusMap[rawStatus] || statusMap[(task.taskStatus || 'TO_DO').toString().toUpperCase()] || 'TO_DO' as 'TO_DO' | 'IN_PROGRESS' | 'COMPLETED' | 'OVERDUE';
+        return <StatusBadge status={statusStr} />;
+      },
+    },
+    {
+      key: 'taskPriority',
+      header: 'Priority',
+      render: (_value: unknown, task: any): JSX.Element => {
+        // Map various priority formats to standard ones
+        const priorityMap: Record<string, 'LOW' | 'MID' | 'HIGH'> = {
+          'low': 'LOW',
+          'LOW': 'LOW',
+          'mid': 'MID',
+          'MID': 'MID',
+          'medium': 'MID',
+          'MEDIUM': 'MID',
+          'high': 'HIGH',
+          'HIGH': 'HIGH',
+          'critical': 'HIGH',
+          'CRITICAL': 'HIGH',
+        };
+        
+        const rawPriority = (task.taskPriority || 'LOW').toString();
+        const priorityStr = priorityMap[rawPriority] || 'LOW' as 'LOW' | 'MID' | 'HIGH';
+        return <PriorityBadge priority={priorityStr} />;
+      },
+    },
+    {
+      key: 'deadline',
+      header: 'Deadline',
+      render: (_value: unknown, task: any): JSX.Element => {
+        const isHighPriority = (task.taskPriority || '').toString().toUpperCase() === 'HIGH' || 
+                              (task.taskPriority || '').toString().toUpperCase() === 'CRITICAL';
+        return (
+          <span className="flex items-center gap-2 text-[#667085]">
+            {formatDate(task.deadline)}
+            {isHighPriority && <Clock size={14} className="text-[#F04438]" />}
+          </span>
+        );
+      },
+    },
+  ];
 
   return (
     <div className="mb-4 bg-white border border-[#EAECF0] rounded-xl overflow-hidden shadow-sm">
@@ -192,56 +277,14 @@ const WorkspacePage: React.FC<{ project: any; leadId: string; expanded: boolean;
                 <AnimatePresence>
                   {showTaskTable && (
                     <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="mt-6 overflow-hidden">
-                      <table className="w-full text-left text-[14px]">
-                        <thead className="text-[#101828] border-b border-[#EAECF0]">
-                          <tr>
-                            <th className="px-4 py-3 font-semibold">Task Title</th>
-                            <th className="px-4 py-3 font-semibold">Status</th>
-                            <th className="px-4 py-3 font-semibold">Priority</th>
-                            <th className="px-4 py-3 font-semibold">Deadline</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[#EAECF0]">
-                          {loading ? (
-                            <tr><td colSpan={4} className="p-8 text-center"><Loader2 className="animate-spin inline text-blue-500" /></td></tr>
-                          ) : personalTasks.length === 0 ? (
-                            <tr><td colSpan={4} className="p-8 text-center text-[#667085]">No Tasks Assigned</td></tr>
-                          ) : personalTasks.map((task: any) => {
-                            const statusStr = (task.taskStatus || 'TODO').toUpperCase();
-                            const isDone = ['DONE', 'COMPLETED'].includes(statusStr);
-                            const isInProgress = statusStr === 'IN_PROGRESS' || statusStr === 'IN PROGRESS';
-                            const taskTheme = getPriorityTheme(task.taskPriority);
-                            
-                            return (
-                              <tr key={task.id}>
-                                <td className="px-4 py-4 text-[#344054]">{task.title}</td>
-                                <td className="px-4 py-4">
-                            
-                                  <span className={`px-2.5 py-1 rounded-lg text-[12px] font-medium border capitalize ${
-                                    isDone ? 'bg-[#ECFDF3] text-[#027A48] border-[#ABEFC6]' : 
-                                    isInProgress ? 'bg-[#EFF8FF] text-[#175CD3] border-[#B2DDFF]' : 
-                                    'bg-[#F9FAFB] text-[#344054] border-[#EAECF0]'
-                                  }`}>
-                                    {isDone ? 'Completed' : isInProgress ? 'In Progress' : statusStr.replace('_', ' ').toLowerCase()}
-                                  </span>
-                                </td>
-                                <td className="px-4 py-4">
-                                    <div className={`flex items-center gap-2 ${taskTheme.text}`}>
-                                        <Flag size={14} className={taskTheme.icon} fill="currentColor" />
-                                        <span className="capitalize">{task.taskPriority?.toLowerCase() || 'low'}</span>
-                                    </div>
-                                </td>
-                                <td className="px-4 py-4 text-[#667085]">
-                                    <span className="flex items-center gap-2">
-                                        {formatDate(task.deadline)}
-                                        {task.taskPriority?.toUpperCase() === 'HIGH' && <Clock size={14} className="text-[#F04438]" />}
-                                    </span>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
+                      {/* ✅ Using CustomTable2 instead of manual table */}
+                      <CustomTable<any>
+                        data={personalTasks}
+                        columns={taskColumns}
+                        rowKey={(task: any): string => task.id}
+                        loading={loading}
+                        emptyMessage="No Tasks Assigned"
+                      />
                     </motion.div>
                   )}
                 </AnimatePresence>
