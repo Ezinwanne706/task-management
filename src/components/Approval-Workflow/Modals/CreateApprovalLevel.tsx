@@ -45,7 +45,7 @@ interface CreateApprovalProps {
   onSuccessClose?: () => void;
 }
 
-export default function AddApprovalLevel({ onSuccessClose }: CreateApprovalProps) {
+export default function AddApprovalLevel({ onSuccessClose }: Readonly<CreateApprovalProps>) {
   const { realUser, isLoading: isUserLoading } = useUser();
   const organizationId = realUser?.organizationId || "";
 

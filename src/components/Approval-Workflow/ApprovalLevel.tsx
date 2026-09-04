@@ -148,7 +148,7 @@ export default function ApprovalLevel() {
       key: "id" as const,
       header: "ID",
       render: (_value: any, row: ApprovalLevelItem) => (
-        <span className="select-all max-w-[100px] truncate block font-bold text-gray-900" title={row.id}>
+        <span className="select-all max-w-25 truncate block font-bold text-gray-900" title={row.id}>
           {row.id}
         </span>
       ),
@@ -332,11 +332,11 @@ function Modal({
   isOpen,
   onClose,
   children,
-}: {
+}: Readonly<{
   isOpen: boolean;
   onClose: () => void;
   children: React.ReactNode;
-}) {
+}>) {
   if (!isOpen) return null;
   return (
     <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">

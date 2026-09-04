@@ -2,25 +2,13 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useToast } from '@/components/ui/toast';
-import { useUser } from '@/context/UserContext';
 import { getUsersAction, User } from '@/actions/users/getAllUsers';
 import { getApprovals, getApprovalEntityId } from '@/actions/approvalController/getApprovalIds';
 import ApprovalModal from './ApprovalModal';
 import ApprovalTable, { ProjectApproval } from './ApprovalTable';
 
-/**
- * ApprovalPage Component (Refactored)
- * Main approval management interface
- * 
- * Flow:
- * 1. Load approvals with getApprovals() → displays entityId
- * 2. User clicks approve/decline → resolveApprovalId(entityId)
- * 3. getApprovalEntityId(entityId) → returns approval ID (APRV-...)
- * 4. Modal opens → user enters reason
- * 5. Submit → approveAction/declineAction(approvalId, { reasonNote })
- */
+
 const ApprovalPage = () => {
-  const { realUser } = useUser();
   const { showToast } = useToast();
 
   // State: Data
@@ -55,16 +43,11 @@ const ApprovalPage = () => {
     reason: '',
   });
 
-  /**
-   * Reset pagination when search term changes
-   */
+
   useEffect(() => {
     setCurrentPage(1);
   }, [searchTerm]);
 
-  /**
-   * Fetch approvals data from REPORTING API and load users
-   */
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {

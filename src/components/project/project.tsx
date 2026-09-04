@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { ChevronDown, ListFilter, Loader2 } from 'lucide-react';
 import ProjectDashboard from './project/ProjectDashboard';
-import { StatusBadge } from '@/components/common/StatusBadge';
 
 import { useProjects } from '@/context/ProjectContext';
 import { useUser } from '@/context/UserContext';

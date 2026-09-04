@@ -48,7 +48,7 @@ export default function ProjectHeader({
     project,
     onCommentClick,
     onNotificationClick,
-}: ProjectHeaderProps) {
+}: Readonly<ProjectHeaderProps>) {
     const router = useRouter();
     const { showToast } = useToast();
     const { updateProject, removeProject } = useProjects();
@@ -125,8 +125,6 @@ export default function ProjectHeader({
                 if (ongoingTasksCount > 0) setShowWarningModal(true);
                 else setShowDeleteModal(true);
             }
-        } catch (error) {
-            showToast('Failed to verify task statuses', 'error');
         } finally {
             setIsVerifying(false);
         }
@@ -418,7 +416,7 @@ export default function ProjectHeader({
 
             {/* EDIT MODAL */}
             {isEditing && (
-                <div className='fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4'>
+                <div className='fixed inset-0 bg-black/60 backdrop-blur-sm z-100 flex items-center justify-center p-4'>
                     <div className='bg-white rounded-[40px] p-10 w-full max-w-2xl shadow-2xl relative max-h-[90vh] overflow-y-auto'>
                         <button
                             onClick={() => setIsEditing(false)}

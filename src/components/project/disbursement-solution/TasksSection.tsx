@@ -10,7 +10,6 @@ import {
   Edit2,
   Search,
   Loader2,
-  AlertCircle,
   User as UserIcon,
 } from "lucide-react";
 import { useToast } from "@/components/ui/toast";

@@ -250,8 +250,8 @@ const WorkspacePage: React.FC<{ project: any; leadId: string; expanded: boolean;
                 <p className="text-[14px] font-medium text-[#667085] mb-4">Team Members</p>
                 <div className="flex flex-wrap gap-4">
                   {project.members?.map((member: any, idx: number) => (
-                    <div key={idx} className="flex items-center gap-3 p-3 border border-[#EAECF0] rounded-xl bg-white w-full max-w-[240px]">
-                      <div className="w-10 h-10 rounded-full bg-[#F2F4F7] flex items-center justify-center text-[#475467] font-bold text-xs flex-shrink-0">
+                    <div key={idx} className="flex items-center gap-3 p-3 border border-[#EAECF0] rounded-xl bg-white w-full max-w-60">
+                      <div className="w-10 h-10 rounded-full bg-[#F2F4F7] flex items-center justify-center text-[#475467] font-bold text-xs shrink-0">
                          {member.firstName?.[0] || member.name?.[0]}{member.lastName?.[0] || ""}
                       </div>
                       <div className="min-w-0">

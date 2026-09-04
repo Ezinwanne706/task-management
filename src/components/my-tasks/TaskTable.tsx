@@ -5,8 +5,7 @@ import Image from 'next/image';
 import { ChevronDown, ChevronRight, Pencil, Trash2, MoreVertical, Loader2 } from 'lucide-react';
 import { Task } from '@/utils/types';
 import { isAfter, startOfDay } from 'date-fns';
-import CustomTable from '@/components/common/CustomTable2';
-import { Column } from '@/components/common/CustomTable2';
+import CustomTable,{ Column } from '@/components/common/CustomTable2';
 import { StatusBadge, PriorityBadge } from '@/components/common/StatusBadge';
 
 interface TableProps {
@@ -66,9 +65,8 @@ export default function Table({
   onToggleCompleted, 
   isProcessingId,
   icon, 
-  accentColor = "bg-gray-100",
   iconSize = 6 
-}: TableProps) {
+}: Readonly<TableProps>) {
   const [dropPos, setDropPos] = useState({ top: 0, left: 0 });
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -137,7 +135,7 @@ export default function Table({
         const isCompleted = row.taskStatus === 'COMPLETED';
         const isProcessing = isProcessingId === row.id;
         return (
-          <div className="flex items-center justify-center min-h-[20px]">
+          <div className="flex items-center justify-center min-h-5">
             {isProcessing ? (
               <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
             ) : (
