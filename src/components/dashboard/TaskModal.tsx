@@ -6,18 +6,29 @@ import toast from "react-hot-toast";
 import { useUser } from "@/context/UserContext";
 import { getTasksAction } from "@/actions/tasks/getAllTask";
 import { getUsersAction } from "@/actions/users/getAllUsers";
-import TablePage from "../common/TablePage";
-import { Column } from "../common/CustomTable";
+import { getProjectById } from "@/actions/projects/getProject";
+import CustomTable, { Column } from "../common/CustomTable2";
+import LoadingSpinner from "../common/LoadingSpinner";
+import { StatusBadge, TaskStatus } from "../common/StatusBadge";
 
 export type TaskOverviewCategory = "dueToday" | "overdue" | "inProgress";
 
+interface Assignee {
+  id: string;
+  userId: string;
+  assignedAt: string;
+  assignedBy: string;
+}
+
 interface TaskRow {
   id: string;
+  projectId: string;
   title: string;
-  assigneeIds: string[];
+  createdBy: string | null;
+  assignees: Assignee[];
   createdAt: string;
   deadline: string | null;
-  taskStatus: string;
+  taskStatus: TaskStatus;
 }
 
 interface TasksModalProps {
@@ -32,13 +43,6 @@ const CATEGORY_META: Record<TaskOverviewCategory, { title: string; description: 
   inProgress: { title: "Tasks In Progress", description: "Project tasks currently being worked on." },
 };
 
-const STATUS_BADGE: Record<string, string> = {
-  TO_DO: "bg-gray-50 text-gray-600 border-gray-200",
-  IN_PROGRESS: "bg-blue-50 text-blue-600 border-blue-100",
-  COMPLETED: "bg-green-50 text-green-700 border-green-100",
-  DONE: "bg-green-50 text-green-700 border-green-100",
-};
-
 const PAGE_SIZE = 10;
 
 export default function TasksModal({ isOpen, onClose, category }: TasksModalProps) {
@@ -50,6 +54,7 @@ export default function TasksModal({ isOpen, onClose, category }: TasksModalProp
   const [currentPage, setCurrentPage] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
   const [userLookup, setUserLookup] = useState<Record<string, string>>({});
+  const [projectLookup, setProjectLookup] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (isOpen) setCurrentPage(1);
@@ -98,17 +103,50 @@ export default function TasksModal({ isOpen, onClose, category }: TasksModalProp
           });
         }
 
-        setTasks(
-          list.map((t: any) => ({
-            id: t.id,
-            title: t.title || "Untitled Task",
-            assigneeIds: Array.isArray(t.assigneeIds) ? t.assigneeIds : [],
-            createdAt: t.createdAt,
-            deadline: t.deadline || null,
-            taskStatus: t.taskStatus || "TO_DO",
-          }))
-        );
+        const mappedTasks = list.map((t: any) => ({
+          id: t.id,
+          projectId: t.projectId || "",
+          title: t.title || "Untitled Task",
+          createdBy: t.createdBy || null,
+          assignees: Array.isArray(t.assignees) ? t.assignees : [],
+          createdAt: t.createdAt,
+          deadline: t.deadline || null,
+          taskStatus: (t.taskStatus?.toUpperCase() || "TO_DO") as TaskStatus,
+        }));
+
+        setTasks(mappedTasks);
         setTotalItems(taskRes.total || list.length);
+
+        // Fetch project names for unique project IDs
+        const uniqueProjectIds = Array.from(
+          new Set(mappedTasks.map((t) => t.projectId).filter(Boolean))
+        );
+
+        if (uniqueProjectIds.length > 0) {
+          const projectLookupData: Record<string, string> = {};
+          
+          try {
+            await Promise.all(
+              uniqueProjectIds.map(async (projectId) => {
+                const projectRes = await getProjectById({ id: projectId });
+                if (projectRes.success && projectRes.data) {
+                  // Use 'title' field first (from API response), fallback to 'name'
+                  projectLookupData[projectId] = projectRes.data.title || projectRes.data.name || projectId;
+                } else {
+                  projectLookupData[projectId] = projectId;
+                }
+              })
+            );
+            setProjectLookup(projectLookupData);
+          } catch (err) {
+            console.error("Failed to load project names:", err);
+            // Fallback to project IDs if fetching fails
+            uniqueProjectIds.forEach((id) => {
+              projectLookupData[id] = id;
+            });
+            setProjectLookup(projectLookupData);
+          }
+        }
 
         if (userRes.success) {
           const lookup: Record<string, string> = {};
@@ -142,20 +180,31 @@ export default function TasksModal({ isOpen, onClose, category }: TasksModalProp
       cellClassName: "font-bold text-gray-900",
     },
     {
-      key: "assigneeIds",
-      header: "Assignees",
+      key: "projectId",
+      header: "Project Name",
+      render: (_value, task) => (
+        <span className="text-gray-600 text-xs font-medium">
+          {projectLookup[task.projectId] || task.projectId || "—"}
+        </span>
+      ),
+    },
+    {
+      key: "createdBy",
+      header: "Created By",
+      render: (_value, task) => (
+        <span className="text-gray-600 text-xs">
+          {task.createdBy ? userLookup[task.createdBy] || task.createdBy : "—"}
+        </span>
+      ),
+    },
+    {
+      key: "assignees",
+      header: "Owner",
       render: (_value, task) =>
-        task.assigneeIds.length > 0 ? (
-          <div className="flex flex-wrap gap-1">
-            {task.assigneeIds.map((id) => (
-              <span
-                key={id}
-                className="inline-flex items-center px-2 py-0.5 bg-gray-50 text-gray-600 border border-gray-200 rounded-md text-[11px] font-medium"
-              >
-                {userLookup[id] || id}
-              </span>
-            ))}
-          </div>
+        task.assignees.length > 0 ? (
+          <span className="inline-flex items-center px-2 py-0.5 bg-gray-50 text-gray-600 border border-gray-200 rounded-md text-[11px] font-medium">
+            {userLookup[task.assignees[0].userId] || task.assignees[0].userId}
+          </span>
         ) : (
           <span className="text-gray-400 italic text-[11px]">Unassigned</span>
         ),
@@ -181,22 +230,14 @@ export default function TasksModal({ isOpen, onClose, category }: TasksModalProp
     {
       key: "taskStatus",
       header: "Status",
-      render: (_value, task) => (
-        <span
-          className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ${
-            STATUS_BADGE[task.taskStatus] || "bg-gray-50 text-gray-600 border-gray-200"
-          }`}
-        >
-          {task.taskStatus.replace(/_/g, " ")}
-        </span>
-      ),
+      render: (_value, task) => <StatusBadge status={task.taskStatus} />,
     },
   ];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
       <div className="fixed inset-0" onClick={onClose} />
-      <div className="bg-white rounded-2xl w-full max-w-5xl shadow-2xl border border-gray-200 overflow-hidden relative z-10 max-h-[90vh] flex flex-col animate-in zoom-in-95 duration-200">
+      <div className="bg-white rounded-2xl w-full max-w-6xl shadow-2xl border border-gray-200 overflow-hidden relative z-10 max-h-[90vh] flex flex-col animate-in zoom-in-95 duration-200">
         <button
           type="button"
           onClick={onClose}
@@ -206,19 +247,28 @@ export default function TasksModal({ isOpen, onClose, category }: TasksModalProp
         </button>
 
         <div className="p-6 overflow-y-auto flex-1">
-          <TablePage<TaskRow>
-            title={meta.title}
-            description={meta.description}
-            data={tasks}
-            columns={columns}
-            rowKey={(t) => t.id}
-            isLoading={isLoading}
-            emptyTitle="No tasks found"
-            emptyDescription="There are no tasks in this category right now."
-            currentPage={currentPage}
-            hasNextPage={currentPage < totalPages}
-            onPageChange={setCurrentPage}
-          />
+          <div className="mb-6">
+            <h2 className="text-2xl font-bold text-gray-900">{meta.title}</h2>
+            <p className="text-sm text-gray-600 mt-1">{meta.description}</p>
+          </div>
+
+          {isLoading ? (
+            <div className="flex items-center justify-center py-16">
+              <LoadingSpinner size="lg" message="Loading tasks..." />
+            </div>
+          ) : (
+            <CustomTable<TaskRow>
+              data={tasks}
+              columns={columns}
+              rowKey={(t) => t.id}
+              emptyMessage="There are no tasks in this category right now."
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={totalItems}
+              pageSize={PAGE_SIZE}
+              onPageChange={setCurrentPage}
+            />
+          )}
         </div>
       </div>
     </div>

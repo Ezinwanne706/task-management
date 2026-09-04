@@ -1,531 +1,332 @@
-"use client";
+'use client';
 
-import React, { useState, useEffect, useCallback } from "react";
-import { Loader2, MoreVertical, X, CheckCircle2, XCircle } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
-import { useToast } from "../ui/toast";
-import { useUser } from "@/context/UserContext";
-import { getProjectsAction } from "@/actions/projects/getProject";
-import { getUsersAction } from "@/actions/users/getAllUsers";
-import { getDepartmentsAction } from "@/actions/departments/getDepartment";
-import {
-  approveAction,
-  declineAction,
-} from "@/actions/approvalController/approvalController";
-import TablePage from "../common/TablePage";
-import { Column } from "../common/CustomTable";
+import React, { useState, useEffect, useCallback } from 'react';
+import { useToast } from '@/components/ui/toast';
+import { useUser } from '@/context/UserContext';
+import { getUsersAction, User } from '@/actions/users/getAllUsers';
+import { getApprovals, getApprovalEntityId } from '@/actions/approvalController/getApprovalIds';
+import ApprovalModal from './ApprovalModal';
+import ApprovalTable, { ProjectApproval } from './ApprovalTable';
 
-interface ProjectApproval {
-  id: string;
-  projectName: string;
-  createdBy: string;
-  departmentName: string;
-  priority: "LOW" | "MEDIUM" | "HIGH";
-  approvalStatus: "PENDING" | "APPROVED" | "DECLINED";
-  approvedBy: string | null;
-  declinedBy: string | null;
-  reason?: string;
-  approverId: string[];
-}
-
-function ApprovalRowActions({
-  onApprove,
-  onDecline,
-}: {
-  onApprove: () => void;
-  onDecline: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <div className="relative inline-block text-left">
-      <button
-        type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        className="p-2 hover:bg-gray-100 rounded-xl text-gray-400 hover:text-gray-600 transition-all"
-      >
-        <MoreVertical size={18} />
-      </button>
-
-      <AnimatePresence>
-        {open && (
-          <>
-            <div
-              className="fixed inset-0 z-10"
-              onClick={() => setOpen(false)}
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: -10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: -10 }}
-              className="absolute right-0 top-10 w-40 bg-white border border-gray-100 rounded-2xl shadow-xl z-20 p-1.5 overflow-hidden"
-            >
-              <button
-                onClick={() => {
-                  setOpen(false);
-                  onApprove();
-                }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-green-600 hover:bg-green-50 rounded-xl transition-colors"
-              >
-                <CheckCircle2 size={14} /> Approve
-              </button>
-              <button
-                onClick={() => {
-                  setOpen(false);
-                  onDecline();
-                }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-red-500 hover:bg-red-50 rounded-xl transition-colors border-t border-gray-50"
-              >
-                <XCircle size={14} /> Decline
-              </button>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}
-
+/**
+ * ApprovalPage Component (Refactored)
+ * Main approval management interface
+ * 
+ * Flow:
+ * 1. Load approvals with getApprovals() → displays entityId
+ * 2. User clicks approve/decline → resolveApprovalId(entityId)
+ * 3. getApprovalEntityId(entityId) → returns approval ID (APRV-...)
+ * 4. Modal opens → user enters reason
+ * 5. Submit → approveAction/declineAction(approvalId, { reasonNote })
+ */
 const ApprovalPage = () => {
   const { realUser } = useUser();
   const { showToast } = useToast();
-  const ORGANIZATION_ID = realUser?.organizationId;
 
+  // State: Data
   const [approvals, setApprovals] = useState<ProjectApproval[]>([]);
+  const [users, setUsers] = useState<Map<string, string>>(new Map());
   const [loading, setLoading] = useState<boolean>(true);
-  const [searchTerm, setSearchTerm] = useState<string>("");
+  const [searchTerm, setSearchTerm] = useState<string>('');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [totalPages, setTotalPages] = useState<number>(1);
   const [allCount, setAllCount] = useState<number>(0);
 
-  const PAGE_SIZE = 10;
-  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  // State: Loading indicators
+  const [resolvingApprovalIds, setResolvingApprovalIds] = useState<Set<string>>(
+    new Set()
+  );
 
+  // Constants
+  const PAGE_SIZE = 10;
+
+  // State: Modal configuration
   const [modalConfig, setModalConfig] = useState<{
     isOpen: boolean;
-    type: "APPROVE" | "DECLINE" | null;
+    type: 'APPROVE' | 'DECLINE' | null;
     targetItemId: string | null;
+    entityId: string | null;
     reason: string;
   }>({
     isOpen: false,
     type: null,
     targetItemId: null,
-    reason: "",
+    entityId: null,
+    reason: '',
   });
 
+  /**
+   * Reset pagination when search term changes
+   */
   useEffect(() => {
     setCurrentPage(1);
   }, [searchTerm]);
 
+  /**
+   * Fetch approvals data from REPORTING API and load users
+   */
   const fetchData = useCallback(async () => {
-    if (!ORGANIZATION_ID) return;
     setLoading(true);
     try {
-      const projectFilters: any = {
-        organizationId: ORGANIZATION_ID,
+      // Fetch users first to build userId -> userName map
+      const usersRes = await getUsersAction({ pageSize: 100 });
+      const userMap = new Map<string, string>();
+      if (usersRes?.success) {
+        usersRes.data.forEach((user: User) => {
+          userMap.set(user.id, `${user.firstName} ${user.lastName}`);
+        });
+        setUsers(userMap);
+      }
+
+      // Fetch approvals
+      const approvalsRes = await getApprovals({
         currentPage: currentPage,
         pageSize: PAGE_SIZE,
         search: searchTerm || undefined,
-      };
+      });
 
-      const [projectsRes, usersRes, deptsRes] = await Promise.all([
-        getProjectsAction(projectFilters),
-        getUsersAction({ organizationId: ORGANIZATION_ID, pageSize: 100 }),
-        getDepartmentsAction({
-          organizationId: ORGANIZATION_ID,
-          pageSize: 100,
-        }),
-      ]);
-
-      const userLookup: Record<string, { name: string; departmentId: string }> =
-        {};
-      const usersArray = usersRes?.data || [];
-      if (Array.isArray(usersArray)) {
-        usersArray.forEach((user: any) => {
-          const targetId = user.id || user.userId;
-          const fullName =
-            `${user.firstName || ""} ${user.lastName || ""}`.trim();
-          if (targetId) {
-            userLookup[targetId] = {
-              name: fullName || user.username || "Unknown User",
-              departmentId: user.departmentId || "",
-            };
-          }
-        });
-      }
-
-      const deptLookup: Record<string, string> = {};
-      const deptsArray = deptsRes?.data?.departments || deptsRes?.data || [];
-      if (Array.isArray(deptsArray)) {
-        deptsArray.forEach((dept: any) => {
-          if (dept.id) {
-            deptLookup[dept.id] = dept.name;
-          }
-        });
-      }
-
-      if (projectsRes.success && Array.isArray(projectsRes.data)) {
-        const mappedApprovals: ProjectApproval[] = projectsRes.data.map(
-          (proj: any) => {
-            const finalApprovalStatus = proj.approvalStatus || "PENDING";
-            const creatorData = userLookup[proj.createdBy];
-            const resolvedCreatorName = creatorData
-              ? creatorData.name
-              : proj.createdBy;
-
-            let resolvedDeptName = "General";
-            if (creatorData && creatorData.departmentId) {
-              resolvedDeptName =
-                deptLookup[creatorData.departmentId] || "General";
-            } else if (proj.department?.name) {
-              resolvedDeptName = proj.department.name;
-            }
-
-            let resolvedHandledByName = "-";
-            if (finalApprovalStatus === "APPROVED" && proj.approvedBy) {
-              resolvedHandledByName =
-                userLookup[proj.approvedBy]?.name || proj.approvedBy;
-            } else if (finalApprovalStatus === "DECLINED" && proj.declinedBy) {
-              resolvedHandledByName =
-                userLookup[proj.declinedBy]?.name || proj.declinedBy;
-            }
-
-            const rawApproverIds = Array.isArray(proj.approverIds)
-              ? proj.approverIds
-              : Array.isArray(proj.approverIDs)
-                ? proj.approverIDs
-                : [];
+      if (approvalsRes.success && Array.isArray(approvalsRes.data)) {
+        const mappedApprovals: ProjectApproval[] = approvalsRes.data.map(
+          (approval: any) => {
+            // Only show reviewer name if userId exists
+            const reviewerName = approval.userId
+              ? users.get(approval.userId) || null
+              : null;
 
             return {
-              id: proj.id,
-              projectName: proj.title || "Untitled Project",
-              createdBy: resolvedCreatorName,
-              departmentName: resolvedDeptName,
-              priority: proj.projectPriority || "MEDIUM",
-              approvalStatus: finalApprovalStatus,
-              approvedBy:
-                finalApprovalStatus === "APPROVED"
-                  ? resolvedHandledByName
-                  : null,
-              declinedBy:
-                finalApprovalStatus === "DECLINED"
-                  ? resolvedHandledByName
-                  : null,
-              reason: proj.declineReason || "",
-              approverId: rawApproverIds.map((id: any) => String(id)),
+              id: approval.id,
+              projectName: approval.entityName || 'Untitled',
+              createdBy: approval.createdByName || 'Unknown',
+              departmentName: approval.departmentName || 'General',
+              priority: approval.priority || 'MEDIUM',
+              approvalStatus: approval.approvalStatus || 'PENDING',
+              approvedBy: reviewerName,
+              declinedBy: reviewerName,
+              reason: approval.comment || '',
+              entityId: approval.entityId,
+              entityType: approval.entityType,
+              approvalGroupId: approval.approvalGroupId,
+              level: approval.level,
             };
-          },
+          }
         );
 
         setApprovals(mappedApprovals);
-        setAllCount(projectsRes.total || mappedApprovals.length);
+        setAllCount(approvalsRes.total || mappedApprovals.length);
         setTotalPages(
           Math.ceil(
-            (projectsRes.total || mappedApprovals.length) / PAGE_SIZE,
-          ) || 1,
+            (approvalsRes.total || mappedApprovals.length) / PAGE_SIZE
+          ) || 1
         );
       }
     } catch (err) {
-      console.error("Aggregation payload load error:", err);
-      showToast("Failed to map user identities completely.", "error");
+      console.error('Approval load error:', err);
+      showToast('Failed to load approvals.', 'error');
     } finally {
       setLoading(false);
     }
-  }, [ORGANIZATION_ID, currentPage, searchTerm, showToast]);
+  }, [currentPage, searchTerm, showToast]);
 
+  /**
+   * Load approvals on component mount and when filters change
+   */
   useEffect(() => {
     fetchData();
   }, [fetchData]);
 
-  const openActionModal = (id: string, type: "APPROVE" | "DECLINE") => {
-    setModalConfig({ isOpen: true, type, targetItemId: id, reason: "" });
-  };
-
-  const handleStatusSubmit = async () => {
-    const { targetItemId, type, reason } = modalConfig;
-    if (!targetItemId || !type) return;
-
-    if (!reason.trim()) {
-      showToast("Please specify an operational review comment.", "error");
-      return;
-    }
-
-    setIsSubmitting(true);
+  /**
+   * Resolve approval ID from entity ID using REPORTING API
+   */
+  const resolveApprovalId = async (
+    entityId: string,
+    type: 'APPROVE' | 'DECLINE'
+  ) => {
+    setResolvingApprovalIds((prev) => new Set([...prev, entityId]));
 
     try {
-      const activeUserDisplayName =
-        `${realUser?.fullName || ""}`.trim() || "Current User";
-      let response: any;
+      const response = await getApprovalEntityId({
+        entityId: entityId,
+      });
 
-      // Fixed: was referencing an undefined `reasonNote` variable instead of
-      // the actual `reason` typed into the modal's textarea.
-      if (type === "APPROVE") {
-        response = await approveAction(targetItemId, { reasonNote: reason });
+      console.log('❌ DEBUG getApprovalEntityId response:', {
+        success: response.success,
+        data: response.data,
+        error: response.error,
+        fullResponse: response,
+      });
+
+      if (response.success && response.data) {
+        const approvalDataArray = Array.isArray(response.data)
+          ? response.data
+          : [response.data];
+
+        console.log('🔍 DEBUG all approvals returned:', approvalDataArray);
+
+        const pendingApprovals = approvalDataArray.filter(
+          (a: any) => a.approvalStatus === 'PENDING'
+        );
+
+        console.log('🔍 DEBUG pending approvals:', pendingApprovals);
+
+        const approvalData = pendingApprovals.sort(
+          (a: any, b: any) => (a.level || 999) - (b.level || 999)
+        )[0];
+
+        console.log(
+          '🔍 DEBUG sorted by level:',
+          pendingApprovals.sort(
+            (a: any, b: any) => (a.level || 999) - (b.level || 999)
+          )
+        );
+        console.log(
+          '🔍 DEBUG selected approval:',
+          approvalData,
+          'Level:',
+          approvalData?.level
+        );
+
+        const approvalId = approvalData?.id;
+        console.log(
+          '🔍 DEBUG approvalId extracted:',
+          approvalId,
+          'Level:',
+          approvalData?.level
+        );
+
+        if (approvalId) {
+          console.log('✅ RESOLVED APPROVAL ID:', {
+            entityId,
+            approvalId,
+            type,
+          });
+
+          setModalConfig({
+            isOpen: true,
+            type,
+            targetItemId: approvalId,
+            entityId: entityId,
+            reason: '',
+          });
+        } else {
+          console.error('❌ DEBUG No approvalId found in:', approvalData);
+          showToast('Could not resolve approval ID. Please try again.', 'error');
+        }
       } else {
-        response = await declineAction(targetItemId, { reasonNote: reason });
+        console.error('❌ DEBUG Response not successful:', response);
+        showToast('Failed to resolve approval details.', 'error');
       }
-
-      const isSuccess =
-        response &&
-        (response.status === true ||
-          response.success === true ||
-          response.statusCode === 200 ||
-          response.statusCode === 201 ||
-          !response.status);
-
-      if (isSuccess) {
-        setApprovals((prev) =>
-          prev.map((item) => {
-            if (item.id === targetItemId) {
-              return {
-                ...item,
-                approvalStatus: type === "APPROVE" ? "APPROVED" : "DECLINED",
-                approvedBy: type === "APPROVE" ? activeUserDisplayName : null,
-                declinedBy: type === "DECLINE" ? activeUserDisplayName : null,
-                reason: reason,
-              };
-            }
-            return item;
-          }),
-        );
-
-        showToast(
-          response?.message ||
-            (type === "APPROVE"
-              ? "Project approved successfully."
-              : "Project declined successfully."),
-          "success",
-        );
-
-        setModalConfig({
-          isOpen: false,
-          type: null,
-          targetItemId: null,
-          reason: "",
-        });
-        fetchData();
-      } else {
-        showToast(
-          response?.message || "Failed to update approval status.",
-          "error",
-        );
-      }
-    } catch (error: any) {
-      console.error("Status modification error:", error);
-      showToast(error?.message || "An unexpected error occurred.", "error");
+    } catch (err) {
+      console.error('❌ DEBUG Error resolving approval ID:', err);
+      showToast('Failed to resolve approval ID.', 'error');
     } finally {
-      setIsSubmitting(false);
+      setResolvingApprovalIds((prev) => {
+        const newSet = new Set(prev);
+        newSet.delete(entityId);
+        return newSet;
+      });
     }
   };
 
-  // --- Table template column definitions -----------------------------
-  const columns: Column<ProjectApproval>[] = [
-    {
-      key: "projectName",
-      header: "Project Title",
-      cellClassName: "max-w-xs truncate",
-      render: (_value, item) => (
-        <div className="font-bold text-gray-900">{item.projectName}</div>
-      ),
-    },
-    {
-      key: "createdBy",
-      header: "Created By",
-      cellClassName: "text-gray-600 font-medium",
-    },
-    {
-      key: "departmentName",
-      header: "Department",
-      cellClassName: "text-gray-600 font-medium",
-    },
-    {
-      key: "priority",
-      header: "Priority",
-      render: (_value, item) => (
-        <span
-          className={`px-2 py-0.5 rounded-lg text-[10px] font-bold ${
-            item.priority === "HIGH"
-              ? "bg-red-50 text-red-600 border border-red-100"
-              : item.priority === "MEDIUM"
-                ? "bg-amber-50 text-amber-600 border border-amber-100"
-                : "bg-green-50 text-green-600 border border-green-100"
-          }`}
-        >
-          {item.priority}
-        </span>
-      ),
-    },
-    {
-      key: "approvalStatus",
-      header: "Status",
-      render: (_value, item) => (
-        <span
-          className={`px-2.5 py-1 rounded-xl text-[10px] font-bold tracking-wide uppercase ${
-            item.approvalStatus === "APPROVED"
-              ? "bg-green-50 text-green-700"
-              : item.approvalStatus === "DECLINED"
-                ? "bg-red-50 text-red-700"
-                : "bg-amber-50 text-amber-700"
-          }`}
-        >
-          {item.approvalStatus}
-        </span>
-      ),
-    },
-    {
-      key: "approvedBy",
-      header: "Approved By",
-      cellClassName: "text-xs text-gray-500 font-medium italic",
-      render: (_value, item) =>
-        item.approvalStatus === "APPROVED"
-          ? item.approvedBy || "-"
-          : item.declinedBy || "-",
-    },
-    {
-      key: "actions",
-      header: "Actions",
-      headerClassName: "text-right w-20",
-      cellClassName: "text-right",
-      render: (_value, item) => (
-        <div className="flex justify-end">
-          <ApprovalRowActions
-            onApprove={() => openActionModal(item.id, "APPROVE")}
-            onDecline={() => openActionModal(item.id, "DECLINE")}
-          />
-        </div>
-      ),
-    },
-  ];
+  /**
+   * Handle action modal opening
+   */
+  const openActionModal = (entityId: string, type: 'APPROVE' | 'DECLINE') => {
+    resolveApprovalId(entityId, type);
+  };
+
+  /**
+   * Check if an approval can be acted on
+   */
+  const canActOnApproval = (item: ProjectApproval): boolean => {
+    if (!item.level) return true;
+
+    const sameEntityApprovals = approvals.filter(
+      (approval) => approval.entityId === item.entityId
+    );
+
+    const hasLowerLevelPending = sameEntityApprovals.some(
+      (approval) =>
+        approval.level !== undefined &&
+        approval.level < (item.level ?? 0) &&
+        approval.approvalStatus === 'PENDING'
+    );
+
+    return !hasLowerLevelPending;
+  };
+
+  /**
+   * Handle approval/decline success
+   */
+  const handleApprovalSuccess = () => {
+    fetchData();
+  };
 
   return (
-    <div className="bg-[#F9FAFB] min-h-screen px-4 py-6 sm:p-6 md:p-8 xl:px-12 2xl:px-16 w-full flex flex-col items-stretch overflow-x-hidden">
-      {/* Counter Header */}
-      <div className="w-full mb-6 flex gap-6 border-b border-gray-200">
-        <div className="pb-3 text-sm font-bold text-blue-600 relative flex items-center gap-2">
-          <span>All Approvals</span>
-          <span className="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
-            {allCount}
-          </span>
-          <div className="absolute bottom-0 left-0 w-full h-0.5 bg-blue-600" />
-        </div>
-      </div>
+    <div className="bg-[#F9FAFB] min-h-screen w-full flex flex-col items-stretch overflow-x-hidden">
+      {/* Header */}
+      <header className="w-full px-4 pt-6 sm:px-6 md:px-8 xl:px-12 2xl:px-16 pb-4">
+        <div className="w-full space-y-6">
+          <h1 className="text-2xl md:text-[28px] font-bold text-gray-800 tracking-tight">
+            Approvals
+          </h1>
 
-      <TablePage<ProjectApproval>
-        title="Approvals"
-        description="Manage approvals of incoming projects."
+          {/* Counter & Search Row */}
+          <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4">
+            <div className="pb-3 text-sm font-bold text-blue-600 relative flex items-center gap-2 border-b border-gray-100 sm:border-b-2 sm:border-blue-600">
+              <span>All Approvals</span>
+              <span className="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
+                {allCount}
+              </span>
+              <div className="absolute bottom-0 left-0 w-full h-0.5 bg-blue-600" />
+            </div>
+
+            <div className="w-full sm:w-80">
+              <input
+                type="text"
+                placeholder="Search by entity name..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-50 text-gray-900 text-sm"
+              />
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Table Section */}
+      <main className="w-full px-4 py-6 sm:px-6 md:px-8 xl:px-12 2xl:px-16 flex-1">
+
+      {/* Table */}
+      <ApprovalTable
         data={approvals}
-        columns={columns}
-        rowKey={(item) => item.id}
         isLoading={loading}
-        searchable
-        searchPlaceholder="Search projects by title..."
-        onSearch={(query) => setSearchTerm(query)}
-        emptyTitle="No workspace approvals matching criteria rules."
-        emptyDescription=""
+        onApprove={(entityId) => openActionModal(entityId, 'APPROVE')}
+        onDecline={(entityId) => openActionModal(entityId, 'DECLINE')}
+        resolvingApprovalIds={resolvingApprovalIds}
+        canActOnApproval={canActOnApproval}
         currentPage={currentPage}
-        hasNextPage={currentPage < totalPages}
+        totalPages={totalPages}
         onPageChange={setCurrentPage}
       />
+      </main>
 
-      {/* Decision Context Modal Backdrop Overlay */}
-      <AnimatePresence>
-        {modalConfig.isOpen && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[150]"
-              onClick={() => {
-                if (!isSubmitting)
-                  setModalConfig({
-                    isOpen: false,
-                    type: null,
-                    targetItemId: null,
-                    reason: "",
-                  });
-              }}
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="fixed inset-0 m-auto w-[90%] max-w-md h-fit bg-white rounded-2xl shadow-2xl z-[160] p-6"
-            >
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-bold text-gray-900">
-                  {modalConfig.type === "APPROVE"
-                    ? "Approve Project"
-                    : "Decline Project"}
-                </h3>
-                <button
-                  onClick={() =>
-                    setModalConfig({
-                      isOpen: false,
-                      type: null,
-                      targetItemId: null,
-                      reason: "",
-                    })
-                  }
-                  disabled={isSubmitting}
-                  className="p-1 hover:bg-gray-100 rounded-xl text-gray-400 disabled:opacity-50 transition-colors"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-
-              <div className="space-y-4">
-                <div>
-                  <textarea
-                    rows={4}
-                    value={modalConfig.reason}
-                    disabled={isSubmitting}
-                    onChange={(e) =>
-                      setModalConfig((prev) => ({
-                        ...prev,
-                        reason: e.target.value,
-                      }))
-                    }
-                    placeholder="Enter reason for approval or decline"
-                    className="w-full p-3 border border-gray-200 bg-gray-50 rounded-xl text-sm outline-none focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-50 transition-all resize-none disabled:opacity-60 disabled:cursor-not-allowed"
-                  />
-                </div>
-
-                <div className="flex gap-3 pt-2">
-                  <button
-                    onClick={() =>
-                      setModalConfig({
-                        isOpen: false,
-                        type: null,
-                        targetItemId: null,
-                        reason: "",
-                      })
-                    }
-                    disabled={isSubmitting}
-                    className="flex-1 py-2.5 border border-gray-200 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-50 transition-colors disabled:opacity-50"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={handleStatusSubmit}
-                    disabled={isSubmitting}
-                    className={`flex-1 py-2.5 text-white rounded-xl text-xs font-bold transition-colors flex justify-center items-center gap-2 ${
-                      modalConfig.type === "APPROVE"
-                        ? "bg-green-600 hover:bg-green-700"
-                        : "bg-red-500 hover:bg-red-600"
-                    } disabled:opacity-70 disabled:cursor-not-allowed`}
-                  >
-                    {isSubmitting && (
-                      <Loader2 size={14} className="animate-spin" />
-                    )}
-                    {isSubmitting ? "Processing..." : "Confirm Decision"}
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+      {/* Modal */}
+      <ApprovalModal
+        isOpen={modalConfig.isOpen}
+        type={modalConfig.type}
+        targetItemId={modalConfig.targetItemId}
+        entityId={modalConfig.entityId}
+        onClose={() =>
+          setModalConfig({
+            isOpen: false,
+            type: null,
+            targetItemId: null,
+            entityId: null,
+            reason: '',
+          })
+        }
+        onSuccess={handleApprovalSuccess}
+      />
     </div>
   );
 };

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation'; 
-import LeadsStatus from './LeadsStatus';
+import StaffStatus from './StaffStatus';
 import InviteLead from './InviteTeamLead'; 
 
 const TeamLeadsContent: React.FC = () => {
@@ -68,7 +68,7 @@ const TeamLeadsContent: React.FC = () => {
         </div>
 
         <div className="w-full overflow-hidden">
-          <LeadsStatus key={refreshKey} />
+          <StaffStatus key={refreshKey} />
         </div>
       </div>
 

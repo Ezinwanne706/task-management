@@ -1,4 +1,3 @@
-/* eslint-disable react/no-unescaped-entities */
 "use client";
 
 import React, { useState } from 'react';
@@ -12,15 +11,21 @@ export default function Logout() {
   const handleLogout = async () => {
     setIsLoggingOut(true);
     
+    // Wait a moment for UI to update
     await new Promise((resolve) => setTimeout(resolve, 1500));
     
-    router.push('/login');
+    // Clear the accessToken cookie
+    document.cookie = 'accessToken=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 UTC;';
+    
+    // Wait for cookie to clear
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    
+    window.location.href = '/login';
   };
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] animate-in fade-in zoom-in duration-500">
       <div className="w-full max-w-md bg-white p-10 rounded-[3rem] border border-gray-100 shadow-2xl text-center relative overflow-hidden">
-        
         <div className="absolute top-0 left-0 w-full h-2 bg-black" />
 
         <div className="mb-6 flex justify-center">
@@ -32,7 +37,6 @@ export default function Logout() {
         <h1 className="text-3xl font-black text-gray-900 tracking-tight mb-3">
           Confirm Logout
         </h1>
-        
         <p className="text-gray-500 text-sm font-medium mb-10 leading-relaxed px-2">
           Are you sure you want to exit? You'll need to log back in to manage your tasks and projects.
         </p>

@@ -2,7 +2,7 @@ import { fetchData } from '../../utils/fetchData';
 import {
 	InviteTeamLeadPayload,
 	InviteTeamLeadResponse,
-} from '@/components/teamleads/team.types';
+} from '@/components/teamLeads/team.types';
 import Cookies from 'js-cookie';
 
 export const inviteTeamLead = async (

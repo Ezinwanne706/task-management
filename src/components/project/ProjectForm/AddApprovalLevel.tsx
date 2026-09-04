@@ -7,7 +7,7 @@ import { getApprovalLevelsAction } from "@/actions/approvalWorkflow/getApprovalW
 
 export interface ApprovalLevelOption {
   id: string;
-  levelType: string;
+  approvalLevelType: string;
   groupNames: string[];
 }
 
@@ -19,6 +19,19 @@ interface Props {
 }
 
 const PAGE_SIZE = 10;
+
+const LEVEL_TYPES = [
+  "ONE_LEVEL",
+  "TWO_LEVEL",
+  "THREE_LEVEL",
+  "FOUR_LEVEL",
+  "FIVE_LEVEL",
+  "SIX_LEVEL",
+  "SEVEN_LEVEL",
+  "EIGHT_LEVEL",
+  "NINE_LEVEL",
+  "TEN_LEVEL",
+];
 
 export default function AddApprovalLevel({
   formData,
@@ -34,6 +47,7 @@ export default function AddApprovalLevel({
   const [currentPage, setCurrentPage] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [selectedLevelType, setSelectedLevelType] = useState("");
 
   // Debounce the search box before it hits the query.
   useEffect(() => {
@@ -44,7 +58,7 @@ export default function AddApprovalLevel({
   // Any new search resets back to page 1.
   useEffect(() => {
     setCurrentPage(1);
-  }, [debouncedSearch]);
+  }, [debouncedSearch, selectedLevelType]);
 
   useEffect(() => {
     if (!organizationId) {
@@ -55,15 +69,19 @@ export default function AddApprovalLevel({
     const loadLevels = async () => {
       setIsLoading(true);
       try {
-        // Main paginated approval-levels endpoint — group names now come
-        // back embedded directly as `approvalGroups: [{ id, name }]` on
-        // each level, so no separate group-name lookup is needed.
+        const filters: { [key: string]: string | boolean } = {};
+        if (selectedLevelType) {
+          filters.approvalLevelType = selectedLevelType;
+        }
+
         const res = await getApprovalLevelsAction({
           organizationId,
           currentPage,
           pageSize: PAGE_SIZE,
           search: debouncedSearch || undefined,
+          filters: Object.keys(filters).length > 0 ? filters : undefined,
         });
+
         if (res.success) {
           const list = Array.isArray(res.data) ? res.data : [];
           setApprovalLevels(
@@ -71,7 +89,7 @@ export default function AddApprovalLevel({
               .filter((l: any) => l.isDeleted !== true)
               .map((l: any) => ({
                 id: l.id || l._id || "",
-                levelType: l.levelType ? `Level ${l.levelType}` : "Level 1",
+                approvalLevelType: l.approvalLevelType ? `${l.approvalLevelType}` : "Level 1",
                 groupNames: (Array.isArray(l.approvalGroups) ? l.approvalGroups : [])
                   .filter((g: any) => g.isDeleted !== true)
                   .map((g: any) => g.name || g.groupName || "Unnamed Group"),
@@ -87,13 +105,10 @@ export default function AddApprovalLevel({
     };
 
     loadLevels();
-  }, [organizationId, currentPage, debouncedSearch]);
+  }, [organizationId, currentPage, debouncedSearch, selectedLevelType]);
 
   const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
 
-  // The selected level might not be on the current page, so we can't rely
-  // on `approvalLevels` alone to render its chip — keep the last-seen
-  // option around once matched so the chip doesn't disappear when paging.
   const [selectedLevelCache, setSelectedLevelCache] = useState<ApprovalLevelOption | null>(null);
   useEffect(() => {
     const match = approvalLevels.find((l) => l.id === formData.approvalLevelId);
@@ -104,37 +119,71 @@ export default function AddApprovalLevel({
   const selectedLevel = selectedLevelCache;
 
   return (
-    <div className='space-y-6'>
-      <div className='border border-gray-200 bg-gray-200 p-6 rounded-b-sm'>
-        <div className='flex items-center mb-2'>
-          <div className='w-12 h-12 mr-4 flex-shrink-0 rounded-xl bg-white border border-gray-200 flex items-center justify-center'>
-            <ShieldCheck className='w-6 h-6 text-gray-700' />
+    <div className="space-y-6">
+      <div className="border border-gray-200 bg-gray-200 p-6 rounded-b-sm">
+        <div className="flex items-center mb-2">
+          <div className="w-12 h-12 mr-4 flex-shrink-0 rounded-xl bg-white border border-gray-200 flex items-center justify-center">
+            <ShieldCheck className="w-6 h-6 text-gray-700" />
           </div>
-          <h2 className='text-2xl font-bold text-gray-900'>Approval Level</h2>
+          <h2 className="text-2xl font-bold text-gray-900">Approval Level</h2>
         </div>
-        <p className='text-sm text-gray-600'>
+        <p className="text-sm text-gray-600">
           Choose the approval level sequence this project should follow. <br />
-          <span className="text-gray-600 font-semibold">Note: Only one approval level can be assigned per project.</span>
+          <span className="text-gray-600 font-semibold">
+            Note: Only one approval level can be assigned per project.
+          </span>
         </p>
       </div>
 
-      <div className='space-y-5 px-1'>
-        <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
-          <input
-            type="text"
-            placeholder="Find an approval level or group"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full rounded-xl border-2 border-gray-200 py-3 pl-12 pr-6 outline-none focus:border-gray-500 text-base shadow-sm placeholder:text-gray-300"
-          />
+      <div className="space-y-5 px-1">
+        {/* Dropdown and Search Bar Side by Side */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Level Type Dropdown */}
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">
+              Filter by Level Type
+            </label>
+            <select
+              value={selectedLevelType}
+              onChange={(e) => setSelectedLevelType(e.target.value)}
+              className="w-full rounded-xl border-2 border-gray-200 py-3 px-4 outline-none focus:border-gray-500 text-base shadow-sm"
+            >
+              <option value="">All Level Types</option>
+              {LEVEL_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {type}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Group Search Bar */}
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">
+              Search Groups
+            </label>
+            <div className="relative">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+              <input
+                type="text"
+                placeholder="Find an approval group..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full rounded-xl border-2 border-gray-200 py-3 pl-12 pr-6 outline-none focus:border-gray-500 text-base shadow-sm placeholder:text-gray-300"
+              />
+            </div>
+          </div>
         </div>
 
         {selectedLevel && (
           <div className="flex flex-wrap gap-2">
             <div className="inline-flex items-center rounded-full bg-blue-50 border border-blue-100 px-3 py-1 text-sm">
-              <span className="text-gray-950 font-normal">{selectedLevel.levelType}</span>
-              <button onClick={() => handleSelectApprovalLevel(selectedLevel.id, selectedLevel)} className="ml-1.5 text-gray-500">
+              <span className="text-gray-950 font-normal">{selectedLevel.approvalLevelType}</span>
+              <button
+                type="button"
+                onClick={() => handleSelectApprovalLevel(selectedLevel.id, selectedLevel)}
+                className="ml-1.5 text-gray-500"
+              >
                 <X size={14} />
               </button>
             </div>
@@ -165,7 +214,7 @@ export default function AddApprovalLevel({
                     <div
                       key={level.id}
                       className={`grid grid-cols-[1fr,180px] items-start px-4 py-3 border-b border-gray-50 transition-colors cursor-pointer group
-                        ${isChecked ? 'bg-blue-50' : 'hover:bg-gray-50'}`}
+                        ${isChecked ? "bg-blue-50" : "hover:bg-gray-50"}`}
                       onClick={() => handleSelectApprovalLevel(level.id, level)}
                     >
                       <div className="flex items-center gap-4">
@@ -176,12 +225,18 @@ export default function AddApprovalLevel({
                           className="h-4 w-4 border-gray-300 text-blue-600 shrink-0 mt-0.5"
                         />
                         <div className="flex items-center gap-3">
-                          <div className={`w-10 h-10 rounded-full shrink-0 flex items-center justify-center border ${isChecked ? 'bg-blue-100 border-blue-200 text-blue-600' : 'bg-gray-100 border-gray-200 text-gray-500'}`}>
+                          <div
+                            className={`w-10 h-10 rounded-full shrink-0 flex items-center justify-center border ${
+                              isChecked
+                                ? "bg-blue-100 border-blue-200 text-blue-600"
+                                : "bg-gray-100 border-gray-200 text-gray-500"
+                            }`}
+                          >
                             <CheckCircle2 size={16} />
                           </div>
                           <div className="flex flex-col min-w-0">
                             <p className="text-sm font-bold truncate leading-tight">
-                              {level.levelType}
+                              {level.approvalLevelType}
                             </p>
                             <p className="text-[12px] text-gray-400 truncate">
                               ID: {level.id}

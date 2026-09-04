@@ -85,3 +85,59 @@ export const getProjectsAction = async (values?: {
     };
   }
 };
+
+
+export const getProjectById = async (values?: {
+  id?: string;
+  filters?: { [key: string]: string | boolean };
+}) => {
+  try {
+    const BASE_URL = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
+    const token = Cookies.get("accessToken");
+
+    const projectId = values?.id;
+
+    if (!projectId) {
+      return {
+        success: false,
+        data: null,
+        error: "Project ID is required",
+      };
+    }
+
+    const queryParams = new URLSearchParams();
+
+    if (values?.filters) {
+      Object.entries(values.filters).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== "") {
+          queryParams.append(key, value.toString());
+        }
+      });
+    }
+
+    const queryString = queryParams.toString();
+    const url = `${BASE_URL}/api/v1/projects/${projectId}${queryString ? `?${queryString}` : ""}`;
+
+    const response = await fetchData<any>(url, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      cache: "no-store",
+    });
+
+    return {
+      success: response?.status || response?.success || false,
+      data: response?.data || null,
+      message: response?.message || "Project fetched successfully",
+    };
+  } catch (error: any) {
+    return {
+      success: false,
+      data: null,
+      error: error?.message || "Failed to fetch project",
+    };
+  }
+};
