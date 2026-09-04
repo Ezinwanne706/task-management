@@ -1,4 +1,4 @@
-import ChangeRequestForm from "@/components/change-request/changeRequestForm";
+import ChangeRequestForm from "@/components/changeRequest/changeRequestForm";
 
 export default function ChangeRequestFormPage() {
   return <ChangeRequestForm />;

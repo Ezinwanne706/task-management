@@ -1,4 +1,4 @@
-import ChangeRequestTable from "@/components/change-request/changeRequestTable";
+import ChangeRequestTable from "@/components/changeRequest/changeRequestTable";
 
 export default function ChangeRequestTablePage() {
   return <ChangeRequestTable />;
