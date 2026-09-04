@@ -11,8 +11,8 @@ export interface LoginPayload {
   password: string;
   twoFactorToken?: string[];
   device: undefined | string;
-  location?: string | null;
-  ipAddress?: string | null;
+  location: string | null;
+  ipAddress: string | null;
 }
 
 export interface LoginResponse {
