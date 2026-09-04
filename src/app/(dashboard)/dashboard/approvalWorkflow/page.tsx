@@ -1,6 +1,6 @@
 "use client";
 
-import ApprovalWorkflowBody from "@/components/Approval-Workflow/ApprovalWorkflowBody";
+import ApprovalWorkflowBody from "@/components/approval-workflow/ApprovalWorkflowBody";
 
 export default function Home() {
   return (

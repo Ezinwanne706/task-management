@@ -1,4 +1,4 @@
-import ProjectApprovalPage from "@/components/approvalPage/ApprovalPage"
+import ProjectApprovalPage from "@/components/approval-page/ApprovalPage"
 export default function ProjectApproval() {
   return <ProjectApprovalPage />;
 }
