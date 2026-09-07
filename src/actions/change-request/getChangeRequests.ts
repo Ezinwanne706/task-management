@@ -1,10 +1,10 @@
-'use client';
+// src/actions/change-request/getChangeRequests.ts
+"use client";
 
-import { fetchData } from '@/utils/fetchData';
-import Cookies from 'js-cookie';
-import { getUsersAction } from '@/actions/users/getAllUsers';
+import { fetchData } from "@/utils/fetchData";
+import Cookies from "js-cookie";
+import { getUsersAction } from "@/actions/users/getAllUsers";
 
-// Types
 export interface ChangeRequestRisk {
   id?: string;
   category: string;
@@ -29,12 +29,12 @@ export interface ChangeRequestItem {
   benefitsOfChange?: string;
   potentialRisk: string;
   impact: string;
-  likelihoodOfRisk: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
-  impactValue: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
-  riskValue: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  likelihoodOfRisk: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+  impactValue: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+  riskValue: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
   mitigation: string;
   approvalLevel?: string;
-  approvalStatus: 'PENDING' | 'APPROVED' | 'DECLINED' | 'DRAFT';
+  approvalStatus: "PENDING" | "APPROVED" | "DECLINED" | "DRAFT";
   approvedBy?: string | null;
   approvedAt?: string | null;
   declinedBy?: string | null;
@@ -80,60 +80,54 @@ export interface GetChangeRequestsParams {
   pageSize?: number;
   projectId?: string;
   approvalLevelId?: string;
-  approvalStatus?: 'PENDING' | 'APPROVED' | 'DECLINED';
-  likelihoodOfRisk?: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
-  impactValue?: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
-  riskValue?: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  approvalStatus?: "PENDING" | "APPROVED" | "DECLINED";
+  likelihoodOfRisk?: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+  impactValue?: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+  riskValue?: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
   search?: string;
   fromDate?: string;
   toDate?: string;
-  sortBy?: 'likelihoodOfRisk' | 'createdAt' | 'approvalStatus' | 'typeofChange';
-  sortOrder?: 'DESC' | 'ASC';
+  sortBy?: "likelihoodOfRisk" | "createdAt" | "approvalStatus" | "typeofChange";
+  sortOrder?: "DESC" | "ASC";
   organizationId?: string;
 }
 
-/** Normalize users list from getUsersAction (many response shapes) */
-function extractUsersArray(usersRes: any): any[] {
-  if (!usersRes) return [];
-
-  const data = usersRes.data;
+function extractUsersArray(usersRes: unknown): unknown[] {
+  if (!usersRes || typeof usersRes !== "object") return [];
+  const res = usersRes as Record<string, unknown>;
+  const data = res.data;
 
   if (Array.isArray(data)) return data;
-  if (Array.isArray(data?.users)) return data.users;
-  if (Array.isArray(data?.items)) return data.items;
-  if (Array.isArray(data?.data)) return data.data;
-  if (Array.isArray(data?.content)) return data.content;
-  if (Array.isArray(usersRes.users)) return usersRes.users;
-  if (Array.isArray(usersRes.items)) return usersRes.items;
-
+  if (data && typeof data === "object") {
+    const d = data as Record<string, unknown>;
+    if (Array.isArray(d.users)) return d.users;
+    if (Array.isArray(d.items)) return d.items;
+    if (Array.isArray(d.data)) return d.data;
+    if (Array.isArray(d.content)) return d.content;
+  }
+  if (Array.isArray(res.users)) return res.users;
+  if (Array.isArray(res.items)) return res.items;
   return [];
 }
 
-function buildDisplayName(user: any): string {
-  const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim();
+function buildDisplayName(user: Record<string, unknown>): string {
+  const fullName = `${user.firstName || ""} ${user.lastName || ""}`.trim();
   return (
     fullName ||
-    user.fullName ||
-    user.name ||
-    user.username ||
-    user.email ||
-    'Unknown User'
+    String(user.fullName || user.name || user.username || user.email || "") ||
+    "Unknown User"
   );
 }
 
-function buildAvatar(user: any, displayName: string): string {
-  const source = user.firstName || user.name || displayName || 'U';
-  return String(source).charAt(0).toUpperCase();
+function buildAvatar(user: Record<string, unknown>, displayName: string): string {
+  const source = String(user.firstName || user.name || displayName || "U");
+  return source.charAt(0).toUpperCase();
 }
 
-/**
- * Load users for org (page 1 + page 2, max 200, pageSize always <= 100)
- */
-async function loadUserMap(organizationId: string): Promise<
-  Record<string, { name: string; avatar: string }>
-> {
+async function loadUserMap(
+  organizationId: string,
+): Promise<Record<string, { name: string; avatar: string }>> {
   const userMap: Record<string, { name: string; avatar: string }> = {};
-
   const pagesToLoad = [1, 2];
 
   for (const page of pagesToLoad) {
@@ -142,165 +136,147 @@ async function loadUserMap(organizationId: string): Promise<
         organizationId,
         pageSize: 100,
         currentPage: page,
-      } as any);
-
-      console.log(`👥 getUsersAction page ${page}:`, {
-        success: usersRes?.success,
-        message: (usersRes as any)?.message,
-        dataType: typeof usersRes?.data,
-        isArray: Array.isArray(usersRes?.data),
-        keys:
-          usersRes?.data && typeof usersRes.data === 'object'
-            ? Object.keys(usersRes.data as object)
-            : [],
-      });
+      } as Parameters<typeof getUsersAction>[0]);
 
       const usersArray = extractUsersArray(usersRes);
-      console.log(`👥 Users extracted page ${page}:`, usersArray.length);
 
-      usersArray.forEach((user: any) => {
+      usersArray.forEach((raw) => {
+        const user = raw as Record<string, unknown>;
         const ids = [user.id, user.userId, user._id].filter(Boolean);
         const displayName = buildDisplayName(user);
         const avatar = buildAvatar(user, displayName);
-
         ids.forEach((id) => {
           userMap[String(id)] = { name: displayName, avatar };
         });
       });
 
-      // Stop if fewer than a full page (no more pages)
       if (usersArray.length < 100) break;
-    } catch (err) {
-      console.warn(`⚠️ getUsersAction page ${page} failed:`, err);
+    } catch {
       break;
     }
   }
 
-  console.log('👥 userMap size:', Object.keys(userMap).length);
   return userMap;
 }
 
+function getReportingBaseUrl(): string | null {
+  const base = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
+  return base ? base.replace(/\/+$/, "") : null;
+}
+
 export async function getChangeRequests(
-  params: GetChangeRequestsParams = {}
+  params: GetChangeRequestsParams = {},
 ): Promise<{ success: boolean; message: string; data?: ChangeRequestResponse }> {
   try {
-    const token = Cookies.get('accessToken');
+    const token = Cookies.get("accessToken");
     const queryParams = new URLSearchParams();
 
-    if (params.currentPage) queryParams.append('currentPage', params.currentPage.toString());
-    if (params.pageSize) queryParams.append('pageSize', params.pageSize.toString());
-    if (params.projectId) queryParams.append('projectId', params.projectId);
-    if (params.approvalLevelId) queryParams.append('approvalLevelId', params.approvalLevelId);
-    if (params.approvalStatus) queryParams.append('approvalStatus', params.approvalStatus);
-    if (params.likelihoodOfRisk) queryParams.append('likelihoodOfRisk', params.likelihoodOfRisk);
-    if (params.impactValue) queryParams.append('impactValue', params.impactValue);
-    if (params.riskValue) queryParams.append('riskValue', params.riskValue);
-    if (params.search) queryParams.append('search', params.search);
-    if (params.fromDate) queryParams.append('fromDate', params.fromDate);
-    if (params.toDate) queryParams.append('toDate', params.toDate);
-    if (params.sortBy) queryParams.append('sortBy', params.sortBy);
-    if (params.sortOrder) queryParams.append('sortOrder', params.sortOrder);
-    if (params.organizationId) queryParams.append('organizationId', params.organizationId);
+    if (params.currentPage) queryParams.append("currentPage", String(params.currentPage));
+    if (params.pageSize) queryParams.append("pageSize", String(params.pageSize));
+    if (params.projectId) queryParams.append("projectId", params.projectId);
+    if (params.approvalLevelId) queryParams.append("approvalLevelId", params.approvalLevelId);
+    if (params.approvalStatus) queryParams.append("approvalStatus", params.approvalStatus);
+    if (params.likelihoodOfRisk) queryParams.append("likelihoodOfRisk", params.likelihoodOfRisk);
+    if (params.impactValue) queryParams.append("impactValue", params.impactValue);
+    if (params.riskValue) queryParams.append("riskValue", params.riskValue);
+    if (params.search) queryParams.append("search", params.search);
+    if (params.fromDate) queryParams.append("fromDate", params.fromDate);
+    if (params.toDate) queryParams.append("toDate", params.toDate);
+    if (params.sortBy) queryParams.append("sortBy", params.sortBy);
+    if (params.sortOrder) queryParams.append("sortOrder", params.sortOrder);
+    if (params.organizationId) queryParams.append("organizationId", params.organizationId);
 
-    const BASE_URL =
-      process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL ||
-      'https://protrack-reporting.staging.redpay.africa';
-
-    const endpoint = `${BASE_URL}/api/v1/change-requests?${queryParams.toString()}`;
-
-    console.log('🌐 Fetching change requests:', endpoint);
-
-    const result = await fetchData<ApiResponse>(endpoint, {
-      method: 'GET',
-      headers: {
-        accept: '*/*',
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      cache: 'no-store',
-    });
-
-    console.log('📡 Response from fetchData:', result);
-
-    if (!result) {
+    const BASE_URL = getReportingBaseUrl();
+    if (!BASE_URL) {
       return {
         success: false,
-        message: 'No response received from server',
+        message: "Reporting API base URL is not configured.",
       };
     }
 
-    const isSuccess = result.status === true || result.statusCode === 200;
+    const endpoint = `${BASE_URL}/api/v1/change-requests?${queryParams.toString()}`;
 
+    const result = await fetchData<ApiResponse>(endpoint, {
+      method: "GET",
+      headers: {
+        accept: "*/*",
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      cache: "no-store",
+    });
+
+    if (!result) {
+      return { success: false, message: "No response received from server" };
+    }
+
+    const isSuccess = result.status === true || result.statusCode === 200;
     if (!isSuccess) {
       return {
         success: false,
-        message: result.message || 'Failed to fetch change requests',
+        message: result.message || "Failed to fetch change requests",
         data: result.data,
       };
     }
 
-    if (result.data?.items && result.data.items.length > 0) {
-      const enrichedItems = await enrichChangeRequests(
+    if (result.data?.items?.length) {
+      result.data.items = await enrichChangeRequests(
         result.data.items,
         token,
-        params.organizationId
+        params.organizationId,
       );
-      result.data.items = enrichedItems;
     }
 
     return {
       success: true,
-      message: result.message || 'Change requests fetched successfully',
+      message: result.message || "Change requests fetched successfully",
       data: result.data,
     };
-  } catch (error: any) {
-    console.error('❌ Error fetching change requests:', error);
-
-    if (error.message === 'Unauthorized') {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "";
+    if (message === "Unauthorized") {
       return {
         success: false,
-        message: 'Your session has expired. Please login again.',
+        message: "Your session has expired. Please login again.",
       };
     }
-
     return {
       success: false,
-      message: error.message || 'Failed to fetch change requests. Please try again.',
+      message: message || "Failed to fetch change requests. Please try again.",
     };
   }
 }
 
 async function enrichChangeRequests(
-  items: any[],
+  items: ChangeRequestItem[],
   token?: string,
-  organizationId?: string
-): Promise<any[]> {
-  if (!items || items.length === 0) return items;
+  organizationId?: string,
+): Promise<ChangeRequestItem[]> {
+  if (!items?.length) return items;
 
-  const BASE_URL =
-    process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL ||
-    'https://protrack-reporting.staging.redpay.africa';
-
-  // ---------- PROJECT NAMES ----------
-  const projectIds = [...new Set(items.map((item) => item.projectId).filter(Boolean))];
+  const BASE_URL = getReportingBaseUrl();
+  const projectIds = [
+    ...new Set(items.map((item) => item.projectId).filter(Boolean)),
+  ];
   let projectMap: Record<string, string> = {};
 
-  try {
-    if (projectIds.length > 0 && token) {
+  if (BASE_URL && projectIds.length > 0 && token) {
+    try {
       const projectResults = await Promise.all(
         projectIds.map(async (projectId) => {
           try {
-            const url = `${BASE_URL}/api/v1/projects/${projectId}`;
-            const response = await fetch(url, {
-              method: 'GET',
-              headers: {
-                accept: '*/*',
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${token}`,
+            const response = await fetch(
+              `${BASE_URL}/api/v1/projects/${projectId}`,
+              {
+                method: "GET",
+                headers: {
+                  accept: "*/*",
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                cache: "no-store",
               },
-              cache: 'no-store',
-            });
-
+            );
             if (response.ok) {
               const data = await response.json();
               return {
@@ -312,40 +288,32 @@ async function enrichChangeRequests(
           } catch {
             return { id: projectId, name: projectId };
           }
-        })
+        }),
       );
 
-      projectMap = projectResults.reduce((acc, curr) => {
-        acc[curr.id] = curr.name;
-        return acc;
-      }, {} as Record<string, string>);
+      projectMap = projectResults.reduce(
+        (acc, curr) => {
+          acc[curr.id] = curr.name;
+          return acc;
+        },
+        {} as Record<string, string>,
+      );
+    } catch {
+      // keep projectMap empty; fall back to ids below
     }
-  } catch (error) {
-    console.warn('⚠️ Failed to fetch project details:', error);
   }
 
-  // ---------- USER NAMES ----------
   let userMap: Record<string, { name: string; avatar: string }> = {};
-  const orgId = organizationId || Cookies.get('organizationId');
-
-  // DEBUG: see real field names from change-request API
-  if (items[0]) {
-    console.log('👤 First change-request item keys:', Object.keys(items[0]));
-    console.log('👤 First change-request item sample:', items[0]);
-  }
-
+  const orgId = organizationId || Cookies.get("organizationId");
   if (orgId) {
     try {
       userMap = await loadUserMap(orgId);
-    } catch (error) {
-      console.warn('⚠️ Failed to load user map:', error);
+    } catch {
+      // enrichment is best-effort
     }
-  } else {
-    console.warn('⚠️ No organizationId — cannot resolve user names');
   }
 
-  /** API may use different field names for the creator */
-  const getCreatorId = (item: any): string => {
+  const getCreatorId = (item: ChangeRequestItem & Record<string, unknown>): string => {
     const raw =
       item.createdBy ??
       item.createdById ??
@@ -355,32 +323,22 @@ async function enrichChangeRequests(
       item.requestedBy ??
       item.modifiedBy ??
       item.ownerId ??
-      '';
-    return raw != null && raw !== '' ? String(raw) : '';
+      "";
+    return raw != null && raw !== "" ? String(raw) : "";
   };
 
-  return items.map((item: any) => {
-    const createdByKey = getCreatorId(item);
+  return items.map((item) => {
+    const createdByKey = getCreatorId(item as ChangeRequestItem & Record<string, unknown>);
     const userInfo = createdByKey ? userMap[createdByKey] : undefined;
-
-    if (createdByKey && !userInfo) {
-      console.warn('⚠️ No user match for creator id:', createdByKey);
-    }
-    if (!createdByKey) {
-      console.warn('⚠️ No creator id field on item:', item.id);
-    }
 
     return {
       ...item,
-      // keep a normalized createdBy for the table mapper
       createdBy: createdByKey || item.createdBy,
-      projectName: projectMap[item.projectId] || item.projectId || 'Unknown Project',
+      projectName:
+        projectMap[item.projectId] || item.projectId || "Unknown Project",
       createdByName:
-        userInfo?.name ||
-        item.createdByName ||
-        createdByKey ||
-        'Unknown User',
-      createdByAvatar: userInfo?.avatar || 'U',
+        userInfo?.name || item.createdByName || createdByKey || "Unknown User",
+      createdByAvatar: userInfo?.avatar || "U",
     };
   });
 }

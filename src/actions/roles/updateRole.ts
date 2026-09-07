@@ -2,27 +2,33 @@
 import Cookies from "js-cookie";
 
 export interface UpdateRolePayload {
-	roleId: string;
-	name: string;
+  roleId: string;
+  name: string;
 }
 
 export const updateRole = async (payload: UpdateRolePayload) => {
   const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
-  const orgId = Cookies.get("organizationId") || 'O-8MK40T3K62';
-  const orgName = "REDPAY";
+  if (!BASE_URL) {
+    throw new Error("Authentication API base URL is not configured");
+  }
+
+  const orgId = Cookies.get("organizationId");
   const token = Cookies.get("accessToken");
 
-  const endpoint = `${BASE_URL}/api/v1/UserManagement/role/update-role`;
+  if (!token) {
+    throw new Error("No access token found");
+  }
+  if (!orgId) {
+    throw new Error("Organization ID not found. Please log in again.");
+  }
+
+  const endpoint = `${BASE_URL.replace(/\/+$/, "")}/api/v1/UserManagement/role/update-role`;
 
   const requestBody = {
-    orgId: orgId,
-    orgName: orgName,
+    orgId,
     roleId: payload.roleId,
     name: payload.name.toUpperCase(),
   };
-
-  console.log('📍 Updating role:', endpoint);
-  console.log('📦 Request body:', requestBody);
 
   const response = await fetch(endpoint, {
     method: "PUT",
@@ -33,20 +39,16 @@ export const updateRole = async (payload: UpdateRolePayload) => {
     body: JSON.stringify(requestBody),
   });
 
-  console.log('📡 Response status:', response.status);
-
-  // Always try to parse JSON response
-  let data = null;
+  let data: { message?: string; data?: unknown } | null = null;
   const contentType = response.headers.get("content-type");
-  
-  if (contentType && contentType.includes("application/json")) {
+
+  if (contentType?.includes("application/json")) {
     const text = await response.text();
-    console.log('📡 Response text:', text);
     if (text) {
       try {
         data = JSON.parse(text);
-      } catch (e) {
-        console.log('Failed to parse JSON');
+      } catch {
+        data = null;
       }
     }
   }
@@ -55,11 +57,10 @@ export const updateRole = async (payload: UpdateRolePayload) => {
     throw new Error(data?.message || `HTTP error! status: ${response.status}`);
   }
 
-  // Return a consistent response structure that UI expects
   return {
     status: true,
     statusCode: response.status,
-    message: data?.message || 'Role updated successfully',
+    message: data?.message || "Role updated successfully",
     data: data?.data || null,
   };
 };

@@ -1,8 +1,8 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-'use client';
+// e.g. src/hooks/useInviteTeamLead.ts
+"use client";
 
-import { useState } from 'react';
-import { inviteUser } from '@/actions/invite/inviteUser';
+import { useState } from "react";
+import { inviteUser } from "@/actions/invite/inviteUser";
 
 interface InviteLeadParams {
   firstName: string;
@@ -21,20 +21,20 @@ export const useInviteTeamLead = () => {
   const inviteLead = async (params: InviteLeadParams) => {
     setLoading(true);
     setError(null);
-    
-    console.log('📤 inviteLead called with:', params);
 
     try {
       const result = await inviteUser(params);
-      console.log('📥 inviteLead result:', result);
-      
+
       if (result?.status === true) {
         return { success: true, data: result };
       }
-      return { success: false, error: result?.message || 'Failed to send invitation' };
-    } catch (err: any) {
-      const errorMessage = err.message || 'Failed to send invitation';
-      console.error('❌ inviteLead error:', err);
+      return {
+        success: false,
+        error: result?.message || "Failed to send invitation",
+      };
+    } catch (err: unknown) {
+      const errorMessage =
+        err instanceof Error ? err.message : "Failed to send invitation";
       setError(errorMessage);
       return { success: false, error: errorMessage };
     } finally {

@@ -1,35 +1,32 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 // utils/reportingApi.ts
+"use server";
 
-'use server';
-
-const BASE_URL = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
-
-export async function fetchReportingApi<T = any>(
+export async function fetchReportingApi<T = unknown>(
   endpoint: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
 ): Promise<T | null> {
   try {
-    const url = `${BASE_URL}${endpoint}`;
-    console.log(`📡 Reporting API Request: ${options.method || 'GET'} ${url}`);
+    const BASE_URL = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
+    if (!BASE_URL) {
+      return null;
+    }
+
+    const url = `${BASE_URL.replace(/\/+$/, "")}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
 
     const response = await fetch(url, {
       ...options,
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
         ...options.headers,
       },
     });
 
     if (!response.ok) {
-      console.error(`Reporting API error: ${response.status}`);
       return null;
     }
 
-    const data = await response.json();
-    return data as T;
-  } catch (error: any) {
-    console.error('Reporting API fetch error:', error.message);
+    return (await response.json()) as T;
+  } catch {
     return null;
   }
 }
