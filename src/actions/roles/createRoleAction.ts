@@ -1,103 +1,101 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-/* eslint-disable @typescript-eslint/no-explicit-any */
 // src/actions/roles/createRoleAction.ts
+"use server";
 
-'use server';
-
-import { fetchData } from '@/utils/fetchData';
-import { cookies } from 'next/headers';
+import { fetchData } from "@/utils/fetchData";
+import { cookies } from "next/headers";
 
 export interface CreateRolePayload {
-	name: string;
-	permissions: string[];
+  name: string;
+  permissions: string[];
 }
 
 export interface CreateRoleResponse {
-	success: boolean;
-	status: boolean;
-	message: string;
-	data: {
-		id: string;
-		name: string;
-		organizationId: string;
-	};
+  success: boolean;
+  status: boolean;
+  message: string;
+  data: {
+    id: string;
+    name: string;
+    organizationId: string;
+  } | null;
 }
 
-export async function createRoleAction(payload: CreateRolePayload): Promise<CreateRoleResponse> {
-	try {
-		const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
-		
-		if (!BASE_URL) {
-			throw new Error('Authentication API base URL not configured');
-		}
+export async function createRoleAction(
+  payload: CreateRolePayload,
+): Promise<CreateRoleResponse> {
+  try {
+    const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
+    if (!BASE_URL) {
+      throw new Error("Authentication API base URL is not configured");
+    }
 
-		const cookieStore = await cookies();
-		const token = cookieStore.get('accessToken')?.value;
-		
-		// Get orgId from cookie, don't hardcode
-		let orgId = cookieStore.get('organizationId')?.value;
-		
-		// Only use fallback if absolutely necessary
-		if (!orgId) {
-			console.warn('No organization ID found in cookie');
-			orgId = '';
-		}
+    const cookieStore = await cookies();
+    const orgId = cookieStore.get("organizationId")?.value;
 
-		const permissionsArray = payload.permissions.map(perm => ({ permissionName: perm }));
+    if (!orgId) {
+      return {
+        success: false,
+        status: false,
+        message: "Organization ID not found. Please log in again.",
+        data: null,
+      };
+    }
 
-		const requestBody = {
-			orgId,
-			name: payload.name,
-			permissions: permissionsArray,
-		};
+    const requestBody = {
+      orgId,
+      name: payload.name,
+      permissions: payload.permissions.map((perm) => ({
+        permissionName: perm,
+      })),
+    };
 
-		const endpoint = `${BASE_URL}/api/v1/UserManagement/role/create-role`;
-		console.log('📍 Creating role:', endpoint);
+    const endpoint = `${BASE_URL.replace(/\/+$/, "")}/api/v1/UserManagement/role/create-role`;
 
-		const response = await fetchData<{
-			status: boolean;
-			message: string;
-			data: {
-				id: string;
-				name: string;
-				organizationId: string;
-			};
-		}>(endpoint, {
-			method: 'POST',
-			body: JSON.stringify(requestBody),
-		});
+    const response = await fetchData<{
+      status: boolean;
+      message: string;
+      data: {
+        id: string;
+        name: string;
+        organizationId: string;
+      };
+    }>(endpoint, {
+      method: "POST",
+      body: JSON.stringify(requestBody),
+    });
 
-		if (!response) {
-			return {
-				success: false,
-				status: false,
-				message: 'No response from server',
-				data: null as any,
-			};
-		}
+    if (!response) {
+      return {
+        success: false,
+        status: false,
+        message: "No response from server",
+        data: null,
+      };
+    }
 
-		if (!response.status) {
-			return {
-				success: false,
-				status: false,
-				message: response.message || 'Failed to create role',
-				data: null as any,
-			};
-		}
+    if (!response.status) {
+      return {
+        success: false,
+        status: false,
+        message: response.message || "Failed to create role",
+        data: null,
+      };
+    }
 
-		return {
-			success: true,
-			status: true,
-			message: response.message || 'Role created successfully',
-			data: response.data,
-		};
-	} catch (error: any) {
-		console.error('Create role error:', error);
-		return {
-			success: false,
-			status: false,
-			message: error.message || 'Failed to create role',
-			data: null as any,
-		};
-	}
+    return {
+      success: true,
+      status: true,
+      message: response.message || "Role created successfully",
+      data: response.data,
+    };
+  } catch (error: unknown) {
+    const message =
+      error instanceof Error ? error.message : "Failed to create role";
+    return {
+      success: false,
+      status: false,
+      message,
+      data: null,
+    };
+  }
 }

@@ -1,126 +1,118 @@
-/* eslint-disable prefer-const */
-/* eslint-disable @typescript-eslint/no-explicit-any */
+// e.g. src/actions/.../inviteUser.ts
+"use server";
 
-'use server';
-
-import { cookies } from 'next/headers';
+import { cookies } from "next/headers";
 
 export interface InviteUserResponse {
   statusCode: number;
   status: boolean;
   message: string;
-  data: any;
+  data: unknown;
+}
+
+export interface InviteUserPayload {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phoneNumber: string;
+  userType: string;
+  departmentId: string;
+  roleId: string;
 }
 
 function formatPhoneNumber(phone: string): string {
-  let cleaned = phone.replace(/\D/g, '');
-  if (cleaned.startsWith('0') && cleaned.length === 10) {
-    return '+234' + cleaned.slice(1);
+  const cleaned = phone.replace(/\D/g, "");
+  if (cleaned.startsWith("0") && cleaned.length === 10) {
+    return "+234" + cleaned.slice(1);
   }
-  if (cleaned.startsWith('234') && cleaned.length === 12) {
-    return '+' + cleaned;
+  if (cleaned.startsWith("234") && cleaned.length === 12) {
+    return "+" + cleaned;
   }
-  if (phone.startsWith('+') && phone.length >= 10) {
-    return phone.replace(/\s/g, '');
+  if (phone.startsWith("+") && phone.length >= 10) {
+    return phone.replace(/\s/g, "");
   }
-  if (cleaned.length === 10 && !cleaned.startsWith('0')) {
-    return '+234' + cleaned;
+  if (cleaned.length === 10 && !cleaned.startsWith("0")) {
+    return "+234" + cleaned;
   }
-  if (!phone.startsWith('+')) {
-    return '+' + cleaned;
+  if (!phone.startsWith("+")) {
+    return "+" + cleaned;
   }
-  return phone.replace(/\s/g, '');
+  return phone.replace(/\s/g, "");
 }
 
-export const inviteUser = async (payload: any): Promise<InviteUserResponse> => {
+export const inviteUser = async (
+  payload: InviteUserPayload,
+): Promise<InviteUserResponse> => {
   try {
-    console.log('========== INVITE USER DEBUG START ==========');
-    console.log('📌 Received payload:', JSON.stringify(payload, null, 2));
-
     const cookieStore = await cookies();
-    const token = cookieStore.get('accessToken')?.value;
-
-    console.log('🔑 Token found:', !!token);
+    const token = cookieStore.get("accessToken")?.value;
 
     if (!token) {
-      throw new Error('No access token found. Please log in again.');
+      throw new Error("No access token found. Please log in again.");
     }
 
-    const formattedPhone = formatPhoneNumber(payload.phoneNumber);
-    console.log('📞 Formatted phone:', formattedPhone);
-
-    // VALIDATE AND NORMALIZE USERTYPE
-    const validUserTypes = ['MANAGEMENTSTAFF', 'TEAMLEAD'];
-    let userType = payload.userType?.toUpperCase().trim();
+    const validUserTypes = ["MANAGEMENTSTAFF", "TEAMLEAD"];
+    const userType = payload.userType?.toUpperCase().trim();
 
     if (!userType) {
-      throw new Error('User type is required. Must be either MANAGEMENTSTAFF or TEAMLEAD');
+      throw new Error(
+        "User type is required. Must be either MANAGEMENTSTAFF or TEAMLEAD",
+      );
     }
-
     if (!validUserTypes.includes(userType)) {
-      throw new Error(`Invalid user type: "${userType}". Allowed values: MANAGEMENTSTAFF, TEAMLEAD`);
+      throw new Error(
+        `Invalid user type: "${userType}". Allowed values: MANAGEMENTSTAFF, TEAMLEAD`,
+      );
     }
-
-    // Validate required fields
     if (!payload.departmentId) {
-      throw new Error('Department ID is required');
+      throw new Error("Department ID is required");
     }
     if (!payload.roleId) {
-      throw new Error('Role ID is required');
+      throw new Error("Role ID is required");
+    }
+
+    const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
+    if (!BASE_URL) {
+      throw new Error("Authentication API base URL is not configured");
     }
 
     const fullPayload = {
       firstName: payload.firstName.toUpperCase(),
       lastName: payload.lastName.toUpperCase(),
       email: payload.email.toLowerCase(),
-      phoneNumber: formattedPhone,
-      userType: userType,
+      phoneNumber: formatPhoneNumber(payload.phoneNumber),
+      userType,
       departmentId: payload.departmentId,
       roleId: payload.roleId,
     };
 
-    console.log('📦 Final payload:', JSON.stringify(fullPayload, null, 2));
-
-    const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
-
-    if (!BASE_URL) {
-      throw new Error('BASE_URL is not configured');
-    }
-
-    const endpoint = `${BASE_URL}/api/v1/Authentication/invitation/invite-user`;
-    console.log('📍 Endpoint:', endpoint);
+    const endpoint = `${BASE_URL.replace(/\/+$/, "")}/api/v1/Authentication/invitation/invite-user`;
 
     const response = await fetch(endpoint, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`,
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify(fullPayload),
     });
 
     const responseText = await response.text();
-    console.log('📡 Response status:', response.status);
-    console.log('📡 Raw response:', responseText);
-
-    let data;
+    let data: InviteUserResponse;
     try {
       data = JSON.parse(responseText);
-    } catch (e) {
-      console.error('Failed to parse JSON:', e);
+    } catch {
       throw new Error(`Invalid response: ${responseText}`);
     }
 
     if (data.status === true) {
-      console.log('✅ Invite successful!');
-      console.log('========== INVITE USER DEBUG END ==========');
       return data;
     }
 
-    throw new Error(data.message || 'Failed to invite user');
-  } catch (error: any) {
-    console.error('❌ Invite error:', error);
-    console.log('========== INVITE USER DEBUG END ==========');
-    throw error;
+    throw new Error(data.message || "Failed to invite user");
+  } catch (error: unknown) {
+    throw error instanceof Error
+      ? error
+      : new Error("Failed to invite user");
   }
 };

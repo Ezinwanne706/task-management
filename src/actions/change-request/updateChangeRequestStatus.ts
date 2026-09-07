@@ -1,95 +1,84 @@
 // src/actions/change-request/deleteChangeRequest.ts
-'use client';
+"use client";
 
-import { fetchData } from '@/utils/fetchData';
-import Cookies from 'js-cookie';
+import { fetchData } from "@/utils/fetchData";
+import Cookies from "js-cookie";
 
 interface ApiResponse {
   statusCode: number;
   status: boolean;
   message: string;
-  data?: any;
+  data?: unknown;
 }
 
-/**
- * Client-side function to delete a change request
- * DELETE /api/v1/change-requests/:id
- * Uses MIDDLEWARE service
- */
 export async function deleteChangeRequest(
-  id: string
-): Promise<{ success: boolean; message: string; data?: any }> {
+  id: string,
+): Promise<{ success: boolean; message: string; data?: unknown }> {
   try {
     if (!id) {
+      return { success: false, message: "Change request ID is required" };
+    }
+
+    const BASE_URL = process.env.NEXT_PUBLIC_TASK_MIDDLEWARE_API_URL;
+    if (!BASE_URL) {
       return {
         success: false,
-        message: 'Change request ID is required',
+        message: "Middleware API URL is not configured. Please contact support.",
       };
     }
 
-    const token = Cookies.get('accessToken');
-    const BASE_URL = process.env.NEXT_PUBLIC_TASK_MIDDLEWARE_API_URL || 
-                      'https://tasktracker-middleware-service.staging.redpay.africa';
-
-    const endpoint = `${BASE_URL}/api/v1/change-requests/${id}`;
-
-    // console.log('📤 Deleting change request:', endpoint);
+    const token = Cookies.get("accessToken");
+    const endpoint = `${BASE_URL.replace(/\/+$/, "")}/api/v1/change-requests/${id}`;
 
     const result = await fetchData<ApiResponse>(endpoint, {
-      method: 'DELETE',
+      method: "DELETE",
       headers: {
-        'accept': '*/*',
-        'Content-Type': 'application/json',
+        accept: "*/*",
+        "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
     });
 
-    // console.log('📡 Response from fetchData:', result);
-
     if (!result) {
-      return {
-        success: false,
-        message: 'No response received from server',
-      };
+      return { success: false, message: "No response received from server" };
     }
 
-    const isSuccess = result.status === true || 
-                      result.statusCode === 200 || 
-                      result.statusCode === 204;
+    const isSuccess =
+      result.status === true ||
+      result.statusCode === 200 ||
+      result.statusCode === 204;
 
     if (!isSuccess) {
       if (result.statusCode === 404) {
         return {
           success: false,
-          message: 'Change request not found',
+          message: "Change request not found",
           data: result.data,
         };
       }
       return {
         success: false,
-        message: result.message || 'Failed to delete change request',
+        message: result.message || "Failed to delete change request",
         data: result.data,
       };
     }
-    
+
     return {
       success: true,
-      message: result.message || 'Change request deleted successfully',
+      message: result.message || "Change request deleted successfully",
       data: result.data,
     };
-  } catch (error: any) {
-    console.error('❌ Error deleting change request:', error);
-    
-    if (error.message === 'Unauthorized') {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "";
+    if (message === "Unauthorized") {
       return {
         success: false,
-        message: 'Your session has expired. Please login again.',
+        message: "Your session has expired. Please login again.",
       };
     }
-    
     return {
       success: false,
-      message: error.message || 'Failed to delete change request. Please try again.',
+      message: message || "Failed to delete change request. Please try again.",
     };
   }
 }

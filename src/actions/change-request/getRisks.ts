@@ -1,8 +1,8 @@
 // src/actions/change-request/getRisks.ts
-'use client';
+"use client";
 
-import { fetchData } from '@/utils/fetchData';
-import Cookies from 'js-cookie';
+import { fetchData } from "@/utils/fetchData";
+import Cookies from "js-cookie";
 
 export interface RiskItem {
   id: string;
@@ -46,72 +46,74 @@ export interface GetRisksParams {
   currentPage?: number;
   pageSize?: number;
   sortBy?: string;
-  sortOrder?: 'DESC' | 'ASC';
+  sortOrder?: "DESC" | "ASC";
 }
 
-/**
- * Get all risks with pagination
- * GET /api/v1/risks
- * Uses REPORTING service
- */
+function getReportingBaseUrl(): string | null {
+  const base = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
+  return base ? base.replace(/\/+$/, "") : null;
+}
+
+function authHeaders(token?: string): HeadersInit {
+  return {
+    accept: "*/*",
+    "Content-Type": "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
+
 export async function getRisks(
-  params: GetRisksParams = {}
+  params: GetRisksParams = {},
 ): Promise<{ success: boolean; message: string; data?: RisksResponse }> {
   try {
-    const token = Cookies.get('accessToken');
+    const BASE_URL = getReportingBaseUrl();
+    if (!BASE_URL) {
+      return {
+        success: false,
+        message: "Reporting API base URL is not configured.",
+      };
+    }
+
+    const token = Cookies.get("accessToken");
     const queryParams = new URLSearchParams();
-
-    if (params.currentPage) queryParams.append('currentPage', params.currentPage.toString());
-    if (params.pageSize) queryParams.append('pageSize', params.pageSize.toString());
-    if (params.sortBy) queryParams.append('sortBy', params.sortBy);
-    if (params.sortOrder) queryParams.append('sortOrder', params.sortOrder);
-
-    const BASE_URL = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL || 
-                      'https://protrack-reporting.staging.redpay.africa';
+    if (params.currentPage) queryParams.append("currentPage", String(params.currentPage));
+    if (params.pageSize) queryParams.append("pageSize", String(params.pageSize));
+    if (params.sortBy) queryParams.append("sortBy", params.sortBy);
+    if (params.sortOrder) queryParams.append("sortOrder", params.sortOrder);
 
     const endpoint = `${BASE_URL}/api/v1/risks?${queryParams.toString()}`;
 
-    console.log('🌐 Fetching risks:', endpoint);
-
     const result = await fetchData<RisksListResponse>(endpoint, {
-      method: 'GET',
-      headers: {
-        'accept': '*/*',
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      cache: 'no-store',
+      method: "GET",
+      headers: authHeaders(token),
+      cache: "no-store",
     });
 
-    console.log('📡 Response from fetchData:', result);
-
     if (!result) {
-      return {
-        success: false,
-        message: 'No response received from server',
-      };
+      return { success: false, message: "No response received from server" };
     }
 
-    const isSuccess = result.status === true || 
-                      result.statusCode === 200;
-
+    const isSuccess = result.status === true || result.statusCode === 200;
     if (!isSuccess) {
       return {
         success: false,
-        message: result.message || 'Failed to fetch risks',
+        message: result.message || "Failed to fetch risks",
       };
     }
 
-    // Handle response data - it could be an array or an object with items
     let data: RisksResponse;
     if (Array.isArray(result.data)) {
       data = {
         items: result.data,
-        stats: { total: result.data.length, byChangeRequest: {}, byCategory: {} },
+        stats: {
+          total: result.data.length,
+          byChangeRequest: {},
+          byCategory: {},
+        },
         total: result.data.length,
         totalPages: 1,
         currentPage: 1,
-        pageSize: result.data.length
+        pageSize: result.data.length,
       };
     } else {
       data = result.data as RisksResponse;
@@ -119,149 +121,121 @@ export async function getRisks(
 
     return {
       success: true,
-      message: result.message || 'Risks fetched successfully',
+      message: result.message || "Risks fetched successfully",
       data,
     };
-  } catch (error: any) {
-    console.error('❌ Error fetching risks:', error);
-
-    if (error.message === 'Unauthorized') {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "";
+    if (message === "Unauthorized") {
       return {
         success: false,
-        message: 'Your session has expired. Please login again.',
+        message: "Your session has expired. Please login again.",
       };
     }
-
     return {
       success: false,
-      message: error.message || 'Failed to fetch risks. Please try again.',
+      message: message || "Failed to fetch risks. Please try again.",
     };
   }
 }
 
-/**
- * Get a single risk by ID
- * GET /api/v1/risks/:id
- */
 export async function getRiskById(
-  id: string
+  id: string,
 ): Promise<{ success: boolean; message: string; data?: RiskItem }> {
   try {
     if (!id) {
+      return { success: false, message: "Risk ID is required" };
+    }
+
+    const BASE_URL = getReportingBaseUrl();
+    if (!BASE_URL) {
       return {
         success: false,
-        message: 'Risk ID is required',
+        message: "Reporting API base URL is not configured.",
       };
     }
 
-    const token = Cookies.get('accessToken');
-    const BASE_URL = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL || 
-                      'https://protrack-reporting.staging.redpay.africa';
-
-    const endpoint = `${BASE_URL}/api/v1/risks/${id}`;
-
-    console.log('📤 Fetching risk by ID:', endpoint);
-
-    const result = await fetchData<SingleRiskResponse>(endpoint, {
-      method: 'GET',
-      headers: {
-        'accept': 'application/json',
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    const token = Cookies.get("accessToken");
+    const result = await fetchData<SingleRiskResponse>(
+      `${BASE_URL}/api/v1/risks/${id}`,
+      {
+        method: "GET",
+        headers: {
+          accept: "application/json",
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        cache: "no-store",
       },
-      cache: 'no-store',
-    });
-
-    console.log('📡 Response from fetchData:', result);
+    );
 
     if (!result) {
-      return {
-        success: false,
-        message: 'No response received from server',
-      };
+      return { success: false, message: "No response received from server" };
     }
 
-    const isSuccess = result.status === true || 
-                      result.statusCode === 200;
-
+    const isSuccess = result.status === true || result.statusCode === 200;
     if (!isSuccess) {
       return {
         success: false,
-        message: result.message || 'Failed to fetch risk',
+        message: result.message || "Failed to fetch risk",
       };
     }
 
     return {
       success: true,
-      message: result.message || 'Risk fetched successfully',
+      message: result.message || "Risk fetched successfully",
       data: result.data,
     };
-  } catch (error: any) {
-    console.error('❌ Error fetching risk:', error);
-
-    if (error.message === 'Unauthorized') {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "";
+    if (message === "Unauthorized") {
       return {
         success: false,
-        message: 'Your session has expired. Please login again.',
+        message: "Your session has expired. Please login again.",
       };
     }
-
     return {
       success: false,
-      message: error.message || 'Failed to fetch risk. Please try again.',
+      message: message || "Failed to fetch risk. Please try again.",
     };
   }
 }
 
-/**
- * Get risks by change request ID
- * GET /api/v1/risks/change-request/:changeRequestId
- */
 export async function getRisksByChangeRequest(
-  changeRequestId: string
+  changeRequestId: string,
 ): Promise<{ success: boolean; message: string; data?: RiskItem[] }> {
   try {
     if (!changeRequestId) {
+      return { success: false, message: "Change request ID is required" };
+    }
+
+    const BASE_URL = getReportingBaseUrl();
+    if (!BASE_URL) {
       return {
         success: false,
-        message: 'Change request ID is required',
+        message: "Reporting API base URL is not configured.",
       };
     }
 
-    const token = Cookies.get('accessToken');
-    const BASE_URL = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL || 
-                      'https://protrack-reporting.staging.redpay.africa';
-
-    const endpoint = `${BASE_URL}/api/v1/risks/change-request/${changeRequestId}`;
-
-    console.log('📤 Fetching risks by change request:', endpoint);
-
-    const result = await fetchData<RisksListResponse>(endpoint, {
-      method: 'GET',
-      headers: {
-        'accept': '*/*',
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    const token = Cookies.get("accessToken");
+    const result = await fetchData<RisksListResponse>(
+      `${BASE_URL}/api/v1/risks/change-request/${changeRequestId}`,
+      {
+        method: "GET",
+        headers: authHeaders(token),
+        cache: "no-store",
       },
-      cache: 'no-store',
-    });
-
-    console.log('📡 Response from fetchData:', result);
+    );
 
     if (!result) {
-      return {
-        success: false,
-        message: 'No response received from server',
-      };
+      return { success: false, message: "No response received from server" };
     }
 
-    const isSuccess = result.status === true || 
-                      result.statusCode === 200;
-
+    const isSuccess = result.status === true || result.statusCode === 200;
     if (!isSuccess) {
       return {
         success: false,
-        message: result.message || 'Failed to fetch risks',
+        message: result.message || "Failed to fetch risks",
       };
     }
 
@@ -269,75 +243,59 @@ export async function getRisksByChangeRequest(
 
     return {
       success: true,
-      message: result.message || 'Risks fetched successfully',
+      message: result.message || "Risks fetched successfully",
       data,
     };
-  } catch (error: any) {
-    console.error('❌ Error fetching risks:', error);
-
-    if (error.message === 'Unauthorized') {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "";
+    if (message === "Unauthorized") {
       return {
         success: false,
-        message: 'Your session has expired. Please login again.',
+        message: "Your session has expired. Please login again.",
       };
     }
-
     return {
       success: false,
-      message: error.message || 'Failed to fetch risks. Please try again.',
+      message: message || "Failed to fetch risks. Please try again.",
     };
   }
 }
 
-/**
- * Get risks by category
- * GET /api/v1/risks/category/:category
- */
 export async function getRisksByCategory(
-  category: string
+  category: string,
 ): Promise<{ success: boolean; message: string; data?: RiskItem[] }> {
   try {
     if (!category) {
+      return { success: false, message: "Category is required" };
+    }
+
+    const BASE_URL = getReportingBaseUrl();
+    if (!BASE_URL) {
       return {
         success: false,
-        message: 'Category is required',
+        message: "Reporting API base URL is not configured.",
       };
     }
 
-    const token = Cookies.get('accessToken');
-    const BASE_URL = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL || 
-                      'https://protrack-reporting.staging.redpay.africa';
-
-    const endpoint = `${BASE_URL}/api/v1/risks/category/${category}`;
-
-    console.log('📤 Fetching risks by category:', endpoint);
-
-    const result = await fetchData<RisksListResponse>(endpoint, {
-      method: 'GET',
-      headers: {
-        'accept': '*/*',
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    const token = Cookies.get("accessToken");
+    const result = await fetchData<RisksListResponse>(
+      `${BASE_URL}/api/v1/risks/category/${encodeURIComponent(category)}`,
+      {
+        method: "GET",
+        headers: authHeaders(token),
+        cache: "no-store",
       },
-      cache: 'no-store',
-    });
-
-    console.log('📡 Response from fetchData:', result);
+    );
 
     if (!result) {
-      return {
-        success: false,
-        message: 'No response received from server',
-      };
+      return { success: false, message: "No response received from server" };
     }
 
-    const isSuccess = result.status === true || 
-                      result.statusCode === 200;
-
+    const isSuccess = result.status === true || result.statusCode === 200;
     if (!isSuccess) {
       return {
         success: false,
-        message: result.message || 'Failed to fetch risks',
+        message: result.message || "Failed to fetch risks",
       };
     }
 
@@ -345,22 +303,20 @@ export async function getRisksByCategory(
 
     return {
       success: true,
-      message: result.message || 'Risks fetched successfully',
+      message: result.message || "Risks fetched successfully",
       data,
     };
-  } catch (error: any) {
-    console.error('❌ Error fetching risks:', error);
-
-    if (error.message === 'Unauthorized') {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "";
+    if (message === "Unauthorized") {
       return {
         success: false,
-        message: 'Your session has expired. Please login again.',
+        message: "Your session has expired. Please login again.",
       };
     }
-
     return {
       success: false,
-      message: error.message || 'Failed to fetch risks. Please try again.',
+      message: message || "Failed to fetch risks. Please try again.",
     };
   }
 }

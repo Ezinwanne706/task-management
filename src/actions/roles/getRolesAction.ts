@@ -1,5 +1,5 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import { fetchData } from '@/utils/fetchData';
+// e.g. src/actions/roles/getRolesAction.ts
+import { fetchData } from "@/utils/fetchData";
 import Cookies from "js-cookie";
 
 export const getRolesAction = async (values: {
@@ -10,35 +10,41 @@ export const getRolesAction = async (values: {
 }) => {
   try {
     const { currentPage, pageSize, search, organizationId } = values;
-    // Roles come from REPORTING API
     const BASE_URL = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
     const token = Cookies.get("accessToken");
 
     if (!token) {
-      console.error("No token found");
       return {
         success: false,
         data: [],
         total: 0,
-        error: "No authentication token found"
+        error: "No authentication token found",
+      };
+    }
+
+    if (!BASE_URL) {
+      return {
+        success: false,
+        data: [],
+        total: 0,
+        error: "Reporting API base URL is not configured",
       };
     }
 
     const queryParams = new URLSearchParams({
       currentPage: String(currentPage || 1),
       pageSize: String(pageSize || 100),
-      search: search || "",
     });
 
-    if (organizationId) {
-      queryParams.append("organizationId", organizationId);
-    }
+    if (search) queryParams.append("search", search);
+    if (organizationId) queryParams.append("organizationId", organizationId);
 
-    const query = queryParams.toString();
-    const endpoint = `${BASE_URL}/api/v1/roles${query ? `?${query}` : ''}`;
-    console.log("📍 Fetching roles from:", endpoint);
+    const endpoint = `${BASE_URL.replace(/\/+$/, "")}/api/v1/roles?${queryParams.toString()}`;
 
-    const response = await fetchData<any>(endpoint, {
+    const response = await fetchData<{
+      message?: string;
+      data?: { roles?: unknown[]; total?: number } | unknown[];
+    }>(endpoint, {
       method: "GET",
       headers: {
         "Content-Type": "application/json",
@@ -46,15 +52,16 @@ export const getRolesAction = async (values: {
       },
     });
 
-    console.log("📡 Roles API response:", response);
-
-    let rolesArray = [];
+    let rolesArray: unknown[] = [];
     let totalCount = 0;
 
-    if (response?.data?.roles && Array.isArray(response.data.roles)) {
-      rolesArray = response.data.roles;
-      totalCount = response.data.total || rolesArray.length;
-    } else if (response?.data && Array.isArray(response.data)) {
+    if (response?.data && typeof response.data === "object" && !Array.isArray(response.data)) {
+      const d = response.data as { roles?: unknown[]; total?: number };
+      if (Array.isArray(d.roles)) {
+        rolesArray = d.roles;
+        totalCount = d.total || rolesArray.length;
+      }
+    } else if (Array.isArray(response?.data)) {
       rolesArray = response.data;
       totalCount = rolesArray.length;
     } else if (Array.isArray(response)) {
@@ -62,23 +69,20 @@ export const getRolesAction = async (values: {
       totalCount = rolesArray.length;
     }
 
-    console.log(`✅ Fetched ${rolesArray.length} roles`);
-    console.log("Roles:", rolesArray.map((r: any) => ({ id: r.id, name: r.name })));
-
     return {
       success: true,
       data: rolesArray,
       total: totalCount,
-      message: response?.message || "Fetched successfully"
+      message: response?.message || "Fetched successfully",
     };
-
-  } catch (error: any) {
-    console.error("GET ROLES ERROR:", error);
+  } catch (error: unknown) {
+    const message =
+      error instanceof Error ? error.message : "Failed to fetch roles";
     return {
       success: false,
       data: [],
       total: 0,
-      error: error.message || "Failed to fetch roles"
+      error: message,
     };
   }
 };
