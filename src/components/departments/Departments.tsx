@@ -34,7 +34,12 @@ interface FormState {
   currentLeadName: string | null;
 }
 
-function DeleteDepartmentModal({ isOpen, onClose, onConfirm, isLoading }: any) {
+function DeleteDepartmentModal({ isOpen, onClose, onConfirm, isLoading }: {
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  isLoading: boolean;
+}) {
   if (!isOpen) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
@@ -68,7 +73,6 @@ const DepartmentPage = () => {
   const [totalItems, setTotalItems] = useState(0);
   const pageSize = 10;
 
-  // Form state
   const [formState, setFormState] = useState<FormState>({
     editingId: null,
     departmentName: '',
@@ -132,7 +136,7 @@ const DepartmentPage = () => {
         setDepartments(normalized);
         setView('table');
       }
-    } catch (err) {
+    } catch {
       showToast("Sync failed", "error");
     } finally {
       setIsLoading(false);
@@ -264,7 +268,9 @@ const DepartmentPage = () => {
     },
     {
       key: 'actions',
-      header: '',
+      header: 'ACTIONS',
+      headerClassName: 'text-right',
+      cellClassName: 'text-right',
       render: (_value, dept) => (
         <div className="relative flex justify-end">
           <button
@@ -308,7 +314,6 @@ const DepartmentPage = () => {
 
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
 
-  // Responsive toolbar
   const toolbar = (
     <div className="flex flex-col gap-3 sm:gap-4 lg:gap-6 sm:flex-row sm:items-center">
       <div className="relative flex-1 min-w-0">
@@ -333,7 +338,6 @@ const DepartmentPage = () => {
     </div>
   );
 
-  // Form View
   if (view === 'form') {
     return (
       <DepartmentForm
@@ -348,7 +352,6 @@ const DepartmentPage = () => {
     );
   }
 
-  // Loading State
   if (isLoading) {
     return (
       <div className="w-full min-h-screen bg-gray-50 py-6 sm:py-10 lg:py-12">
@@ -357,7 +360,6 @@ const DepartmentPage = () => {
     );
   }
 
-  // Table View
   return (
     <div className="w-full min-h-screen bg-gray-50 py-6 sm:py-10 lg:py-12">
       <div className="w-full px-4 sm:px-6 lg:px-8">
@@ -394,4 +396,3 @@ const DepartmentPage = () => {
 };
 
 export default DepartmentPage;
-

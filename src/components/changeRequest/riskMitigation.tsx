@@ -1,419 +1,12 @@
-// "use client";
-
-// import React, { useState, useEffect } from "react";
-// import { FileText, Flag, Plus, ChevronDown, X } from "lucide-react";
-
-// interface StepProps {
-//   data: any;
-//   updateFields: (fields: any) => void;
-//   errors?: Record<string, string>;
-// }
-
-// export default function RiskMitigationSection({
-//   data,
-//   updateFields,
-//   errors = {},
-// }: StepProps) {
-//   const dropdownStyle =
-//     "w-full p-2.5 pl-8 pr-8 bg-white border border-gray-200 rounded-xl text-xs font-bold outline-none flex items-center justify-between appearance-none cursor-pointer focus:border-gray-400 transition-colors";
-//   const getPriorityColor = (value: string) => {
-//     switch (value?.toUpperCase()) {
-//       case "HIGH":
-//         return "text-red-600";
-//       case "MEDIUM":
-//         return "text-amber-500";
-//       case "LOW":
-//       default:
-//         return "text-green-700";
-//     }
-//   };
-
-//   const getFlagHexColor = (value: string) => {
-//     switch (value?.toUpperCase()) {
-//       case "HIGH":
-//         return "#DC2626";
-//       case "MEDIUM":
-//         return "#F59E0B";
-//       case "LOW":
-//       default:
-//         return "#15803D";
-//     }
-//   };
-
-//   // State for multiple risks
-//   const [riskEntries, setRiskEntries] = useState<any[]>(
-//     data?.riskEntries || [],
-//   );
-//   const [currentRisk, setCurrentRisk] = useState({
-//     potentialRisk: "",
-//     impact: "",
-//     likelihoodOfRisk: "LOW",
-//     impactValue: "LOW",
-//     riskValue: "LOW",
-//     mitigation: "",
-//   });
-
-//   // Sync with parent data
-//   useEffect(() => {
-//     if (data?.riskEntries) {
-//       setRiskEntries(data.riskEntries);
-//     }
-//   }, [data?.riskEntries]);
-
-//   // Update current risk fields
-//   const updateCurrentRisk = (field: string, value: string) => {
-//     setCurrentRisk((prev) => ({ ...prev, [field]: value }));
-//   };
-
-//   // Add a new risk entry
-//   const addRiskEntry = () => {
-//     // Validate required fields
-//     if (
-//       !currentRisk.potentialRisk.trim() ||
-//       !currentRisk.impact.trim() ||
-//       !currentRisk.mitigation.trim()
-//     ) {
-//       // Set validation errors
-//       const newErrors: any = {};
-//       if (!currentRisk.potentialRisk.trim())
-//         newErrors.potentialRisk = "Potential risk is required";
-//       if (!currentRisk.impact.trim()) newErrors.impact = "Impact is required";
-//       if (!currentRisk.mitigation.trim())
-//         newErrors.mitigation = "Mitigation is required";
-//       updateFields({ riskErrors: newErrors });
-//       return;
-//     }
-
-//     // Add current risk to the list
-//     const newEntry = {
-//       id: `risk-${Date.now()}`,
-//       ...currentRisk,
-//     };
-
-//     const updatedEntries = [...riskEntries, newEntry];
-//     setRiskEntries(updatedEntries);
-//     updateFields({
-//       riskEntries: updatedEntries,
-//       // Also update the single fields for backward compatibility
-//       potentialRisk: currentRisk.potentialRisk,
-//       impact: currentRisk.impact,
-//       likelihoodOfRisk: currentRisk.likelihoodOfRisk,
-//       impactValue: currentRisk.impactValue,
-//       riskValue: currentRisk.riskValue,
-//       mitigation: currentRisk.mitigation,
-//     });
-
-//     // Reset current risk form
-//     setCurrentRisk({
-//       potentialRisk: "",
-//       impact: "",
-//       likelihoodOfRisk: "LOW",
-//       impactValue: "LOW",
-//       riskValue: "LOW",
-//       mitigation: "",
-//     });
-
-//     // Clear any errors
-//     updateFields({ riskErrors: {} });
-//   };
-
-//   // Remove a risk entry
-//   const removeRiskEntry = (id: string) => {
-//     const updatedEntries = riskEntries.filter((entry) => entry.id !== id);
-//     setRiskEntries(updatedEntries);
-//     updateFields({ riskEntries: updatedEntries });
-
-//     // If no entries left, clear the single fields too
-//     if (updatedEntries.length === 0) {
-//       updateFields({
-//         potentialRisk: "",
-//         impact: "",
-//         likelihoodOfRisk: "LOW",
-//         impactValue: "LOW",
-//         riskValue: "LOW",
-//         mitigation: "",
-//       });
-//     }
-//   };
-
-//   // Use the first risk entry for the main form fields, or fallback to data
-//   const mainRisk = riskEntries.length > 0 ? riskEntries[0] : null;
-
-//   return (
-//     <div className="space-y-6 duration-200 animate-in fade-in">
-//       <div className="flex items-start gap-3 p-4 mb-6 border border-gray-100 bg-gray-50 rounded-2xl">
-//         <div className="p-2 text-gray-400 bg-white border border-gray-100 rounded-lg shadow-sm">
-//           <FileText size={20} />
-//         </div>
-//         <div>
-//           <h2 className="text-base font-bold text-gray-900">
-//             Risk & Mitigation
-//           </h2>
-//           <p className="text-xs text-gray-500 mt-0.5">
-//             Fill in the basic details that describe the project change. You can
-//             always update later
-//           </p>
-//         </div>
-//       </div>
-
-//       {/* Display existing risk entries */}
-//       {riskEntries.length > 0 && (
-//         <div className="space-y-3">
-//           {riskEntries.map((entry, index) => (
-//             <div
-//               key={entry.id}
-//               className="p-4 border border-gray-200 rounded-xl bg-gray-50/50"
-//             >
-//               <div className="flex items-start justify-between">
-//                 <div className="flex-1">
-//                   <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-//                     <div>
-//                       <p className="text-xs font-bold text-gray-500">
-//                         Potential Risk #{index + 1}
-//                       </p>
-//                       <p className="text-sm font-medium text-gray-800">
-//                         {entry.potentialRisk}
-//                       </p>
-//                     </div>
-//                     <div>
-//                       <p className="text-xs font-bold text-gray-500">Impact</p>
-//                       <p className="text-sm font-medium text-gray-800">
-//                         {entry.impact}
-//                       </p>
-//                     </div>
-//                     <div>
-//                       <p className="text-xs font-bold text-gray-500">
-//                         Likelihood
-//                       </p>
-//                       <p
-//                         className={`text-sm font-bold ${getPriorityColor(entry.likelihoodOfRisk)}`}
-//                       >
-//                         {entry.likelihoodOfRisk}
-//                       </p>
-//                     </div>
-//                     <div>
-//                       <p className="text-xs font-bold text-gray-500">
-//                         Impact Value
-//                       </p>
-//                       <p
-//                         className={`text-sm font-bold ${getPriorityColor(entry.impactValue)}`}
-//                       >
-//                         {entry.impactValue}
-//                       </p>
-//                     </div>
-//                     <div>
-//                       <p className="text-xs font-bold text-gray-500">
-//                         Risk Value
-//                       </p>
-//                       <p
-//                         className={`text-sm font-bold ${getPriorityColor(entry.riskValue)}`}
-//                       >
-//                         {entry.riskValue}
-//                       </p>
-//                     </div>
-//                     <div className="col-span-3">
-//                       <p className="text-xs font-bold text-gray-500">
-//                         Mitigation
-//                       </p>
-//                       <p className="text-sm text-gray-700">
-//                         {entry.mitigation}
-//                       </p>
-//                     </div>
-//                   </div>
-//                 </div>
-//                 <button
-//                   type="button"
-//                   onClick={() => removeRiskEntry(entry.id)}
-//                   className="p-1 text-gray-400 transition-colors hover:text-red-500"
-//                 >
-//                   <X size={16} />
-//                 </button>
-//               </div>
-//             </div>
-//           ))}
-//         </div>
-//       )}
-
-//       {/* Current risk form */}
-//       <div className="space-y-4">
-//         <div className="space-y-1.5">
-//           <label className="text-xs font-bold text-gray-700">
-//             Potential Risk <span className="text-red-500">*</span>
-//           </label>
-//           <input
-//             type="text"
-//             placeholder="e.g. Marketing Website Version 2"
-//             className={`w-full p-3 bg-white border ${errors.potentialRisk ? "border-red-500" : "border-gray-200"} rounded-xl text-sm outline-none focus:border-blue-500`}
-//             value={currentRisk.potentialRisk}
-//             onChange={(e) => updateCurrentRisk("potentialRisk", e.target.value)}
-//           />
-//           {errors.potentialRisk && (
-//             <p className="text-xs text-red-500">{errors.potentialRisk}</p>
-//           )}
-//         </div>
-
-//         <div className="space-y-1.5">
-//           <label className="text-xs font-bold text-gray-700">
-//             Impact <span className="text-red-500">*</span>
-//           </label>
-//           <input
-//             type="text"
-//             placeholder="e.g. Marketing Website Version 2"
-//             className={`w-full p-3 bg-white border ${errors.impact ? "border-red-500" : "border-gray-200"} rounded-xl text-sm outline-none focus:border-blue-500`}
-//             value={currentRisk.impact}
-//             onChange={(e) => updateCurrentRisk("impact", e.target.value)}
-//           />
-//           {errors.impact && (
-//             <p className="text-xs text-red-500">{errors.impact}</p>
-//           )}
-//         </div>
-
-//         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-//           {[
-//             { label: "Likelihood of Risk", key: "likelihoodOfRisk" },
-//             { label: "Impact Value", key: "impactValue" },
-//             { label: "Risk Value", key: "riskValue" },
-//           ].map((item) => {
-//             const currentValue =
-//               currentRisk[item.key as keyof typeof currentRisk] || "LOW";
-//             const flagColor = getFlagHexColor(currentValue);
-//             const textColorClass = getPriorityColor(currentValue);
-
-//             return (
-//               <div key={item.key} className="space-y-1.5">
-//                 <label className="text-xs font-bold text-gray-700">
-//                   {item.label}
-//                 </label>
-//                 <div className="relative flex items-center">
-//                   <span className="absolute left-2.5 z-10 pointer-events-none">
-//                     <Flag size={14} fill={flagColor} color={flagColor} />
-//                   </span>
-
-//                   <select
-//                     className={`${dropdownStyle} ${textColorClass}`}
-//                     value={currentValue}
-//                     onChange={(e) =>
-//                       updateCurrentRisk(item.key, e.target.value)
-//                     }
-//                   >
-//                     <option value="LOW" className="font-bold text-green-700">
-//                       Low
-//                     </option>
-//                     <option value="MEDIUM" className="font-bold text-amber-500">
-//                       Medium
-//                     </option>
-//                     <option value="HIGH" className="font-bold text-red-600">
-//                       High
-//                     </option>
-//                   </select>
-
-//                   <span className="absolute right-2.5 z-10 pointer-events-none text-gray-400">
-//                     <ChevronDown size={14} strokeWidth={2} />
-//                   </span>
-//                 </div>
-//               </div>
-//             );
-//           })}
-//         </div>
-
-//         <div className="space-y-1.5">
-//           <label className="text-xs font-bold text-gray-700">
-//             Mitigation <span className="text-red-500">*</span>
-//           </label>
-//           <textarea
-//             placeholder="Add a note..."
-//             maxLength={400}
-//             rows={3}
-//             className={`w-full p-3 bg-white border ${errors.mitigation ? "border-red-500" : "border-gray-200"} rounded-xl text-sm outline-none focus:border-blue-500 resize-none`}
-//             value={currentRisk.mitigation}
-//             onChange={(e) => updateCurrentRisk("mitigation", e.target.value)}
-//           />
-//           <div className="flex justify-between text-[10px]">
-//             <span className="text-red-500">{errors.mitigation}</span>
-//             <span className="font-medium text-gray-400">
-//               {currentRisk.mitigation?.length || 0}/400
-//             </span>
-//           </div>
-//         </div>
-//       </div>
-
-//       {/* Add Another Risk Button */}
-//       <div className="flex justify-end">
-//         <button
-//           type="button"
-//           onClick={addRiskEntry}
-//           className="inline-flex items-center gap-2 px-4 py-2 bg-[#1D2939] text-white text-xs font-bold rounded-xl hover:bg-black transition-colors"
-//         >
-//           <Plus size={14} /> Add Another Risk
-//         </button>
-//       </div>
-
-//       <div className="space-y-1.5">
-//         <label className="text-xs font-bold text-gray-700">
-//           Change Category <span className="text-red-500">*</span>
-//         </label>
-//         <div className="relative flex items-center">
-//           <span className="absolute left-2.5 z-10 pointer-events-none">
-//             <Flag
-//               size={14}
-//               fill={getFlagHexColor(data.changeCategory || "LOW")}
-//               color={getFlagHexColor(data.changeCategory || "LOW")}
-//             />
-//           </span>
-
-//           <select
-//             className={`w-full p-3 pl-8 pr-8 bg-white border ${errors.changeCategory ? "border-red-500" : "border-gray-200"} rounded-xl text-sm font-bold outline-none appearance-none cursor-pointer focus:border-gray-400 transition-colors ${getPriorityColor(data.changeCategory || "LOW")}`}
-//             value={data.changeCategory || "LOW"}
-//             onChange={(e) => updateFields({ changeCategory: e.target.value })}
-//           >
-//             <option value="LOW" className="text-green-700">
-//               Low
-//             </option>
-//             <option value="MEDIUM" className="text-amber-500">
-//               Medium
-//             </option>
-//             <option value="HIGH" className="text-red-600">
-//               High
-//             </option>
-//           </select>
-
-//           <span className="absolute z-10 text-gray-400 pointer-events-none right-3">
-//             <ChevronDown size={14} strokeWidth={2} />
-//           </span>
-//         </div>
-//         {errors.changeCategory && (
-//           <p className="text-xs text-red-500">{errors.changeCategory}</p>
-//         )}
-//       </div>
-
-//       <div className="space-y-1.5">
-//         <label className="text-xs font-bold text-gray-700">
-//           Benefits of Change
-//         </label>
-//         <textarea
-//           placeholder="Add a note..."
-//           rows={3}
-//           className="w-full p-3 text-sm bg-white border border-gray-200 outline-none resize-none rounded-xl focus:border-blue-500"
-//           value={data.riskBenefitsNotes || ""}
-//           onChange={(e) => updateFields({ riskBenefitsNotes: e.target.value })}
-//         />
-//       </div>
-//     </div>
-//   );
-// }
-
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { FileText, Flag, Plus, ChevronDown, X } from "lucide-react";
 import {
-  FileText,
-  Flag,
-  Plus,
-  ChevronDown,
-  X,
-  ToggleLeft,
-  ToggleRight,
-} from "lucide-react";
+  PriorityBadge,
+  getPriorityStyles,
+  type Priority,
+} from "@/components/common/StatusBadge";
 
 interface StepProps {
   data: any;
@@ -421,38 +14,31 @@ interface StepProps {
   errors?: Record<string, string>;
 }
 
+/** Map API / form values (MEDIUM, CRITICAL) onto PriorityBadge tokens */
+function toPriority(value?: string): Priority {
+  const v = (value || "LOW").toUpperCase();
+  if (v === "MEDIUM" || v === "MID") return "MID";
+  if (v === "HIGH" || v === "CRITICAL") return "HIGH";
+  return "LOW";
+}
+
+function prioritySelectClass(value?: string) {
+  const styles = getPriorityStyles(toPriority(value));
+  return `${styles.bg} ${styles.text} ${styles.border}`;
+}
+
+function priorityIconClass(value?: string) {
+  return getPriorityStyles(toPriority(value)).icon;
+}
+
 export default function RiskMitigationSection({
   data,
   updateFields,
   errors = {},
 }: StepProps) {
-  const dropdownStyle =
-    "w-full p-2.5 pl-8 pr-8 bg-white border border-gray-200 rounded-xl text-xs font-bold outline-none flex items-center justify-between appearance-none cursor-pointer focus:border-gray-400 transition-colors";
-  const getPriorityColor = (value: string) => {
-    switch (value?.toUpperCase()) {
-      case "HIGH":
-        return "text-red-600";
-      case "MEDIUM":
-        return "text-amber-500";
-      case "LOW":
-      default:
-        return "text-green-700";
-    }
-  };
+  const dropdownBase =
+    "w-full p-2.5 pl-8 pr-8 border rounded-xl text-xs font-bold outline-none flex items-center justify-between appearance-none cursor-pointer transition-colors focus:ring-2 focus:ring-gray-100";
 
-  const getFlagHexColor = (value: string) => {
-    switch (value?.toUpperCase()) {
-      case "HIGH":
-        return "#DC2626";
-      case "MEDIUM":
-        return "#F59E0B";
-      case "LOW":
-      default:
-        return "#15803D";
-    }
-  };
-
-  // State for multiple risks
   const [riskEntries, setRiskEntries] = useState<any[]>(
     data?.riskEntries || [],
   );
@@ -469,27 +55,23 @@ export default function RiskMitigationSection({
     mitigation: "",
   });
 
-  // Sync with parent data
   useEffect(() => {
     if (data?.riskEntries) {
       setRiskEntries(data.riskEntries);
     }
   }, [data?.riskEntries]);
 
-  // Update current risk fields
   const updateCurrentRisk = (field: string, value: string) => {
     setCurrentRisk((prev) => ({ ...prev, [field]: value }));
   };
 
-  // Add a new risk entry
   const addRiskEntry = () => {
-    // Validate required fields
     if (
       !currentRisk.potentialRisk.trim() ||
       !currentRisk.impact.trim() ||
       !currentRisk.mitigation.trim()
     ) {
-      const newErrors: any = {};
+      const newErrors: Record<string, string> = {};
       if (!currentRisk.potentialRisk.trim())
         newErrors.potentialRisk = "Potential risk is required";
       if (!currentRisk.impact.trim()) newErrors.impact = "Impact is required";
@@ -529,7 +111,6 @@ export default function RiskMitigationSection({
     setIsMultipleMode(true);
   };
 
-  // Remove a risk entry
   const removeRiskEntry = (id: string) => {
     const updatedEntries = riskEntries.filter((entry) => entry.id !== id);
     setRiskEntries(updatedEntries);
@@ -548,10 +129,8 @@ export default function RiskMitigationSection({
     }
   };
 
-  // Toggle between single and multiple mode
   const toggleMode = () => {
     if (isMultipleMode && riskEntries.length > 1) {
-      // Show confirmation before switching to single mode (will lose extra risks)
       if (
         !confirm(
           "Switching to single mode will keep only the first risk. Continue?",
@@ -559,7 +138,6 @@ export default function RiskMitigationSection({
       ) {
         return;
       }
-      // Keep only the first risk
       const firstRisk = riskEntries[0];
       if (firstRisk) {
         setRiskEntries([firstRisk]);
@@ -577,11 +155,9 @@ export default function RiskMitigationSection({
     setIsMultipleMode(!isMultipleMode);
   };
 
-  // Update single risk fields (for single mode)
   const updateSingleRisk = (field: string, value: any) => {
     updateFields({ [field]: value });
 
-    // Also update the first risk entry if it exists
     if (riskEntries.length > 0) {
       const updatedEntries = riskEntries.map((entry, index) => {
         if (index === 0) {
@@ -594,18 +170,49 @@ export default function RiskMitigationSection({
     }
   };
 
-  // Get current values based on mode
-  const getFieldValue = (field: string) => {
-    if (isMultipleMode && riskEntries.length > 0) {
-      return riskEntries[0]?.[field] || "";
-    }
-    return data[field] || "";
+  const PrioritySelect = ({
+    label,
+    value,
+    onChange,
+  }: {
+    label: string;
+    value: string;
+    onChange: (v: string) => void;
+  }) => {
+    const current = value || "LOW";
+    return (
+      <div className="space-y-1.5">
+        <label className="text-xs font-bold text-gray-700">{label}</label>
+        <div className="relative flex items-center">
+          <span className="pointer-events-none absolute left-2.5 z-10">
+            <Flag
+              size={14}
+              className={priorityIconClass(current)}
+              fill="currentColor"
+              strokeWidth={2}
+            />
+          </span>
+          <select
+            className={`${dropdownBase} ${prioritySelectClass(current)}`}
+            value={current}
+            onChange={(e) => onChange(e.target.value)}
+          >
+            <option value="LOW">Low</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="HIGH">High</option>
+          </select>
+          <span className="pointer-events-none absolute right-2.5 z-10 text-gray-400">
+            <ChevronDown size={14} strokeWidth={2} />
+          </span>
+        </div>
+      </div>
+    );
   };
 
   return (
     <div className="space-y-6 duration-200 animate-in fade-in">
-      <div className="flex items-start gap-3 p-4 mb-6 border border-gray-100 bg-gray-50 rounded-2xl">
-        <div className="p-2 text-gray-400 bg-white border border-gray-100 rounded-lg shadow-sm">
+      <div className="mb-6 flex items-start gap-3 rounded-2xl border border-gray-100 bg-gray-50 p-4">
+        <div className="rounded-lg border border-gray-100 bg-white p-2 text-gray-400 shadow-sm">
           <FileText size={20} />
         </div>
         <div className="flex-1">
@@ -614,13 +221,12 @@ export default function RiskMitigationSection({
               <h2 className="text-base font-bold text-gray-900">
                 Risk & Mitigation
               </h2>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <p className="mt-0.5 text-xs text-gray-500">
                 Fill in the basic details that describe the project change. You
                 can always update later
               </p>
             </div>
 
-            {/* Toggle Switch */}
             <div className="flex items-center gap-2">
               <span className="text-xs text-gray-500">Single</span>
               <button
@@ -638,7 +244,7 @@ export default function RiskMitigationSection({
                 />
               </button>
               <span className="text-xs text-gray-500">Multiple</span>
-              <span className="text-xs text-gray-400 ml-1">
+              <span className="ml-1 text-xs text-gray-400">
                 ({riskEntries.length} risk{riskEntries.length !== 1 ? "s" : ""})
               </span>
             </div>
@@ -646,18 +252,15 @@ export default function RiskMitigationSection({
         </div>
       </div>
 
-      {/* Display existing risk entries (only in multiple mode) */}
       {isMultipleMode && riskEntries.length > 0 && (
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-bold text-gray-600">
-              Added Risks ({riskEntries.length})
-            </p>
-          </div>
+          <p className="text-xs font-bold text-gray-600">
+            Added Risks ({riskEntries.length})
+          </p>
           {riskEntries.map((entry, index) => (
             <div
               key={entry.id}
-              className="p-4 border border-gray-200 rounded-xl bg-gray-50/50"
+              className="rounded-xl border border-gray-200 bg-gray-50/50 p-4"
             >
               <div className="flex items-start justify-between">
                 <div className="flex-1">
@@ -677,16 +280,24 @@ export default function RiskMitigationSection({
                       </p>
                     </div>
                     <div>
-                      <p className="text-xs font-bold text-gray-500">
+                      <p className="mb-1 text-xs font-bold text-gray-500">
                         Risk Value
                       </p>
-                      <p
-                        className={`text-sm font-bold ${getPriorityColor(entry.riskValue)}`}
-                      >
-                        {entry.riskValue}
-                      </p>
+                      <PriorityBadge priority={toPriority(entry.riskValue)} />
                     </div>
-                    <div className="col-span-3">
+                    <div className="flex flex-wrap gap-2 md:col-span-3">
+                      <PriorityBadge
+                        priority={toPriority(entry.likelihoodOfRisk)}
+                      />
+                      <span className="text-[10px] font-medium text-gray-400 self-center">
+                        Likelihood
+                      </span>
+                      <PriorityBadge priority={toPriority(entry.impactValue)} />
+                      <span className="text-[10px] font-medium text-gray-400 self-center">
+                        Impact value
+                      </span>
+                    </div>
+                    <div className="md:col-span-3">
                       <p className="text-xs font-bold text-gray-500">
                         Mitigation
                       </p>
@@ -709,9 +320,7 @@ export default function RiskMitigationSection({
         </div>
       )}
 
-      {/* Single Risk Form OR Add Risk Form */}
       {!isMultipleMode ? (
-        // Single Mode - Direct form fields
         <div className="space-y-4">
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-gray-700">
@@ -720,7 +329,9 @@ export default function RiskMitigationSection({
             <input
               type="text"
               placeholder="e.g. Marketing Website Version 2"
-              className={`w-full p-3 bg-white border ${errors.potentialRisk ? "border-red-500" : "border-gray-200"} rounded-xl text-sm outline-none focus:border-blue-500`}
+              className={`w-full rounded-xl border bg-white p-3 text-sm outline-none focus:border-blue-500 ${
+                errors.potentialRisk ? "border-red-500" : "border-gray-200"
+              }`}
               value={data.potentialRisk || ""}
               onChange={(e) =>
                 updateSingleRisk("potentialRisk", e.target.value)
@@ -738,7 +349,9 @@ export default function RiskMitigationSection({
             <input
               type="text"
               placeholder="e.g. Marketing Website Version 2"
-              className={`w-full p-3 bg-white border ${errors.impact ? "border-red-500" : "border-gray-200"} rounded-xl text-sm outline-none focus:border-blue-500`}
+              className={`w-full rounded-xl border bg-white p-3 text-sm outline-none focus:border-blue-500 ${
+                errors.impact ? "border-red-500" : "border-gray-200"
+              }`}
               value={data.impact || ""}
               onChange={(e) => updateSingleRisk("impact", e.target.value)}
             />
@@ -748,53 +361,21 @@ export default function RiskMitigationSection({
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {[
-              { label: "Likelihood of Risk", key: "likelihoodOfRisk" },
-              { label: "Impact Value", key: "impactValue" },
-              { label: "Risk Value", key: "riskValue" },
-            ].map((item) => {
-              const currentValue = data[item.key] || "LOW";
-              const flagColor = getFlagHexColor(currentValue);
-              const textColorClass = getPriorityColor(currentValue);
-
-              return (
-                <div key={item.key} className="space-y-1.5">
-                  <label className="text-xs font-bold text-gray-700">
-                    {item.label}
-                  </label>
-                  <div className="relative flex items-center">
-                    <span className="absolute left-2.5 z-10 pointer-events-none">
-                      <Flag size={14} fill={flagColor} color={flagColor} />
-                    </span>
-
-                    <select
-                      className={`${dropdownStyle} ${textColorClass}`}
-                      value={currentValue}
-                      onChange={(e) =>
-                        updateSingleRisk(item.key, e.target.value)
-                      }
-                    >
-                      <option value="LOW" className="font-bold text-green-700">
-                        Low
-                      </option>
-                      <option
-                        value="MEDIUM"
-                        className="font-bold text-amber-500"
-                      >
-                        Medium
-                      </option>
-                      <option value="HIGH" className="font-bold text-red-600">
-                        High
-                      </option>
-                    </select>
-
-                    <span className="absolute right-2.5 z-10 pointer-events-none text-gray-400">
-                      <ChevronDown size={14} strokeWidth={2} />
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
+            <PrioritySelect
+              label="Likelihood of Risk"
+              value={data.likelihoodOfRisk || "LOW"}
+              onChange={(v) => updateSingleRisk("likelihoodOfRisk", v)}
+            />
+            <PrioritySelect
+              label="Impact Value"
+              value={data.impactValue || "LOW"}
+              onChange={(v) => updateSingleRisk("impactValue", v)}
+            />
+            <PrioritySelect
+              label="Risk Value"
+              value={data.riskValue || "LOW"}
+              onChange={(v) => updateSingleRisk("riskValue", v)}
+            />
           </div>
 
           <div className="space-y-1.5">
@@ -805,7 +386,9 @@ export default function RiskMitigationSection({
               placeholder="Add a note..."
               maxLength={400}
               rows={3}
-              className={`w-full p-3 bg-white border ${errors.mitigation ? "border-red-500" : "border-gray-200"} rounded-xl text-sm outline-none focus:border-blue-500 resize-none`}
+              className={`w-full resize-none rounded-xl border bg-white p-3 text-sm outline-none focus:border-blue-500 ${
+                errors.mitigation ? "border-red-500" : "border-gray-200"
+              }`}
               value={data.mitigation || ""}
               onChange={(e) => updateSingleRisk("mitigation", e.target.value)}
             />
@@ -817,12 +400,10 @@ export default function RiskMitigationSection({
             </div>
           </div>
 
-          {/* Add Another Risk button in single mode */}
           <div className="flex justify-end">
             <button
               type="button"
               onClick={() => {
-                // Switch to multiple mode with current data
                 if (data.potentialRisk && data.impact && data.mitigation) {
                   const newEntry = {
                     id: `risk-${Date.now()}`,
@@ -836,8 +417,6 @@ export default function RiskMitigationSection({
                   setRiskEntries([newEntry]);
                   updateFields({ riskEntries: [newEntry] });
                   setIsMultipleMode(true);
-
-                  // Clear single fields
                   updateFields({
                     potentialRisk: "",
                     impact: "",
@@ -847,8 +426,7 @@ export default function RiskMitigationSection({
                     mitigation: "",
                   });
                 } else {
-                  // Show error if fields are empty
-                  const newErrors: any = {};
+                  const newErrors: Record<string, string> = {};
                   if (!data.potentialRisk)
                     newErrors.potentialRisk = "Potential risk is required";
                   if (!data.impact) newErrors.impact = "Impact is required";
@@ -857,16 +435,15 @@ export default function RiskMitigationSection({
                   updateFields({ riskErrors: newErrors });
                 }
               }}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-[#1D2939] text-white text-xs font-bold rounded-xl hover:bg-black transition-colors"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#1D2939] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-black"
             >
               <Plus size={14} /> Add Another Risk
             </button>
           </div>
         </div>
       ) : (
-        // Multiple Mode - Add new risk form
-        <div className="p-4 border border-gray-200 rounded-xl bg-gray-50/30">
-          <p className="text-xs font-bold text-gray-600 mb-3">Add New Risk</p>
+        <div className="rounded-xl border border-gray-200 bg-gray-50/30 p-4">
+          <p className="mb-3 text-xs font-bold text-gray-600">Add New Risk</p>
           <div className="space-y-4">
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-gray-700">
@@ -875,7 +452,9 @@ export default function RiskMitigationSection({
               <input
                 type="text"
                 placeholder="e.g. Marketing Website Version 2"
-                className={`w-full p-3 bg-white border ${errors.potentialRisk ? "border-red-500" : "border-gray-200"} rounded-xl text-sm outline-none focus:border-blue-500`}
+                className={`w-full rounded-xl border bg-white p-3 text-sm outline-none focus:border-blue-500 ${
+                  errors.potentialRisk ? "border-red-500" : "border-gray-200"
+                }`}
                 value={currentRisk.potentialRisk}
                 onChange={(e) =>
                   updateCurrentRisk("potentialRisk", e.target.value)
@@ -893,7 +472,9 @@ export default function RiskMitigationSection({
               <input
                 type="text"
                 placeholder="e.g. Marketing Website Version 2"
-                className={`w-full p-3 bg-white border ${errors.impact ? "border-red-500" : "border-gray-200"} rounded-xl text-sm outline-none focus:border-blue-500`}
+                className={`w-full rounded-xl border bg-white p-3 text-sm outline-none focus:border-blue-500 ${
+                  errors.impact ? "border-red-500" : "border-gray-200"
+                }`}
                 value={currentRisk.impact}
                 onChange={(e) => updateCurrentRisk("impact", e.target.value)}
               />
@@ -903,57 +484,21 @@ export default function RiskMitigationSection({
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              {[
-                { label: "Likelihood of Risk", key: "likelihoodOfRisk" },
-                { label: "Impact Value", key: "impactValue" },
-                { label: "Risk Value", key: "riskValue" },
-              ].map((item) => {
-                const currentValue =
-                  currentRisk[item.key as keyof typeof currentRisk] || "LOW";
-                const flagColor = getFlagHexColor(currentValue);
-                const textColorClass = getPriorityColor(currentValue);
-
-                return (
-                  <div key={item.key} className="space-y-1.5">
-                    <label className="text-xs font-bold text-gray-700">
-                      {item.label}
-                    </label>
-                    <div className="relative flex items-center">
-                      <span className="absolute left-2.5 z-10 pointer-events-none">
-                        <Flag size={14} fill={flagColor} color={flagColor} />
-                      </span>
-
-                      <select
-                        className={`${dropdownStyle} ${textColorClass}`}
-                        value={currentValue}
-                        onChange={(e) =>
-                          updateCurrentRisk(item.key, e.target.value)
-                        }
-                      >
-                        <option
-                          value="LOW"
-                          className="font-bold text-green-700"
-                        >
-                          Low
-                        </option>
-                        <option
-                          value="MEDIUM"
-                          className="font-bold text-amber-500"
-                        >
-                          Medium
-                        </option>
-                        <option value="HIGH" className="font-bold text-red-600">
-                          High
-                        </option>
-                      </select>
-
-                      <span className="absolute right-2.5 z-10 pointer-events-none text-gray-400">
-                        <ChevronDown size={14} strokeWidth={2} />
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
+              <PrioritySelect
+                label="Likelihood of Risk"
+                value={currentRisk.likelihoodOfRisk}
+                onChange={(v) => updateCurrentRisk("likelihoodOfRisk", v)}
+              />
+              <PrioritySelect
+                label="Impact Value"
+                value={currentRisk.impactValue}
+                onChange={(v) => updateCurrentRisk("impactValue", v)}
+              />
+              <PrioritySelect
+                label="Risk Value"
+                value={currentRisk.riskValue}
+                onChange={(v) => updateCurrentRisk("riskValue", v)}
+              />
             </div>
 
             <div className="space-y-1.5">
@@ -964,7 +509,9 @@ export default function RiskMitigationSection({
                 placeholder="Add a note..."
                 maxLength={400}
                 rows={3}
-                className={`w-full p-3 bg-white border ${errors.mitigation ? "border-red-500" : "border-gray-200"} rounded-xl text-sm outline-none focus:border-blue-500 resize-none`}
+                className={`w-full resize-none rounded-xl border bg-white p-3 text-sm outline-none focus:border-blue-500 ${
+                  errors.mitigation ? "border-red-500" : "border-gray-200"
+                }`}
                 value={currentRisk.mitigation}
                 onChange={(e) =>
                   updateCurrentRisk("mitigation", e.target.value)
@@ -982,7 +529,7 @@ export default function RiskMitigationSection({
               <button
                 type="button"
                 onClick={addRiskEntry}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-[#1D2939] text-white text-xs font-bold rounded-xl hover:bg-black transition-colors"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#1D2939] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-black"
               >
                 <Plus size={14} /> Add Risk to List
               </button>
@@ -991,37 +538,31 @@ export default function RiskMitigationSection({
         </div>
       )}
 
-      {/* Change Category - Common for both modes */}
       <div className="space-y-1.5">
         <label className="text-xs font-bold text-gray-700">
           Change Category <span className="text-red-500">*</span>
         </label>
         <div className="relative flex items-center">
-          <span className="absolute left-2.5 z-10 pointer-events-none">
+          <span className="pointer-events-none absolute left-2.5 z-10">
             <Flag
               size={14}
-              fill={getFlagHexColor(data.changeCategory || "LOW")}
-              color={getFlagHexColor(data.changeCategory || "LOW")}
+              className={priorityIconClass(data.changeCategory || "LOW")}
+              fill="currentColor"
+              strokeWidth={2}
             />
           </span>
-
           <select
-            className={`w-full p-3 pl-8 pr-8 bg-white border ${errors.changeCategory ? "border-red-500" : "border-gray-200"} rounded-xl text-sm font-bold outline-none appearance-none cursor-pointer focus:border-gray-400 transition-colors ${getPriorityColor(data.changeCategory || "LOW")}`}
+            className={`w-full appearance-none rounded-xl border p-3 pl-8 pr-8 text-sm font-bold outline-none transition-colors focus:ring-2 focus:ring-gray-100 ${prioritySelectClass(
+              data.changeCategory || "LOW",
+            )} ${errors.changeCategory ? "border-red-500" : ""}`}
             value={data.changeCategory || "LOW"}
             onChange={(e) => updateFields({ changeCategory: e.target.value })}
           >
-            <option value="LOW" className="text-green-700">
-              Low
-            </option>
-            <option value="MEDIUM" className="text-amber-500">
-              Medium
-            </option>
-            <option value="HIGH" className="text-red-600">
-              High
-            </option>
+            <option value="LOW">Low</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="HIGH">High</option>
           </select>
-
-          <span className="absolute z-10 text-gray-400 pointer-events-none right-3">
+          <span className="pointer-events-none absolute right-3 z-10 text-gray-400">
             <ChevronDown size={14} strokeWidth={2} />
           </span>
         </div>
@@ -1037,7 +578,7 @@ export default function RiskMitigationSection({
         <textarea
           placeholder="Add a note..."
           rows={3}
-          className="w-full p-3 text-sm bg-white border border-gray-200 outline-none resize-none rounded-xl focus:border-blue-500"
+          className="w-full resize-none rounded-xl border border-gray-200 bg-white p-3 text-sm outline-none focus:border-blue-500"
           value={data.riskBenefitsNotes || ""}
           onChange={(e) => updateFields({ riskBenefitsNotes: e.target.value })}
         />

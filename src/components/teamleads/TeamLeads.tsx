@@ -1,27 +1,25 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation'; 
-import StaffStatus from './StaffStatus';
-import InviteLead from './InviteTeamLead'; 
+import React, { useState, useEffect, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import StaffStatus from "./StaffStatus";
+import InviteLead from "./InviteTeamLead";
 
 const TeamLeadsContent: React.FC = () => {
-  const searchParams = useSearchParams(); 
-  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
-  const [refreshKey, setRefreshKey] = useState<number>(0);
+  const searchParams = useSearchParams();
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
-
-    if (searchParams.get('autoOpen') === 'true') {
+    if (searchParams.get("autoOpen") === "true") {
       setIsModalOpen(true);
     }
-  }, [searchParams]); 
+  }, [searchParams]);
 
   const handleInviteSuccess = () => {
-    setRefreshKey(prev => prev + 1);
-    console.log('Team lead invited successfully, refresh leads list');
+    setRefreshKey((prev) => prev + 1);
   };
 
   if (!mounted) {
@@ -29,13 +27,15 @@ const TeamLeadsContent: React.FC = () => {
       <div className="min-h-screen bg-gray-50 p-4 md:p-8">
         <div className="flex flex-col gap-6">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <div id='teamleads' className="space-y-1">
-              <h1 className="font-bold text-2xl md:text-3xl text-black">Team Leads</h1>
+            <div id="teamleads" className="space-y-1">
+              <h1 className="font-bold text-2xl md:text-3xl text-black">
+                Team Leads
+              </h1>
               <p className="text-gray-400 text-sm md:text-base">
                 Organisation-wide overview and team performance metrics
               </p>
             </div>
-            <div id='teamleads-invite'>
+            <div id="teamleads-invite">
               <div className="w-full md:w-auto bg-black hover:bg-gray-800 text-white font-bold py-2.5 px-5 rounded-lg transition-colors inline-block">
                 + Invite Team Leads
               </div>
@@ -48,19 +48,21 @@ const TeamLeadsContent: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 p-4 md:p-8">
-      <div className=" flex flex-col gap-6">
+      <div className="flex flex-col gap-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <div id='teamleads' className="space-y-1">
-            <h1 className="font-bold text-2xl md:text-3xl text-black">Team Leads</h1>
+          <div id="teamleads" className="space-y-1">
+            <h1 className="font-bold text-2xl md:text-3xl text-black">
+              Team Leads
+            </h1>
             <p className="text-gray-400 text-sm md:text-base">
               Organisation-wide overview and team performance metrics
             </p>
           </div>
-          <div id='teamleads-invite'>
+          <div id="teamleads-invite">
             <button
+              type="button"
               onClick={() => setIsModalOpen(true)}
               className="w-full md:w-auto bg-black hover:bg-gray-800 text-white font-bold py-2.5 px-5 rounded-lg transition-colors flex items-center justify-center whitespace-nowrap"
-              suppressHydrationWarning
             >
               + Invite Users
             </button>
@@ -72,8 +74,8 @@ const TeamLeadsContent: React.FC = () => {
         </div>
       </div>
 
-      <InviteLead 
-        isOpen={isModalOpen} 
+      <InviteLead
+        isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSuccess={handleInviteSuccess}
       />
