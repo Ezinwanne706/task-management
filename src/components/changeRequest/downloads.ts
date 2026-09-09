@@ -1,6 +1,8 @@
 // src/components/changeRequest/downloads.ts
 import { toast } from "react-hot-toast";
+import Cookies from "js-cookie";
 import { getChangeRequestById } from "@/actions/change-request/getChangeRequestById";
+import { fetchData } from "@/utils/fetchData";
 
 type ChangeRequestItem = {
   id: string | number;
@@ -28,7 +30,141 @@ type ChangeRequestItem = {
   updatedAt?: string | null;
   status?: string | null;
   approvalLevel?: string | number | null;
+  approvalLevelId?: string | number | null;
 };
+
+const LEVEL_ENUM_LABELS: Record<string, string> = {
+  ONE_LEVEL: "Level One",
+  TWO_LEVEL: "Level Two",
+  THREE_LEVEL: "Level Three",
+  FOUR_LEVEL: "Level Four",
+  FIVE_LEVEL: "Level Five",
+  SIX_LEVEL: "Level Six",
+  LEVEL_ONE: "Level One",
+  LEVEL_TWO: "Level Two",
+  LEVEL_THREE: "Level Three",
+  LEVEL_FOUR: "Level Four",
+  LEVEL_FIVE: "Level Five",
+  LEVEL_SIX: "Level Six",
+};
+
+function formatApprovalLevelLabel(raw?: string | number | null): string {
+  if (raw == null || raw === "") return "";
+  if (typeof raw === "number") {
+    const map: Record<number, string> = {
+      1: "Level One",
+      2: "Level Two",
+      3: "Level Three",
+      4: "Level Four",
+      5: "Level Five",
+      6: "Level Six",
+    };
+    return map[raw] || `Level ${raw}`;
+  }
+  const key = String(raw).trim().toUpperCase();
+  if (LEVEL_ENUM_LABELS[key]) return LEVEL_ENUM_LABELS[key];
+  return String(raw)
+    .split(/[_\s]+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(" ");
+}
+
+function parseLevelFromApi(
+  level: any,
+  fallbackId: string,
+): { label: string; groups: string[] } | null {
+  if (!level || typeof level !== "object") return null;
+
+  const typeRaw =
+    level.approvalLevelType ??
+    level.levelType ??
+    level.name ??
+    level.levelName ??
+    level.type;
+
+  const groupsRaw =
+    level.approvalGroups ||
+    level.groups ||
+    level.assignedGroups ||
+    level.approvalGroupList ||
+    [];
+
+  const groups = Array.isArray(groupsRaw)
+    ? groupsRaw
+        .map((g: any) => {
+          if (typeof g === "string") return g;
+          return g?.name || g?.groupName || g?.title || "";
+        })
+        .filter(Boolean)
+    : [];
+
+  const label = formatApprovalLevelLabel(typeRaw);
+  return {
+    label: label || fallbackId,
+    groups,
+  };
+}
+
+/** GET /approval-levels/{id} returns 500 — use list + match by id */
+async function resolveApprovalLevelFromList(
+  levelId: string,
+  organizationId?: string,
+): Promise<{ label: string; groups: string[] } | null> {
+  const BASE_URL = (
+    process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL || ""
+  ).replace(/\/+$/, "");
+  if (!BASE_URL || !levelId) return null;
+
+  const token = Cookies.get("accessToken");
+  const orgId = organizationId || Cookies.get("organizationId") || "";
+
+  try {
+    const allItems: any[] = [];
+
+    for (const page of [1, 2, 3, 4, 5]) {
+      const query = new URLSearchParams();
+      if (orgId) query.set("organizationId", orgId);
+      query.set("currentPage", String(page));
+      query.set("pageSize", "100");
+
+      const listRes = await fetchData<any>(
+        `${BASE_URL}/api/v1/approval-levels?${query.toString()}`,
+        {
+          method: "GET",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          cache: "no-store",
+          skipCurrentDayFilter: true,
+        },
+      );
+
+      const pageItems: any[] = Array.isArray(listRes?.data?.items)
+        ? listRes.data.items
+        : Array.isArray(listRes?.data?.approvalLevels)
+          ? listRes.data.approvalLevels
+          : Array.isArray(listRes?.data)
+            ? listRes.data
+            : [];
+
+      allItems.push(...pageItems);
+
+      const totalPages = listRes?.data?.totalPages;
+      if (typeof totalPages === "number" && page >= totalPages) break;
+      if (pageItems.length < 100) break;
+    }
+
+    const match = allItems.find((item) => String(item?.id) === String(levelId));
+    if (match) return parseLevelFromApi(match, levelId);
+  } catch {
+    return null;
+  }
+
+  return null;
+}
 
 function escapeCSV(value: any): string {
   if (value === null || value === undefined) return "";
@@ -99,7 +235,7 @@ export function downloadChangeRequestCSV(row: ChangeRequestItem): void {
       row.createdAt || "",
       row.updatedAt || "",
       row.status || "",
-      row.approvalLevel || "",
+      row.approvalLevel || row.approvalLevelId || "",
     ];
 
     const csvContent = [
@@ -126,7 +262,7 @@ export function downloadChangeRequestCSV(row: ChangeRequestItem): void {
   }
 }
 
-/** Prefer full API detail so PDF includes all risks + approval */
+/** Prefer full API detail so PDF includes all risks + resolved approval level/groups */
 export async function downloadChangeRequestPDF(
   row: ChangeRequestItem,
 ): Promise<void> {
@@ -141,10 +277,56 @@ export async function downloadChangeRequestPDF(
 
     const d = detail || {};
     const risks: any[] = Array.isArray(d.risks) ? d.risks : [];
-    const approvalLevelId =
-      d.approvalLevelId || d.approvalLevel || row.approvalLevel || "—";
-    const groups: any[] =
+
+    const levelId = String(
+      d.approvalLevelId ||
+        (typeof d.approvalLevel === "string" ||
+        typeof d.approvalLevel === "number"
+          ? d.approvalLevel
+          : d.approvalLevel?.id) ||
+        row.approvalLevelId ||
+        row.approvalLevel ||
+        "",
+    );
+
+    // Nested groups on detail (rare)
+    let groups: string[] = [];
+    const nestedGroups =
       d.approvalGroups || d.approvalLevel?.approvalGroups || d.groups || [];
+    if (Array.isArray(nestedGroups) && nestedGroups.length > 0) {
+      groups = nestedGroups
+        .map((g: any) =>
+          typeof g === "string" ? g : g?.name || g?.groupName || g?.id || "",
+        )
+        .filter(Boolean);
+    }
+
+    let approvalLevelLabel = levelId || "—";
+
+    // Prefer nested type if present
+    if (
+      d.approvalLevel &&
+      typeof d.approvalLevel === "object" &&
+      (d.approvalLevel.approvalLevelType || d.approvalLevel.levelType)
+    ) {
+      const parsed = parseLevelFromApi(d.approvalLevel, levelId);
+      if (parsed) {
+        approvalLevelLabel = parsed.label;
+        if (parsed.groups.length > 0) groups = parsed.groups;
+      }
+    } else if (levelId && levelId !== "—") {
+      // List endpoint (get-by-id is 500 on reporting)
+      const resolved = await resolveApprovalLevelFromList(
+        levelId,
+        d.organizationId || Cookies.get("organizationId") || undefined,
+      );
+      if (resolved) {
+        approvalLevelLabel = resolved.label;
+        if (resolved.groups.length > 0) groups = resolved.groups;
+      }
+    }
+
+    const groupsHtml = groups.length > 0 ? groups.join(", ") : "—";
 
     const riskRowsHtml =
       risks.length > 0
@@ -170,11 +352,6 @@ export async function downloadChangeRequestPDF(
             <td>${val(d.riskValue || row.riskValue)}</td>
             <td>${val(d.riskValue || row.changeCategory)}</td>
           </tr>`;
-
-    const groupsHtml =
-      groups.length > 0
-        ? groups.map((g) => val(g.name || g.groupName || g.id)).join(", ")
-        : "—";
 
     const printWindow = window.open("", "_blank", "width=900,height=700");
     if (!printWindow) {
@@ -219,8 +396,8 @@ export async function downloadChangeRequestPDF(
             <div class="field"><label>Date Created</label><p>${val(row.dateCreated || (d.createdAt ? new Date(d.createdAt).toLocaleDateString("en-GB") : null))}</p></div>
             <div class="field"><label>Approval Status</label><p>${val(d.approvalStatus || row.approvalStatus)}</p></div>
             <div class="field"><label>Type of Change</label><p>${val(d.typeOfChange || row.typeOfChange)}</p></div>
-            <div class="field"><label>Approval Level</label><p>${val(approvalLevelId)}</p></div>
-            <div class="field full-width"><label>Approval Groups</label><p>${groupsHtml}</p></div>
+            <div class="field"><label>Approval Level</label><p>${val(approvalLevelLabel)}</p></div>
+            <div class="field full-width"><label>Approval Groups</label><p>${val(groupsHtml)}</p></div>
           </div>
         </div>
         <div class="section">
