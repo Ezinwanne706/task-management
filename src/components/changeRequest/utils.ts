@@ -1,19 +1,20 @@
 // src/components/changeRequest/utils.ts
 import Cookies from "js-cookie";
-import type { ChangeRequestItem, FilterState } from "@/types";
+import type { TableRow } from "./ChangeRequestDataTable";
+
+export type FilterState = {
+  approvalStatus?: string;
+  likelihoodOfRisk?: string;
+  riskValue?: string;
+  search?: string;
+  projectId?: string;
+  fromDate?: string;
+  toDate?: string;
+};
 
 export function getOrganizationId(): string | undefined {
   try {
     return Cookies.get("organizationId") || undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/** Logged-in user id (set at login). Used for "My Requests". */
-export function getCurrentUserId(): string | undefined {
-  try {
-    return Cookies.get("userId") || undefined;
   } catch {
     return undefined;
   }
@@ -51,106 +52,74 @@ export function getEmptyFilterMessage(active: FilterState): {
     };
   }
 
-  let title = `No change requests found for: ${bits.join(", ")}`;
-  if (
-    active.approvalStatus &&
-    !active.likelihoodOfRisk &&
-    !active.riskValue &&
-    !active.search
-  ) {
-    title = `No ${titleCase(active.approvalStatus)} change requests found`;
-  } else if (
-    active.likelihoodOfRisk &&
-    !active.approvalStatus &&
-    !active.riskValue &&
-    !active.search
-  ) {
-    title = `No ${titleCase(active.likelihoodOfRisk)} risk change requests found`;
-  } else if (
-    active.approvalStatus &&
-    active.likelihoodOfRisk &&
-    !active.search
-  ) {
-    title = `No ${titleCase(active.approvalStatus)} change requests with ${titleCase(active.likelihoodOfRisk)} risk found`;
-  }
-
   return {
-    title,
-    subtitle: "Try a different filter or clear filters to see all requests",
+    title: `No change requests found for ${bits.join(", ")}`,
+    subtitle: "Try adjusting or clearing your filters",
   };
 }
 
-export function mapChangeStatus(status: string): "High" | "Mid" | "Low" {
-  const upper = status?.toUpperCase() || "";
-  if (upper.includes("HIGH")) return "High";
-  if (upper.includes("MEDIUM") || upper === "MID") return "Mid";
-  return "Low";
+function mapRiskLabel(value?: string): string {
+  const v = (value || "").toUpperCase();
+  if (v === "HIGH" || v === "CRITICAL") return "High";
+  if (v === "MEDIUM" || v === "MID") return "Mid";
+  if (v === "LOW") return "Low";
+  return value ? titleCase(value) : "Low";
 }
 
-export function mapApprovalStatus(
-  status: string,
-): "Pending" | "Approved" | "Declined" {
-  const upper = status?.toUpperCase() || "";
-  if (upper.includes("APPROVED")) return "Approved";
-  if (upper.includes("DECLINED") || upper.includes("REJECTED"))
-    return "Declined";
+function mapApprovalLabel(value?: string): string {
+  const v = (value || "").toUpperCase();
+  if (v === "APPROVED") return "Approved";
+  if (v === "DECLINED" || v === "REJECTED") return "Declined";
   return "Pending";
 }
 
-/**
- * Maps API change-request items → table rows.
- * isCurrentUser = true when item.createdBy matches cookie userId.
- */
-export function mapApiDataToTableData(apiItems: any[]): ChangeRequestItem[] {
-  const currentUserId = getCurrentUserId();
+/** Map API items → table rows */
+export function mapApiDataToTableData(items: unknown[]): TableRow[] {
+  if (!Array.isArray(items)) return [];
 
-  return apiItems.map((item: any) => {
-    const creatorId = item.createdBy != null ? String(item.createdBy) : "";
-    const hasName = Boolean(item.createdByName || item.createdBy);
-    const displayName = item.createdByName || item.createdBy || "—";
-    const avatar =
-      item.createdByAvatar ||
-      (hasName && typeof displayName === "string"
-        ? displayName.charAt(0).toUpperCase()
-        : "—");
+  return items.map((raw) => {
+    const item = raw as Record<string, unknown>;
 
-    const isCurrentUser = Boolean(
-      currentUserId && creatorId && currentUserId === creatorId,
+    const id = String(item.id ?? "");
+    const projectName = String(
+      item.projectName ?? item.projectId ?? "Unknown Project",
     );
 
+    const createdByName = String(
+      item.createdByName ?? item.createdBy ?? "Unknown User",
+    );
+    const createdByAvatar = String(
+      item.createdByAvatar ??
+        (createdByName && createdByName !== "Unknown User"
+          ? createdByName.charAt(0).toUpperCase()
+          : "U"),
+    );
+
+    const riskSource = String(
+      item.likelihoodOfRisk ?? item.riskValue ?? item.changeStatus ?? "LOW",
+    );
+
+    const createdAt = item.createdAt
+      ? new Date(String(item.createdAt)).toLocaleDateString("en-GB")
+      : "—";
+
     return {
-      id: item.id || "",
-      projectName: item.projectName || item.projectId || "Unknown Project",
-      projectId: item.projectId,
+      id,
+      projectName,
       requestedBy: {
-        name: displayName,
-        avatar,
-        isCurrentUser,
+        name: createdByName,
+        avatar: createdByAvatar,
+        isCurrentUser: Boolean(item.isCurrentUser),
       },
-      changeStatus: mapChangeStatus(item.likelihoodOfRisk || "Low"),
-      approvalStatus: mapApprovalStatus(item.approvalStatus || "Pending"),
-      dateCreated: item.createdAt
-        ? new Date(item.createdAt).toLocaleDateString("en-GB")
-        : "N/A",
-      typeOfChange: item.typeOfChange,
-      presentSituation: item.descOfPresent || item.presentSituation,
-      justification: item.justificationOfChange || item.justification,
-      informationAsset: item.assetToChange || item.informationAsset,
-      newChangesRequired: item.newChangesRequired,
-      benefitsOfChange: item.benefitsOfChange,
-      potentialRisk: item.potentialRisk,
-      impact: item.impact,
-      likelihoodOfRisk: item.likelihoodOfRisk,
-      impactValue: item.impactValue,
-      riskValue: item.riskValue,
-      mitigationNotes: item.mitigation,
-      changeCategory: item.risks?.[0]?.category || "LOW",
-      riskBenefitsNotes: item.risks?.[0]?.benefitOfChange || "",
-      selectedLevelIds: item.approvalLevelId ? [item.approvalLevelId] : [],
-      createdAt: item.createdAt,
-      updatedAt: item.updatedAt,
-      status: item.status,
-      approvalLevel: item.approvalLevelId,
+      changeStatus: mapRiskLabel(riskSource),
+      approvalStatus: mapApprovalLabel(String(item.approvalStatus ?? "")),
+      dateCreated: createdAt,
+      typeOfChange: item.typeOfChange
+        ? String(item.typeOfChange)
+        : undefined,
+      likelihoodOfRisk: item.likelihoodOfRisk
+        ? String(item.likelihoodOfRisk)
+        : undefined,
     };
   });
 }
@@ -158,22 +127,24 @@ export function mapApiDataToTableData(apiItems: any[]): ChangeRequestItem[] {
 export function buildFilterParams(
   filters: FilterState,
   overrideFilters?: FilterState,
-  pagination?: { currentPage?: number; pageSize?: number },
+  paging?: { currentPage?: number; pageSize?: number },
 ) {
   const active = overrideFilters ?? filters;
+
   const params: Record<string, string | number> = {
-    currentPage: pagination?.currentPage ?? 1,
-    pageSize: pagination?.pageSize ?? 50,
+    currentPage: paging?.currentPage ?? 1,
+    pageSize: paging?.pageSize ?? 20,
   };
 
   const orgId = getOrganizationId();
   if (orgId) params.organizationId = orgId;
+
   if (active.projectId) params.projectId = active.projectId;
   if (active.approvalStatus) params.approvalStatus = active.approvalStatus;
   if (active.likelihoodOfRisk)
     params.likelihoodOfRisk = active.likelihoodOfRisk;
   if (active.riskValue) params.riskValue = active.riskValue;
-  if (active.search) params.search = active.search;
+  if (active.search?.trim()) params.search = active.search.trim();
   if (active.fromDate) params.fromDate = active.fromDate;
   if (active.toDate) params.toDate = active.toDate;
 

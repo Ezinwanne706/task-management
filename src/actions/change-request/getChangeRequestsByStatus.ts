@@ -1,69 +1,33 @@
-// src/actions/change-request/getChangeRequestsByStatus.ts
 "use client";
 
-import { fetchData } from "@/utils/fetchData";
-import Cookies from "js-cookie";
-import type { ChangeRequestItem, ApiResponse } from "./getChangeRequests";
+import { getChangeRequests } from "./getChangeRequests";
+import type { ChangeRequestResponse } from "./getChangeRequests";
+
+type ApprovalStatus = "PENDING" | "APPROVED" | "DECLINED";
 
 export async function getChangeRequestsByStatus(
-  status: string,
-): Promise<{ success: boolean; message: string; data?: ChangeRequestItem[] }> {
-  try {
-    if (!status) {
-      return { success: false, message: "Status is required" };
-    }
-
-    const BASE_URL = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
-    if (!BASE_URL) {
-      return {
-        success: false,
-        message: "Reporting API base URL is not configured.",
-      };
-    }
-
-    const token = Cookies.get("accessToken");
-    const endpoint = `${BASE_URL.replace(/\/+$/, "")}/api/v1/change-requests/status/${encodeURIComponent(status)}`;
-
-    const result = await fetchData<ApiResponse>(endpoint, {
-      method: "GET",
-      headers: {
-        accept: "*/*",
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      cache: "no-store",
-    });
-
-    if (!result) {
-      return { success: false, message: "No response received from server" };
-    }
-
-    const isSuccess = result.status === true || result.statusCode === 200;
-    if (!isSuccess) {
-      return {
-        success: false,
-        message: result.message || "Failed to fetch change requests",
-      };
-    }
-
-    const items = (result.data?.items || result.data || []) as ChangeRequestItem[];
-
-    return {
-      success: true,
-      message: result.message || "Change requests fetched successfully",
-      data: items,
-    };
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "";
-    if (message === "Unauthorized") {
-      return {
-        success: false,
-        message: "Your session has expired. Please login again.",
-      };
-    }
+  approvalStatus: ApprovalStatus,
+  options?: {
+    currentPage?: number;
+    pageSize?: number;
+    organizationId?: string;
+  },
+): Promise<{
+  success: boolean;
+  message: string;
+  data?: ChangeRequestResponse;
+}> {
+  if (!approvalStatus) {
     return {
       success: false,
-      message: message || "Failed to fetch change requests. Please try again.",
+      message: "Approval status is required",
     };
   }
+
+  return getChangeRequests({
+    approvalStatus,
+    currentPage: options?.currentPage ?? 1,
+    pageSize: options?.pageSize ?? 50,
+    organizationId: options?.organizationId,
+  });
 }
