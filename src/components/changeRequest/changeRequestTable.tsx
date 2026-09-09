@@ -1,7 +1,7 @@
 // src/components/changeRequest/changeRequestTable.tsx
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-hot-toast";
@@ -59,7 +59,6 @@ export default function ChangeRequestTable() {
     async (overrideFilters?: FilterState, page: number = 1) => {
       setLoading(true);
       setError(null);
-      const activeFilters = overrideFilters ?? filters;
 
       try {
         const params = buildFilterParams(filters, overrideFilters, {
@@ -139,15 +138,24 @@ export default function ChangeRequestTable() {
     fetchChangeRequests(undefined, page);
   };
 
-  const displayedRequests = requests.filter((req) => {
-    if (activeTab === "my") return req.requestedBy?.isCurrentUser === true;
-    return true;
-  });
+  /** Rows for the active tab */
+  const myRequests = useMemo(
+    () => requests.filter((req) => req.requestedBy?.isCurrentUser === true),
+    [requests],
+  );
+
+  const displayedRequests = activeTab === "my" ? myRequests : requests;
+
+  /** Badge + pagination totals depend on tab */
+  const displayCount = activeTab === "my" ? myRequests.length : totalItems;
+
+  const displayTotalPages =
+    activeTab === "my"
+      ? Math.max(1, Math.ceil(myRequests.length / PAGE_SIZE) || 1)
+      : totalPages;
 
   const emptyMessage =
-    activeTab === "my" &&
-    displayedRequests.length === 0 &&
-    requests.length > 0
+    activeTab === "my" && myRequests.length === 0
       ? {
           title: "No change requests created by you",
           subtitle: "Requests you create will appear here",
@@ -157,7 +165,7 @@ export default function ChangeRequestTable() {
   return (
     <div className="relative mx-auto w-full max-w-7xl space-y-6 rounded-2xl bg-white p-6">
       <ChangeRequestHeader
-        count={totalItems}
+        count={displayCount}
         loading={loading}
         isFilterApplied={isFilterApplied}
         isFilterOpen={isFilterOpen}
@@ -236,11 +244,11 @@ export default function ChangeRequestTable() {
         activeActionId={activeActionId}
         setActiveActionId={setActiveActionId}
         loading={loading}
-        currentPage={currentPage}
-        totalPages={totalPages}
-        totalItems={totalItems}
+        currentPage={activeTab === "my" ? 1 : currentPage}
+        totalPages={displayTotalPages}
+        totalItems={displayCount}
         pageSize={PAGE_SIZE}
-        onPageChange={goToPage}
+        onPageChange={activeTab === "my" ? undefined : goToPage}
         onViewDetails={(row) => {
           setSelectedRequest(row);
           setIsDetailsModalOpen(true);

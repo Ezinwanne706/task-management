@@ -14,7 +14,6 @@ interface StepProps {
   errors?: Record<string, string>;
 }
 
-/** Map API / form values (MEDIUM, CRITICAL) onto PriorityBadge tokens */
 function toPriority(value?: string): Priority {
   const v = (value || "LOW").toUpperCase();
   if (v === "MEDIUM" || v === "MID") return "MID";
@@ -129,7 +128,7 @@ export default function RiskMitigationSection({
     }
   };
 
-  const toggleMode = () => {
+  const switchToSingle = () => {
     if (isMultipleMode && riskEntries.length > 1) {
       if (
         !confirm(
@@ -151,8 +150,42 @@ export default function RiskMitigationSection({
           mitigation: firstRisk.mitigation,
         });
       }
+    } else if (isMultipleMode && riskEntries.length === 1) {
+      const firstRisk = riskEntries[0];
+      updateFields({
+        potentialRisk: firstRisk.potentialRisk,
+        impact: firstRisk.impact,
+        likelihoodOfRisk: firstRisk.likelihoodOfRisk,
+        impactValue: firstRisk.impactValue,
+        riskValue: firstRisk.riskValue,
+        mitigation: firstRisk.mitigation,
+      });
     }
-    setIsMultipleMode(!isMultipleMode);
+    setIsMultipleMode(false);
+  };
+
+  const switchToMultiple = () => {
+    // Seed list from single form if we have filled fields and no entries yet
+    if (
+      !isMultipleMode &&
+      riskEntries.length === 0 &&
+      data.potentialRisk &&
+      data.impact &&
+      data.mitigation
+    ) {
+      const seeded = {
+        id: `risk-${Date.now()}`,
+        potentialRisk: data.potentialRisk,
+        impact: data.impact,
+        likelihoodOfRisk: data.likelihoodOfRisk || "LOW",
+        impactValue: data.impactValue || "LOW",
+        riskValue: data.riskValue || "LOW",
+        mitigation: data.mitigation,
+      };
+      setRiskEntries([seeded]);
+      updateFields({ riskEntries: [seeded] });
+    }
+    setIsMultipleMode(true);
   };
 
   const updateSingleRisk = (field: string, value: any) => {
@@ -211,44 +244,54 @@ export default function RiskMitigationSection({
 
   return (
     <div className="space-y-6 duration-200 animate-in fade-in">
-      <div className="mb-6 flex items-start gap-3 rounded-2xl border border-gray-100 bg-gray-50 p-4">
-        <div className="rounded-lg border border-gray-100 bg-white p-2 text-gray-400 shadow-sm">
-          <FileText size={20} />
-        </div>
-        <div className="flex-1">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-base font-bold text-gray-900">
-                Risk & Mitigation
-              </h2>
-              <p className="mt-0.5 text-xs text-gray-500">
-                Fill in the basic details that describe the project change. You
-                can always update later
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-gray-500">Single</span>
-              <button
-                type="button"
-                onClick={toggleMode}
-                className="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                style={{
-                  backgroundColor: isMultipleMode ? "#3B82F6" : "#D1D5DB",
-                }}
-              >
-                <span
-                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                    isMultipleMode ? "translate-x-6" : "translate-x-1"
-                  }`}
-                />
-              </button>
-              <span className="text-xs text-gray-500">Multiple</span>
-              <span className="ml-1 text-xs text-gray-400">
-                ({riskEntries.length} risk{riskEntries.length !== 1 ? "s" : ""})
-              </span>
-            </div>
+      <div className="mb-2 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex items-start gap-3 rounded-2xl border border-gray-100 bg-gray-50 p-4 flex-1">
+          <div className="rounded-lg border border-gray-100 bg-white p-2 text-gray-400 shadow-sm">
+            <FileText size={20} />
           </div>
+          <div>
+            <h2 className="text-base font-bold text-gray-900">
+              Risk & Mitigation
+            </h2>
+            <p className="mt-0.5 text-xs text-gray-500">
+              Fill in the basic details that describe the project change. You
+              can always update later
+            </p>
+          </div>
+        </div>
+
+        {/* Same segmented control UX as Staff Members / Invited Users */}
+        <div className="flex w-fit shrink-0 flex-col items-end gap-1">
+          <div className="flex rounded-lg bg-gray-100 p-1">
+            <button
+              type="button"
+              onClick={switchToSingle}
+              className={`rounded-md px-4 py-2 text-sm font-bold transition-all ${
+                !isMultipleMode
+                  ? "bg-black text-white shadow-sm"
+                  : "text-gray-500 hover:text-gray-700"
+              }`}
+            >
+              Single
+            </button>
+            <button
+              type="button"
+              onClick={switchToMultiple}
+              className={`rounded-md px-4 py-2 text-sm font-bold transition-all ${
+                isMultipleMode
+                  ? "bg-black text-white shadow-sm"
+                  : "text-gray-500 hover:text-gray-700"
+              }`}
+            >
+              Multiple
+            </button>
+          </div>
+          {isMultipleMode && (
+            <span className="text-[10px] font-medium text-gray-400">
+              {riskEntries.length} risk{riskEntries.length !== 1 ? "s" : ""}{" "}
+              added
+            </span>
+          )}
         </div>
       </div>
 
@@ -289,11 +332,13 @@ export default function RiskMitigationSection({
                       <PriorityBadge
                         priority={toPriority(entry.likelihoodOfRisk)}
                       />
-                      <span className="text-[10px] font-medium text-gray-400 self-center">
+                      <span className="self-center text-[10px] font-medium text-gray-400">
                         Likelihood
                       </span>
-                      <PriorityBadge priority={toPriority(entry.impactValue)} />
-                      <span className="text-[10px] font-medium text-gray-400 self-center">
+                      <PriorityBadge
+                        priority={toPriority(entry.impactValue)}
+                      />
+                      <span className="self-center text-[10px] font-medium text-gray-400">
                         Impact value
                       </span>
                     </div>
@@ -301,9 +346,7 @@ export default function RiskMitigationSection({
                       <p className="text-xs font-bold text-gray-500">
                         Mitigation
                       </p>
-                      <p className="text-sm text-gray-700">
-                        {entry.mitigation}
-                      </p>
+                      <p className="text-sm text-gray-700">{entry.mitigation}</p>
                     </div>
                   </div>
                 </div>

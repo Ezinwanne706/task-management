@@ -54,11 +54,12 @@ export async function createChangeRequest(
       };
     }
 
-    const BASE_URL = process.env.NEXT_PUBLIC_TASK_MIDDLEWARE_API_URL;
+    const BASE_URL = process.env.NEXT_PUBLIC_TASKS_API_BASE_URL;
     if (!BASE_URL) {
       return {
         success: false,
-        message: "Middleware API URL is not configured. Please contact support.",
+        message:
+          "Middleware API URL is not configured. Please contact support.",
       };
     }
 
@@ -89,7 +90,8 @@ export async function createChangeRequest(
         if (result.message?.toLowerCase().includes("approval")) {
           return {
             success: false,
-            message: "Invalid approval level. Please select a valid approval level.",
+            message:
+              "Invalid approval level. Please select a valid approval level.",
             data: result.data,
           };
         }
