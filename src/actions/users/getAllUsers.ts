@@ -1,183 +1,118 @@
-// import Cookies from "js-cookie";
-
-// export const getAllUsers = async (values: {
-//   merchantId?: string;
-//   pagenumber?: number;
-//   pagesize?: number;
-//   filters?: { [key: string]: string };
-// }) => {
-//   const { merchantId, pagenumber, pagesize, filters } = values;
-//   const BASE_URL = process.env.NEXT_PUBLIC_REPORTS_API_BASE_URL;
-
-//   const queryParams = new URLSearchParams({
-//     merchantId: String(merchantId),
-//     pagenumber: String(pagenumber),
-//     pagesize: String(pagesize),
-//     ...filters,
-//   });
-//   const query = queryParams.toString();
-
-//   if (filters) {
-//     Object.entries(filters).forEach(([key, value]) => {
-//       if (value) {
-//         queryParams.append(key, value);
-//       }
-//     });
-//   }
-//   const endpoint = `${BASE_URL}/api/v1/reports/users/merchant-users?${query}`;
-
-//   const token = Cookies.get("accessToken");
-
-//   const response = await fetch(endpoint, {
-//     method: "GET",
-//     headers: {
-//       "Content-Type": "application/json",
-//       Authorization: `Bearer ${token}`,
-//     },
-//   });
-
-//   if (!response.ok) {
-//     const errorData = await response.json().catch(() => ({}));
-//     throw new Error(
-//       errorData.message || `HTTP error! status: ${response.status}`
-//     );
-//   }
-
-//   const data = await response.json();
-
-//   return {
-//     items: data.data.items || [],
-//     currentPage: data.data.currentPage || 0,
-//     totalItems: data.data.totalItems || 0,
-//     pageSize: data.data.pageSize || 0,
-//     totalPages: data.data.totalPages || 0,
-//   };
-// };
-
-// import { fetchData } from '@/utils/fetchData';
-// import Cookies from "js-cookie"
-
-// export const getUsersAction = async (values:{
-//   currentPage?: number;
-//   pageSize?: number;
-//   search?: string; 
-//   status?: 'PENDING' | 'INACTIVE' | 'ACTIVE' | 'SUSPENDED' | 'SUCCESSFUL' | 'FAILED';
-//   userType?: 'PLATFORMSTAFF' | 'ORGANIZATIONSTAFF' | 'USER' | 'ORGANIZATION';
-//   organizationId?: string;
-//   departmentId?: string;
-//   roleId?: string;
-//   filters?: { [key: string]: string | boolean };
-// }) => {
-//   const { currentPage, pageSize,  search, status, userType, organizationId, departmentId,  roleId, filters} = values;
-  
-//   const BASE_URL = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
-//   const token = Cookies.get("accessToken");
-
-//   const queryParams = new URLSearchParams({
-//   currentPage: String(currentPage),
-//   pageSize: String(pageSize),
-//   search: String(search),
-//   status: String(status),
-//   userType: String(userType),
-//   organizationId: String(organizationId),
-//   departmentId: String(departmentId),
-//   roleId: String (roleId), });
-    
-//   if (filters) {
-//       Object.entries(filters).forEach(([key, value]) => {
-//         if (value !== undefined && value !== null && value !== '') {
-//           queryParams.append(key, value.toString());
-//         }
-//       });
-//     }
-//     const query = queryParams.toString();
-//     const endpoint = `${BASE_URL}/api/v1/users?${query.toString()}`;
-//     const response = await fetchData(endpoint, {
-//     method: "GET",
-//     headers: {
-//       "Content-Type": "application/json",
-//       Authorization: `Bearer ${token}`,
-//     },
-//   });
-
-// return response?.data || response;
-
-//  }
-  
-
-
-import { fetchData } from '@/utils/fetchData';
-import Cookies from "js-cookie"
+import { fetchData } from "@/utils/fetchData";
+import Cookies from "js-cookie";
 
 export interface GetUsersParams {
   currentPage?: number;
   pageSize?: number;
-  search?: string; 
-  status?: 'PENDING' | 'INACTIVE' | 'ACTIVE' | 'SUSPENDED' | 'SUCCESSFUL' | 'FAILED';
-  userType?: 'PLATFORMSTAFF' | 'ORGANIZATIONSTAFF' | 'USER' | 'ORGANIZATION';
+  search?: string;
+  status?:
+    | "PENDING"
+    | "INACTIVE"
+    | "ACTIVE"
+    | "SUSPENDED"
+    | "SUCCESSFUL"
+    | "FAILED";
+  userType?:
+    | "PLATFORMSTAFF"
+    | "ORGANIZATIONSTAFF"
+    | "USER"
+    | "ORGANIZATION"
+    | "MANAGEMENTSTAFF"
+    | "TEAMLEAD";
   organizationId?: string;
   departmentId?: string;
   roleId?: string;
 }
 
 export interface User {
-  [x: string]: any;
   id: string;
   firstName: string;
   lastName: string;
   status: string;
   userType: string;
   phoneNumber?: string;
+  email?: string;
   organizationId?: string | null;
   departmentId?: string | null;
   roleId: string;
   dateRegistered: string;
+  [key: string]: unknown;
 }
 
 export async function getUsersAction(params: GetUsersParams = {}) {
   try {
-
     const BASE_URL = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
-    
+
+    if (!BASE_URL) {
+      return {
+        success: false,
+        data: [] as User[],
+        total: 0,
+        error: "Reporting API base URL is not configured",
+      };
+    }
+
     const query = new URLSearchParams();
-    const token = Cookies.get("accessToken");
-    
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') {
-        query.append(key, value.toString());
+
+    const orgId =
+      params.organizationId || Cookies.get("organizationId") || undefined;
+
+    const safeParams: Record<string, string | number | undefined> = {
+      ...params,
+      organizationId: orgId,
+      pageSize: Math.min(params.pageSize ?? 10, 100),
+      currentPage: params.currentPage ?? 1,
+    };
+
+    Object.entries(safeParams).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== "") {
+        query.append(key, String(value));
       }
     });
 
-    const url = `${BASE_URL}/api/v1/users?${query.toString()}`;
+    const url = `${BASE_URL.replace(/\/+$/, "")}/api/v1/users?${query.toString()}`;
 
+    // Critical: do NOT attach startDate to this endpoint
     const response = await fetchData<any>(url, {
-      method: 'GET',
-      headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-  });
+      method: "GET",
+      skipCurrentDayFilter: true,
+    });
 
-    const usersList = response?.data?.users || [];
-    
+    if (!response) {
+      return {
+        success: false,
+        data: [] as User[],
+        total: 0,
+        error: "No response from users API",
+      };
+    }
+
+    const usersList =
+      response?.data?.users ||
+      response?.data?.items ||
+      (Array.isArray(response?.data) ? response.data : []) ||
+      [];
+
     return {
-      success: response?.status || false,
+      success: response?.status === true || response?.statusCode === 200,
       data: Array.isArray(usersList) ? (usersList as User[]) : [],
-      total: response?.data?.total || 0,
+      total: response?.data?.total ?? usersList.length ?? 0,
       pagination: {
         currentPage: response?.data?.currentPage,
         pageSize: response?.data?.pageSize,
-        totalPages: response?.data?.totalPages
+        totalPages: response?.data?.totalPages,
       },
-      message: response?.message || "Users fetched successfully"
+      message: response?.message || "Users fetched successfully",
     };
+  } catch (error: unknown) {
+    const message =
+      error instanceof Error ? error.message : "Failed to fetch users";
 
-  } catch (error: any) {
-    console.error("getUsersAction Error:", error.message);
     return {
       success: false,
-      data: [],
-      error: error.message || "Failed to fetch users"
+      data: [] as User[],
+      total: 0,
+      error: message,
     };
   }
 }

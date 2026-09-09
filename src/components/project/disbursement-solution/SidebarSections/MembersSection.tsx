@@ -117,7 +117,7 @@ export default function MembersSection({
         if (deptMatch) deptName = deptMatch.name || deptMatch.departmentName;
         
         userType = (userMatch as any).userType || (userMatch as any).role || "";
-        avatarUrl = userMatch.avatarUrl || "/Profile.svg";
+        avatarUrl = typeof userMatch.avatarUrl === "string" ? userMatch.avatarUrl : "/Profile.svg";
       }
 
       // Reversed: Department name displays first, then the specific Role block matches layout

@@ -1,7 +1,14 @@
 'use client';
 
 import React, { JSX, useState } from 'react';
-import { Mail, MoreVertical, RefreshCw, Trash2, Clock, User, Loader2, AlertCircle } from 'lucide-react';
+import {
+  Mail,
+  MoreVertical,
+  RefreshCw,
+  Trash2,
+  Clock,
+  User,
+} from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import CustomTable, { Column } from '../common/CustomTable2';
 
@@ -31,20 +38,29 @@ interface InvitedUsersTableProps {
   onRefresh?: () => void;
 }
 
+function isPendingStatus(status: string): boolean {
+  const s = (status || '').toUpperCase();
+  return s === 'PENDING' || s === 'INVITED' || s === 'SENT';
+}
+
 function InviteRowActions({
   onUpdate,
   onDelete,
+  canAct,
 }: {
   onUpdate: () => void;
   onDelete: () => void;
+  canAct: boolean;
 }): JSX.Element {
   const [open, setOpen] = useState(false);
 
   return (
     <div className="relative inline-block text-left">
       <button
+        type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 transition-colors"
+        className="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100"
+        aria-label="Actions menu"
       >
         <MoreVertical size={18} />
       </button>
@@ -52,28 +68,45 @@ function InviteRowActions({
       <AnimatePresence>
         {open && (
           <>
-            <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+            <div
+              className="fixed inset-0 z-10"
+              onClick={() => setOpen(false)}
+            />
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: -10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: -10 }}
-              className="absolute right-0 top-10 w-48 bg-white border border-gray-100 rounded-xl shadow-xl z-20 overflow-hidden"
+              className="absolute right-0 top-10 z-20 w-48 overflow-hidden rounded-xl border border-gray-100 bg-white shadow-xl"
             >
               <button
+                type="button"
+                disabled={!canAct}
                 onClick={() => {
+                  if (!canAct) return;
                   setOpen(false);
                   onUpdate();
                 }}
-                className="w-full flex items-center gap-3 px-4 py-3 text-xs font-bold text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
+                className={`flex w-full items-center gap-3 px-4 py-3 text-xs font-bold transition-colors ${
+                  canAct
+                    ? 'text-gray-700 hover:bg-blue-50 hover:text-blue-600 cursor-pointer'
+                    : 'text-gray-300 cursor-not-allowed bg-gray-50'
+                }`}
               >
                 <RefreshCw size={14} /> Update / Resend
               </button>
               <button
+                type="button"
+                disabled={!canAct}
                 onClick={() => {
+                  if (!canAct) return;
                   setOpen(false);
                   onDelete();
                 }}
-                className="w-full flex items-center gap-3 px-4 py-3 text-xs font-bold text-red-500 hover:bg-red-50 transition-colors border-t border-gray-50"
+                className={`flex w-full items-center gap-3 border-t border-gray-50 px-4 py-3 text-xs font-bold transition-colors ${
+                  canAct
+                    ? 'text-red-500 hover:bg-red-50 cursor-pointer'
+                    : 'text-gray-300 cursor-not-allowed bg-gray-50'
+                }`}
               >
                 <Trash2 size={14} /> Delete Invite
               </button>
@@ -102,12 +135,17 @@ export default function InvitedUsersTable({
       header: 'User',
       render: (_value: unknown, invite: InviteItem) => (
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 text-xs font-bold shrink-0">
-            {invite.firstName?.[0]}{invite.lastName?.[0]}
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-xs font-bold text-gray-500">
+            {invite.firstName?.[0]}
+            {invite.lastName?.[0]}
           </div>
           <div>
-            <p className="text-sm font-bold text-gray-900 capitalize">{invite.firstName} {invite.lastName}</p>
-            <p className="text-[10px] text-gray-400 font-bold uppercase">{invite.userType?.replace(/_/g, ' ')}</p>
+            <p className="text-sm font-bold capitalize text-gray-900">
+              {invite.firstName} {invite.lastName}
+            </p>
+            <p className="text-[10px] font-bold uppercase text-gray-400">
+              {invite.userType?.replace(/_/g, ' ')}
+            </p>
           </div>
         </div>
       ),
@@ -117,10 +155,12 @@ export default function InvitedUsersTable({
       header: 'Contact',
       render: (_value: unknown, invite: InviteItem) => (
         <div className="space-y-1">
-          <div className="flex items-center gap-1.5 text-gray-600 text-xs font-bold">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-gray-600">
             <Mail size={12} className="text-blue-500" /> {invite.email}
           </div>
-          <div className="text-[10px] text-gray-400 font-bold pl-[18px]">{invite.phoneNumber || 'N/A'}</div>
+          <div className="pl-[18px] text-[10px] font-bold text-gray-400">
+            {invite.phoneNumber || 'N/A'}
+          </div>
         </div>
       ),
     },
@@ -129,11 +169,11 @@ export default function InvitedUsersTable({
       header: 'Invited By',
       render: (_value: unknown, invite: InviteItem) => (
         <div
-          className="flex items-center gap-1.5 text-xs text-gray-500 cursor-help"
+          className="flex cursor-help items-center gap-1.5 text-xs text-gray-500"
           title={invite.createdBy}
         >
-          <User size={12} className="text-gray-300 shrink-0" />
-          <span className="truncate max-w-[80px] font-medium italic">
+          <User size={12} className="shrink-0 text-gray-300" />
+          <span className="max-w-[80px] truncate font-medium italic">
             {invite.createdBy}
           </span>
         </div>
@@ -143,9 +183,13 @@ export default function InvitedUsersTable({
       key: 'status',
       header: 'Status',
       render: (_value: unknown, invite: InviteItem) => (
-        <span className={`px-2 py-1 rounded-md text-[10px] font-black uppercase ${
-          invite.status === 'SUCCESSFUL' ? 'bg-green-50 text-green-600' : 'bg-amber-50 text-amber-600'
-        }`}>
+        <span
+          className={`rounded-md px-2 py-1 text-[10px] font-black uppercase ${
+            invite.status === 'SUCCESSFUL'
+              ? 'bg-green-50 text-green-600'
+              : 'bg-amber-50 text-amber-600'
+          }`}
+        >
           {invite.status}
         </span>
       ),
@@ -155,8 +199,15 @@ export default function InvitedUsersTable({
       header: 'Date/Time',
       render: (_value: unknown, invite: InviteItem) => (
         <>
-          <div className="text-xs text-gray-600 font-medium">{new Date(invite.createdAt).toLocaleDateString()}</div>
-          <div className="text-[10px] text-gray-400">{new Date(invite.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+          <div className="text-xs font-medium text-gray-600">
+            {new Date(invite.createdAt).toLocaleDateString()}
+          </div>
+          <div className="text-[10px] text-gray-400">
+            {new Date(invite.createdAt).toLocaleTimeString([], {
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
+          </div>
         </>
       ),
     },
@@ -172,15 +223,22 @@ export default function InvitedUsersTable({
     },
     {
       key: 'actions',
-      header: '',
-      render: (_value: unknown, invite: InviteItem) => (
-        <div className="flex justify-end">
-          <InviteRowActions
-            onUpdate={() => onUpdate(invite)}
-            onDelete={() => onDelete(invite)}
-          />
-        </div>
-      ),
+      header: 'ACTIONS',
+      headerClassName: 'text-right',
+      cellClassName: 'text-right',
+      render: (_value: unknown, invite: InviteItem) => {
+        const canAct = isPendingStatus(invite.status);
+
+        return (
+          <div className="flex justify-end">
+            <InviteRowActions
+              canAct={canAct}
+              onUpdate={() => onUpdate(invite)}
+              onDelete={() => onDelete(invite)}
+            />
+          </div>
+        );
+      },
     },
   ];
 

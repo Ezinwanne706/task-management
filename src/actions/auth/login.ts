@@ -1,10 +1,10 @@
-import Cookies from "js-cookie";
-import jwt from "jsonwebtoken";
+// src/actions/auth/login.ts
 import {
   getDeviceDetails,
   getLocationWithFallback,
   getIpAddress,
 } from "@/utils/deviceDetails";
+import { persistTokens } from "./tokenStorage";
 
 export interface LoginPayload {
   email: string;
@@ -24,13 +24,6 @@ export interface LoginResponse {
     refreshToken: string;
   };
 }
-
-const cookieOptions = (expiresHours?: number) => ({
-  ...(expiresHours ? { expires: expiresHours / 24 } : {}), // js-cookie expires is in days
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "strict" as const,
-  path: "/",
-});
 
 export const loginUser = async (values: {
   email: string;
@@ -53,7 +46,7 @@ export const loginUser = async (values: {
     ipAddress,
   };
 
-  const endpoint = `${BASE_URL}/api/v1/Authentication/login`;
+  const endpoint = `${BASE_URL.replace(/\/+$/, "")}/api/v1/Authentication/login`;
 
   const response = await fetch(endpoint, {
     method: "POST",
@@ -74,85 +67,16 @@ export const loginUser = async (values: {
   const accessToken = String(responseData.data.accessToken);
   const refreshToken = String(responseData.data.refreshToken);
 
-  const decodedToken = jwt.decode(accessToken);
-  if (!decodedToken || typeof decodedToken === "string") {
-    throw new Error("Invalid token format");
-  }
-
-  if (!decodedToken.exp) {
-    throw new Error("Token does not contain an expiration time");
-  }
-
-  const expiryHours = Math.max(
-    1,
-    Math.ceil(
-      (new Date(decodedToken.exp * 1000).getTime() - Date.now()) /
-        (1000 * 60 * 60),
-    ),
-  );
-
-  // Auth tokens → cookies only
-  Cookies.set("accessToken", accessToken, cookieOptions(expiryHours));
-  Cookies.set("refreshToken", refreshToken, cookieOptions(expiryHours));
-
-  const userId =
-    decodedToken.userId ||
-    decodedToken.user_id ||
-    decodedToken.sub ||
-    decodedToken.id ||
-    decodedToken.nameid ||
-    null;
-
-  if (userId) {
-    Cookies.set("userId", String(userId), cookieOptions(expiryHours));
-  }
-
-  const organizationId =
-    decodedToken.organizationId ||
-    decodedToken.orgId ||
-    decodedToken.OrganizationId ||
-    decodedToken.organisationId ||
-    null;
-
-  if (organizationId) {
-    Cookies.set(
-      "organizationId",
-      String(organizationId),
-      cookieOptions(expiryHours),
-    );
-  }
-
-  const firstName = decodedToken.firstName || decodedToken.given_name || null;
-  const lastName = decodedToken.lastName || decodedToken.family_name || null;
-  const fullName =
-    decodedToken.fullName ||
-    decodedToken.userName ||
-    (firstName && lastName ? `${firstName} ${lastName}`.trim() : null);
-  const phone = decodedToken.phone || decodedToken.phoneNumber || null;
-
-  const userData = {
-    fullName,
-    firstName,
-    lastName,
-    phone,
-    role:
-      decodedToken.roleName ||
-      decodedToken.role ||
-      decodedToken.userRole ||
-      null,
-    email: decodedToken.email || values.email,
-    organizationId: organizationId ? String(organizationId) : null,
-    userId: userId ? String(userId) : null,
-  };
-
-  // Non-token profile data → sessionStorage only (not localStorage)
-  if (typeof window !== "undefined") {
-    sessionStorage.setItem("userData", JSON.stringify(userData));
-    if (userId) sessionStorage.setItem("userId", String(userId));
-    if (organizationId) {
-      sessionStorage.setItem("organizationId", String(organizationId));
-    }
-  }
+  persistTokens(accessToken, refreshToken, values.email);
 
   return responseData;
 };
+
+// Re-export for convenience
+export { refreshAccessToken, ensureAccessToken } from "./refreshToken";
+export {
+  getAccessToken,
+  getRefreshToken,
+  clearAuthTokens,
+  isAccessTokenExpired,
+} from "./tokenStorage";
