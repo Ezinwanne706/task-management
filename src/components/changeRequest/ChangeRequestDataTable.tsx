@@ -2,12 +2,18 @@
 "use client";
 
 import { useMemo } from "react";
-import { Flag, MoreVertical } from "lucide-react";
+import { MoreVertical } from "lucide-react";
 import CustomTable, { type Column } from "./CustomTable";
 import {
   downloadChangeRequestCSV,
   downloadChangeRequestPDF,
 } from "./downloads";
+import {
+  PriorityBadge,
+  ApprovalStatusBadge,
+  type Priority,
+  type ApprovalStatus,
+} from "@/components/common/StatusBadge";
 
 export type TableRow = {
   id: string;
@@ -42,6 +48,20 @@ interface Props {
   totalItems?: number;
   pageSize?: number;
   onPageChange?: (page: number) => void;
+}
+
+function toPriority(value?: string): Priority {
+  const v = (value || "").toUpperCase().trim();
+  if (v === "HIGH" || v === "CRITICAL") return "HIGH";
+  if (v === "MID" || v === "MEDIUM" || v === "MED") return "MID";
+  return "LOW";
+}
+
+function toApprovalStatus(value?: string): ApprovalStatus {
+  const v = (value || "").toUpperCase().trim();
+  if (v === "APPROVED") return "APPROVED";
+  if (v === "DECLINED" || v === "REJECTED") return "DECLINED";
+  return "PENDING";
 }
 
 export default function ChangeRequestDataTable({
@@ -89,34 +109,14 @@ export default function ChangeRequestDataTable({
         key: "changeStatus",
         header: "Change Status",
         render: (_v, row) => (
-          <span
-            className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-bold ${
-              row.changeStatus === "High"
-                ? "border-red-100 bg-red-50 text-red-600"
-                : row.changeStatus === "Mid"
-                  ? "border-amber-100 bg-amber-50 text-amber-600"
-                  : "border-green-100 bg-green-50 text-green-600"
-            }`}
-          >
-            <Flag size={11} fill="currentColor" /> {row.changeStatus}
-          </span>
+          <PriorityBadge priority={toPriority(row.changeStatus)} />
         ),
       },
       {
         key: "approvalStatus",
         header: "Approval Status",
         render: (_v, row) => (
-          <span
-            className={`inline-block min-w-[76px] rounded-full border px-3 py-1 text-center text-[11px] font-semibold ${
-              row.approvalStatus === "Approved"
-                ? "border-green-200 bg-green-50/60 text-green-600"
-                : row.approvalStatus === "Declined"
-                  ? "border-red-200 bg-red-50/60 text-red-500"
-                  : "border-amber-200 bg-amber-50/60 text-amber-500"
-            }`}
-          >
-            {row.approvalStatus}
-          </span>
+          <ApprovalStatusBadge status={toApprovalStatus(row.approvalStatus)} />
         ),
       },
       {
@@ -127,7 +127,7 @@ export default function ChangeRequestDataTable({
       },
       {
         key: "actions",
-        header: <span className="block text-center">Actions</span>,
+        header: <span className="block text-center">ACTIONS</span>,
         headerClassName: "text-center",
         cellClassName: "relative overflow-visible text-center",
         render: (_v, row) => (
@@ -152,7 +152,6 @@ export default function ChangeRequestDataTable({
                   className="fixed inset-0 z-40"
                   onClick={() => setActiveActionId(null)}
                 />
-                {/* Vertical dropdown — not horizontal */}
                 <div
                   className="absolute right-0 top-full z-50 mt-1 flex w-48 flex-col overflow-hidden rounded-lg border border-gray-200 bg-white py-1 shadow-lg"
                   style={{ minWidth: "12rem" }}

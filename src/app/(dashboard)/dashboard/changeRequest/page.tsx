@@ -1,5 +1,14 @@
+// src/app/(dashboard)/dashboard/changeRequest/page.tsx
 import ChangeRequestTable from "@/components/changeRequest/changeRequestTable";
+import type { ComponentType } from "react";
 
-export default function ChangeRequestTablePage() {
-  return <ChangeRequestTable />;
+const ChangeRequestTableWithoutProps =
+  ChangeRequestTable as unknown as ComponentType<Record<string, never>>;
+
+export default function ChangeRequestPage() {
+  return (
+    <div className="p-6">
+      <ChangeRequestTableWithoutProps />
+    </div>
+  );
 }

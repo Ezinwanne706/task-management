@@ -1,305 +1,242 @@
-// src/components/changeRequest/changeRequestTable.tsx
+// src/components/changeRequest/ChangeRequestDataTable.tsx
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { Loader2 } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { toast } from "react-hot-toast";
-
-import ChangeRequestUpdateModal from "./updateForm";
-import ChangeRequestDetailsModal from "./changeRequestDetails";
-import ChangeRequestFeedbackModal, {
-  type FeedbackModalMode,
-} from "./ChangeRequestFeedbackModal";
-import ChangeRequestHeader from "./ChangeRequestHeader";
+import { useMemo } from "react";
+import { MoreVertical } from "lucide-react";
+import CustomTable, { type Column } from "./CustomTable";
 import {
-  ChangeRequestFilterDropdown,
-  ChangeRequestFilterChips,
-  type FilterState,
-} from "./ChangeRequestFilterPanel";
-import ChangeRequestDataTable, {
-  type TableRow,
-} from "./ChangeRequestDataTable";
-import { getChangeRequests } from "@/actions/change-request/getChangeRequests";
+  downloadChangeRequestCSV,
+  downloadChangeRequestPDF,
+} from "./downloads";
 import {
-  getEmptyFilterMessage,
-  mapApiDataToTableData,
-  buildFilterParams,
-} from "./utils";
+  PriorityBadge,
+  ApprovalStatusBadge,
+  type Priority,
+  type ApprovalStatus,
+} from "@/components/common/StatusBadge";
 
-const PAGE_SIZE = 20;
+export type TableRow = {
+  id: string;
+  projectName: string;
+  requestedBy: {
+    name: string;
+    avatar: string;
+    isCurrentUser: boolean;
+  };
+  changeStatus: string;
+  approvalStatus: string;
+  dateCreated: string;
+  typeOfChange?: string;
+  likelihoodOfRisk?: string;
+};
 
-export default function ChangeRequestTable() {
-  const router = useRouter();
+interface Props {
+  rows: TableRow[];
+  emptyTitle: string;
+  emptySubtitle: string;
+  showClearFilters: boolean;
+  onClearFilters: () => void;
+  activeActionId: string | null;
+  setActiveActionId: (id: string | null) => void;
+  onViewDetails: (row: TableRow) => void;
+  onEdit: (row: TableRow) => void;
+  onViewFeedback: (row: TableRow) => void;
+  onEditFeedback: (row: TableRow) => void;
+  loading?: boolean;
+  currentPage?: number;
+  totalPages?: number;
+  totalItems?: number;
+  pageSize?: number;
+  onPageChange?: (page: number) => void;
+}
 
-  const [activeTab, setActiveTab] = useState<"all" | "my">("all");
-  const [requests, setRequests] = useState<TableRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [activeActionId, setActiveActionId] = useState<string | null>(null);
-  const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
-  const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
-  const [selectedRequest, setSelectedRequest] = useState<TableRow | null>(null);
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [filters, setFilters] = useState<FilterState>({});
-  const [tempFilters, setTempFilters] = useState<FilterState>({});
-  const [isFilterApplied, setIsFilterApplied] = useState(false);
+function toPriority(value?: string): Priority {
+  const v = (value || "").toUpperCase().trim();
+  if (v === "HIGH" || v === "CRITICAL") return "HIGH";
+  if (v === "MID" || v === "MEDIUM" || v === "MED") return "MID";
+  return "LOW";
+}
 
-  const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalItems, setTotalItems] = useState(0);
+function toApprovalStatus(value?: string): ApprovalStatus {
+  const v = (value || "").toUpperCase().trim();
+  if (v === "APPROVED") return "APPROVED";
+  if (v === "DECLINED" || v === "REJECTED") return "DECLINED";
+  return "PENDING";
+}
 
-  const [feedbackOpen, setFeedbackOpen] = useState(false);
-  const [feedbackMode, setFeedbackMode] = useState<FeedbackModalMode>("view");
-  const [feedbackRequestId, setFeedbackRequestId] = useState<string | null>(
-    null,
+export default function ChangeRequestDataTable({
+  rows,
+  emptyTitle,
+  emptySubtitle,
+  showClearFilters,
+  onClearFilters,
+  activeActionId,
+  setActiveActionId,
+  onViewDetails,
+  onEdit,
+  onViewFeedback,
+  onEditFeedback,
+  loading = false,
+  currentPage,
+  totalPages,
+  totalItems,
+  pageSize,
+  onPageChange,
+}: Props) {
+  const columns: Column<TableRow>[] = useMemo(
+    () => [
+      {
+        key: "projectName",
+        header: "Project Name",
+        cellClassName: "max-w-[220px] truncate font-bold text-gray-900",
+        render: (_v, row) => row.projectName || "—",
+      },
+      {
+        key: "requestedBy",
+        header: "Request By",
+        render: (_v, row) => (
+          <div className="flex items-center gap-2">
+            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border bg-gray-100 text-[9px] font-bold text-gray-600">
+              {row.requestedBy?.avatar || "U"}
+            </div>
+            <span className="font-semibold text-gray-700">
+              {row.requestedBy?.name || "—"}
+            </span>
+          </div>
+        ),
+      },
+      {
+        key: "changeStatus",
+        header: "Change Status",
+        render: (_v, row) => (
+          <PriorityBadge priority={toPriority(row.changeStatus)} />
+        ),
+      },
+      {
+        key: "approvalStatus",
+        header: "Approval Status",
+        render: (_v, row) => (
+          <ApprovalStatusBadge status={toApprovalStatus(row.approvalStatus)} />
+        ),
+      },
+      {
+        key: "dateCreated",
+        header: "Date Created",
+        cellClassName: "font-semibold text-gray-600",
+        render: (_v, row) => row.dateCreated || "—",
+      },
+      {
+        key: "actions",
+        header: <span className="block text-center">ACTIONS</span>,
+        headerClassName: "text-center",
+        cellClassName: "relative overflow-visible text-center",
+        render: (_v, row) => (
+          <div
+            className="relative inline-flex justify-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() =>
+                setActiveActionId(activeActionId === row.id ? null : row.id)
+              }
+              className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100"
+              aria-label="Open actions"
+            >
+              <MoreVertical size={14} />
+            </button>
+
+            {activeActionId === row.id && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setActiveActionId(null)}
+                />
+                <div
+                  className="absolute right-0 top-full z-50 mt-1 flex w-48 flex-col overflow-hidden rounded-lg border border-gray-200 bg-white py-1 shadow-lg"
+                  style={{ minWidth: "12rem" }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => onViewDetails(row)}
+                    className="w-full px-3 py-2 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                  >
+                    View Details
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onEdit(row)}
+                    className="w-full border-t border-gray-100 px-3 py-2 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                  >
+                    Edit Request
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onViewFeedback(row)}
+                    className="w-full border-t border-gray-100 px-3 py-2 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                  >
+                    View Feedback
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onEditFeedback(row)}
+                    className="w-full border-t border-gray-100 px-3 py-2 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                  >
+                    Edit Feedback
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      downloadChangeRequestCSV(row as any);
+                      setActiveActionId(null);
+                    }}
+                    className="w-full border-t border-gray-100 px-3 py-2 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                  >
+                    Download as CSV
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void downloadChangeRequestPDF(row as any);
+                      setActiveActionId(null);
+                    }}
+                    className="w-full border-t border-gray-100 px-3 py-2 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                  >
+                    Download as PDF
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        ),
+      },
+    ],
+    [
+      activeActionId,
+      setActiveActionId,
+      onViewDetails,
+      onEdit,
+      onViewFeedback,
+      onEditFeedback,
+    ],
   );
 
-  const fetchChangeRequests = async (
-    overrideFilters?: FilterState,
-    page: number = currentPage,
-  ) => {
-    setLoading(true);
-    setError(null);
-    const activeFilters = overrideFilters ?? filters;
-
-    try {
-      const params = buildFilterParams(filters, overrideFilters, {
-        currentPage: page,
-        pageSize: PAGE_SIZE,
-      });
-      const result = await getChangeRequests(params);
-
-      if (result.success && Array.isArray(result.data?.items)) {
-        const mapped = mapApiDataToTableData(
-          result.data.items,
-        ) as unknown as TableRow[];
-        setRequests(mapped);
-        setTotalPages(result.data.totalPages || 1);
-        setTotalItems(result.data.total ?? mapped.length);
-        setCurrentPage(result.data.currentPage || page);
-
-        if (mapped.length === 0) {
-          const msg = getEmptyFilterMessage(activeFilters);
-          toast(msg.title, { icon: "📋" });
-        }
-      } else {
-        setRequests([]);
-        setTotalPages(1);
-        setTotalItems(0);
-        setError(result.message || "Failed to load change requests.");
-        toast.error(result.message || "Failed to load change requests.");
-      }
-    } catch {
-      setRequests([]);
-      setTotalPages(1);
-      setTotalItems(0);
-      setError("Failed to load change requests. Please try again.");
-      toast.error("Failed to load change requests. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchChangeRequests(undefined, 1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const applyFilters = () => {
-    const newFilters = { ...tempFilters };
-    setFilters(newFilters);
-    setIsFilterApplied(Object.values(newFilters).some(Boolean));
-    setIsFilterOpen(false);
-    setCurrentPage(1);
-    fetchChangeRequests(newFilters, 1);
-  };
-
-  const clearFilters = () => {
-    setFilters({});
-    setTempFilters({});
-    setIsFilterApplied(false);
-    setIsFilterOpen(false);
-    setCurrentPage(1);
-    fetchChangeRequests({}, 1);
-    toast.success("Filters cleared");
-  };
-
-  const removeFilter = (key: keyof FilterState) => {
-    const newFilters = { ...filters };
-    delete newFilters[key];
-    setFilters(newFilters);
-    setTempFilters(newFilters);
-    if (Object.keys(newFilters).length === 0) setIsFilterApplied(false);
-    setCurrentPage(1);
-    fetchChangeRequests(newFilters, 1);
-  };
-
-  const goToPage = (page: number) => {
-    if (page < 1 || page > totalPages || page === currentPage) return;
-    setCurrentPage(page);
-    fetchChangeRequests(undefined, page);
-  };
-
-  const displayedRequests = requests.filter((req) => {
-    if (activeTab === "my") return req.requestedBy?.isCurrentUser === true;
-    return true;
-  });
-
-  const emptyMessage =
-    activeTab === "my" && displayedRequests.length === 0 && requests.length > 0
-      ? {
-          title: "No change requests created by you",
-          subtitle: "Requests you create will appear here",
-        }
-      : getEmptyFilterMessage(filters);
-
   return (
-    <div className="relative w-full p-6 mx-auto space-y-6 bg-white max-w-7xl rounded-2xl">
-      <ChangeRequestHeader
-        count={totalItems}
-        loading={loading}
-        isFilterApplied={isFilterApplied}
-        isFilterOpen={isFilterOpen}
-        onRefresh={() => {
-          fetchChangeRequests(undefined, currentPage);
-          toast.success("Refreshing change requests...");
-        }}
-        onToggleFilter={() => setIsFilterOpen(!isFilterOpen)}
-        onAddFeedback={() => setIsUpdateModalOpen(true)}
-        filterPanel={
-          <ChangeRequestFilterDropdown
-            isOpen={isFilterOpen}
-            tempFilters={tempFilters}
-            setTempFilters={setTempFilters}
-            onClose={() => setIsFilterOpen(false)}
-            onApply={applyFilters}
-            onClear={clearFilters}
-          />
-        }
-      />
-
-      {isFilterApplied && (
-        <ChangeRequestFilterChips
-          filters={filters}
-          onRemove={removeFilter}
-          onClear={clearFilters}
-        />
-      )}
-
-      {error && (
-        <div className="flex items-center gap-2 px-4 py-2 border bg-amber-50 border-amber-200 rounded-xl">
-          <span className="text-xs text-amber-700">{error}</span>
-        </div>
-      )}
-
-      <div className="flex items-center justify-between pb-1 border-b border-gray-100">
-        <div className="flex gap-6 text-sm font-semibold">
-          <button
-            type="button"
-            onClick={() => setActiveTab("all")}
-            className={`pb-3 relative ${
-              activeTab === "all" ? "text-blue-600" : "text-gray-400"
-            }`}
-          >
-            All Requests
-            {activeTab === "all" && (
-              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full" />
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("my")}
-            className={`pb-3 relative ${
-              activeTab === "my" ? "text-blue-600" : "text-gray-400"
-            }`}
-          >
-            My Requests
-            {activeTab === "my" && (
-              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full" />
-            )}
-          </button>
-        </div>
-        {loading && (
-          <span className="flex items-center gap-1 text-xs text-gray-400">
-            <Loader2 size={12} className="animate-spin" /> Loading...
-          </span>
-        )}
-      </div>
-
-      {loading && (
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 text-gray-400 animate-spin" />
-        </div>
-      )}
-
-      {!loading && (
-        <ChangeRequestDataTable
-          rows={displayedRequests}
-          emptyTitle={emptyMessage.title}
-          emptySubtitle={emptyMessage.subtitle}
-          showClearFilters={isFilterApplied}
-          onClearFilters={clearFilters}
-          activeActionId={activeActionId}
-          setActiveActionId={setActiveActionId}
-          loading={loading}
-          currentPage={currentPage}
-          totalPages={totalPages}
-          totalItems={totalItems}
-          pageSize={PAGE_SIZE}
-          onPageChange={goToPage}
-          onViewDetails={(row) => {
-            setSelectedRequest(row);
-            setIsDetailsModalOpen(true);
-            setActiveActionId(null);
-          }}
-          onEdit={(row) => {
-            router.push(`/dashboard/changeRequest/edit/${row.id}`);
-            setActiveActionId(null);
-          }}
-          onViewFeedback={(row) => {
-            setFeedbackRequestId(row.id);
-            setFeedbackMode("view");
-            setFeedbackOpen(true);
-            setActiveActionId(null);
-          }}
-          onEditFeedback={(row) => {
-            setFeedbackRequestId(row.id);
-            setFeedbackMode("edit");
-            setFeedbackOpen(true);
-            setActiveActionId(null);
-          }}
-        />
-      )}
-
-      <ChangeRequestUpdateModal
-        isOpen={isUpdateModalOpen}
-        onClose={() => {
-          setIsUpdateModalOpen(false);
-          setSelectedRequest(null);
-        }}
-        onSubmitSuccess={() => fetchChangeRequests(undefined, currentPage)}
-      />
-
-      <ChangeRequestFeedbackModal
-        isOpen={feedbackOpen}
-        mode={feedbackMode}
-        requestId={feedbackRequestId}
-        onClose={() => {
-          setFeedbackOpen(false);
-          setFeedbackRequestId(null);
-        }}
-        onSaved={() => fetchChangeRequests(undefined, currentPage)}
-      />
-
-      <ChangeRequestDetailsModal
-        isOpen={isDetailsModalOpen}
-        onClose={() => {
-          setIsDetailsModalOpen(false);
-          setSelectedRequest(null);
-        }}
-        requestId={selectedRequest?.id || null}
-      />
-    </div>
+    <CustomTable<TableRow>
+      data={rows}
+      columns={columns}
+      rowKey={(row) => row.id}
+      loading={loading}
+      emptyMessage={emptyTitle}
+      emptySubtitle={emptySubtitle}
+      showClearFilters={showClearFilters}
+      onClearFilters={onClearFilters}
+      currentPage={currentPage}
+      totalPages={totalPages}
+      totalItems={totalItems}
+      pageSize={pageSize}
+      onPageChange={onPageChange}
+      paginationLoading={loading}
+    />
   );
 }

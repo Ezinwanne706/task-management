@@ -32,7 +32,7 @@ interface CustomTableProps<T> {
 }
 
 export default function CustomTable<T>({
-  data,
+  data = [],
   columns,
   rowKey,
   loading = false,
@@ -49,6 +49,9 @@ export default function CustomTable<T>({
   onPageChange,
   paginationLoading = false,
 }: CustomTableProps<T>) {
+  // Safety check: ensure data is always an array
+  const safeData = Array.isArray(data) ? data : [];
+
   return (
     <div className="w-full rounded-xl border border-gray-200 bg-white shadow-sm">
       {toolbar && <div className="border-b border-gray-200 p-4">{toolbar}</div>}
@@ -80,7 +83,7 @@ export default function CustomTable<T>({
               </tr>
             )}
 
-            {!loading && data.length === 0 && (
+            {!loading && safeData.length === 0 && (
               <tr>
                 <td
                   colSpan={columns.length}
@@ -96,7 +99,7 @@ export default function CustomTable<T>({
                     <button
                       type="button"
                       onClick={onClearFilters}
-                      className="mt-3 text-xs font-semibold text-blue-600"
+                      className="mt-3 text-xs font-semibold text-blue-600 hover:text-blue-800"
                     >
                       Clear all filters
                     </button>
@@ -106,7 +109,7 @@ export default function CustomTable<T>({
             )}
 
             {!loading &&
-              data.map((row) => {
+              safeData.map((row) => {
                 const id = rowKey(row);
                 return (
                   <tr
