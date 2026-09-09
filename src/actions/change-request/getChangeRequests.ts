@@ -72,7 +72,7 @@ export interface ApiResponse {
   statusCode: number;
   status: boolean;
   message: string;
-  data: ChangeRequestResponse;
+  data: unknown;
 }
 
 export interface GetChangeRequestsParams {
@@ -90,6 +90,11 @@ export interface GetChangeRequestsParams {
   sortBy?: "likelihoodOfRisk" | "createdAt" | "approvalStatus" | "typeofChange";
   sortOrder?: "DESC" | "ASC";
   organizationId?: string;
+}
+
+function getReportingBaseUrl(): string | null {
+  const base = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
+  return base ? base.replace(/\/+$/, "") : null;
 }
 
 function extractUsersArray(usersRes: unknown): unknown[] {
@@ -119,7 +124,10 @@ function buildDisplayName(user: Record<string, unknown>): string {
   );
 }
 
-function buildAvatar(user: Record<string, unknown>, displayName: string): string {
+function buildAvatar(
+  user: Record<string, unknown>,
+  displayName: string,
+): string {
   const source = String(user.firstName || user.name || displayName || "U");
   return source.charAt(0).toUpperCase();
 }
@@ -128,9 +136,8 @@ async function loadUserMap(
   organizationId: string,
 ): Promise<Record<string, { name: string; avatar: string }>> {
   const userMap: Record<string, { name: string; avatar: string }> = {};
-  const pagesToLoad = [1, 2];
 
-  for (const page of pagesToLoad) {
+  for (const page of [1, 2]) {
     try {
       const usersRes = await getUsersAction({
         organizationId,
@@ -159,32 +166,117 @@ async function loadUserMap(
   return userMap;
 }
 
-function getReportingBaseUrl(): string | null {
-  const base = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
-  return base ? base.replace(/\/+$/, "") : null;
+/** Normalize whatever shape reporting returns into a stable list payload */
+function normalizeListPayload(
+  raw: unknown,
+  fallbackPage: number,
+  fallbackSize: number,
+): ChangeRequestResponse {
+  if (!raw) {
+    return {
+      items: [],
+      stats: { total: 0 },
+      total: 0,
+      totalPages: 1,
+      currentPage: fallbackPage,
+      pageSize: fallbackSize,
+    };
+  }
+
+  // data is already an array
+  if (Array.isArray(raw)) {
+    return {
+      items: raw as ChangeRequestItem[],
+      stats: { total: raw.length },
+      total: raw.length,
+      totalPages: 1,
+      currentPage: fallbackPage,
+      pageSize: fallbackSize,
+    };
+  }
+
+  const d = raw as Record<string, unknown>;
+
+  const items = (
+    Array.isArray(d.items)
+      ? d.items
+      : Array.isArray(d.changeRequests)
+        ? d.changeRequests
+        : Array.isArray(d.data)
+          ? d.data
+          : Array.isArray(d.content)
+            ? d.content
+            : Array.isArray(d.results)
+              ? d.results
+              : []
+  ) as ChangeRequestItem[];
+
+  const total =
+    typeof d.total === "number"
+      ? d.total
+      : typeof d.totalItems === "number"
+        ? d.totalItems
+        : typeof d.totalCount === "number"
+          ? d.totalCount
+          : items.length;
+
+  const pageSize = typeof d.pageSize === "number" ? d.pageSize : fallbackSize;
+  const currentPage =
+    typeof d.currentPage === "number" ? d.currentPage : fallbackPage;
+  const totalPages =
+    typeof d.totalPages === "number"
+      ? d.totalPages
+      : Math.max(1, Math.ceil(total / (pageSize || 1)));
+
+  const stats =
+    d.stats && typeof d.stats === "object"
+      ? (d.stats as ChangeRequestStats)
+      : { total };
+
+  return {
+    items,
+    stats,
+    total,
+    totalPages,
+    currentPage,
+    pageSize,
+  };
 }
 
 export async function getChangeRequests(
   params: GetChangeRequestsParams = {},
-): Promise<{ success: boolean; message: string; data?: ChangeRequestResponse }> {
+): Promise<{
+  success: boolean;
+  message: string;
+  data?: ChangeRequestResponse;
+}> {
   try {
     const token = Cookies.get("accessToken");
-    const queryParams = new URLSearchParams();
+    const organizationId =
+      params.organizationId || Cookies.get("organizationId") || undefined;
 
-    if (params.currentPage) queryParams.append("currentPage", String(params.currentPage));
-    if (params.pageSize) queryParams.append("pageSize", String(params.pageSize));
-    if (params.projectId) queryParams.append("projectId", params.projectId);
-    if (params.approvalLevelId) queryParams.append("approvalLevelId", params.approvalLevelId);
-    if (params.approvalStatus) queryParams.append("approvalStatus", params.approvalStatus);
-    if (params.likelihoodOfRisk) queryParams.append("likelihoodOfRisk", params.likelihoodOfRisk);
-    if (params.impactValue) queryParams.append("impactValue", params.impactValue);
-    if (params.riskValue) queryParams.append("riskValue", params.riskValue);
-    if (params.search) queryParams.append("search", params.search);
-    if (params.fromDate) queryParams.append("fromDate", params.fromDate);
-    if (params.toDate) queryParams.append("toDate", params.toDate);
-    if (params.sortBy) queryParams.append("sortBy", params.sortBy);
-    if (params.sortOrder) queryParams.append("sortOrder", params.sortOrder);
-    if (params.organizationId) queryParams.append("organizationId", params.organizationId);
+    const currentPage = params.currentPage ?? 1;
+    const pageSize = Math.min(params.pageSize ?? 50, 100);
+
+    const queryParams = new URLSearchParams();
+    queryParams.set("currentPage", String(currentPage));
+    queryParams.set("pageSize", String(pageSize));
+
+    if (organizationId) queryParams.set("organizationId", organizationId);
+    if (params.projectId) queryParams.set("projectId", params.projectId);
+    if (params.approvalLevelId)
+      queryParams.set("approvalLevelId", params.approvalLevelId);
+    if (params.approvalStatus)
+      queryParams.set("approvalStatus", params.approvalStatus);
+    if (params.likelihoodOfRisk)
+      queryParams.set("likelihoodOfRisk", params.likelihoodOfRisk);
+    if (params.impactValue) queryParams.set("impactValue", params.impactValue);
+    if (params.riskValue) queryParams.set("riskValue", params.riskValue);
+    if (params.search) queryParams.set("search", params.search);
+    if (params.fromDate) queryParams.set("fromDate", params.fromDate);
+    if (params.toDate) queryParams.set("toDate", params.toDate);
+    if (params.sortBy) queryParams.set("sortBy", params.sortBy);
+    if (params.sortOrder) queryParams.set("sortOrder", params.sortOrder);
 
     const BASE_URL = getReportingBaseUrl();
     if (!BASE_URL) {
@@ -204,6 +296,7 @@ export async function getChangeRequests(
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       cache: "no-store",
+      skipCurrentDayFilter: true,
     });
 
     if (!result) {
@@ -215,22 +308,26 @@ export async function getChangeRequests(
       return {
         success: false,
         message: result.message || "Failed to fetch change requests",
-        data: result.data,
       };
     }
 
-    if (result.data?.items?.length) {
-      result.data.items = await enrichChangeRequests(
-        result.data.items,
-        token,
-        params.organizationId,
-      );
+    let normalized = normalizeListPayload(result.data, currentPage, pageSize);
+
+    if (normalized.items.length > 0) {
+      normalized = {
+        ...normalized,
+        items: await enrichChangeRequests(
+          normalized.items,
+          token,
+          organizationId,
+        ),
+      };
     }
 
     return {
       success: true,
       message: result.message || "Change requests fetched successfully",
-      data: result.data,
+      data: normalized,
     };
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "";
@@ -299,7 +396,7 @@ async function enrichChangeRequests(
         {} as Record<string, string>,
       );
     } catch {
-      // keep projectMap empty; fall back to ids below
+      // best-effort
     }
   }
 
@@ -309,11 +406,13 @@ async function enrichChangeRequests(
     try {
       userMap = await loadUserMap(orgId);
     } catch {
-      // enrichment is best-effort
+      // best-effort
     }
   }
 
-  const getCreatorId = (item: ChangeRequestItem & Record<string, unknown>): string => {
+  const getCreatorId = (
+    item: ChangeRequestItem & Record<string, unknown>,
+  ): string => {
     const raw =
       item.createdBy ??
       item.createdById ??
@@ -328,14 +427,19 @@ async function enrichChangeRequests(
   };
 
   return items.map((item) => {
-    const createdByKey = getCreatorId(item as ChangeRequestItem & Record<string, unknown>);
+    const createdByKey = getCreatorId(
+      item as ChangeRequestItem & Record<string, unknown>,
+    );
     const userInfo = createdByKey ? userMap[createdByKey] : undefined;
 
     return {
       ...item,
       createdBy: createdByKey || item.createdBy,
       projectName:
-        projectMap[item.projectId] || item.projectId || "Unknown Project",
+        item.projectName ||
+        projectMap[item.projectId] ||
+        item.projectId ||
+        "Unknown Project",
       createdByName:
         userInfo?.name || item.createdByName || createdByKey || "Unknown User",
       createdByAvatar: userInfo?.avatar || "U",
