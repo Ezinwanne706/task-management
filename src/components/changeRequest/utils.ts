@@ -20,6 +20,28 @@ export function getOrganizationId(): string | undefined {
   }
 }
 
+/** Logged-in user id from cookie / session (set at login) */
+export function getCurrentUserId(): string | undefined {
+  try {
+    const fromCookie = Cookies.get("userId");
+    if (fromCookie) return String(fromCookie);
+
+    if (typeof window !== "undefined") {
+      const fromSession = sessionStorage.getItem("userId");
+      if (fromSession) return String(fromSession);
+
+      const raw = sessionStorage.getItem("userData");
+      if (raw) {
+        const parsed = JSON.parse(raw) as { userId?: string };
+        if (parsed?.userId) return String(parsed.userId);
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return undefined;
+}
+
 export function titleCase(value: string): string {
   if (!value) return "";
   return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
@@ -73,9 +95,23 @@ function mapApprovalLabel(value?: string): string {
   return "Pending";
 }
 
+function getCreatorId(item: Record<string, unknown>): string {
+  const raw =
+    item.createdBy ??
+    item.createdById ??
+    item.userId ??
+    item.requesterId ??
+    item.originatorId ??
+    item.ownerId ??
+    "";
+  return raw != null && raw !== "" ? String(raw) : "";
+}
+
 /** Map API items → table rows */
 export function mapApiDataToTableData(items: unknown[]): TableRow[] {
   if (!Array.isArray(items)) return [];
+
+  const currentUserId = getCurrentUserId();
 
   return items.map((raw) => {
     const item = raw as Record<string, unknown>;
@@ -85,14 +121,19 @@ export function mapApiDataToTableData(items: unknown[]): TableRow[] {
       item.projectName ?? item.projectId ?? "Unknown Project",
     );
 
+    const creatorId = getCreatorId(item);
     const createdByName = String(
-      item.createdByName ?? item.createdBy ?? "Unknown User",
+      item.createdByName ?? creatorId ?? "Unknown User",
     );
     const createdByAvatar = String(
       item.createdByAvatar ??
         (createdByName && createdByName !== "Unknown User"
           ? createdByName.charAt(0).toUpperCase()
           : "U"),
+    );
+
+    const isCurrentUser = Boolean(
+      currentUserId && creatorId && String(currentUserId) === String(creatorId),
     );
 
     const riskSource = String(
@@ -109,14 +150,12 @@ export function mapApiDataToTableData(items: unknown[]): TableRow[] {
       requestedBy: {
         name: createdByName,
         avatar: createdByAvatar,
-        isCurrentUser: Boolean(item.isCurrentUser),
+        isCurrentUser,
       },
       changeStatus: mapRiskLabel(riskSource),
       approvalStatus: mapApprovalLabel(String(item.approvalStatus ?? "")),
       dateCreated: createdAt,
-      typeOfChange: item.typeOfChange
-        ? String(item.typeOfChange)
-        : undefined,
+      typeOfChange: item.typeOfChange ? String(item.typeOfChange) : undefined,
       likelihoodOfRisk: item.likelihoodOfRisk
         ? String(item.likelihoodOfRisk)
         : undefined,
