@@ -33,7 +33,8 @@ type ChangeRequestItem = {
   approvalLevelId?: string | number | null;
 };
 
-/** As returned by reporting: ONE_LEVEL, TWO_LEVEL, ... */
+const FEEDBACK_EMPTY = "No request feedback submitted yet";
+
 function formatApprovalLevelLabel(raw?: string | number | null): string {
   if (raw == null || raw === "") return "";
   return String(raw).trim();
@@ -148,8 +149,75 @@ function val(v: any, fallback = "—") {
   return String(v);
 }
 
-export function downloadChangeRequestCSV(row: ChangeRequestItem): void {
+function isFilled(v: unknown): boolean {
+  return v != null && String(v).trim() !== "";
+}
+
+/** Normalize feedback / completion fields from API detail */
+function extractFeedback(d: any) {
+  const workAllocation =
+    d?.workAllocationAndTrainingRequired ??
+    d?.workAllocationTrainingRequired ??
+    null;
+  const controls = d?.controlsRequiredDuringExecution ?? null;
+  const responsibility = d?.responsibility ?? null;
+  const dateCompleted = d?.dateCompleted
+    ? (() => {
+        try {
+          return new Date(d.dateCompleted).toLocaleDateString("en-GB");
+        } catch {
+          return String(d.dateCompleted);
+        }
+      })()
+    : null;
+  const challenges =
+    d?.challengesAndLessonsLearnt ?? d?.challengesLessonsLearnt ?? null;
+  const effectiveness = d?.effectivenessOfChange ?? null;
+
+  const hasFeedback = [
+    workAllocation,
+    controls,
+    responsibility,
+    d?.dateCompleted,
+    challenges,
+    effectiveness,
+  ].some(isFilled);
+
+  return {
+    hasFeedback,
+    workAllocation,
+    controls,
+    responsibility,
+    dateCompleted,
+    challenges,
+    effectiveness,
+  };
+}
+
+async function loadDetail(id: string | number): Promise<any | null> {
   try {
+    const res = await getChangeRequestById(String(id));
+    if (res.success && res.data) return res.data;
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+export async function downloadChangeRequestCSV(
+  row: ChangeRequestItem,
+): Promise<void> {
+  try {
+    const detail = (await loadDetail(row.id)) || {};
+    const feedback = extractFeedback(detail);
+
+    const feedbackCell = (value: unknown) =>
+      feedback.hasFeedback
+        ? isFilled(value)
+          ? String(value)
+          : "—"
+        : FEEDBACK_EMPTY;
+
     const headers = [
       "ID",
       "Project Name",
@@ -177,39 +245,53 @@ export function downloadChangeRequestCSV(row: ChangeRequestItem): void {
       "Status",
       "Approval Level",
       "Approval Level Id",
+      "Feedback Status",
+      "Work Allocation & Training Required",
+      "Controls Required During Execution",
+      "Responsibility",
+      "Date Completed",
+      "Challenges & Lessons Learnt",
+      "Effectiveness of Change",
     ];
 
     const rowData = [
       row.id,
-      row.projectName,
-      row.projectId || "",
-      row.requestedBy?.name || "",
+      detail.projectName || row.projectName,
+      detail.projectId || row.projectId || "",
+      detail.createdByName || row.requestedBy?.name || "",
       row.changeStatus,
-      row.approvalStatus,
+      detail.approvalStatus || row.approvalStatus,
       row.dateCreated,
-      row.typeOfChange || "",
-      row.presentSituation || "",
-      row.justification || "",
-      row.informationAsset || "",
-      row.newChangesRequired || "",
-      row.benefitsOfChange || "",
-      row.potentialRisk || "",
-      row.impact || "",
-      row.likelihoodOfRisk || "",
-      row.impactValue || "",
-      row.riskValue || "",
-      row.mitigationNotes || "",
+      detail.typeOfChange || row.typeOfChange || "",
+      detail.descOfPresent || row.presentSituation || "",
+      detail.justificationOfChange || row.justification || "",
+      detail.assetToChange || row.informationAsset || "",
+      detail.newChangesRequired || row.newChangesRequired || "",
+      detail.benefitsOfChange || row.benefitsOfChange || "",
+      detail.potentialRisk || row.potentialRisk || "",
+      detail.impact || row.impact || "",
+      detail.likelihoodOfRisk || row.likelihoodOfRisk || "",
+      detail.impactValue || row.impactValue || "",
+      detail.riskValue || row.riskValue || "",
+      detail.mitigation || row.mitigationNotes || "",
       row.changeCategory || "",
       row.riskBenefitsNotes || "",
-      row.createdAt || "",
-      row.updatedAt || "",
-      row.status || "",
-      // Prefer enum-style if already on row; else id
+      detail.createdAt || row.createdAt || "",
+      detail.updatedAt || row.updatedAt || "",
+      detail.status || row.status || "",
       (row as any).approvalLevelType ||
+        detail.approvalLevelType ||
         row.approvalLevel ||
         row.approvalLevelId ||
         "",
-      row.approvalLevelId || row.approvalLevel || "",
+      detail.approvalLevelId || row.approvalLevelId || row.approvalLevel || "",
+      feedback.hasFeedback ? "Submitted" : FEEDBACK_EMPTY,
+      feedbackCell(feedback.workAllocation),
+      feedbackCell(feedback.controls),
+      feedbackCell(feedback.responsibility),
+      feedbackCell(feedback.dateCompleted),
+      feedbackCell(feedback.challenges),
+      feedbackCell(feedback.effectiveness),
     ];
 
     const csvContent = [
@@ -240,16 +322,10 @@ export async function downloadChangeRequestPDF(
   row: ChangeRequestItem,
 ): Promise<void> {
   try {
-    let detail: any = null;
-    try {
-      const res = await getChangeRequestById(String(row.id));
-      if (res.success && res.data) detail = res.data;
-    } catch {
-      // fall back to table row
-    }
-
-    const d = detail || {};
+    const detail = (await loadDetail(row.id)) || {};
+    const d = detail;
     const risks: any[] = Array.isArray(d.risks) ? d.risks : [];
+    const feedback = extractFeedback(d);
 
     const levelId = String(
       d.approvalLevelId ||
@@ -264,10 +340,7 @@ export async function downloadChangeRequestPDF(
 
     let groups: string[] = [];
     const nestedGroups =
-      d.approvalGroups ||
-      d.approvalLevel?.approvalGroups ||
-      d.groups ||
-      [];
+      d.approvalGroups || d.approvalLevel?.approvalGroups || d.groups || [];
     if (Array.isArray(nestedGroups) && nestedGroups.length > 0) {
       groups = nestedGroups
         .map((g: any) =>
@@ -276,7 +349,6 @@ export async function downloadChangeRequestPDF(
         .filter(Boolean);
     }
 
-    // Show reporting enum as-is: TWO_LEVEL, ONE_LEVEL, ...
     let approvalLevelLabel = levelId || "—";
 
     if (
@@ -327,6 +399,25 @@ export async function downloadChangeRequestPDF(
             <td>${val(d.riskValue || row.changeCategory)}</td>
           </tr>`;
 
+    const feedbackSection = feedback.hasFeedback
+      ? `
+        <div class="section">
+          <div class="section-title">Request Feedback / Completion</div>
+          <div class="grid">
+            <div class="field full-width"><label>Work Allocation &amp; Training Required</label><p>${val(feedback.workAllocation)}</p></div>
+            <div class="field full-width"><label>Controls Required During Execution</label><p>${val(feedback.controls)}</p></div>
+            <div class="field full-width"><label>Responsibility</label><p>${val(feedback.responsibility)}</p></div>
+            <div class="field"><label>Date Completed</label><p>${val(feedback.dateCompleted)}</p></div>
+            <div class="field full-width"><label>Challenges &amp; Lessons Learnt</label><p>${val(feedback.challenges)}</p></div>
+            <div class="field full-width"><label>Effectiveness of Change</label><p>${val(feedback.effectiveness)}</p></div>
+          </div>
+        </div>`
+      : `
+        <div class="section">
+          <div class="section-title">Request Feedback / Completion</div>
+          <p class="muted">${FEEDBACK_EMPTY}. Use <strong>Add Request Feedback</strong> on this change request to complete these details.</p>
+        </div>`;
+
     const printWindow = window.open("", "_blank", "width=900,height=700");
     if (!printWindow) {
       toast.error("Please allow pop-ups to download PDF");
@@ -348,8 +439,9 @@ export async function downloadChangeRequestPDF(
           .section-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; margin-bottom: 8px; border-bottom: 1px solid #e5e7eb; padding-bottom: 4px; }
           .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; }
           .field label { display: block; font-size: 11px; font-weight: 600; color: #9ca3af; margin-bottom: 2px; }
-          .field p { font-size: 13px; font-weight: 500; color: #111827; }
+          .field p { font-size: 13px; font-weight: 500; color: #111827; white-space: pre-wrap; }
           .full-width { grid-column: 1 / -1; }
+          .muted { font-size: 13px; color: #6b7280; font-style: italic; }
           table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
           th, td { border: 1px solid #d1d5db; padding: 8px; text-align: left; }
           th { background: #4b5563; color: #fff; font-size: 11px; text-transform: uppercase; }
@@ -403,6 +495,7 @@ export async function downloadChangeRequestPDF(
             </tbody>
           </table>
         </div>
+        ${feedbackSection}
         <div class="footer">ProTrack • Change Request Document • ${row.id}</div>
         <script>
           window.onload = function() { setTimeout(function() { window.print(); }, 400); };

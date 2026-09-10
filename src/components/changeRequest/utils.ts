@@ -117,8 +117,14 @@ export function mapApiDataToTableData(items: unknown[]): TableRow[] {
     const item = raw as Record<string, unknown>;
 
     const id = String(item.id ?? "");
+    const projectIdRaw = item.projectId;
+    const projectId =
+      projectIdRaw != null && String(projectIdRaw) !== ""
+        ? String(projectIdRaw)
+        : undefined;
+
     const projectName = String(
-      item.projectName ?? item.projectId ?? "Unknown Project",
+      item.projectName ?? projectId ?? "Unknown Project",
     );
 
     const creatorId = getCreatorId(item);
@@ -146,6 +152,7 @@ export function mapApiDataToTableData(items: unknown[]): TableRow[] {
 
     return {
       id,
+      projectId,
       projectName,
       requestedBy: {
         name: createdByName,

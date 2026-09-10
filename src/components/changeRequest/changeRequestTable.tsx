@@ -55,6 +55,12 @@ export default function ChangeRequestTable() {
     null,
   );
 
+  /** Prefill for Add Request Feedback modal (from row Actions) */
+  const [feedbackPrefill, setFeedbackPrefill] = useState<{
+    projectId?: string | null;
+    changeRequestId?: string | null;
+  }>({});
+
   const fetchChangeRequests = useCallback(
     async (overrideFilters?: FilterState, page: number = 1) => {
       setLoading(true);
@@ -138,7 +144,6 @@ export default function ChangeRequestTable() {
     fetchChangeRequests(undefined, page);
   };
 
-  /** Rows for the active tab */
   const myRequests = useMemo(
     () => requests.filter((req) => req.requestedBy?.isCurrentUser === true),
     [requests],
@@ -146,7 +151,6 @@ export default function ChangeRequestTable() {
 
   const displayedRequests = activeTab === "my" ? myRequests : requests;
 
-  /** Badge + pagination totals depend on tab */
   const displayCount = activeTab === "my" ? myRequests.length : totalItems;
 
   const displayTotalPages =
@@ -174,7 +178,10 @@ export default function ChangeRequestTable() {
           toast.success("Refreshing change requests...");
         }}
         onToggleFilter={() => setIsFilterOpen(!isFilterOpen)}
-        onAddFeedback={() => setIsUpdateModalOpen(true)}
+        onAddFeedback={() => {
+          setFeedbackPrefill({});
+          setIsUpdateModalOpen(true);
+        }}
         filterPanel={
           <ChangeRequestFilterDropdown
             isOpen={isFilterOpen}
@@ -258,6 +265,14 @@ export default function ChangeRequestTable() {
           router.push(`/dashboard/changeRequest/edit/${row.id}`);
           setActiveActionId(null);
         }}
+        onAddFeedback={(row) => {
+          setFeedbackPrefill({
+            projectId: row.projectId || null,
+            changeRequestId: row.id,
+          });
+          setIsUpdateModalOpen(true);
+          setActiveActionId(null);
+        }}
         onViewFeedback={(row) => {
           setFeedbackRequestId(row.id);
           setFeedbackMode("view");
@@ -277,7 +292,10 @@ export default function ChangeRequestTable() {
         onClose={() => {
           setIsUpdateModalOpen(false);
           setSelectedRequest(null);
+          setFeedbackPrefill({});
         }}
+        initialProjectId={feedbackPrefill.projectId}
+        initialChangeRequestId={feedbackPrefill.changeRequestId}
         onSubmitSuccess={() => fetchChangeRequests(undefined, currentPage)}
       />
 

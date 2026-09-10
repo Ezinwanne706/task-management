@@ -1,3 +1,4 @@
+// src/utils/fetchData.ts
 import Cookies from "js-cookie";
 import {
   ensureAccessToken,
@@ -86,7 +87,7 @@ export async function fetchData<T = unknown>(
     ...requestInit
   } = init;
 
-  // Prefer a valid (or freshly refreshed) access token before the request
+  // Prefer a valid (or freshly refreshed) access token before the request.
   let token: string | null | undefined = null;
   if (typeof window !== "undefined" && !isRefreshEndpoint(input)) {
     token = await ensureAccessToken();
@@ -138,7 +139,10 @@ export async function fetchData<T = unknown>(
   }
 
   if (res.status === 401) {
-    if (typeof window !== "undefined" && window.location.pathname !== "/login") {
+    if (
+      typeof window !== "undefined" &&
+      window.location.pathname !== "/login"
+    ) {
       redirectToLogin();
     }
     throw new Error("Unauthorized");
@@ -155,7 +159,10 @@ export async function fetchData<T = unknown>(
           errorData.message || `HTTP error! status: ${res.status}`,
         );
       } catch (e) {
-        if (e instanceof Error && e.message !== `HTTP error! status: ${res.status}`) {
+        if (
+          e instanceof Error &&
+          e.message !== `HTTP error! status: ${res.status}`
+        ) {
           throw e;
         }
         throw new Error(errorText || `HTTP error! status: ${res.status}`);
