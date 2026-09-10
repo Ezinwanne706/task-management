@@ -33,41 +33,10 @@ type ChangeRequestItem = {
   approvalLevelId?: string | number | null;
 };
 
-const LEVEL_ENUM_LABELS: Record<string, string> = {
-  ONE_LEVEL: "Level One",
-  TWO_LEVEL: "Level Two",
-  THREE_LEVEL: "Level Three",
-  FOUR_LEVEL: "Level Four",
-  FIVE_LEVEL: "Level Five",
-  SIX_LEVEL: "Level Six",
-  LEVEL_ONE: "Level One",
-  LEVEL_TWO: "Level Two",
-  LEVEL_THREE: "Level Three",
-  LEVEL_FOUR: "Level Four",
-  LEVEL_FIVE: "Level Five",
-  LEVEL_SIX: "Level Six",
-};
-
+/** As returned by reporting: ONE_LEVEL, TWO_LEVEL, ... */
 function formatApprovalLevelLabel(raw?: string | number | null): string {
   if (raw == null || raw === "") return "";
-  if (typeof raw === "number") {
-    const map: Record<number, string> = {
-      1: "Level One",
-      2: "Level Two",
-      3: "Level Three",
-      4: "Level Four",
-      5: "Level Five",
-      6: "Level Six",
-    };
-    return map[raw] || `Level ${raw}`;
-  }
-  const key = String(raw).trim().toUpperCase();
-  if (LEVEL_ENUM_LABELS[key]) return LEVEL_ENUM_LABELS[key];
-  return String(raw)
-    .split(/[_\s]+/)
-    .filter(Boolean)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-    .join(" ");
+  return String(raw).trim();
 }
 
 function parseLevelFromApi(
@@ -106,7 +75,6 @@ function parseLevelFromApi(
   };
 }
 
-/** GET /approval-levels/{id} returns 500 — use list + match by id */
 async function resolveApprovalLevelFromList(
   levelId: string,
   organizationId?: string,
@@ -208,6 +176,7 @@ export function downloadChangeRequestCSV(row: ChangeRequestItem): void {
       "Updated At",
       "Status",
       "Approval Level",
+      "Approval Level Id",
     ];
 
     const rowData = [
@@ -235,7 +204,12 @@ export function downloadChangeRequestCSV(row: ChangeRequestItem): void {
       row.createdAt || "",
       row.updatedAt || "",
       row.status || "",
-      row.approvalLevel || row.approvalLevelId || "",
+      // Prefer enum-style if already on row; else id
+      (row as any).approvalLevelType ||
+        row.approvalLevel ||
+        row.approvalLevelId ||
+        "",
+      row.approvalLevelId || row.approvalLevel || "",
     ];
 
     const csvContent = [
@@ -262,7 +236,6 @@ export function downloadChangeRequestCSV(row: ChangeRequestItem): void {
   }
 }
 
-/** Prefer full API detail so PDF includes all risks + resolved approval level/groups */
 export async function downloadChangeRequestPDF(
   row: ChangeRequestItem,
 ): Promise<void> {
@@ -289,10 +262,12 @@ export async function downloadChangeRequestPDF(
         "",
     );
 
-    // Nested groups on detail (rare)
     let groups: string[] = [];
     const nestedGroups =
-      d.approvalGroups || d.approvalLevel?.approvalGroups || d.groups || [];
+      d.approvalGroups ||
+      d.approvalLevel?.approvalGroups ||
+      d.groups ||
+      [];
     if (Array.isArray(nestedGroups) && nestedGroups.length > 0) {
       groups = nestedGroups
         .map((g: any) =>
@@ -301,9 +276,9 @@ export async function downloadChangeRequestPDF(
         .filter(Boolean);
     }
 
+    // Show reporting enum as-is: TWO_LEVEL, ONE_LEVEL, ...
     let approvalLevelLabel = levelId || "—";
 
-    // Prefer nested type if present
     if (
       d.approvalLevel &&
       typeof d.approvalLevel === "object" &&
@@ -315,7 +290,6 @@ export async function downloadChangeRequestPDF(
         if (parsed.groups.length > 0) groups = parsed.groups;
       }
     } else if (levelId && levelId !== "—") {
-      // List endpoint (get-by-id is 500 on reporting)
       const resolved = await resolveApprovalLevelFromList(
         levelId,
         d.organizationId || Cookies.get("organizationId") || undefined,
