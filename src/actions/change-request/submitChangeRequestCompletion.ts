@@ -1,4 +1,6 @@
 // src/actions/change-request/submitChangeRequestCompletion.ts
+"use client";
+
 import Cookies from "js-cookie";
 
 export interface ChangeRequestCompletionPayload {
@@ -16,6 +18,12 @@ export interface ChangeRequestCompletionResult {
   data?: any;
 }
 
+/**
+ * Submit / update change-request completion (feedback).
+ * Uses TASK MIDDLEWARE only — reporting returns 404 for /completion.
+ *
+ * PUT {MIDDLEWARE}/api/v1/change-requests/:id/completion
+ */
 export async function submitChangeRequestCompletion(
   changeRequestId: string,
   payload: ChangeRequestCompletionPayload,
@@ -36,12 +44,37 @@ export async function submitChangeRequestCompletion(
       };
     }
 
-    const BASE_URL =
-      process.env.NEXT_PUBLIC_TASK_MIDDLEWARE_API_URL ||
-      process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL ||
-      "https://tasktracker-middleware-service.staging.redpay.africa";
+    // Must be middleware — do NOT fall back to reporting (404 on /completion)
+    const BASE_URL = (
+      process.env.NEXT_PUBLIC_TASKS_API_BASE_URL || ""
+    ).replace(/\/+$/, "");
 
-    const endpoint = `${BASE_URL.replace(/\/$/, "")}/api/v1/change-requests/${encodeURIComponent(changeRequestId)}/completion`;
+    if (!BASE_URL) {
+      return {
+        success: false,
+        message:
+          "Middleware API URL is not configured (NEXT_PUBLIC_TASKS_API_BASE_URL).",
+      };
+    }
+
+    const endpoint = `${BASE_URL}/api/v1/change-requests/${encodeURIComponent(
+      changeRequestId.trim(),
+    )}/completion`;
+
+    // Names reporting/middleware have used in responses
+    const body = {
+      workAllocationAndTrainingRequired:
+        payload.workAllocationAndTrainingRequired || "",
+      workAllocationTrainingRequired:
+        payload.workAllocationAndTrainingRequired || "",
+      controlsRequiredDuringExecution:
+        payload.controlsRequiredDuringExecution || "",
+      responsibility: payload.responsibility || "",
+      dateCompleted: payload.dateCompleted || "",
+      challengesAndLessonsLearnt: payload.challengesAndLessonsLearnt || "",
+      challengesLessonsLearnt: payload.challengesAndLessonsLearnt || "",
+      effectivenessOfChange: payload.effectivenessOfChange || "",
+    };
 
     const response = await fetch(endpoint, {
       method: "PUT",
@@ -50,16 +83,7 @@ export async function submitChangeRequestCompletion(
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({
-        workAllocationAndTrainingRequired:
-          payload.workAllocationAndTrainingRequired || "",
-        controlsRequiredDuringExecution:
-          payload.controlsRequiredDuringExecution || "",
-        responsibility: payload.responsibility || "",
-        dateCompleted: payload.dateCompleted || "",
-        challengesAndLessonsLearnt: payload.challengesAndLessonsLearnt || "",
-        effectivenessOfChange: payload.effectivenessOfChange || "",
-      }),
+      body: JSON.stringify(body),
     });
 
     const text = await response.text();
@@ -71,6 +95,17 @@ export async function submitChangeRequestCompletion(
     }
 
     if (!response.ok) {
+      // Helpful message when route is missing on the wrong host
+      if (response.status === 404) {
+        return {
+          success: false,
+          message:
+            data?.message ||
+            "Completion endpoint not found. Confirm middleware URL and that PUT /change-requests/:id/completion exists.",
+          data,
+        };
+      }
+
       return {
         success: false,
         message:
@@ -80,7 +115,12 @@ export async function submitChangeRequestCompletion(
       };
     }
 
-    const ok = data?.status === true || response.status === 200;
+    const ok =
+      data?.status === true ||
+      data?.statusCode === 200 ||
+      response.status === 200 ||
+      response.status === 201;
+
     return {
       success: ok,
       message:
@@ -88,7 +128,7 @@ export async function submitChangeRequestCompletion(
         (ok
           ? "Change request completion details updated successfully"
           : "Failed to update completion details"),
-      data: data?.data,
+      data: data?.data ?? data,
     };
   } catch (error: any) {
     if (error?.message === "Unauthorized") {
