@@ -18,6 +18,7 @@ import {
 export type TableRow = {
   id: string;
   projectName: string;
+  projectId?: string;
   requestedBy: {
     name: string;
     avatar: string;
@@ -42,6 +43,8 @@ interface Props {
   onEdit: (row: TableRow) => void;
   onViewFeedback: (row: TableRow) => void;
   onEditFeedback: (row: TableRow) => void;
+  /** Open Add Request Feedback modal pre-filled for this row */
+  onAddFeedback: (row: TableRow) => void;
   loading?: boolean;
   currentPage?: number;
   totalPages?: number;
@@ -76,6 +79,7 @@ export default function ChangeRequestDataTable({
   onEdit,
   onViewFeedback,
   onEditFeedback,
+  onAddFeedback,
   loading = false,
   currentPage,
   totalPages,
@@ -172,6 +176,16 @@ export default function ChangeRequestDataTable({
                   </button>
                   <button
                     type="button"
+                    onClick={() => {
+                      onAddFeedback(row);
+                      setActiveActionId(null);
+                    }}
+                    className="w-full border-t border-gray-100 px-3 py-2 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                  >
+                    Add Request Feedback
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => onViewFeedback(row)}
                     className="w-full border-t border-gray-100 px-3 py-2 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50"
                   >
@@ -216,6 +230,7 @@ export default function ChangeRequestDataTable({
       setActiveActionId,
       onViewDetails,
       onEdit,
+      onAddFeedback,
       onViewFeedback,
       onEditFeedback,
     ],

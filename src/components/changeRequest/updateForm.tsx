@@ -22,6 +22,9 @@ interface ChangeRequestUpdateModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSubmitSuccess?: (data: any) => void;
+  /** Prefill from table row Actions */
+  initialProjectId?: string | null;
+  initialChangeRequestId?: string | null;
 }
 
 type FormErrors = {
@@ -42,6 +45,8 @@ export default function ChangeRequestUpdateModal({
   isOpen,
   onClose,
   onSubmitSuccess,
+  initialProjectId = null,
+  initialChangeRequestId = null,
 }: ChangeRequestUpdateModalProps) {
   const [projectId, setProjectId] = useState("");
   const [changeRequestId, setChangeRequestId] = useState("");
@@ -61,6 +66,13 @@ export default function ChangeRequestUpdateModal({
   const [loadingChangeRequests, setLoadingChangeRequests] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Apply prefill when modal opens
+  useEffect(() => {
+    if (!isOpen) return;
+    setProjectId(initialProjectId || "");
+    setChangeRequestId(initialChangeRequestId || "");
+  }, [isOpen, initialProjectId, initialChangeRequestId]);
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -69,9 +81,15 @@ export default function ChangeRequestUpdateModal({
       try {
         const token = Cookies.get("accessToken");
         const organizationId = Cookies.get("organizationId");
-        const BASE_URL =
-          process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL ||
-          "https://protrack-reporting.staging.redpay.africa";
+        const BASE_URL = (
+          process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL || ""
+        ).replace(/\/+$/, "");
+
+        if (!BASE_URL) {
+          toast.error("Reporting API is not configured");
+          setProjects([]);
+          return;
+        }
 
         const params = new URLSearchParams({
           currentPage: "1",
@@ -171,15 +189,27 @@ export default function ChangeRequestUpdateModal({
     return changeRequests.filter((cr) => cr.projectId === projectId);
   }, [changeRequests, projectId]);
 
+  // Only clear CR if user changed project filter and selection is invalid
   useEffect(() => {
-    if (
-      changeRequestId &&
-      projectId &&
-      !filteredChangeRequests.some((c) => c.id === changeRequestId)
-    ) {
+    if (!changeRequestId || !projectId) return;
+    if (!filteredChangeRequests.some((c) => c.id === changeRequestId)) {
+      // Keep prefilled id if lists not loaded yet
+      if (loadingChangeRequests) return;
+      if (
+        initialChangeRequestId &&
+        changeRequestId === initialChangeRequestId
+      ) {
+        return;
+      }
       setChangeRequestId("");
     }
-  }, [projectId, filteredChangeRequests, changeRequestId]);
+  }, [
+    projectId,
+    filteredChangeRequests,
+    changeRequestId,
+    loadingChangeRequests,
+    initialChangeRequestId,
+  ]);
 
   if (!isOpen) return null;
 
@@ -271,17 +301,19 @@ export default function ChangeRequestUpdateModal({
 
   const errorText = (msg?: string) =>
     msg ? (
-      <p className="text-[11px] font-semibold text-red-500 mt-1">{msg}</p>
+      <p className="mt-1 text-[11px] font-semibold text-red-500">{msg}</p>
     ) : null;
 
+  const prefilledFromRow = Boolean(initialChangeRequestId);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 duration-200 backdrop-blur-xs animate-in fade-in">
       <div className="fixed inset-0" onClick={onClose} />
-      <div className="bg-white rounded-2xl w-full max-w-2xl shadow-xl border border-gray-100 overflow-hidden relative z-10 flex flex-col max-h-[92vh] animate-in zoom-in-95 duration-200">
-        <div className="p-6 bg-gray-50/70 border-b border-gray-100 flex items-start gap-3.5 pr-14 relative">
-          <div className="p-2.5 bg-white rounded-xl shadow-xs border border-gray-100 text-gray-500 shrink-0">
+      <div className="relative z-10 flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl duration-200 animate-in zoom-in-95">
+        <div className="relative flex items-start gap-3.5 border-b border-gray-100 bg-gray-50/70 p-6 pr-14">
+          <div className="shrink-0 rounded-xl border border-gray-100 bg-white p-2.5 text-gray-500 shadow-xs">
             <svg
-              className="w-6 h-6"
+              className="h-6 w-6"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -295,18 +327,19 @@ export default function ChangeRequestUpdateModal({
             </svg>
           </div>
           <div>
-            <h2 className="text-base font-bold text-gray-900 tracking-tight">
+            <h2 className="text-base font-bold tracking-tight text-gray-900">
               Add Request Feedback
             </h2>
-            <p className="text-xs text-gray-500 mt-0.5 font-medium leading-relaxed">
-              Select a change request and fill in all completion / feedback
-              details.
+            <p className="mt-0.5 text-xs font-medium leading-relaxed text-gray-500">
+              {prefilledFromRow
+                ? "Change request pre-selected from the table. Complete the feedback fields below."
+                : "Select a change request and fill in all completion / feedback details."}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="absolute top-5 right-5 p-1.5 text-gray-400 hover:text-gray-700 bg-white hover:bg-gray-100 rounded-lg border border-gray-200 transition-colors shadow-2xs"
+            className="absolute right-5 top-5 rounded-lg border border-gray-200 bg-white p-1.5 text-gray-400 shadow-2xs transition-colors hover:bg-gray-100 hover:text-gray-700"
           >
             <X size={16} />
           </button>
@@ -315,11 +348,10 @@ export default function ChangeRequestUpdateModal({
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="p-6 overflow-y-auto space-y-5 text-xs text-gray-700 font-medium"
+          className="space-y-5 overflow-y-auto p-6 text-xs font-medium text-gray-700"
         >
-          {/* Project — optional */}
           <div className="space-y-1.5">
-            <label className="block text-gray-800 font-bold">
+            <label className="block font-bold text-gray-800">
               Project Name{" "}
               <span className="font-medium text-gray-400">
                 (optional filter)
@@ -346,7 +378,7 @@ export default function ChangeRequestUpdateModal({
                   <Loader2 size={16} className="animate-spin" />
                 ) : (
                   <svg
-                    className="w-4 h-4"
+                    className="h-4 w-4"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -363,9 +395,8 @@ export default function ChangeRequestUpdateModal({
             </div>
           </div>
 
-          {/* Change Request */}
           <div className="space-y-1.5">
-            <label className="block text-gray-800 font-bold">
+            <label className="block font-bold text-gray-800">
               Change Request <span className="text-red-500">*</span>
             </label>
             <div className="relative">
@@ -401,7 +432,7 @@ export default function ChangeRequestUpdateModal({
                   <Loader2 size={16} className="animate-spin" />
                 ) : (
                   <svg
-                    className="w-4 h-4"
+                    className="h-4 w-4"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -419,9 +450,8 @@ export default function ChangeRequestUpdateModal({
             {errorText(errors.changeRequestId)}
           </div>
 
-          {/* Work Allocation */}
           <div className="space-y-1.5">
-            <label className="block text-gray-800 font-bold">
+            <label className="block font-bold text-gray-800">
               Work Allocation & Training Required{" "}
               <span className="text-red-500">*</span>
             </label>
@@ -437,15 +467,14 @@ export default function ChangeRequestUpdateModal({
             />
             <div className="flex justify-between">
               {errorText(errors.workAllocation)}
-              <div className="text-right text-[10px] text-gray-400 font-semibold tracking-wide ml-auto">
+              <div className="ml-auto text-right text-[10px] font-semibold tracking-wide text-gray-400">
                 {workAllocation.length}/400
               </div>
             </div>
           </div>
 
-          {/* Controls */}
           <div className="space-y-1.5">
-            <label className="block text-gray-800 font-bold">
+            <label className="block font-bold text-gray-800">
               Controls Required During Execution{" "}
               <span className="text-red-500">*</span>
             </label>
@@ -461,15 +490,14 @@ export default function ChangeRequestUpdateModal({
             />
             <div className="flex justify-between">
               {errorText(errors.controlsRequired)}
-              <div className="text-right text-[10px] text-gray-400 font-semibold tracking-wide ml-auto">
+              <div className="ml-auto text-right text-[10px] font-semibold tracking-wide text-gray-400">
                 {controlsRequired.length}/400
               </div>
             </div>
           </div>
 
-          {/* Responsibility */}
           <div className="space-y-1.5">
-            <label className="block text-gray-800 font-bold">
+            <label className="block font-bold text-gray-800">
               Responsibility <span className="text-red-500">*</span>
             </label>
             <textarea
@@ -484,15 +512,14 @@ export default function ChangeRequestUpdateModal({
             />
             <div className="flex justify-between">
               {errorText(errors.responsibility)}
-              <div className="text-right text-[10px] text-gray-400 font-semibold tracking-wide ml-auto">
+              <div className="ml-auto text-right text-[10px] font-semibold tracking-wide text-gray-400">
                 {responsibility.length}/400
               </div>
             </div>
           </div>
 
-          {/* Date Completed */}
           <div className="space-y-1.5">
-            <label className="block text-gray-800 font-bold">
+            <label className="block font-bold text-gray-800">
               Date Completed <span className="text-red-500">*</span>
             </label>
             <div className="relative">
@@ -503,22 +530,21 @@ export default function ChangeRequestUpdateModal({
                   setDateCompleted(e.target.value);
                   clearFieldError("dateCompleted");
                 }}
-                className={`w-full px-3.5 py-2.5 bg-white border rounded-xl outline-none font-medium text-gray-800 transition-all shadow-2xs ${
+                className={`w-full rounded-xl border bg-white px-3.5 py-2.5 font-medium text-gray-800 outline-none transition-all shadow-2xs ${
                   errors.dateCompleted
                     ? "border-red-400 focus:border-red-500"
                     : "border-gray-200 focus:border-gray-400"
                 }`}
               />
-              <div className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-gray-400 bg-white pl-2">
+              <div className="pointer-events-none absolute inset-y-0 right-4 flex items-center bg-white pl-2 text-gray-400">
                 <Calendar size={16} />
               </div>
             </div>
             {errorText(errors.dateCompleted)}
           </div>
 
-          {/* Challenges */}
           <div className="space-y-1.5">
-            <label className="block text-gray-800 font-bold">
+            <label className="block font-bold text-gray-800">
               Challenges & Lessons Learnt{" "}
               <span className="text-red-500">*</span>
             </label>
@@ -534,15 +560,14 @@ export default function ChangeRequestUpdateModal({
             />
             <div className="flex justify-between">
               {errorText(errors.challenges)}
-              <div className="text-right text-[10px] text-gray-400 font-semibold tracking-wide ml-auto">
+              <div className="ml-auto text-right text-[10px] font-semibold tracking-wide text-gray-400">
                 {challenges.length}/400
               </div>
             </div>
           </div>
 
-          {/* Effectiveness */}
           <div className="space-y-1.5">
-            <label className="block text-gray-800 font-bold">
+            <label className="block font-bold text-gray-800">
               Effectiveness of Change <span className="text-red-500">*</span>
             </label>
             <textarea
@@ -557,18 +582,18 @@ export default function ChangeRequestUpdateModal({
             />
             <div className="flex justify-between">
               {errorText(errors.effectiveness)}
-              <div className="text-right text-[10px] text-gray-400 font-semibold tracking-wide ml-auto">
+              <div className="ml-auto text-right text-[10px] font-semibold tracking-wide text-gray-400">
                 {effectiveness.length}/400
               </div>
             </div>
           </div>
 
-          <div className="flex gap-3 justify-end pt-4 border-t border-gray-100">
+          <div className="flex justify-end gap-3 border-t border-gray-100 pt-4">
             <button
               type="button"
               disabled={isSubmitting}
               onClick={onClose}
-              className="px-5 py-2.5 border border-gray-200 rounded-xl text-xs font-bold text-gray-600 bg-white hover:bg-gray-50 transition-colors shadow-2xs"
+              className="rounded-xl border border-gray-200 bg-white px-5 py-2.5 text-xs font-bold text-gray-600 shadow-2xs transition-colors hover:bg-gray-50"
             >
               Cancel
             </button>
@@ -577,10 +602,10 @@ export default function ChangeRequestUpdateModal({
               disabled={
                 isSubmitting || loadingProjects || loadingChangeRequests
               }
-              className="px-5 py-2.5 bg-[#1C1F26] hover:bg-gray-800 disabled:bg-gray-400 text-white text-xs font-bold rounded-xl transition-all shadow-sm flex items-center gap-1.5"
+              className="flex items-center gap-1.5 rounded-xl bg-[#1C1F26] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 disabled:bg-gray-400"
             >
               {isSubmitting ? (
-                <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
               ) : null}
               Submit →
             </button>

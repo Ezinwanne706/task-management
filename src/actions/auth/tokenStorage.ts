@@ -2,6 +2,9 @@
 import Cookies from "js-cookie";
 import jwt from "jsonwebtoken";
 
+const REFRESH_TOKEN_DAYS = 30; // session length
+const ACCESS_COOKIE_BUFFER_SECONDS = 5 * 60; // 5 min buffer beyond JWT expiry
+
 const cookieOptions = (expiresInDays?: number) => ({
   ...(typeof expiresInDays === "number" ? { expires: expiresInDays } : {}),
   secure: process.env.NODE_ENV === "production",
@@ -59,6 +62,13 @@ export function isAccessTokenExpired(): boolean {
   return remaining <= 0;
 }
 
+/** Consider token "stale" if it has < bufferSeconds left. Default 5 min. */
+export function isAccessTokenExpiringSoon(bufferSeconds = 5 * 60): boolean {
+  const remaining = getAccessTokenSecondsRemaining();
+  if (remaining === null) return true;
+  return remaining <= bufferSeconds;
+}
+
 export function persistTokens(
   accessToken: string,
   refreshToken: string,
@@ -73,13 +83,16 @@ export function persistTokens(
     throw new Error("Token does not contain an expiration time");
   }
 
-  const accessMs = decoded.exp * 1000 - Date.now();
-  // Keep cookie at least until JWT ends (fractional days allowed)
+  // Cookie lifetime = JWT lifetime + buffer, so the browser keeps the cookie
+  // around long enough for us to refresh the token.
+  const accessMs =
+    decoded.exp * 1000 - Date.now() + ACCESS_COOKIE_BUFFER_SECONDS * 1000;
   const accessDays = Math.max(accessMs / (1000 * 60 * 60 * 24), 1 / (24 * 60)); // ≥ 1 minute
 
   Cookies.set("accessToken", accessToken, cookieOptions(accessDays));
-  // Refresh token: longer-lived session handle
-  Cookies.set("refreshToken", refreshToken, cookieOptions(7));
+
+  // Refresh token: long-lived session handle (30 days)
+  Cookies.set("refreshToken", refreshToken, cookieOptions(REFRESH_TOKEN_DAYS));
 
   const userId =
     decoded.userId ||
@@ -90,7 +103,7 @@ export function persistTokens(
     null;
 
   if (userId) {
-    Cookies.set("userId", String(userId), cookieOptions(7));
+    Cookies.set("userId", String(userId), cookieOptions(REFRESH_TOKEN_DAYS));
   }
 
   const organizationId =
@@ -101,7 +114,11 @@ export function persistTokens(
     null;
 
   if (organizationId) {
-    Cookies.set("organizationId", String(organizationId), cookieOptions(7));
+    Cookies.set(
+      "organizationId",
+      String(organizationId),
+      cookieOptions(REFRESH_TOKEN_DAYS),
+    );
   }
 
   const firstName = decoded.firstName || decoded.given_name || null;
@@ -117,8 +134,7 @@ export function persistTokens(
   const emailRaw = decoded.email || decoded.userEmail || fallbackEmail || null;
   const email = Array.isArray(emailRaw) ? emailRaw[0] : emailRaw;
 
-  const roleRaw =
-    decoded.roleName || decoded.role || decoded.userRole || null;
+  const roleRaw = decoded.roleName || decoded.role || decoded.userRole || null;
   const role = Array.isArray(roleRaw) ? roleRaw[1] || roleRaw[0] : roleRaw;
 
   const userData: DecodedUserData = {
@@ -132,7 +148,11 @@ export function persistTokens(
     userId: userId ? String(userId) : null,
   };
 
-  Cookies.set("userData", JSON.stringify(userData), cookieOptions(7));
+  Cookies.set(
+    "userData",
+    JSON.stringify(userData),
+    cookieOptions(REFRESH_TOKEN_DAYS),
+  );
 
   if (typeof window !== "undefined") {
     sessionStorage.setItem("userData", JSON.stringify(userData));
