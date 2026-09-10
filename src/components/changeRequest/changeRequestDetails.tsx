@@ -37,41 +37,10 @@ function toApprovalStatus(value?: string | null): ApprovalStatus {
   return "PENDING";
 }
 
-const LEVEL_ENUM_LABELS: Record<string, string> = {
-  ONE_LEVEL: "Level One",
-  TWO_LEVEL: "Level Two",
-  THREE_LEVEL: "Level Three",
-  FOUR_LEVEL: "Level Four",
-  FIVE_LEVEL: "Level Five",
-  SIX_LEVEL: "Level Six",
-  LEVEL_ONE: "Level One",
-  LEVEL_TWO: "Level Two",
-  LEVEL_THREE: "Level Three",
-  LEVEL_FOUR: "Level Four",
-  LEVEL_FIVE: "Level Five",
-  LEVEL_SIX: "Level Six",
-};
-
+/** As returned by reporting: ONE_LEVEL, TWO_LEVEL, etc. */
 function formatApprovalLevelLabel(raw?: string | number | null): string {
   if (raw == null || raw === "") return "";
-  if (typeof raw === "number") {
-    const map: Record<number, string> = {
-      1: "Level One",
-      2: "Level Two",
-      3: "Level Three",
-      4: "Level Four",
-      5: "Level Five",
-      6: "Level Six",
-    };
-    return map[raw] || `Level ${raw}`;
-  }
-  const key = String(raw).trim().toUpperCase();
-  if (LEVEL_ENUM_LABELS[key]) return LEVEL_ENUM_LABELS[key];
-  return String(raw)
-    .split(/[_\s]+/)
-    .filter(Boolean)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-    .join(" ");
+  return String(raw).trim();
 }
 
 type ResolvedLevel = {
@@ -177,9 +146,7 @@ async function resolveApprovalLevelFromList(
       if (pageItems.length < 100) break;
     }
 
-    const match = allItems.find(
-      (item) => String(item?.id) === String(levelId),
-    );
+    const match = allItems.find((item) => String(item?.id) === String(levelId));
 
     if (match) return parseLevelItem(match, levelId);
   } catch {
@@ -238,7 +205,6 @@ export default function ChangeRequestDetailsModal({
           ? String(levelIdRaw)
           : "";
 
-      // Nested object already has type + groups
       if (
         approvalLevelObject &&
         (approvalLevelObject.approvalLevelType ||
@@ -271,7 +237,6 @@ export default function ChangeRequestDetailsModal({
         return;
       }
 
-      // List endpoint (get-by-id returns 500 on staging)
       if (levelId) {
         setLoadingLevel(true);
         const orgId =
@@ -326,15 +291,15 @@ export default function ChangeRequestDetailsModal({
       "Not specified",
     );
 
-  const approvalGroups: { id?: string; name: string }[] =
-    resolvedLevel?.groups?.length
-      ? resolvedLevel.groups
-      : Array.isArray(requestData?.approvalGroups)
-        ? requestData.approvalGroups.map((g: any) => ({
-            id: g.id,
-            name: g.name || g.groupName || "Group",
-          }))
-        : [];
+  const approvalGroups: { id?: string; name: string }[] = resolvedLevel?.groups
+    ?.length
+    ? resolvedLevel.groups
+    : Array.isArray(requestData?.approvalGroups)
+      ? requestData.approvalGroups.map((g: any) => ({
+          id: g.id,
+          name: g.name || g.groupName || "Group",
+        }))
+      : [];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 duration-200 backdrop-blur-xs animate-in fade-in">
