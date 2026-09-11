@@ -1,9 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import CustomTable2 from '@/components/common/CustomTable2';
 import { ApprovalRowActions } from './ApprovalModal';
 import { ApprovalStatusBadge, PriorityBadge } from '@/components/common/StatusBadge';
+import { getApprovalGroupsbyIdAction } from '@/actions/approvalWorkflow/getApprovalWorkflow';
 
 export interface ProjectApproval {
   id: string;
@@ -64,6 +66,48 @@ export default function ApprovalTable({
   totalPages,
   onPageChange,
 }: ApprovalTableProps) {
+  // State to store approval group details
+  const [approvalGroups, setApprovalGroups] = useState<Map<string, any>>(new Map());
+  const [loadingGroups, setLoadingGroups] = useState(false);
+
+  // Fetch approval group details for all unique approvalGroupIds
+  useEffect(() => {
+    const fetchApprovalGroups = async () => {
+      const uniqueGroupIds = Array.from(new Set(data.map(item => item.approvalGroupId).filter(Boolean)));
+      
+      if (uniqueGroupIds.length === 0) return;
+
+      setLoadingGroups(true);
+      try {
+        const groupsMap = new Map(approvalGroups);
+        
+        for (const groupId of uniqueGroupIds) {
+          // Skip if already fetched
+          if (groupsMap.has(groupId)) continue;
+
+          const response = await getApprovalGroupsbyIdAction({ id: groupId });
+          
+          if (response.success && response.data) {
+            const groupData = Array.isArray(response.data) ? response.data[0] : response.data;
+            groupsMap.set(groupId, {
+              name: groupData?.approvalGroupName || groupData?.name || 'Unknown Group',
+              defaultApproverId: groupData?.defaultApproverId,
+              members: groupData?.members || [],
+            });
+          }
+        }
+        
+        setApprovalGroups(groupsMap);
+      } catch (error) {
+        console.error('Error fetching approval groups:', error);
+      } finally {
+        setLoadingGroups(false);
+      }
+    };
+
+    fetchApprovalGroups();
+  }, [data]);
+
   const columns = [
     {
       key: 'projectName' as const,
@@ -110,6 +154,24 @@ export default function ApprovalTable({
       cellClassName: 'text-center text-xs font-semibold text-gray-600',
     },
     {
+      key: 'approvalGroupId' as const,
+      header: 'Approval Group',
+      render: (_value: any, item: ProjectApproval) => {
+        const groupName = approvalGroups.get(item.approvalGroupId)?.name || 'Loading...';
+        
+        return (
+          <Link
+            href={`/dashboard/approvalWorkflow`}
+            className="text-gray-600 hover:text-gray-800 hover:underline font-medium text-sm transition-colors"
+            title={`View members of ${groupName}`}
+          >
+            {groupName}
+          </Link>
+        );
+      },
+      cellClassName: 'text-left',
+    },
+    {
       header: 'Actions',
       headerClassName: 'text-right w-20',
       cellClassName: 'text-right',
@@ -150,7 +212,7 @@ export default function ApprovalTable({
       columns={columns}
       data={data}
       rowKey={(item) => item.entityId}
-      loading={isLoading}
+      loading={isLoading || loadingGroups}
       emptyMessage="No approvals matching criteria."
       currentPage={currentPage}
       totalPages={totalPages}

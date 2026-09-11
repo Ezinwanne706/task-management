@@ -56,7 +56,7 @@ export const getApprovals = async (values?: {
   currentPage?: number;
   pageSize?: number;
   entityId?: string;
-  entityType?: "PROJECT" | "CHANGE REQUEST" | "TASK";
+  entityType?: "PROJECT" | "CHANGE_REQUEST" | "TASK";
   organizationId?: string;
   search?: string;
   isActive?: boolean;

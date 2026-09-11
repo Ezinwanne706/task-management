@@ -219,11 +219,11 @@ export default function CreateProject() {
         <Formik
             initialValues={initialFormData}
             validationSchema={getValidationSchemaForStep(currentStep)}
-            onSubmit={(values) => {
+            onSubmit={async (values) => {
                 if (currentStep < 4) {
                     setCurrentStep(currentStep + 1);
                 } else {
-                    handleSubmit(values);
+                    await handleSubmit(values);
                 }
             }}
             validateOnChange={true}
@@ -352,8 +352,7 @@ export default function CreateProject() {
                                             Cancel
                                         </button>
                                         <button 
-                                            type='button'
-                                            onClick={() => handleNext(validateForm)}
+                                            type='submit'
                                             disabled={isSubmitting} 
                                             className='px-8 py-3 bg-black text-white font-bold rounded-2xl flex items-center gap-2 hover:bg-gray-800 transition-all active:scale-95 disabled:bg-gray-400'
                                         >

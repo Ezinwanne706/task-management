@@ -19,6 +19,8 @@ const ApprovalPage = () => {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [totalPages, setTotalPages] = useState<number>(1);
   const [allCount, setAllCount] = useState<number>(0);
+  const [typeCounts, setTypeCounts] = useState({ ALL: 0, PROJECT: 0, CHANGE_REQUEST: 0 });
+  const [approvalType, setApprovalType] = useState<'ALL' | 'PROJECT' | 'CHANGE_REQUEST'>('ALL');
 
   // State: Loading indicators
   const [resolvingApprovalIds, setResolvingApprovalIds] = useState<Set<string>>(
@@ -46,6 +48,41 @@ const ApprovalPage = () => {
 
   useEffect(() => {
     setCurrentPage(1);
+  }, [searchTerm, approvalType]);
+
+  /**
+   * Fetch counts for all approval types
+   */
+  const fetchTypeCounts = useCallback(async () => {
+    try {
+      const [allRes, projectRes, changeRequestRes] = await Promise.all([
+        getApprovals({
+          currentPage: 1,
+          pageSize: 1,
+          search: searchTerm || undefined,
+        }),
+        getApprovals({
+          currentPage: 1,
+          pageSize: 1,
+          search: searchTerm || undefined,
+          entityType: 'PROJECT',
+        }),
+        getApprovals({
+          currentPage: 1,
+          pageSize: 1,
+          search: searchTerm || undefined,
+          entityType: 'CHANGE_REQUEST',
+        }),
+      ]);
+
+      setTypeCounts({
+        ALL: allRes.total || 0,
+        PROJECT: projectRes.total || 0,
+        CHANGE_REQUEST: changeRequestRes.total || 0,
+      });
+    } catch (err) {
+      console.error('Error fetching type counts:', err);
+    }
   }, [searchTerm]);
 
   const fetchData = useCallback(async () => {
@@ -61,19 +98,20 @@ const ApprovalPage = () => {
         setUsers(userMap);
       }
 
-      // Fetch approvals
+      // Fetch approvals for current filter
       const approvalsRes = await getApprovals({
         currentPage: currentPage,
         pageSize: PAGE_SIZE,
         search: searchTerm || undefined,
+        entityType: approvalType === 'ALL' ? undefined : approvalType,
       });
 
       if (approvalsRes.success && Array.isArray(approvalsRes.data)) {
         const mappedApprovals: ProjectApproval[] = approvalsRes.data.map(
           (approval: any) => {
-            // Only show reviewer name if userId exists
+            // Use userMap from current fetch, not stale users state
             const reviewerName = approval.userId
-              ? users.get(approval.userId) || null
+              ? userMap.get(approval.userId) || null
               : null;
 
             return {
@@ -108,7 +146,14 @@ const ApprovalPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, searchTerm, showToast]);
+  }, [currentPage, searchTerm, approvalType, showToast]);
+
+  /**
+   * Fetch type counts when component mounts or search changes
+   */
+  useEffect(() => {
+    fetchTypeCounts();
+  }, [fetchTypeCounts]);
 
   /**
    * Load approvals on component mount and when filters change
@@ -242,7 +287,37 @@ const ApprovalPage = () => {
    */
   const handleApprovalSuccess = () => {
     fetchData();
+    fetchTypeCounts();
   };
+
+  /**
+   * Type filter button component
+   */
+  const TypeFilterButton = ({
+    label,
+    type,
+    count,
+  }: {
+    label: string;
+    type: 'ALL' | 'PROJECT' | 'CHANGE_REQUEST';
+    count: number;
+  }) => (
+    <button
+      onClick={() => setApprovalType(type)}
+      className={`pb-3 px-4 text-sm font-bold relative flex items-center gap-2 border-b-2 transition-colors ${
+        approvalType === type
+          ? 'text-blue-600 border-blue-600'
+          : 'text-gray-600 border-transparent hover:text-gray-800'
+      }`}
+    >
+      <span>{label}</span>
+      {approvalType === type && (
+        <span className="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
+          {count}
+        </span>
+      )}
+    </button>
+  );
 
   return (
     <div className="bg-[#F9FAFB] min-h-screen w-full flex flex-col items-stretch overflow-x-hidden">
@@ -253,16 +328,16 @@ const ApprovalPage = () => {
             Approvals
           </h1>
 
-          {/* Counter & Search Row */}
-          <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4">
-            <div className="pb-3 text-sm font-bold text-blue-600 relative flex items-center gap-2 border-b border-gray-100 sm:border-b-2 sm:border-blue-600">
-              <span>All Approvals</span>
-              <span className="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
-                {allCount}
-              </span>
-              <div className="absolute bottom-0 left-0 w-full h-0.5 bg-blue-600" />
+          {/* Filter Tabs & Search Row */}
+          <div className="flex flex-col gap-4">
+            {/* Type Filters */}
+            <div className="flex gap-6 border-b border-gray-100">
+              <TypeFilterButton label="All Approvals" type="ALL" count={typeCounts.ALL} />
+              <TypeFilterButton label="Project" type="PROJECT" count={typeCounts.PROJECT} />
+              <TypeFilterButton label="Change Request" type="CHANGE_REQUEST" count={typeCounts.CHANGE_REQUEST} />
             </div>
 
+            {/* Search */}
             <div className="w-full sm:w-80">
               <input
                 type="text"
