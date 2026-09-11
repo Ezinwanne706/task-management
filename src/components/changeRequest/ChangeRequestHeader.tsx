@@ -102,14 +102,14 @@ export default function ChangeRequestHeader({
           {filterPanel}
         </div>
 
-        <button
+        {/* <button
           type="button"
           onClick={onAddFeedback}
           className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-black px-3 py-2.5 text-xs font-bold text-white hover:bg-gray-800 sm:flex-none sm:px-4"
         >
           <span className="sm:hidden">Feedback</span>
           <span className="hidden sm:inline">Add Request Feedback</span>
-        </button>
+        </button> */}
 
         <Link
           href="/dashboard/changeRequest/requestForm"
@@ -120,8 +120,8 @@ export default function ChangeRequestHeader({
             className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-black px-3 py-2.5 text-xs font-bold text-white hover:bg-gray-800 sm:px-4"
           >
             <Plus size={14} />
-            <span className="sm:hidden">Create</span>
-            <span className="hidden sm:inline">Create Request</span>
+            <span className="sm:hidden">Change</span>
+            <span className="hidden sm:inline">Change Request</span>
           </button>
         </Link>
       </div>
