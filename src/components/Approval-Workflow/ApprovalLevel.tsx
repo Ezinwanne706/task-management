@@ -6,11 +6,11 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "react-hot-toast";
 import { useUser } from "@/context/UserContext";
 import { getApprovalLevelsAction } from "@/actions/approvalWorkflow/getApprovalWorkflow";
-import AddApprovalLevel from "./Modals/CreateApprovalLevel";
-import UpdateApprovalLevel from "./Modals/UpdateApprovalLevel";
+import AddApprovalLevel from "@/components/Approval-Workflow/Modals/CreateApprovalLevel";
+import UpdateApprovalLevel from "@/components/Approval-Workflow/Modals/UpdateApprovalLevel";
 import { deleteApprovalLevel } from "@/actions/approvalWorkflow/deleteApprovalWorkflow";
-import CustomTable2 from "../common/CustomTable2";
-import DeleteModal from "../common/DeleteModal";
+import CustomTable2 from "@/components/common/CustomTable2";
+import DeleteModal from "@/components/common/DeleteModal";
 
 export interface GroupItem {
   id: string;

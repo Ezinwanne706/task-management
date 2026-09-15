@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { MoreVertical, Loader2, Trash2, Edit2, X, Check, Plus } from 'lucide-react';
 import HydrationSafeButton from '@/components/ui/HydrationSafeButton';
-import CommentInput from './CommentInput';
+import CommentInput from '@/components/project/disbursement-solution/SidebarSections/CommentInput';
 import { createComment } from '@/actions/comments/postComments';
 import { getComments } from '@/actions/comments/getComments';
 import { deleteComment } from '@/actions/comments/deleteComments';

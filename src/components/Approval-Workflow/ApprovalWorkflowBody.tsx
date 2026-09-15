@@ -10,12 +10,12 @@ import {
   getApprovalGroupsUsersAction,
 } from "@/actions/approvalWorkflow/getApprovalWorkflow";
 import { useUser } from "@/context/UserContext";
-import CreateGroup from "./Modals/CreateGroup";
-import UpdateGroup from "./Modals/UpdateGroup";
-import ApprovalLevel from "./ApprovalLevel";
+import CreateGroup from "@/components/Approval-Workflow/Modals/CreateGroup";
+import UpdateGroup from "@/components/Approval-Workflow/Modals/UpdateGroup";
+import ApprovalLevel from "@/components/Approval-Workflow/ApprovalLevel";
 import { deleteApprovalGroup } from "@/actions/approvalWorkflow/deleteApprovalWorkflow";
-import CustomTable2 from "../common/CustomTable2";
-import DeleteModal from "../common/DeleteModal";
+import CustomTable2 from "@/components/common/CustomTable2";
+import DeleteModal from "@/components/common/DeleteModal";
 
 export interface Member {
   id: string;

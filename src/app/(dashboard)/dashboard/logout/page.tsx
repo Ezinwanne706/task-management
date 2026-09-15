@@ -1,4 +1,4 @@
-import Logout from "@/components/logout/logout"; 
+import Logout from "@/components/logout/Logout"; 
 
 export default function LogoutPage() {
   return (

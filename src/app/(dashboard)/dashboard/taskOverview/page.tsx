@@ -1,7 +1,7 @@
 'use client'; // Ensure this is at the top if MyTask is a client component
 
 import React, { Suspense } from 'react';
-import MyTask from "@/components/my-tasks/my-tasks";
+import MyTask from "@/components/my-tasks/MyTasks";
 
 function page() {
   return (

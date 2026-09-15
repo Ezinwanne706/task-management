@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
 import { Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
-import Card from './Card';
+import Card from '@/components/dashboard/Card';
 // import Calendar from '../ui/Calendar';
 
 // Import the hook from your Dashboard file

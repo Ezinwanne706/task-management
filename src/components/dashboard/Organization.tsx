@@ -5,7 +5,7 @@ import {
   Building2, ArrowRight, Loader2, X, Briefcase, 
   User, Mail, Phone, CheckCircle2, ShieldCheck 
 } from 'lucide-react';
-import { useToast } from '../ui/toast'; 
+import { useToast } from '@/components/ui/toast'; 
 import { signupOrganization } from '@/actions/auth/organisationSignUp'; 
 
 interface CreateOrganizationModalProps {

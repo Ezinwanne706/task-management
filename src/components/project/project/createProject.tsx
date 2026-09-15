@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { ChevronDown, ListFilter, Users } from 'lucide-react';
-import ProjectCard from './projectCard';
+import ProjectCard from '@/components/project/project/projectCard';
 import Link from 'next/link';
 import { useProjects } from '@/context/ProjectContext';
 

@@ -4,7 +4,6 @@ import { Search, ChevronDown, ListFilter, Menu, HelpCircle, X, PlayCircle, Loade
 import Image from 'next/image';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { usePathname } from 'next/navigation';
 import HydrationSafeButton from '@/components/ui/HydrationSafeButton';
 import { useUser } from '@/context/UserContext';
 import { getRolesAction } from '@/actions/roles/getAllRoles';

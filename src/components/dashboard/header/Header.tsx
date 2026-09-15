@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { useSidebar } from '@/providers/sidebar-provider';
 import { routeConfigs } from '@/lib/routes';
-import { SearchInput, ProfileMenu, MobileMenuButton } from './HeaderComponents';
+import { SearchInput, ProfileMenu, MobileMenuButton } from '@/components/dashboard/header/HeaderComponents';
 
 export default function Header() {
     const pathname = usePathname();

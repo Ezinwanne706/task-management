@@ -6,7 +6,7 @@ import { Edit3, Trash2, Loader2, Search, X, Plus } from "lucide-react";
 import { Role } from "./types";
 import CustomTable, {
   type Column,
-} from "@/components/changeRequest/CustomTable";
+} from "@/components/change-request/CustomTable";
 
 interface RoleTableProps {
   roles: Role[];

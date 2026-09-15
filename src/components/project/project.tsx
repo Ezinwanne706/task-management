@@ -5,7 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { ChevronDown, ListFilter, Loader2 } from 'lucide-react';
-import ProjectDashboard from './project/ProjectDashboard';
+import ProjectDashboard from '@/components/project/project/ProjectDashboard';
 
 import { useProjects } from '@/context/ProjectContext';
 import { useUser } from '@/context/UserContext';
@@ -87,20 +87,6 @@ function ProjectContent() {
                 </div>
               )}
             </div>
-
-            {/* <div ref={roleRef} className='relative w-full sm:w-auto'>
-              <button onClick={() => setRoleOpen((prev) => !prev)} className='flex w-full items-center justify-between gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50'>
-                <span className='flex items-center gap-2'><ListFilter className='h-4 w-4' />Role</span>
-                <ChevronDown className={`h-4 w-4 transition-transform ${roleOpen ? 'rotate-180' : ''}`} />
-              </button>
-              {roleOpen && (
-                <div className='absolute right-0 z-20 mt-2 w-48 rounded-lg border border-gray-200 bg-white py-1 shadow-lg'>
-                  {['Admin', 'Member', 'Viewer'].map((r) => (
-                    <button key={r} onClick={() => setRoleOpen(false)} className='w-full px-4 py-2 text-left text-sm hover:bg-gray-50'>{r}</button>
-                  ))}
-                </div>
-              )}
-            </div> */}
 
             <Link href='/dashboard/project/create-project'>
               <button className='flex w-full items-center justify-center gap-2 rounded-lg bg-black px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-gray-800'>

@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { Eye, EyeOff, Loader2, AlertCircle, CheckCircle2, KeyRound, ArrowLeft } from 'lucide-react';
 import { resetPassword } from '@/actions/auth/resetPassword';
 import { forgotPassword } from '@/actions/auth/forgotPassword';
-import { useToast } from '../ui/toast';
+import { useToast } from '@/components/ui/toast';
 
 export default function ResetPasswordForm() {
   const router = useRouter();

@@ -5,9 +5,9 @@ import React, { useState } from "react";
 import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-hot-toast";
-import RequestInfoSection from "./requestInfo";
-import RiskMitigationSection from "./riskMitigation";
-import ApproversSection from "./approvers";
+import RequestInfoSection from "@/components/change-request/requestInfo";
+import RiskMitigationSection from "@/components/change-request/riskMitigation";
+import ApproversSection from "@/components/change-request/approvers";
 import {
   createChangeRequest,
   CreateChangeRequestPayload,

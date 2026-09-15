@@ -1,6 +1,6 @@
 // src/components/changeRequest/utils.ts
 import Cookies from "js-cookie";
-import type { TableRow } from "./ChangeRequestDataTable";
+import type { TableRow } from "@/components/change-request/ChangeRequestDataTable";
 
 export type FilterState = {
   approvalStatus?: string;

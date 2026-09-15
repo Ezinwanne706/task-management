@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import StaffStatus from "./StaffStatus";
-import InviteLead from "./InviteTeamLead";
+import StaffStatus from "@/components/team-leads/StaffStatus";
+import InviteLead from "@/components/team-leads/InviteTeamLead";
 
 const TeamLeadsContent: React.FC = () => {
   const searchParams = useSearchParams();

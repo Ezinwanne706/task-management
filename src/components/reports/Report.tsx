@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { useUser } from "@/context/UserContext"; 
 import { getTasksAction } from "@/actions/tasks/getAllTask";
 import { getProjectsAction } from "@/actions/projects/getProject";
-import { CompletionRateCard } from "./CompletionRateCard";
-import { ProjectInsightsCard } from "./ProjectInsightsCard";
-import { TaskTrendsChart } from "./TaskTrendsChart";
-import { ProjectTrends } from "./ProjectTrends";
+import { CompletionRateCard } from "@/components/reports/CompletionRateCard";
+import { ProjectInsightsCard } from "@/components/reports/ProjectInsightsCard";
+import { TaskTrendsChart } from "@/components/reports/TaskTrendsChart";
+import { ProjectTrends } from "@/components/reports/ProjectTrends";
 import { Loader2 } from "lucide-react";
 
 const ReportsPage = () => {

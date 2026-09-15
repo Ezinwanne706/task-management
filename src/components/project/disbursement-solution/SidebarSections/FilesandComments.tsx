@@ -3,8 +3,8 @@
 
 import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
-import CommentsSection from './CommentsSection';
-import FilesSection from './FilesSection';
+import CommentsSection from '@/components/project/disbursement-solution/SidebarSections/CommentsSection';
+import FilesSection from '@/components/project/disbursement-solution/SidebarSections/FilesSection';
 
 interface FileandCommentsProps {
   projectId: string;

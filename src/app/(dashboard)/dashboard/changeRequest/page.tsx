@@ -1,5 +1,5 @@
 // src/app/(dashboard)/dashboard/changeRequest/page.tsx
-import ChangeRequestTable from "@/components/changeRequest/changeRequestTable";
+import ChangeRequestTable from "@/components/change-request/changeRequestTable";
 import type { ComponentType } from "react";
 
 const ChangeRequestTableWithoutProps =

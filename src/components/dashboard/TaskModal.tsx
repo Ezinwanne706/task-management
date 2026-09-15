@@ -7,9 +7,9 @@ import { useUser } from "@/context/UserContext";
 import { getTasksAction } from "@/actions/tasks/getAllTask";
 import { getUsersAction } from "@/actions/users/getAllUsers";
 import { getProjectById } from "@/actions/projects/getProject";
-import CustomTable, { Column } from "../common/CustomTable2";
-import LoadingSpinner from "../common/LoadingSpinner";
-import { StatusBadge, TaskStatus } from "../common/StatusBadge";
+import CustomTable, { Column } from "@/components/common/CustomTable2";
+import LoadingSpinner from "@/components/common/LoadingSpinner";
+import { StatusBadge, TaskStatus } from "@/components/common/StatusBadge";
 
 export type TaskOverviewCategory = "dueToday" | "overdue" | "inProgress";
 

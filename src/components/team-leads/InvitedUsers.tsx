@@ -10,7 +10,7 @@ import {
   User,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import CustomTable, { Column } from '../common/CustomTable2';
+import CustomTable, { Column } from '@/components/common/CustomTable2';
 
 interface InviteItem {
   id: string;
