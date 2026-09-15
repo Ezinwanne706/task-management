@@ -1,8 +1,8 @@
 "use client";
+
 import React, { ReactNode } from "react";
 import Pagination from "./Pagination";
 
-// ✅ EXPORT THIS INTERFACE - key is optional when render is provided
 export interface Column<T> {
   key?: keyof T | string;
   header: ReactNode;
@@ -40,22 +40,14 @@ export default function CustomTable2<T>({
   pageSize,
   onPageChange,
 }: CustomTable2Props<T>) {
-  // Ensure data is always an array
   const safeData = Array.isArray(data) ? data : [];
 
   return (
     <div className="w-full border border-gray-200 bg-white shadow-sm rounded-lg overflow-hidden">
-      {/* Toolbar */}
-      {toolbar && (
-        <div className="border-b border-gray-200 p-4">
-          {toolbar}
-        </div>
-      )}
+      {toolbar && <div className="border-b border-gray-200 p-4">{toolbar}</div>}
 
-      {/* Table */}
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left">
-          {/* Table Header */}
           <thead className="bg-gray-100 sticky top-0 z-10">
             <tr>
               {columns.map((column, idx) => (
@@ -69,7 +61,6 @@ export default function CustomTable2<T>({
             </tr>
           </thead>
 
-          {/* Table Body */}
           <tbody>
             {loading && (
               <tr>
@@ -95,10 +86,16 @@ export default function CustomTable2<T>({
 
             {!loading &&
               safeData.map((row, index) => {
-                const id = rowKey(row);
+                // Prefer caller key; always append index so duplicates never collide
+                const base = rowKey(row);
+                const uniqueKey =
+                  base != null && String(base).trim() !== ""
+                    ? `${String(base)}__${index}`
+                    : `row-${index}`;
+
                 return (
                   <tr
-                    key={id}
+                    key={uniqueKey}
                     onClick={() => onRowClick?.(row)}
                     className={`
                       border-b border-gray-100
@@ -120,7 +117,7 @@ export default function CustomTable2<T>({
                               column.key
                                 ? row[column.key as keyof T]
                                 : undefined,
-                              row
+                              row,
                             )
                           : column.key
                             ? String(row[column.key as keyof T] ?? "—")
@@ -134,7 +131,6 @@ export default function CustomTable2<T>({
         </table>
       </div>
 
-      {/* Pagination - Separate from table */}
       {onPageChange && currentPage && totalPages && (
         <div className="border-t border-gray-200">
           <Pagination
