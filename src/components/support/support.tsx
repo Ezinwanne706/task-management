@@ -1,8 +1,8 @@
 "use client";
 import { useState, useEffect } from 'react';
 import { CheckCircle, LifeBuoy } from 'lucide-react';
-import FaqSection from './FaqSection';
-import ContactForm from './ContactForm';
+import FaqSection from '@/components/support/FaqSection';
+//import ContactForm from './ContactForm';
 
 export default function SupportComponent() {
   const [toast, setToast] = useState({ show: false, msg: '' });

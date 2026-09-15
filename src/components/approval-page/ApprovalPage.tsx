@@ -4,8 +4,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useToast } from '@/components/ui/toast';
 import { getUsersAction, User } from '@/actions/users/getAllUsers';
 import { getApprovals, getApprovalEntityId } from '@/actions/approvalController/getApprovalIds';
-import ApprovalModal from './ApprovalModal';
-import ApprovalTable, { ProjectApproval } from './ApprovalTable';
+import ApprovalModal from '@/components/approval-page/ApprovalModal';
+import ApprovalTable, { ProjectApproval} from '@/components/approval-page/ApprovalTable';
 
 
 const ApprovalPage = () => {

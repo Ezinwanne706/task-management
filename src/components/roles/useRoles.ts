@@ -10,9 +10,9 @@ import { deleteRoleAction } from "@/actions/roles/deleteRoleAction";
 import { addPermissions } from "@/actions/roles/addPermissionsAction";
 import { removePermissions } from "@/actions/roles/removePermissionsAction";
 import { getRoleById } from "@/actions/roles/getRoleById";
-import { Role, ViewType } from "./types";
+import { Role, ViewType } from "@/components/roles/types";
 import { PERMISSIONS } from "./constants";
-import { useToast } from "../ui/toast";
+import { useToast } from "@/components/ui/toast";
 
 export const useRoles = () => {
   const [roles, setRoles] = useState<Role[]>([]);

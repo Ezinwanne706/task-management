@@ -5,7 +5,7 @@ import ProjectCard from './projectCard';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useProjects } from '@/context/ProjectContext';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, Dispatch, SetStateAction, ReactElement } from 'react';
 import { useUser } from '@/context/UserContext'; 
 import { getUsersAction } from '@/actions/users/getAllUsers';
 
@@ -24,7 +24,7 @@ interface ProjectDashboardProps {
   setActiveTab: (tab: 'all' | 'my') => void;
 }
 
-export default function ProjectDashboard({ activeTab, setActiveTab }: ProjectDashboardProps) {
+const ProjectDashboard: React.FC<ProjectDashboardProps> = ({ activeTab, setActiveTab }): ReactElement => {
   const { projects, isLoading: isProjectsLoading } = useProjects();
   const { realUser } = useUser(); 
   
@@ -99,11 +99,9 @@ export default function ProjectDashboard({ activeTab, setActiveTab }: ProjectDas
       );
     }
     
-    // Structure cleanly without breaking pre-calculated tasks object metadata coming from your Provider
     return result.map((p: any) => {
       const projectTitle = p.title || "Untitled Project";
       
-      // Defensively fallback only if context hasn't structuralized tasks yet
       let taskStructure = p.tasks;
       if (Array.isArray(p.tasks)) {
         const total = p.tasks.length;
@@ -146,9 +144,9 @@ export default function ProjectDashboard({ activeTab, setActiveTab }: ProjectDas
             <div className='p-2 bg-blue-600 rounded-lg'><Users size={20} className='text-white' /></div>
             <h1 className='text-2xl font-black text-gray-900'>Projects</h1>
           </div>
-          <p className='text-sm font-medium text-gray-500'>
+          {/* <p className='text-sm font-medium text-gray-500'>
             {isLoading ? "Syncing..." : `Showing ${totalCount} ${activeTab === 'my' ? 'of your' : ''} projects`}
-          </p>
+          </p> */}
         </div>
 
         <div className='flex flex-col sm:flex-row gap-3 relative w-full md:w-auto items-stretch sm:items-center'>
@@ -278,4 +276,6 @@ export default function ProjectDashboard({ activeTab, setActiveTab }: ProjectDas
       )}
     </div>
   );
-}
+};
+
+export default ProjectDashboard;

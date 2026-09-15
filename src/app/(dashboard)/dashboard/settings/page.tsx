@@ -1,4 +1,4 @@
-import SettingsComponent from '@/components/settings/settings';
+import SettingsComponent from '@/components/settings/Settings';
 
 function page() {
 	return (

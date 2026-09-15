@@ -1,4 +1,4 @@
-import MyTask from "@/components/my-tasks/my-tasks";
+import MyTask from "@/components/my-tasks/MyTasks";
 //import TasksTable from '@/components/my-tasks/TasksTable';
 
 

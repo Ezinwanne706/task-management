@@ -7,10 +7,10 @@ import * as Yup from 'yup';
 import { ArrowRight, Check, CheckCircle, Loader2, AlertCircle } from 'lucide-react';
 import toast, { Toaster } from 'react-hot-toast';
 
-import ProjectDetailsStep from './ProjectDetailsStep';
-import AddMembersStep from './AddMembersStep';
-import AddApprovalLevel from './AddApprovalLevel';
-import ReviewStep from './ReviewStep';
+import ProjectDetailsStep from '@/components/project/ProjectForm/ProjectDetailsStep';
+import AddMembersStep from '@/components/project/ProjectForm/AddMembersStep';
+import AddApprovalLevel from '@/components/project/ProjectForm/AddApprovalLevel';
+import ReviewStep from '@/components/project/ProjectForm/ReviewStep';
 
 import { useProjects } from '@/context/ProjectContext';
 import { useUser } from '@/context/UserContext'; 

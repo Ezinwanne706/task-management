@@ -6,20 +6,20 @@ import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-hot-toast";
 
-import ChangeRequestUpdateModal from "./updateForm";
-import ChangeRequestDetailsModal from "./changeRequestDetails";
+import ChangeRequestUpdateModal from "@/components/change-request/updateForm";
+import ChangeRequestDetailsModal from "@/components/change-request/changeRequestDetails";
 import ChangeRequestFeedbackModal, {
   type FeedbackModalMode,
 } from "./ChangeRequestFeedbackModal";
-import ChangeRequestHeader from "./ChangeRequestHeader";
+import ChangeRequestHeader from "@/components/change-request/ChangeRequestHeader";
 import {
   ChangeRequestFilterDropdown,
   ChangeRequestFilterChips,
   type FilterState,
-} from "./ChangeRequestFilterPanel";
+} from "@/components/change-request/ChangeRequestFilterPanel";
 import ChangeRequestDataTable, {
   type TableRow,
-} from "./ChangeRequestDataTable";
+} from "@/components/change-request/ChangeRequestDataTable";
 import { getChangeRequests } from "@/actions/change-request/getChangeRequests";
 import {
   getEmptyFilterMessage,

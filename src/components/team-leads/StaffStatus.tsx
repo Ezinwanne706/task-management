@@ -13,11 +13,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import toast from "react-hot-toast";
 import { useUser } from "@/context/UserContext";
-import LoadingSpinner from "../common/LoadingSpinner";
-import Pagination from "../common/Pagination";
-import InvitedUsersTable from "./InvitedUsers";
-import LeadsDetails from "./LeadsDetails/LeadsDetails";
-import InviteLead from "./InviteTeamLead";
+import LoadingSpinner from "@/components/common/LoadingSpinner";
+import Pagination from "@/components/common/Pagination";
+import InvitedUsersTable from "@/components/team-leads/InvitedUsers";
+import LeadsDetails from "@/components/team-leads/LeadsDetails/LeadsDetails";
+import InviteLead from "@/components/team-leads/InviteTeamLead";
 
 import { getRolesAction } from "@/actions/roles/getAllRoles";
 import { getUsersAction } from "@/actions/users/getAllUsers";

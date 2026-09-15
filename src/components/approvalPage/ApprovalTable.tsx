@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import CustomTable2 from '@/components/common/CustomTable2';
-import { ApprovalRowActions } from './ApprovalModal';
+import { ApprovalRowActions } from '@/components/approval-page/ApprovalModal';
 import { ApprovalStatusBadge, PriorityBadge } from '@/components/common/StatusBadge';
 import { getApprovalGroupsbyIdAction } from '@/actions/approvalWorkflow/getApprovalWorkflow';
 

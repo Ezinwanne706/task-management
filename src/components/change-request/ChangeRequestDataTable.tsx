@@ -3,7 +3,7 @@
 
 import { useMemo } from "react";
 import { MoreVertical } from "lucide-react";
-import CustomTable, { type Column } from "./CustomTable";
+import CustomTable, { type Column } from "@/components/change-request/CustomTable";
 import {
   downloadChangeRequestCSV,
   downloadChangeRequestPDF,

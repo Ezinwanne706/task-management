@@ -2,7 +2,7 @@
 "use client";
 
 import React, { ReactNode } from "react";
-import Pagination from "./Pagination";
+import Pagination from "@/components/change-request/Pagination";
 
 export interface Column<T> {
   key: keyof T | string;

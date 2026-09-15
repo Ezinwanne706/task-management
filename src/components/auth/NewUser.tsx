@@ -7,7 +7,7 @@ import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Eye, EyeOff, Loader2, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
-import { useToast } from '../ui/toast';
+import { useToast } from '@/components/ui/toast';
 
 type SetupStep = 'signup' | 'verify';
 

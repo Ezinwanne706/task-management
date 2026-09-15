@@ -3,8 +3,8 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import Image from 'next/image';
 import { Loader2 } from 'lucide-react';
-import Card from './Card';
-import ViewAllButton from './ViewAllButton';
+import Card from '@/components/dashboard/Card';
+import ViewAllButton from '@/components/dashboard/ViewAllButton';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useUser } from '@/context/UserContext';
 

@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { changePassword } from '@/actions/auth/changePassword';
-import { useToast } from '../ui/toast';
+import { useToast } from '@/components/ui/toast';
 import Cookies from 'js-cookie';
 
 interface ChangePasswordFormProps {

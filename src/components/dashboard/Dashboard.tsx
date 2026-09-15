@@ -3,11 +3,11 @@
 import React, { useEffect, useState, createContext, useContext, useCallback } from 'react';
 import { Plus, Loader2 } from 'lucide-react'; 
 
-import OverviewSection from './OverviewSection';
-import TeamLeadsOverview from './TeamLeadsOverview';
-import TeamActivityFeed from './TeamActivityFeed';
-import DepartmentMetrics from './DepartmentMetrics';
-import CreateOrganizationModal from './Organization'; 
+import OverviewSection from '@/components/dashboard/OverviewSection';
+import TeamLeadsOverview from '@/components/dashboard/TeamLeadsOverview';
+import TeamActivityFeed from '@/components/dashboard/TeamActivityFeed';
+//import DepartmentMetrics from './DepartmentMetrics';
+import CreateOrganizationModal from '@/components/dashboard/Organization'; 
 
 // --- CONTEXT & ACTIONS ---
 import { useUser } from '@/context/UserContext'; 

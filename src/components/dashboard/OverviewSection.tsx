@@ -5,8 +5,8 @@ import Image from 'next/image';
 import { motion, Variants } from 'framer-motion';
 import { Loader2, ArrowRight } from 'lucide-react';
 import Card from './Card';
-import ViewAllButton from './ViewAllButton';
-import TasksModal, { TaskOverviewCategory } from './TaskModal';
+import ViewAllButton from '@/components/dashboard/ViewAllButton';
+import TasksModal, { TaskOverviewCategory } from '@/components/dashboard/TaskModal';
 // import Calendar from '../ui/Calendar';
 
 // Import the centralized hook

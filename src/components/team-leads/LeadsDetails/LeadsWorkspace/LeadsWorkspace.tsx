@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { Loader2, AlertCircle, ChevronLeft, ChevronRight } from "lucide-react";
-import WorkspacePage from "@/components/teamleads/LeadsDetails/LeadsWorkspace/WorkspacePage";
+import WorkspacePage from "@/components/team-leads/LeadsDetails/LeadsWorkspace/WorkspacePage";
 import { getMembers } from "@/actions/members/getMembers";
 import { getProjectsAction } from "@/actions/projects/getProject";
 import { getUsersAction } from "@/actions/users/getAllUsers";

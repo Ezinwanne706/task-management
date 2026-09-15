@@ -1,10 +1,10 @@
 'use client';
 
 import React from 'react';
-import { useRoles } from './useRoles';
-import { RoleTable } from './RoleTable';
-import { RoleForm } from './RoleForm';
-import { DeleteConfirmModal } from './DeleteConfirmModal';
+import { useRoles } from '@/components/roles/useRoles';
+import { RoleTable } from '@/components/roles/RoleTable';
+import { RoleForm } from '@/components/roles/RoleForm';
+import { DeleteConfirmModal } from '@/components/roles/DeleteConfirmModal';
 import toast from 'react-hot-toast';
 
 const RoleManagement = () => {

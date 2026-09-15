@@ -6,7 +6,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Loader2, ArrowLeft, Mail, CheckCircle2, AlertCircle } from "lucide-react";
 import { forgotPassword } from "@/actions/auth/forgotPassword";
-import { useToast } from "../ui/toast";
+import { useToast } from "@/components/ui/toast";
 
 export default function ForgotPasswordForm() {
   const router = useRouter();

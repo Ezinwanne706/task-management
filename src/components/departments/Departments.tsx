@@ -12,9 +12,9 @@ import { editDepartmentAction } from '@/actions/departments/editDepartment';
 import { deleteDepartmentAction } from '@/actions/departments/deleteDepartment';
 import { getDepartmentsAction } from '@/actions/departments/getDepartment';
 import { getUsersAction } from '@/actions/users/getAllUsers';
-import CustomTable, { Column } from '../common/CustomTable2';
-import LoadingSpinner from '../common/LoadingSpinner';
-import DepartmentForm from './CreateDepartment';
+import CustomTable, { Column } from '@/components/common/CustomTable2';
+import LoadingSpinner from '@/components/common/LoadingSpinner';
+import DepartmentForm from '@/components/departments/CreateDepartment';
 
 type LeadStatus = 'not_assigned' | 'invite_sent' | 'active';
 

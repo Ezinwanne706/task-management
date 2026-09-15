@@ -5,10 +5,10 @@ import {
   X, ChevronLeft, ChevronRight, Loader2, Trash2, 
   AlertTriangle, MoreVertical, UserCog, ShieldAlert, ShieldCheck
 } from 'lucide-react';
-import ProfileOverview from './ProfileOverview';
-import Performance from './Performance';
-import LeadsWorkspace from './LeadsWorkspace/LeadsWorkspace';
-import Tasks from './Tasks';
+import ProfileOverview from '@/components/team-leads/LeadsDetails/ProfileOverview';
+import Performance from '@/components/team-leads/LeadsDetails/Performance';
+import LeadsWorkspace from '@/components/team-leads/LeadsDetails/LeadsWorkspace/LeadsWorkspace';
+import Tasks from '@/components/team-leads/LeadsDetails/Tasks';
 import { useToast } from '@/components/ui/toast'; 
 import { getOneUserAction } from '@/actions/users/getOneUser'; 
 import { getDepartmentsAction } from '@/actions/departments/getDepartment';

@@ -25,7 +25,7 @@ import { editProject } from '@/actions/projects/editProjects';
 import { deleteProject } from '@/actions/projects/deleteProject';
 import { getOneUserAction } from '@/actions/users/getOneUser';
 import { getTasksAction } from '@/actions/tasks/getAllTask';
-import ProjectDetailsStep from '../ProjectForm/ProjectDetailsStep';
+import ProjectDetailsStep from '@/components/project/ProjectForm/ProjectDetailsStep';
 
 interface ProjectHeaderProps {
     project: Project;
