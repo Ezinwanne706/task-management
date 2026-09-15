@@ -211,7 +211,9 @@ export default function ApprovalTable({
     <CustomTable2<ProjectApproval>
       columns={columns}
       data={data}
-      rowKey={(item) => item.entityId}
+      rowKey={(item) =>
+        String(item.id || `${item.entityId}-${item.level ?? "x"}-${item.approvalGroupId ?? ""}`)
+      }
       loading={isLoading || loadingGroups}
       emptyMessage="No approvals matching criteria."
       currentPage={currentPage}
