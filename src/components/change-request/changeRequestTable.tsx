@@ -48,6 +48,7 @@ export default function ChangeRequestTable() {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
+  const [myPage, setMyPage] = useState(1);
 
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedbackMode, setFeedbackMode] = useState<FeedbackModalMode>("view");
@@ -55,7 +56,6 @@ export default function ChangeRequestTable() {
     null,
   );
 
-  /** Prefill for Add Request Feedback modal (from row Actions) */
   const [feedbackPrefill, setFeedbackPrefill] = useState<{
     projectId?: string | null;
     changeRequestId?: string | null;
@@ -89,7 +89,7 @@ export default function ChangeRequestTable() {
 
         const mapped = mapApiDataToTableData(items) as TableRow[];
         setRequests(mapped);
-        setTotalPages(result.data?.totalPages || 1);
+        setTotalPages(Math.max(1, result.data?.totalPages || 1));
         setTotalItems(result.data?.total ?? mapped.length);
         setCurrentPage(result.data?.currentPage || page);
       } catch {
@@ -115,6 +115,7 @@ export default function ChangeRequestTable() {
     setIsFilterApplied(Object.values(newFilters).some(Boolean));
     setIsFilterOpen(false);
     setCurrentPage(1);
+    setMyPage(1);
     fetchChangeRequests(newFilters, 1);
   };
 
@@ -124,6 +125,7 @@ export default function ChangeRequestTable() {
     setIsFilterApplied(false);
     setIsFilterOpen(false);
     setCurrentPage(1);
+    setMyPage(1);
     fetchChangeRequests({}, 1);
     toast.success("Filters cleared");
   };
@@ -135,11 +137,12 @@ export default function ChangeRequestTable() {
     setTempFilters(newFilters);
     if (Object.keys(newFilters).length === 0) setIsFilterApplied(false);
     setCurrentPage(1);
+    setMyPage(1);
     fetchChangeRequests(newFilters, 1);
   };
 
   const goToPage = (page: number) => {
-    if (page < 1 || page > totalPages || page === currentPage) return;
+    if (page < 1 || page === currentPage || page > totalPages) return;
     setCurrentPage(page);
     fetchChangeRequests(undefined, page);
   };
@@ -149,14 +152,37 @@ export default function ChangeRequestTable() {
     [requests],
   );
 
-  const displayedRequests = activeTab === "my" ? myRequests : requests;
+  const myTotalPages = Math.max(
+    1,
+    Math.ceil(myRequests.length / PAGE_SIZE) || 1,
+  );
 
-  const displayCount = activeTab === "my" ? myRequests.length : totalItems;
+  useEffect(() => {
+    if (myPage > myTotalPages) setMyPage(myTotalPages);
+  }, [myPage, myTotalPages]);
 
-  const displayTotalPages =
-    activeTab === "my"
-      ? Math.max(1, Math.ceil(myRequests.length / PAGE_SIZE) || 1)
-      : totalPages;
+  const myPageRows = useMemo(() => {
+    const start = (myPage - 1) * PAGE_SIZE;
+    return myRequests.slice(start, start + PAGE_SIZE);
+  }, [myRequests, myPage]);
+
+  const displayedRequests = activeTab === "my" ? myPageRows : requests;
+
+  const allTabCount = totalItems;
+  const myTabCount = myRequests.length;
+
+  const tableCurrentPage = activeTab === "my" ? myPage : currentPage;
+  const tableTotalPages = activeTab === "my" ? myTotalPages : totalPages;
+  const tableTotalItems = activeTab === "my" ? myRequests.length : totalItems;
+
+  const handlePageChange = (page: number) => {
+    if (activeTab === "my") {
+      if (page < 1 || page > myTotalPages || page === myPage) return;
+      setMyPage(page);
+      return;
+    }
+    goToPage(page);
+  };
 
   const emptyMessage =
     activeTab === "my" && myRequests.length === 0
@@ -169,8 +195,8 @@ export default function ChangeRequestTable() {
   return (
     <div className="relative mx-auto w-full max-w-7xl space-y-6 rounded-2xl bg-white p-6">
       <ChangeRequestHeader
-        count={displayCount}
         loading={loading}
+        showCount={false}
         isFilterApplied={isFilterApplied}
         isFilterOpen={isFilterOpen}
         onRefresh={() => {
@@ -212,29 +238,55 @@ export default function ChangeRequestTable() {
         <div className="flex gap-6 text-sm font-semibold">
           <button
             type="button"
-            onClick={() => setActiveTab("all")}
-            className={`relative pb-3 ${
+            onClick={() => {
+              setActiveTab("all");
+              setMyPage(1);
+            }}
+            className={`relative flex items-center gap-2 pb-3 ${
               activeTab === "all" ? "text-blue-600" : "text-gray-400"
             }`}
           >
             All Requests
+            <span
+              className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                activeTab === "all"
+                  ? "bg-blue-100 text-blue-700"
+                  : "bg-gray-100 text-gray-600"
+              }`}
+            >
+              {allTabCount}
+            </span>
             {activeTab === "all" && (
               <div className="absolute bottom-0 left-0 right-0 h-0.5 rounded-full bg-blue-600" />
             )}
           </button>
+
           <button
             type="button"
-            onClick={() => setActiveTab("my")}
-            className={`relative pb-3 ${
+            onClick={() => {
+              setActiveTab("my");
+              setMyPage(1);
+            }}
+            className={`relative flex items-center gap-2 pb-3 ${
               activeTab === "my" ? "text-blue-600" : "text-gray-400"
             }`}
           >
             My Requests
+            <span
+              className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                activeTab === "my"
+                  ? "bg-blue-100 text-blue-700"
+                  : "bg-gray-100 text-gray-600"
+              }`}
+            >
+              {myTabCount}
+            </span>
             {activeTab === "my" && (
               <div className="absolute bottom-0 left-0 right-0 h-0.5 rounded-full bg-blue-600" />
             )}
           </button>
         </div>
+
         {loading && (
           <span className="flex items-center gap-1 text-xs text-gray-400">
             <Loader2 size={12} className="animate-spin" /> Loading...
@@ -251,11 +303,11 @@ export default function ChangeRequestTable() {
         activeActionId={activeActionId}
         setActiveActionId={setActiveActionId}
         loading={loading}
-        currentPage={activeTab === "my" ? 1 : currentPage}
-        totalPages={displayTotalPages}
-        totalItems={displayCount}
+        currentPage={tableCurrentPage}
+        totalPages={tableTotalPages}
+        totalItems={tableTotalItems}
         pageSize={PAGE_SIZE}
-        onPageChange={activeTab === "my" ? undefined : goToPage}
+        onPageChange={handlePageChange}
         onViewDetails={(row) => {
           setSelectedRequest(row);
           setIsDetailsModalOpen(true);

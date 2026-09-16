@@ -1,39 +1,158 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { useToast } from '@/components/ui/toast';
-import { getUsersAction, User } from '@/actions/users/getAllUsers';
-import { getApprovals, getApprovalEntityId } from '@/actions/approvalController/getApprovalIds';
-import ApprovalModal from '@/components/approval-page/ApprovalModal';
-import ApprovalTable, { ProjectApproval} from '@/components/approval-page/ApprovalTable';
+import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { ChevronDown, Search } from "lucide-react";
+import { useToast } from "@/components/ui/toast";
+import { getUsersAction, User } from "@/actions/users/getAllUsers";
+import {
+  getApprovals,
+  getApprovalEntityId,
+} from "@/actions/approvalController/getApprovalIds";
+import ApprovalModal from "@/components/approval-page/ApprovalModal";
+import ApprovalTable, {
+  ProjectApproval,
+} from "@/components/approval-page/ApprovalTable";
 
+const PAGE_SIZE = 10;
+const CLIENT_FETCH_SIZE = 100;
+const CLIENT_MAX_PAGES = 5;
+
+const STATUS_OPTIONS = [
+  { value: "ALL", label: "All Statuses" },
+  { value: "PENDING", label: "Pending" },
+  { value: "APPROVED", label: "Approved" },
+  { value: "DECLINED", label: "Declined" },
+] as const;
+
+const PRIORITY_OPTIONS = [
+  { value: "ALL", label: "All Priorities" },
+  { value: "HIGH", label: "High" },
+  { value: "MID", label: "Mid" },
+  { value: "LOW", label: "Low" },
+] as const;
+
+type StatusFilter = (typeof STATUS_OPTIONS)[number]["value"];
+type PriorityFilter = (typeof PRIORITY_OPTIONS)[number]["value"];
+
+function normalizePriority(
+  raw: string | undefined | null,
+): "HIGH" | "LOW" | "MEDIUM" {
+  const p = String(raw || "")
+    .toUpperCase()
+    .trim();
+  if (p === "HIGH" || p === "LOW" || p === "MEDIUM") return p;
+  if (p === "MED" || p === "MID") return "MEDIUM";
+  return "LOW";
+}
+
+function matchesStatus(
+  approvalStatus: string | undefined,
+  filter: StatusFilter,
+): boolean {
+  if (filter === "ALL") return true;
+  const s = String(approvalStatus || "")
+    .toUpperCase()
+    .trim();
+  if (filter === "DECLINED") return s === "DECLINED" || s === "REJECTED";
+  if (filter === "PENDING") {
+    return s === "PENDING" || s === "DRAFT" || s === "";
+  }
+  return s === filter;
+}
+
+function matchesPriority(
+  priority: string | undefined,
+  filter: PriorityFilter,
+): boolean {
+  if (filter === "ALL") return true;
+  return normalizePriority(priority) === filter;
+}
+
+interface FilterSelectProps {
+  value: string;
+  onChange: (value: string) => void;
+  options: readonly { value: string; label: string }[];
+  ariaLabel: string;
+}
+
+function FilterSelect({
+  value,
+  onChange,
+  options,
+  ariaLabel,
+}: FilterSelectProps) {
+  return (
+    <div className="relative w-full sm:w-40">
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label={ariaLabel}
+        className="w-full cursor-pointer appearance-none rounded-xl border border-gray-200 bg-white px-4 py-2.5 pr-9 text-sm font-medium text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-50"
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        size={16}
+        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"
+      />
+    </div>
+  );
+}
+
+function mapApproval(
+  approval: any,
+  userMap: Map<string, string>,
+): ProjectApproval {
+  const reviewerName = approval.userId
+    ? userMap.get(approval.userId) || null
+    : null;
+
+  return {
+    id: approval.id,
+    projectName: approval.entityName || "Untitled",
+    createdBy: approval.createdByName || "Unknown",
+    departmentName: approval.departmentName || "General",
+    priority: normalizePriority(approval.priority),
+    approvalStatus: approval.approvalStatus || "PENDING",
+    approvedBy: reviewerName,
+    declinedBy: reviewerName,
+    reason: approval.comment || "",
+    entityId: approval.entityId,
+    entityType: approval.entityType,
+    approvalGroupId: approval.approvalGroupId,
+    level: approval.level,
+  };
+}
 
 const ApprovalPage = () => {
   const { showToast } = useToast();
 
-  // State: Data
-  const [approvals, setApprovals] = useState<ProjectApproval[]>([]);
-  const [users, setUsers] = useState<Map<string, string>>(new Map());
-  const [loading, setLoading] = useState<boolean>(true);
-  const [searchTerm, setSearchTerm] = useState<string>('');
-  const [currentPage, setCurrentPage] = useState<number>(1);
-  const [totalPages, setTotalPages] = useState<number>(1);
-  const [allCount, setAllCount] = useState<number>(0);
-  const [typeCounts, setTypeCounts] = useState({ ALL: 0, PROJECT: 0, CHANGE_REQUEST: 0 });
-  const [approvalType, setApprovalType] = useState<'ALL' | 'PROJECT' | 'CHANGE_REQUEST'>('ALL');
-
-  // State: Loading indicators
+  const [allFiltered, setAllFiltered] = useState<ProjectApproval[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [serverTotal, setServerTotal] = useState(0);
+  const [useClientPaging, setUseClientPaging] = useState(false);
+  const [typeCounts, setTypeCounts] = useState({
+    ALL: 0,
+    PROJECT: 0,
+    CHANGE_REQUEST: 0,
+  });
+  const [approvalType, setApprovalType] = useState<
+    "ALL" | "PROJECT" | "CHANGE_REQUEST"
+  >("ALL");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
+  const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>("ALL");
   const [resolvingApprovalIds, setResolvingApprovalIds] = useState<Set<string>>(
-    new Set()
+    new Set(),
   );
-
-  // Constants
-  const PAGE_SIZE = 10;
-
-  // State: Modal configuration
   const [modalConfig, setModalConfig] = useState<{
     isOpen: boolean;
-    type: 'APPROVE' | 'DECLINE' | null;
+    type: "APPROVE" | "DECLINE" | null;
     targetItemId: string | null;
     entityId: string | null;
     reason: string;
@@ -42,17 +161,15 @@ const ApprovalPage = () => {
     type: null,
     targetItemId: null,
     entityId: null,
-    reason: '',
+    reason: "",
   });
 
+  const needsClientFilter = statusFilter !== "ALL" || priorityFilter !== "ALL";
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, approvalType]);
+  }, [searchTerm, approvalType, statusFilter, priorityFilter]);
 
-  /**
-   * Fetch counts for all approval types
-   */
   const fetchTypeCounts = useCallback(async () => {
     try {
       const [allRes, projectRes, changeRequestRes] = await Promise.all([
@@ -65,13 +182,13 @@ const ApprovalPage = () => {
           currentPage: 1,
           pageSize: 1,
           search: searchTerm || undefined,
-          entityType: 'PROJECT',
+          entityType: "PROJECT",
         }),
         getApprovals({
           currentPage: 1,
           pageSize: 1,
           search: searchTerm || undefined,
-          entityType: 'CHANGE_REQUEST',
+          entityType: "CHANGE_REQUEST",
         }),
       ]);
 
@@ -80,239 +197,219 @@ const ApprovalPage = () => {
         PROJECT: projectRes.total || 0,
         CHANGE_REQUEST: changeRequestRes.total || 0,
       });
-    } catch (err) {
-      console.error('Error fetching type counts:', err);
+    } catch {
+      // keep previous counts
     }
   }, [searchTerm]);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      // Fetch users first to build userId -> userName map
       const usersRes = await getUsersAction({ pageSize: 100 });
       const userMap = new Map<string, string>();
       if (usersRes?.success) {
         usersRes.data.forEach((user: User) => {
           userMap.set(user.id, `${user.firstName} ${user.lastName}`);
         });
-        setUsers(userMap);
       }
 
-      // Fetch approvals for current filter
-      const approvalsRes = await getApprovals({
-        currentPage: currentPage,
-        pageSize: PAGE_SIZE,
-        search: searchTerm || undefined,
-        entityType: approvalType === 'ALL' ? undefined : approvalType,
-      });
+      const entityType = approvalType === "ALL" ? undefined : approvalType;
 
-      if (approvalsRes.success && Array.isArray(approvalsRes.data)) {
-        const mappedApprovals: ProjectApproval[] = approvalsRes.data.map(
-          (approval: any) => {
-            // Use userMap from current fetch, not stale users state
-            const reviewerName = approval.userId
-              ? userMap.get(approval.userId) || null
-              : null;
+      if (!needsClientFilter) {
+        const approvalsRes = await getApprovals({
+          currentPage,
+          pageSize: PAGE_SIZE,
+          search: searchTerm || undefined,
+          entityType,
+        });
 
-            return {
-              id: approval.id,
-              projectName: approval.entityName || 'Untitled',
-              createdBy: approval.createdByName || 'Unknown',
-              departmentName: approval.departmentName || 'General',
-              priority: approval.priority || 'MEDIUM',
-              approvalStatus: approval.approvalStatus || 'PENDING',
-              approvedBy: reviewerName,
-              declinedBy: reviewerName,
-              reason: approval.comment || '',
-              entityId: approval.entityId,
-              entityType: approval.entityType,
-              approvalGroupId: approval.approvalGroupId,
-              level: approval.level,
-            };
+        if (approvalsRes.success && Array.isArray(approvalsRes.data)) {
+          const mapped = approvalsRes.data.map((a: any) =>
+            mapApproval(a, userMap),
+          );
+          setAllFiltered(mapped);
+          setServerTotal(approvalsRes.total ?? mapped.length);
+          setUseClientPaging(false);
+        } else {
+          setAllFiltered([]);
+          setServerTotal(0);
+          setUseClientPaging(false);
+        }
+      } else {
+        // API often ignores status/priority — collect pages and filter on client
+        const collected: ProjectApproval[] = [];
+        let page = 1;
+        let keepGoing = true;
+
+        while (keepGoing && page <= CLIENT_MAX_PAGES) {
+          const res = await getApprovals({
+            currentPage: page,
+            pageSize: CLIENT_FETCH_SIZE,
+            search: searchTerm || undefined,
+            entityType,
+          });
+
+          if (
+            !res.success ||
+            !Array.isArray(res.data) ||
+            res.data.length === 0
+          ) {
+            break;
           }
-        );
 
-        setApprovals(mappedApprovals);
-        setAllCount(approvalsRes.total || mappedApprovals.length);
-        setTotalPages(
-          Math.ceil(
-            (approvalsRes.total || mappedApprovals.length) / PAGE_SIZE
-          ) || 1
-        );
+          for (const row of res.data) {
+            const mapped = mapApproval(row, userMap);
+            if (
+              matchesStatus(mapped.approvalStatus, statusFilter) &&
+              matchesPriority(mapped.priority, priorityFilter)
+            ) {
+              collected.push(mapped);
+            }
+          }
+
+          const total = res.total ?? 0;
+          if (
+            res.data.length < CLIENT_FETCH_SIZE ||
+            page * CLIENT_FETCH_SIZE >= total
+          ) {
+            keepGoing = false;
+          } else {
+            page += 1;
+          }
+        }
+
+        setAllFiltered(collected);
+        setServerTotal(collected.length);
+        setUseClientPaging(true);
       }
-    } catch (err) {
-      console.error('Approval load error:', err);
-      showToast('Failed to load approvals.', 'error');
+    } catch {
+      showToast("Failed to load approvals.", "error");
+      setAllFiltered([]);
+      setServerTotal(0);
     } finally {
       setLoading(false);
     }
-  }, [currentPage, searchTerm, approvalType, showToast]);
+  }, [
+    currentPage,
+    searchTerm,
+    approvalType,
+    statusFilter,
+    priorityFilter,
+    needsClientFilter,
+    showToast,
+  ]);
 
-  /**
-   * Fetch type counts when component mounts or search changes
-   */
   useEffect(() => {
     fetchTypeCounts();
   }, [fetchTypeCounts]);
 
-  /**
-   * Load approvals on component mount and when filters change
-   */
   useEffect(() => {
     fetchData();
   }, [fetchData]);
 
-  /**
-   * Resolve approval ID from entity ID using REPORTING API
-   */
+  const totalItems = useClientPaging ? allFiltered.length : serverTotal;
+  const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE) || 1);
+
+  const pageRows = useMemo(() => {
+    if (!useClientPaging) return allFiltered;
+    const start = (currentPage - 1) * PAGE_SIZE;
+    return allFiltered.slice(start, start + PAGE_SIZE);
+  }, [allFiltered, currentPage, useClientPaging]);
+
   const resolveApprovalId = async (
     entityId: string,
-    type: 'APPROVE' | 'DECLINE'
+    type: "APPROVE" | "DECLINE",
   ) => {
     setResolvingApprovalIds((prev) => new Set([...prev, entityId]));
 
     try {
-      const response = await getApprovalEntityId({
-        entityId: entityId,
-      });
-
-      console.log('❌ DEBUG getApprovalEntityId response:', {
-        success: response.success,
-        data: response.data,
-        error: response.error,
-        fullResponse: response,
-      });
+      const response = await getApprovalEntityId({ entityId });
 
       if (response.success && response.data) {
         const approvalDataArray = Array.isArray(response.data)
           ? response.data
           : [response.data];
 
-        console.log('🔍 DEBUG all approvals returned:', approvalDataArray);
-
         const pendingApprovals = approvalDataArray.filter(
-          (a: any) => a.approvalStatus === 'PENDING'
+          (a: any) => a.approvalStatus === "PENDING",
         );
-
-        console.log('🔍 DEBUG pending approvals:', pendingApprovals);
 
         const approvalData = pendingApprovals.sort(
-          (a: any, b: any) => (a.level || 999) - (b.level || 999)
+          (a: any, b: any) => (a.level || 999) - (b.level || 999),
         )[0];
 
-        console.log(
-          '🔍 DEBUG sorted by level:',
-          pendingApprovals.sort(
-            (a: any, b: any) => (a.level || 999) - (b.level || 999)
-          )
-        );
-        console.log(
-          '🔍 DEBUG selected approval:',
-          approvalData,
-          'Level:',
-          approvalData?.level
-        );
-
         const approvalId = approvalData?.id;
-        console.log(
-          '🔍 DEBUG approvalId extracted:',
-          approvalId,
-          'Level:',
-          approvalData?.level
-        );
 
         if (approvalId) {
-          console.log('✅ RESOLVED APPROVAL ID:', {
-            entityId,
-            approvalId,
-            type,
-          });
-
           setModalConfig({
             isOpen: true,
             type,
             targetItemId: approvalId,
-            entityId: entityId,
-            reason: '',
+            entityId,
+            reason: "",
           });
         } else {
-          console.error('❌ DEBUG No approvalId found in:', approvalData);
-          showToast('Could not resolve approval ID. Please try again.', 'error');
+          showToast(
+            "Could not resolve approval ID. Please try again.",
+            "error",
+          );
         }
       } else {
-        console.error('❌ DEBUG Response not successful:', response);
-        showToast('Failed to resolve approval details.', 'error');
+        showToast("Failed to resolve approval details.", "error");
       }
-    } catch (err) {
-      console.error('❌ DEBUG Error resolving approval ID:', err);
-      showToast('Failed to resolve approval ID.', 'error');
+    } catch {
+      showToast("Failed to resolve approval ID.", "error");
     } finally {
       setResolvingApprovalIds((prev) => {
-        const newSet = new Set(prev);
-        newSet.delete(entityId);
-        return newSet;
+        const next = new Set(prev);
+        next.delete(entityId);
+        return next;
       });
     }
   };
 
-  /**
-   * Handle action modal opening
-   */
-  const openActionModal = (entityId: string, type: 'APPROVE' | 'DECLINE') => {
+  const openActionModal = (entityId: string, type: "APPROVE" | "DECLINE") => {
     resolveApprovalId(entityId, type);
   };
 
-  /**
-   * Check if an approval can be acted on
-   */
   const canActOnApproval = (item: ProjectApproval): boolean => {
     if (!item.level) return true;
 
-    const sameEntityApprovals = approvals.filter(
-      (approval) => approval.entityId === item.entityId
-    );
-
-    const hasLowerLevelPending = sameEntityApprovals.some(
+    return !allFiltered.some(
       (approval) =>
+        approval.entityId === item.entityId &&
         approval.level !== undefined &&
         approval.level < (item.level ?? 0) &&
-        approval.approvalStatus === 'PENDING'
+        approval.approvalStatus === "PENDING",
     );
-
-    return !hasLowerLevelPending;
   };
 
-  /**
-   * Handle approval/decline success
-   */
   const handleApprovalSuccess = () => {
     fetchData();
     fetchTypeCounts();
   };
 
-  /**
-   * Type filter button component
-   */
   const TypeFilterButton = ({
     label,
     type,
     count,
   }: {
     label: string;
-    type: 'ALL' | 'PROJECT' | 'CHANGE_REQUEST';
+    type: "ALL" | "PROJECT" | "CHANGE_REQUEST";
     count: number;
   }) => (
     <button
+      type="button"
       onClick={() => setApprovalType(type)}
-      className={`pb-3 px-4 text-sm font-bold relative flex items-center gap-2 border-b-2 transition-colors ${
+      className={`relative flex items-center gap-2 border-b-2 px-4 pb-3 text-sm font-bold transition-colors ${
         approvalType === type
-          ? 'text-blue-600 border-blue-600'
-          : 'text-gray-600 border-transparent hover:text-gray-800'
+          ? "border-blue-600 text-blue-600"
+          : "border-transparent text-gray-600 hover:text-gray-800"
       }`}
     >
       <span>{label}</span>
       {approvalType === type && (
-        <span className="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
+        <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-700">
           {count}
         </span>
       )}
@@ -320,55 +417,78 @@ const ApprovalPage = () => {
   );
 
   return (
-    <div className="bg-[#F9FAFB] min-h-screen w-full flex flex-col items-stretch overflow-x-hidden">
-      {/* Header */}
-      <header className="w-full px-4 pt-6 sm:px-6 md:px-8 xl:px-12 2xl:px-16 pb-4">
+    <div className="flex min-h-screen w-full flex-col items-stretch overflow-x-hidden bg-[#F9FAFB]">
+      <header className="w-full px-4 pb-4 pt-6 sm:px-6 md:px-8 xl:px-12 2xl:px-16">
         <div className="w-full space-y-6">
-          <h1 className="text-2xl md:text-[28px] font-bold text-gray-800 tracking-tight">
-            Approvals
-          </h1>
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <h1 className="shrink-0 text-2xl font-bold tracking-tight text-gray-800 md:text-[28px]">
+              Approvals
+            </h1>
 
-          {/* Filter Tabs & Search Row */}
-          <div className="flex flex-col gap-4">
-            {/* Type Filters */}
-            <div className="flex gap-6 border-b border-gray-100">
-              <TypeFilterButton label="All Approvals" type="ALL" count={typeCounts.ALL} />
-              <TypeFilterButton label="Project" type="PROJECT" count={typeCounts.PROJECT} />
-              <TypeFilterButton label="Change Request" type="CHANGE_REQUEST" count={typeCounts.CHANGE_REQUEST} />
-            </div>
+            <div className="flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center lg:w-auto lg:justify-end">
+              <div className="relative w-full sm:w-64 lg:w-72">
+                <Search
+                  size={16}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                />
+                <input
+                  type="text"
+                  placeholder="Search by entity name..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full rounded-xl border border-gray-200 py-2.5 pl-9 pr-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-50"
+                />
+              </div>
 
-            {/* Search */}
-            <div className="w-full sm:w-80">
-              <input
-                type="text"
-                placeholder="Search by entity name..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-50 text-gray-900 text-sm"
+              <FilterSelect
+                value={statusFilter}
+                onChange={(value) => setStatusFilter(value as StatusFilter)}
+                options={STATUS_OPTIONS}
+                ariaLabel="Filter by status"
+              />
+              <FilterSelect
+                value={priorityFilter}
+                onChange={(value) => setPriorityFilter(value as PriorityFilter)}
+                options={PRIORITY_OPTIONS}
+                ariaLabel="Filter by priority"
               />
             </div>
+          </div>
+
+          <div className="flex gap-2 overflow-x-auto border-b border-gray-100 sm:gap-6">
+            <TypeFilterButton
+              label="All Approvals"
+              type="ALL"
+              count={typeCounts.ALL}
+            />
+            <TypeFilterButton
+              label="Project"
+              type="PROJECT"
+              count={typeCounts.PROJECT}
+            />
+            <TypeFilterButton
+              label="Change Request"
+              type="CHANGE_REQUEST"
+              count={typeCounts.CHANGE_REQUEST}
+            />
           </div>
         </div>
       </header>
 
-      {/* Table Section */}
-      <main className="w-full px-4 py-6 sm:px-6 md:px-8 xl:px-12 2xl:px-16 flex-1">
-
-      {/* Table */}
-      <ApprovalTable
-        data={approvals}
-        isLoading={loading}
-        onApprove={(entityId) => openActionModal(entityId, 'APPROVE')}
-        onDecline={(entityId) => openActionModal(entityId, 'DECLINE')}
-        resolvingApprovalIds={resolvingApprovalIds}
-        canActOnApproval={canActOnApproval}
-        currentPage={currentPage}
-        totalPages={totalPages}
-        onPageChange={setCurrentPage}
-      />
+      <main className="w-full flex-1 px-4 py-6 sm:px-6 md:px-8 xl:px-12 2xl:px-16">
+        <ApprovalTable
+          data={pageRows}
+          isLoading={loading}
+          onApprove={(entityId) => openActionModal(entityId, "APPROVE")}
+          onDecline={(entityId) => openActionModal(entityId, "DECLINE")}
+          resolvingApprovalIds={resolvingApprovalIds}
+          canActOnApproval={canActOnApproval}
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+        />
       </main>
 
-      {/* Modal */}
       <ApprovalModal
         isOpen={modalConfig.isOpen}
         type={modalConfig.type}
@@ -380,7 +500,7 @@ const ApprovalPage = () => {
             type: null,
             targetItemId: null,
             entityId: null,
-            reason: '',
+            reason: "",
           })
         }
         onSuccess={handleApprovalSuccess}
