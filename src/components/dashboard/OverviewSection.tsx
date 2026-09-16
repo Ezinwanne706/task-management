@@ -1,15 +1,17 @@
-'use client';
+"use client";
 
-import React, { useMemo, useState } from 'react';
-import Image from 'next/image';
-import { motion, Variants } from 'framer-motion';
-import { Loader2, ArrowRight } from 'lucide-react';
-import Card from './Card';
-import ViewAllButton from '@/components/dashboard/ViewAllButton';
-import TasksModal, { TaskOverviewCategory } from '@/components/dashboard/TaskModal';
-import { useDashboardData } from './Dashboard';
+import React, { useMemo, useState } from "react";
+import Image from "next/image";
+import { motion, Variants } from "framer-motion";
+import { Loader2, ArrowRight } from "lucide-react";
+import Card from "./Card";
+import ViewAllButton from "@/components/dashboard/ViewAllButton";
+import TasksModal, {
+  TaskOverviewCategory,
+} from "@/components/dashboard/TaskModal";
+import { useDashboardData } from "./Dashboard";
 
-const CHANGE_REQUEST_HREF = '/dashboard/changeRequest';
+const CHANGE_REQUEST_HREF = "/dashboard/changeRequest";
 
 interface MetricCardProps {
   title: string;
@@ -29,22 +31,22 @@ function MetricCard({
   value,
   subtitle,
   showViewAll = false,
-  viewAllLink = '#',
+  viewAllLink = "#",
   onViewAll,
-  borderColor = 'border-[#EAECF0]',
+  borderColor = "border-[#EAECF0]",
   iconSrc,
   index = 0,
   footerContent,
 }: MetricCardProps) {
   const colorMatch = borderColor.match(/#([a-fA-F0-9]{6})/);
-  const hexColor = colorMatch ? `#${colorMatch[1]}` : '#1D58D8';
+  const hexColor = colorMatch ? `#${colorMatch[1]}` : "#1D58D8";
 
   const getBgColor = (border: string) => {
-    if (border.includes('#F8C117')) return 'bg-[#FFFBEB]';
-    if (border.includes('#DC2626')) return 'bg-[#FEF2F2]';
-    if (border.includes('#1D58D8')) return 'bg-[#EFF6FF]';
-    if (border.includes('#22C556')) return 'bg-[#F0FDF4]';
-    return 'bg-white';
+    if (border.includes("#F8C117")) return "bg-[#FFFBEB]";
+    if (border.includes("#DC2626")) return "bg-[#FEF2F2]";
+    if (border.includes("#1D58D8")) return "bg-[#EFF6FF]";
+    if (border.includes("#22C556")) return "bg-[#F0FDF4]";
+    return "bg-white";
   };
 
   const cardVariants: Variants = {
@@ -63,9 +65,9 @@ function MetricCard({
       y: -4,
       scale: 1.02,
       boxShadow:
-        '0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.02)',
+        "0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.02)",
       borderColor: hexColor,
-      transition: { duration: 0.2, ease: 'easeOut' },
+      transition: { duration: 0.2, ease: "easeOut" },
     },
   };
 
@@ -75,26 +77,26 @@ function MetricCard({
       initial="hidden"
       animate="visible"
       whileHover="hover"
-      className={`flex flex-col justify-between p-4 sm:p-5 rounded-xl border-2 ${borderColor} ${getBgColor(borderColor)} h-full cursor-default`}
+      className={`flex h-full cursor-default flex-col justify-between rounded-xl border-2 p-4 sm:p-5 ${borderColor} ${getBgColor(borderColor)}`}
     >
       <div className="space-y-2">
         <div className="flex items-center gap-2">
-          <div className="relative w-5 h-5 shrink-0">
+          <div className="relative h-5 w-5 shrink-0">
             <Image src={iconSrc} alt={title} fill className="object-contain" />
           </div>
-          <h3 className="text-xs sm:text-sm font-semibold text-[#101828]">
+          <h3 className="text-xs font-semibold text-[#101828] sm:text-sm">
             {title}
           </h3>
         </div>
         {subtitle && (
-          <p className="text-[10px] sm:text-xs text-[#667085] font-medium leading-tight">
+          <p className="text-[10px] font-medium leading-tight text-[#667085] sm:text-xs">
             {subtitle}
           </p>
         )}
       </div>
 
-      <div className="mt-auto pt-3 sm:pt-4 space-y-1">
-        <div className="text-2xl sm:text-3xl font-bold text-[#101828] tracking-tight">
+      <div className="mt-auto space-y-1 pt-3 sm:pt-4">
+        <div className="text-2xl font-bold tracking-tight text-[#101828] sm:text-3xl">
           {value}
         </div>
         <div className="flex flex-col gap-1">
@@ -104,7 +106,7 @@ function MetricCard({
               <button
                 type="button"
                 onClick={onViewAll}
-                className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold w-fit hover:gap-1.5 transition-all"
+                className="inline-flex w-fit items-center gap-1 text-[11px] font-bold transition-all hover:gap-1.5 sm:text-xs"
                 style={{ color: hexColor }}
               >
                 View all
@@ -120,7 +122,7 @@ function MetricCard({
 }
 
 function pad2(n: number) {
-  return n.toString().padStart(2, '0');
+  return n.toString().padStart(2, "0");
 }
 
 export default function OverviewSection() {
@@ -135,36 +137,37 @@ export default function OverviewSection() {
     useState<TaskOverviewCategory | null>(null);
 
   const metrics = useMemo(() => {
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = new Date().toISOString().split("T")[0];
 
     const projectTasks = tasks.filter(
-      (t: any) => (t.taskType || '').toUpperCase() === 'PROJECT',
+      (t: any) => (t.taskType || "").toUpperCase() === "PROJECT",
     );
 
     const todayTasks = projectTasks.filter((t: any) => {
       const deadline = t.dueDate || t.endDate || t.deadline;
-      const status = (t.taskStatus || t.status || '').toUpperCase();
+      const status = (t.taskStatus || t.status || "").toUpperCase();
       return (
         deadline?.startsWith(todayStr) &&
-        status !== 'COMPLETED' &&
-        status !== 'DONE'
+        status !== "COMPLETED" &&
+        status !== "DONE"
       );
     });
 
     const inProgressTasks = projectTasks.filter(
       (t: any) =>
-        (t.taskStatus || t.status || '').toUpperCase() === 'IN_PROGRESS',
+        (t.taskStatus || t.status || "").toUpperCase() === "IN_PROGRESS",
     );
 
     const doneTasks = projectTasks.filter((t: any) => {
-      const status = (t.taskStatus || t.status || '').toUpperCase();
-      return status === 'COMPLETED' || status === 'DONE';
+      const status = (t.taskStatus || t.status || "").toUpperCase();
+      return status === "COMPLETED" || status === "DONE";
     });
 
     const overdueTasks = projectTasks.filter((t: any) => {
       const deadline = t.dueDate || t.endDate || t.deadline;
-      const status = (t.taskStatus || t.status || '').toUpperCase();
-      if (status === 'COMPLETED' || status === 'DONE' || !deadline) return false;
+      const status = (t.taskStatus || t.status || "").toUpperCase();
+      if (status === "COMPLETED" || status === "DONE" || !deadline)
+        return false;
       return (
         new Date(deadline).getTime() < Date.now() &&
         !deadline.startsWith(todayStr)
@@ -172,18 +175,18 @@ export default function OverviewSection() {
     });
 
     const leadsCount = users.filter((u: any) => {
-      const type = (u.userType || '').replace(/_/g, '').toUpperCase();
-      return type === 'TEAMLEAD';
+      const type = (u.userType || "").replace(/_/g, "").toUpperCase();
+      return type === "TEAMLEAD";
     }).length;
 
     const staffOnlyCount = users.filter((u: any) => {
-      const type = (u.userType || '').replace(/_/g, '').toUpperCase();
-      return type === 'MANAGEMENTSTAFF';
+      const type = (u.userType || "").replace(/_/g, "").toUpperCase();
+      return type === "MANAGEMENTSTAFF";
     }).length;
 
     const internCount = users.filter((u: any) => {
-      const type = (u.userType || '').replace(/_/g, '').toUpperCase();
-      return type === 'INTERN';
+      const type = (u.userType || "").replace(/_/g, "").toUpperCase();
+      return type === "INTERN";
     }).length;
 
     const crs = Array.isArray(changeRequests) ? changeRequests : [];
@@ -214,8 +217,8 @@ export default function OverviewSection() {
 
   if (isLoading) {
     return (
-      <div className="w-full h-64 flex items-center justify-center bg-white rounded-2xl border border-gray-100">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+      <div className="flex h-64 w-full items-center justify-center rounded-2xl border border-gray-100 bg-white">
+        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
       </div>
     );
   }
@@ -226,15 +229,15 @@ export default function OverviewSection() {
         width="w-full"
         padding="p-4 md:p-6"
         borderRadius="rounded-[16px]"
-        className="bg-white border border-[#EAECF0] shadow-sm flex flex-col gap-6 w-full"
+        className="flex w-full flex-col gap-6 border border-[#EAECF0] bg-white shadow-sm"
       >
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 w-full">
-          <h2 className="text-lg md:text-[20px] font-bold text-[#101828]">
+        <div className="flex w-full flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+          <h2 className="text-lg font-bold text-[#101828] md:text-[20px]">
             Overview
           </h2>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5 xl:gap-8 2xl:gap-10 w-full">
+        <div className="grid w-full grid-cols-2 gap-4 md:gap-5 lg:grid-cols-4 xl:gap-8 2xl:gap-10">
           <MetricCard
             title="Tasks Due Today"
             value={pad2(metrics.dueToday)}
@@ -242,7 +245,7 @@ export default function OverviewSection() {
             iconSrc="/Clock-Circle.svg"
             borderColor="border-[#F8C117]"
             showViewAll
-            onViewAll={() => setActiveCategory('dueToday')}
+            onViewAll={() => setActiveCategory("dueToday")}
             index={0}
           />
           <MetricCard
@@ -252,7 +255,7 @@ export default function OverviewSection() {
             iconSrc="/Danger Triangle.svg"
             borderColor="border-[#DC2626]"
             showViewAll
-            onViewAll={() => setActiveCategory('overdue')}
+            onViewAll={() => setActiveCategory("overdue")}
             index={1}
           />
           <MetricCard
@@ -262,7 +265,7 @@ export default function OverviewSection() {
             iconSrc="/Calendar13.svg"
             borderColor="border-[#1D58D8]"
             showViewAll
-            onViewAll={() => setActiveCategory('inProgress')}
+            onViewAll={() => setActiveCategory("inProgress")}
             index={2}
           />
           <MetricCard
@@ -273,7 +276,7 @@ export default function OverviewSection() {
             borderColor="border-[#22C556]"
             index={3}
             footerContent={
-              <p className="text-[11px] sm:text-[12px] font-bold text-[#22C556]">
+              <p className="text-[11px] font-bold text-[#22C556] sm:text-[12px]">
                 <span className="mr-1">{metrics.completedCount}</span> tasks
                 completed
               </p>
@@ -281,7 +284,7 @@ export default function OverviewSection() {
           />
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5 xl:gap-8 2xl:gap-10 w-full">
+        <div className="grid w-full grid-cols-2 gap-4 md:gap-5 lg:grid-cols-4 xl:gap-8 2xl:gap-10">
           <MetricCard
             title="Team Leads"
             value={pad2(metrics.teamLeads)}
@@ -316,7 +319,7 @@ export default function OverviewSection() {
             title="Change Requests"
             value={pad2(metrics.changeRequestsTotal)}
             subtitle="Organisation change requests"
-            iconSrc="/Calendar Mark-3.svg"
+            iconSrc="/Calendar13.svg"
             borderColor="border-[#1D58D8]"
             showViewAll
             viewAllLink={CHANGE_REQUEST_HREF}

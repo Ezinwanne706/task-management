@@ -23,6 +23,12 @@ export interface ProjectApproval {
   level?: number;
 }
 
+interface ApprovalGroupData {
+  name: string;
+  defaultApproverId?: string;
+  members?: unknown[];
+}
+
 interface ApprovalTableProps {
   data: ProjectApproval[];
   isLoading: boolean;
@@ -36,7 +42,7 @@ interface ApprovalTableProps {
 }
 
 /**
- * Map priority to PriorityBadge priority
+ * Map priority to PriorityBadge priority format
  */
 const mapPriorityToBadge = (priority: string): 'LOW' | 'MID' | 'HIGH' => {
   switch (priority) {
@@ -66,40 +72,53 @@ export default function ApprovalTable({
   totalPages,
   onPageChange,
 }: ApprovalTableProps) {
-  // State to store approval group details
-  const [approvalGroups, setApprovalGroups] = useState<Map<string, any>>(new Map());
+  const [approvalGroups, setApprovalGroups] = useState<Record<string, ApprovalGroupData>>({});
   const [loadingGroups, setLoadingGroups] = useState(false);
 
-  // Fetch approval group details for all unique approvalGroupIds
+  // Fetch approval group details for all unique approvalGroupIds in parallel
   useEffect(() => {
     const fetchApprovalGroups = async () => {
-      const uniqueGroupIds = Array.from(new Set(data.map(item => item.approvalGroupId).filter(Boolean)));
-      
-      if (uniqueGroupIds.length === 0) return;
+      const uniqueGroupIds = Array.from(
+        new Set(data.map((item) => item.approvalGroupId).filter(Boolean) as string[])
+      );
+
+      // Only fetch groups we haven't cached yet
+      const idsToFetch = uniqueGroupIds.filter((id) => !approvalGroups[id]);
+      if (idsToFetch.length === 0) return;
 
       setLoadingGroups(true);
       try {
-        const groupsMap = new Map(approvalGroups);
-        
-        for (const groupId of uniqueGroupIds) {
-          // Skip if already fetched
-          if (groupsMap.has(groupId)) continue;
-
-          const response = await getApprovalGroupsbyIdAction({ id: groupId });
-          
-          if (response.success && response.data) {
-            const groupData = Array.isArray(response.data) ? response.data[0] : response.data;
-            groupsMap.set(groupId, {
-              name: groupData?.approvalGroupName || groupData?.name || 'Unknown Group',
-              defaultApproverId: groupData?.defaultApproverId,
-              members: groupData?.members || [],
-            });
+        const fetchPromises = idsToFetch.map(async (groupId) => {
+          try {
+            const response = await getApprovalGroupsbyIdAction({ id: groupId });
+            if (response.success && response.data) {
+              const groupData = Array.isArray(response.data) ? response.data[0] : response.data;
+              return {
+                id: groupId,
+                name: groupData?.approvalGroupName || groupData?.name || 'Unknown Group',
+                defaultApproverId: groupData?.defaultApproverId,
+                members: groupData?.members || [],
+              };
+            }
+          } catch {
+            // Silently fail individual fetches to avoid blocking the whole table
           }
-        }
+          return { id: groupId, name: 'Unknown Group' };
+        });
+
+        const results = await Promise.all(fetchPromises);
         
-        setApprovalGroups(groupsMap);
-      } catch (error) {
-        console.error('Error fetching approval groups:', error);
+        setApprovalGroups((prev) => {
+          const updates: Record<string, ApprovalGroupData> = {};
+          results.forEach((res) => {
+            updates[res.id] = { 
+              name: res.name,
+              defaultApproverId: res.defaultApproverId,
+              members: res.members 
+            };
+          });
+          return { ...prev, ...updates };
+        });
       } finally {
         setLoadingGroups(false);
       }
@@ -112,7 +131,7 @@ export default function ApprovalTable({
     {
       key: 'projectName' as const,
       header: 'Entity Name',
-      render: (_value: any, item: ProjectApproval) => (
+      render: (_value: unknown, item: ProjectApproval) => (
         <div className="font-bold text-gray-900">{item.projectName}</div>
       ),
       cellClassName: 'max-w-xs truncate',
@@ -120,7 +139,7 @@ export default function ApprovalTable({
     {
       key: 'entityType' as const,
       header: 'Type',
-      render: (_value: any, item: ProjectApproval) => (
+      render: (_value: unknown, item: ProjectApproval) => (
         <span className="text-xs font-semibold text-gray-600">{item.entityType}</span>
       ),
       cellClassName: 'text-gray-600 font-medium',
@@ -128,36 +147,36 @@ export default function ApprovalTable({
     {
       key: 'priority' as const,
       header: 'Priority',
-      render: (_value: any, item: ProjectApproval) => (
+      render: (_value: unknown, item: ProjectApproval) => (
         <PriorityBadge priority={mapPriorityToBadge(item.priority)} />
       ),
     },
     {
       key: 'approvalStatus' as const,
       header: 'Status',
-      render: (_value: any, item: ProjectApproval) => (
+      render: (_value: unknown, item: ProjectApproval) => (
         <ApprovalStatusBadge status={item.approvalStatus} />
       ),
     },
     {
       key: 'approvedBy' as const,
       header: 'Reviewed By',
-      render: (_value: any, item: ProjectApproval) =>
+      render: (_value: unknown, item: ProjectApproval) =>
         item.approvedBy || '-',
       cellClassName: 'text-xs text-gray-500 font-medium italic',
     },
     {
       key: 'level' as const,
       header: 'Level',
-      render: (_value: any, item: ProjectApproval) =>
+      render: (_value: unknown, item: ProjectApproval) =>
         item.level ? `Level ${item.level}` : '-',
       cellClassName: 'text-center text-xs font-semibold text-gray-600',
     },
     {
       key: 'approvalGroupId' as const,
       header: 'Approval Group',
-      render: (_value: any, item: ProjectApproval) => {
-        const groupName = approvalGroups.get(item.approvalGroupId)?.name || 'Loading...';
+      render: (_value: unknown, item: ProjectApproval) => {
+        const groupName = approvalGroups[item.approvalGroupId]?.name || 'Loading...';
         
         return (
           <Link
@@ -175,7 +194,7 @@ export default function ApprovalTable({
       header: 'Actions',
       headerClassName: 'text-right w-20',
       cellClassName: 'text-right',
-      render: (_value: any, item: ProjectApproval) => {
+      render: (_value: unknown, item: ProjectApproval) => {
         const canAct = canActOnApproval(item);
         const itemLevel = item.level ?? 0;
         const lowerLevelPending = data.some(
