@@ -30,8 +30,6 @@ export interface ProjectResponse {
   };
 }
 
-//const BASE_URL = process.env.NEXT_PUBLIC_MIDDLEWARE_API_BASE_URL;
-
 
 export const createProject = async (payload: CreateProjectPayload): Promise<ProjectResponse | null> => {
   const BASE_URL = process.env.NEXT_PUBLIC_MIDDLEWARE_API_BASE_URL;

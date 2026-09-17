@@ -154,23 +154,12 @@ export default function ApprovalModal({
     { setSubmitting }: any
   ) => {
     if (!targetItemId || !type) {
-      console.error('❌ MISSING targetItemId or type');
       setSubmitting(false);
       return;
     }
 
     try {
-      const activeUserDisplayName =
-        `${realUser?.fullName || ''}`.trim() || 'Current User';
-
       let response: any;
-
-      // MIDDLEWARE API - Approve or decline with resolved approval ID
-      console.log('🔵 CALLING API with:', {
-        targetItemId,
-        type,
-        reasonNote: values.reason,
-      });
 
       if (type === 'APPROVE') {
         response = await approveAction(targetItemId, {
@@ -210,7 +199,6 @@ export default function ApprovalModal({
         );
       }
     } catch (error: any) {
-      console.error('Status modification error:', error);
       showToast(error?.message || 'An unexpected error occurred.', 'error');
     } finally {
       setSubmitting(false);

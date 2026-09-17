@@ -252,15 +252,15 @@ const DepartmentPage = () => {
         </div>
       ),
     },
-    {
-      key: 'leadName',
-      header: 'Lead',
-      render: (_value, dept) => (
-        <span className={`text-sm md:text-base font-bold ${dept.leadName ? 'text-gray-900' : 'text-gray-400 italic'}`}>
-          {dept.leadName || 'Not Assigned'}
-        </span>
-      ),
-    },
+    // {
+    //   key: 'leadName',
+    //   header: 'Lead',
+    //   render: (_value, dept) => (
+    //     <span className={`text-sm md:text-base font-bold ${dept.leadName ? 'text-gray-900' : 'text-gray-400 italic'}`}>
+    //       {dept.leadName || 'Not Assigned'}
+    //     </span>
+    //   ),
+    // },
     {
       key: 'status',
       header: 'Status',

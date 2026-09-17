@@ -139,7 +139,7 @@ export default function AddApprovalLevel({
         {/* Dropdown and Search Bar Side by Side */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Level Type Dropdown */}
-          <div>
+          {/* <div>
             <label className="block text-sm font-semibold text-gray-700 mb-2">
               Filter by Level Type
             </label>
@@ -155,10 +155,10 @@ export default function AddApprovalLevel({
                 </option>
               ))}
             </select>
-          </div>
+          </div> */}
 
           {/* Group Search Bar */}
-          <div>
+          {/* <div>
             <label className="block text-sm font-semibold text-gray-700 mb-2">
               Search Groups
             </label>
@@ -172,7 +172,7 @@ export default function AddApprovalLevel({
                 className="w-full rounded-xl border-2 border-gray-200 py-3 pl-12 pr-6 outline-none focus:border-gray-500 text-base shadow-sm placeholder:text-gray-300"
               />
             </div>
-          </div>
+          </div> */}
         </div>
 
         {selectedLevel && (

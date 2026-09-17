@@ -227,6 +227,7 @@ export default function ApprovalTable({
   ];
 
   return (
+  <div className="w-full overflow-x-auto">
     <CustomTable2<ProjectApproval>
       columns={columns}
       data={data}
@@ -237,5 +238,6 @@ export default function ApprovalTable({
       totalPages={totalPages}
       onPageChange={onPageChange}
     />
-  );
+  </div>
+);
 }
