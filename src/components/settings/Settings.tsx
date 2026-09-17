@@ -21,12 +21,69 @@ type UserData = {
 
 function readUserData(): UserData {
   try {
-    const raw = Cookies.get("userData");
-    if (raw) return JSON.parse(raw) as UserData;
+    const fromCookie = Cookies.get("userData");
+    if (fromCookie) return JSON.parse(fromCookie) as UserData;
   } catch {
     /* ignore */
   }
+
+  try {
+    if (typeof window !== "undefined") {
+      const fromSession = sessionStorage.getItem("userData");
+      if (fromSession) return JSON.parse(fromSession) as UserData;
+    }
+  } catch {
+    /* ignore */
+  }
+
   return {};
+}
+
+/** true if string looks like it contains an email */
+function looksLikeEmail(value: string): boolean {
+  return /@/.test(value);
+}
+
+/**
+ * Build a clean display name.
+ * Prefer first + last. Never show email as the name.
+ */
+function resolveDisplayName(userData: UserData): string {
+  const first = (userData.firstName || "").trim();
+  const last = (userData.lastName || "").trim();
+  const fromParts = `${first} ${last}`.trim();
+  if (fromParts) return fromParts;
+
+  let full = (userData.fullName || "").trim();
+
+  // Bad values like: "email@x.com,ONYEKACHI NGWOBIA" or pure email
+  if (full && looksLikeEmail(full)) {
+    // Try segment after comma/pipe if present
+    const afterSep = full.split(/[,|;]/)[1]?.trim();
+    if (afterSep && !looksLikeEmail(afterSep)) {
+      full = afterSep;
+    } else {
+      full = "";
+    }
+  }
+
+  if (full && full !== "User") return full;
+
+  // Last resort: prettify local-part of email (not the full address)
+  const email = (userData.email || "").trim();
+  if (email.includes("@")) {
+    return email
+      .split("@")[0]
+      .replace(/[._-]/g, " ")
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+
+  return "User";
+}
+
+function resolveRole(userData: UserData): string {
+  const role = (userData.role || userData.userRole || "").trim();
+  return role || "Organization";
 }
 
 export default function SettingsComponent() {
@@ -46,28 +103,11 @@ export default function SettingsComponent() {
     try {
       const userData = readUserData();
 
-      const phone = userData.phoneNumber || userData.phone || "";
-      if (phone) setUserPhone(phone);
+      setUserName(resolveDisplayName(userData));
+      setUserRole(resolveRole(userData));
 
-      if (userData.fullName && userData.fullName !== "User") {
-        setUserName(userData.fullName);
-      } else if (userData.firstName || userData.lastName) {
-        setUserName(
-          `${userData.firstName || ""} ${userData.lastName || ""}`.trim(),
-        );
-      } else if (userData.email) {
-        const emailName = userData.email
-          .split("@")[0]
-          .replace(/[._-]/g, " ")
-          .replace(/\b\w/g, (char: string) => char.toUpperCase());
-        setUserName(emailName);
-      }
-
-      if (userData.role) {
-        setUserRole(userData.role);
-      } else if (userData.userRole) {
-        setUserRole(userData.userRole);
-      }
+      const phone = (userData.phoneNumber || userData.phone || "").trim();
+      setUserPhone(phone);
 
       const savedAvatar = Cookies.get("userAvatar");
       if (savedAvatar) setAvatar(savedAvatar);
@@ -85,8 +125,15 @@ export default function SettingsComponent() {
 
     const handleProfileUpdate = (event: Event) => {
       const detail = (event as CustomEvent).detail;
-      if (detail?.fullName) setUserName(detail.fullName);
-      if (detail?.phone) setUserPhone(detail.phone);
+      if (detail?.fullName && !looksLikeEmail(String(detail.fullName))) {
+        setUserName(String(detail.fullName));
+      }
+      if (detail?.firstName || detail?.lastName) {
+        const n =
+          `${detail.firstName || ""} ${detail.lastName || ""}`.trim();
+        if (n) setUserName(n);
+      }
+      if (detail?.phone) setUserPhone(String(detail.phone));
       loadUserData();
     };
 
@@ -175,14 +222,17 @@ export default function SettingsComponent() {
               </button>
             </div>
 
-            <div className="mt-4">
+            <div className="mt-4 space-y-1">
+              {/* Name only — never email */}
               <h2 className="text-lg font-bold leading-tight text-gray-900">
                 {userName}
               </h2>
-              <p className="text-sm font-semibold text-blue-600">{userRole}</p>
-              {userPhone && (
-                <p className="mt-1 text-xs text-gray-400">{userPhone}</p>
-              )}
+              <p className="text-sm font-semibold uppercase tracking-wide text-blue-600">
+                {userRole}
+              </p>
+              {userPhone ? (
+                <p className="text-xs text-gray-400">{userPhone}</p>
+              ) : null}
             </div>
           </div>
 
@@ -217,11 +267,7 @@ export default function SettingsComponent() {
             <ProfileForm
               onSave={() => {
                 showToast("Profile updated successfully!", "success");
-                const userData = readUserData();
-                if (userData.fullName) setUserName(userData.fullName);
-                if (userData.role) setUserRole(userData.role);
-                const phone = userData.phoneNumber || userData.phone || "";
-                if (phone) setUserPhone(phone);
+                loadUserData();
               }}
             />
           )}
