@@ -44,7 +44,6 @@ const Performance: React.FC<PerformanceProps> = ({ lead, onClose, setCurrentView
       
       setLoading(true);
       try {
-        console.log("Fetching tasks for ID:", lead.id);
         
         const response = await getTasksAction({ 
           assigneeId: lead.id.toString(),
@@ -53,7 +52,6 @@ const Performance: React.FC<PerformanceProps> = ({ lead, onClose, setCurrentView
 
         if (response.success && response.data) {
           const tasks = response.data;
-          console.log("Tasks found from API:", tasks);
 
           if (!Array.isArray(tasks) || tasks.length === 0) {
             setStats({ onTime: '0%', completion: '0%', efficiency: '0%' });

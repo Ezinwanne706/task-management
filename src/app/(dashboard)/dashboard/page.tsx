@@ -11,7 +11,7 @@ export default function DashboardPage() {
         if (isNewUser === 'true' && !hasSeenWelcome) {
             
             window.dispatchEvent(new CustomEvent('show-welcome-invitation'));
-            console.log('📢 DashboardPage: New user detected, signal sent to VideoPortal');
+           
         }
 	})
 	return (
@@ -20,3 +20,4 @@ export default function DashboardPage() {
     </div>
 	);
 }
+

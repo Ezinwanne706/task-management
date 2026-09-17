@@ -24,7 +24,7 @@ export const unsuspendUser = async (values: {
       const text = await response.text();
       if (text) {
         const errorData = JSON.parse(text);
-        console.log(errorData);
+        
         throw new Error(errorData.message || "Something went wrong");
       }
     }
