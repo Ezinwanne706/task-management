@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useUser } from "@/context/UserContext"; 
-import { getTasksAction } from "@/actions/tasks/getAllTask";
+import { useUser } from "@/context/UserContext";
 import { getProjectsAction } from "@/actions/projects/getProject";
 import { CompletionRateCard } from "@/components/reports/CompletionRateCard";
 import { ProjectInsightsCard } from "@/components/reports/ProjectInsightsCard";
@@ -12,43 +11,46 @@ import { Loader2 } from "lucide-react";
 
 const ReportsPage = () => {
   const { realUser, isLoading: userLoading } = useUser();
-  const [tasks, setTasks] = useState<any[]>([]);
-  const [projects, setProjects] = useState<any[]>([]);
-  const [isDataLoading, setIsDataLoading] = useState(true);
+  const [projectNames, setProjectNames] = useState<Record<string, string>>({});
+  const [isProjectsLoading, setIsProjectsLoading] = useState(true);
 
   useEffect(() => {
-    const fetchReportData = async () => {
-      if (!realUser?.organizationId) return;
-      
-      setIsDataLoading(true);
-      try {
-        const [taskRes, projRes] = await Promise.all([
-          
-          getTasksAction({ pageSize: 100 }), 
-          getProjectsAction(),
-        ]);
+    const fetchProjects = async () => {
+      if (!realUser?.organizationId) {
+        setIsProjectsLoading(false);
+        return;
+      }
 
-        if (taskRes.success) {
-          setTasks(taskRes.data);
-        }
+      setIsProjectsLoading(true);
+      try {
+        const projRes = await getProjectsAction();
 
         if (projRes.success && projRes.data) {
           const orgProjects = projRes.data.filter(
-            (p: any) => String(p.organizationId) === String(realUser.organizationId)
+            (p: any) =>
+              String(p.organizationId) === String(realUser.organizationId),
           );
-          setProjects(orgProjects);
+
+          const map: Record<string, string> = {};
+          orgProjects.forEach((p: any) => {
+            const name =
+              p.title || p.projectName || p.name || p.id || "Untitled Project";
+            if (p.id) map[String(p.id)] = String(name);
+          });
+
+          setProjectNames(map);
         }
       } catch (error) {
-        console.error("Failed to load report data:", error);
+        console.error("Failed to load projects for name lookup:", error);
       } finally {
-        setIsDataLoading(false);
+        setIsProjectsLoading(false);
       }
     };
 
-    fetchReportData();
+    fetchProjects();
   }, [realUser?.organizationId]);
 
-  if (userLoading || isDataLoading) {
+  if (userLoading) {
     return (
       <div className="h-screen w-full flex items-center justify-center bg-gray-50">
         <Loader2 className="animate-spin text-indigo-600" size={40} />
@@ -56,30 +58,49 @@ const ReportsPage = () => {
     );
   }
 
+  const organizationId = realUser?.organizationId || undefined;
+  const userId = realUser?.userId || undefined;
+
   return (
     <div className="p-4 md:p-8 space-y-6 max-w-full overflow-hidden mx-auto bg-gray-50/50">
-      <div id='report' className="mb-2 px-1">
+      <div id="report" className="mb-2 px-1">
         <h1 className="text-xl md:text-2xl font-bold text-gray-900">Reports</h1>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 items-stretch">
-        <div id='completion-rate'>
-          <CompletionRateCard tasks={tasks} isLoading={false} />
+        <div id="completion-rate">
+          <CompletionRateCard
+            userId={userId}
+            organizationId={organizationId}
+            orgWide
+          />
         </div>
-        <div id='project-insights' className="items-stretch">
-          <ProjectInsightsCard projects={projects} allTasks={tasks} />
+        <div id="project-insights" className="items-stretch">
+          <ProjectInsightsCard
+            userId={userId}
+            organizationId={organizationId}
+            projectNames={projectNames}
+            isLoadingNames={isProjectsLoading}
+          />
         </div>
       </div>
 
       <div className="space-y-6">
-        <div id='tasks-graph' className="bg-white rounded-2xl p-4 md:p-6 shadow-sm border border-gray-100">
-          
-          <TaskTrendsChart userId={realUser?.userId || ""} tasks={tasks} />
+        <div
+          id="tasks-graph"
+          className="bg-white rounded-2xl p-4 md:p-6 shadow-sm border border-gray-100"
+        >
+          <TaskTrendsChart userId={userId} organizationId={organizationId} />
         </div>
-        
-        <div id='projects-graph' className="bg-white rounded-2xl p-4 md:p-6 shadow-sm border border-gray-100">
-          
-          <ProjectTrends projects={projects} allTasks={tasks} />
+
+        <div
+          id="projects-graph"
+          className="bg-white rounded-2xl p-4 md:p-6 shadow-sm border border-gray-100"
+        >
+          <ProjectTrends
+            organizationId={organizationId}
+            projectNames={projectNames}
+          />
         </div>
       </div>
     </div>

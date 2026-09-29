@@ -1,13 +1,23 @@
-// src/actions/auth/tokenStorage.ts
 import Cookies from "js-cookie";
 import jwt from "jsonwebtoken";
 
-const REFRESH_TOKEN_DAYS = 30; // session length
-const ACCESS_COOKIE_BUFFER_SECONDS = 5 * 60; // 5 min buffer beyond JWT expiry
+/**
+ * Both cookies live for the FULL refresh window, not the JWT's own lifetime.
+ *
+ * Why: the refresh endpoint needs the *expired* access token in its body.
+ * If the access cookie dies at the same moment as the JWT, renewal has
+ * nothing to send and every session ends after ~15 minutes.
+ *
+ * Storage ≠ authority. We still check the JWT's `exp` when deciding
+ * whether the token is usable.
+ */
+const REFRESH_TOKEN_DAYS = 30;
 
 const cookieOptions = (expiresInDays?: number) => ({
   ...(typeof expiresInDays === "number" ? { expires: expiresInDays } : {}),
-  secure: process.env.NODE_ENV === "production",
+  // Only mark Secure when actually on HTTPS.
+  secure:
+    typeof window !== "undefined" && window.location.protocol === "https:",
   sameSite: "lax" as const,
   path: "/",
 });
@@ -83,15 +93,12 @@ export function persistTokens(
     throw new Error("Token does not contain an expiration time");
   }
 
-  // Cookie lifetime = JWT lifetime + buffer, so the browser keeps the cookie
-  // around long enough for us to refresh the token.
-  const accessMs =
-    decoded.exp * 1000 - Date.now() + ACCESS_COOKIE_BUFFER_SECONDS * 1000;
-  const accessDays = Math.max(accessMs / (1000 * 60 * 60 * 24), 1 / (24 * 60)); // ≥ 1 minute
+  // ⚠️ IMPORTANT: Cookie lifetime = FULL refresh window (30 days),
+  // NOT the JWT lifetime. The refresh endpoint needs the expired access
+  // token in its body — if we let the cookie die with the JWT, renewal
+  // becomes impossible right when it's needed.
+  Cookies.set("accessToken", accessToken, cookieOptions(REFRESH_TOKEN_DAYS));
 
-  Cookies.set("accessToken", accessToken, cookieOptions(accessDays));
-
-  // Refresh token: long-lived session handle (30 days)
   Cookies.set("refreshToken", refreshToken, cookieOptions(REFRESH_TOKEN_DAYS));
 
   const userId =

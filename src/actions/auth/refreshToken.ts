@@ -1,9 +1,9 @@
-// src/actions/auth/refreshToken.ts
 import {
   getAccessToken,
   getRefreshToken,
   isAccessTokenExpired,
   isAccessTokenExpiringSoon,
+  getAccessTokenSecondsRemaining,
   persistTokens,
   clearAuthTokens,
 } from "./tokenStorage";
@@ -22,8 +22,6 @@ let refreshPromise: Promise<string | null> | null = null;
 
 /**
  * Refresh access token using the auth service.
- * API only succeeds when the current access token is already expired,
- * OR when the backend allows refreshing with a still-valid token.
  */
 export async function refreshAccessToken(): Promise<string | null> {
   if (refreshPromise) return refreshPromise;
@@ -36,11 +34,15 @@ export async function refreshAccessToken(): Promise<string | null> {
       const accessToken = getAccessToken();
       const refreshToken = getRefreshToken();
 
-      if (!accessToken || !refreshToken) {
+      if (!refreshToken) {
+        // Without a refresh token, nothing can revive the session.
         return null;
       }
 
-      const endpoint = `${BASE_URL.replace(/\/+$/, "")}/api/v1/Authentication/refresh-token`;
+      const endpoint = `${BASE_URL.replace(
+        /\/+$/,
+        "",
+      )}/api/v1/Authentication/refresh-token`;
 
       const response = await fetch(endpoint, {
         method: "POST",
@@ -48,7 +50,8 @@ export async function refreshAccessToken(): Promise<string | null> {
           accept: "text/plain",
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ accessToken, refreshToken }),
+        // Send whatever access token we have (may be empty if missing).
+        body: JSON.stringify({ accessToken: accessToken ?? "", refreshToken }),
       });
 
       const data: RefreshTokenResponse = await response.json().catch(() => ({
@@ -58,7 +61,7 @@ export async function refreshAccessToken(): Promise<string | null> {
         data: null,
       }));
 
-      // Backend says token is still valid — return the current one
+      // Backend says token is still valid — return current
       if (
         !response.ok &&
         data?.message?.toLowerCase().includes("has not expired")
@@ -74,8 +77,10 @@ export async function refreshAccessToken(): Promise<string | null> {
         return newAccess;
       }
 
-      // Refresh failed permanently → clear session
-      if (response.status === 401 || response.status === 400) {
+      // ⚠️ Only clear the session when the refresh token itself is rejected
+      // (401). A 400 or a network blip should NOT nuke the session — we
+      // want the next retry to be able to succeed.
+      if (response.status === 401) {
         clearAuthTokens();
       }
       return null;
@@ -91,27 +96,91 @@ export async function refreshAccessToken(): Promise<string | null> {
 
 /**
  * Ensure a usable access token before an API call.
- * - If missing → null
- * - If still valid (with >5 min left) → return it
- * - If expired OR expiring soon → refresh, then return new token
  */
 export async function ensureAccessToken(): Promise<string | null> {
   const current = getAccessToken();
   if (!current) return null;
 
-  // Proactive refresh: refresh if < 5 min left OR already expired.
+  // If more than 5 min left, just use it.
   if (!isAccessTokenExpiringSoon(5 * 60)) {
     return current;
   }
 
-  // If token is expired and refresh fails, return null
   const refreshed = await refreshAccessToken();
   if (refreshed) return refreshed;
 
-  // Refresh failed — if the token is still technically valid, return it
+  // Refresh failed — if the token is still technically valid, keep it.
   if (!isAccessTokenExpired()) {
     return current;
   }
 
   return null;
+}
+
+/* ------------------------------------------------------------------ */
+/* Background refresh scheduler                                        */
+/* ------------------------------------------------------------------ */
+
+let schedulerTimer: ReturnType<typeof setTimeout> | null = null;
+let schedulerActive = false;
+
+/**
+ * Refresh this many ms before the JWT actually expires.
+ * 60 s gives us a wide safety margin.
+ */
+const REFRESH_LEAD_MS = 60 * 1000;
+
+/** Fallback poll when we can't compute a precise delay. */
+const FALLBACK_POLL_MS = 60 * 1000; // 1 min
+
+async function scheduleNextRefresh(): Promise<void> {
+  if (!schedulerActive) return;
+
+  const remainingSec = getAccessTokenSecondsRemaining();
+  // console.log("⏱️ Scheduler tick. Token remaining (s):", remainingSec);
+
+  // No token → stop; user is logged out or still logging in.
+  if (remainingSec === null) {
+    schedulerTimer = setTimeout(scheduleNextRefresh, FALLBACK_POLL_MS);
+    return;
+  }
+
+  // Already expired → refresh now, then poll again.
+  if (remainingSec <= 0) {
+    await refreshAccessToken();
+    if (schedulerActive) {
+      schedulerTimer = setTimeout(scheduleNextRefresh, FALLBACK_POLL_MS);
+    }
+    return;
+  }
+
+  // Schedule refresh at (remainingSec - 60 s).
+  const delayMs = Math.max(remainingSec * 1000 - REFRESH_LEAD_MS, 5_000);
+
+  schedulerTimer = setTimeout(async () => {
+    await refreshAccessToken();
+    await scheduleNextRefresh();
+  }, delayMs);
+}
+
+/**
+ * Start the background refresh timer.
+ * Call after login (and once on app mount if a token exists).
+ * Idempotent — safe to call multiple times.
+ */
+export function startTokenRefreshScheduler(): void {
+  if (typeof window === "undefined") return;
+  if (schedulerActive) return;
+
+  schedulerActive = true;
+  scheduleNextRefresh();
+}
+
+/** Stop the scheduler (e.g., on logout). */
+export function stopTokenRefreshScheduler(): void {
+  schedulerActive = false;
+  if (schedulerTimer) {
+    clearTimeout(schedulerTimer);
+    schedulerTimer = null;
+  }
 }
