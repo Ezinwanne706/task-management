@@ -1,164 +1,228 @@
-'use client';
+"use client";
 
 import {
-    LineChart,
-    Line,
-    XAxis,
-    YAxis,
-    CartesianGrid,
-    Tooltip,
-    ResponsiveContainer,
-} from 'recharts';
-import { useEffect, useState, useMemo } from 'react';
-import { ChevronDown } from 'lucide-react';
-import { 
-    startOfWeek, 
-    format, 
-    startOfMonth, 
-    subWeeks, 
-    subMonths, 
-    isWithinInterval, 
-    endOfWeek,
-    endOfMonth,
-    max,
-} from 'date-fns';
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts";
+import { useEffect, useState } from "react";
+import { ChevronDown, Loader2 } from "lucide-react";
+import { getCompletionRates } from "@/actions/analytics/getCompletionRates";
+import { format, parseISO } from "date-fns";
 
-type ProjectFilter = 'COMPLETED' | 'ON_GOING';
+type ProjectFilter = "COMPLETED" | "ON_GOING";
 
 interface ProjectTrendsProps {
-    projects: any[];
-    allTasks: any[];
+  organizationId?: string;
+  projectId?: string;
+  /** Map of { projectId: projectName } — used for tooltips/labels */
+  projectNames?: Record<string, string>;
 }
 
-export const ProjectTrends = ({ projects, allTasks }: ProjectTrendsProps) => {
-    const [view, setView] = useState<'weekly' | 'monthly'>('weekly');
-    const [filter, setFilter] = useState<ProjectFilter>('COMPLETED');
-    const [mounted, setMounted] = useState(false);
+interface ChartPoint {
+  name: string;
+  projects: number;
+}
 
-    // Keep mounted check for Recharts hydration safety
-    useEffect(() => {
-        setMounted(true);
-    }, []);
+export const ProjectTrends = ({
+  organizationId,
+  projectId,
+  projectNames = {},
+}: ProjectTrendsProps) => {
+  const [view, setView] = useState<"weekly" | "monthly">("weekly");
+  const [filter, setFilter] = useState<ProjectFilter>("COMPLETED");
+  const [mounted, setMounted] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [chartData, setChartData] = useState<ChartPoint[]>([]);
+  // Top project names, mapped from IDs
+  const [topProjectNames, setTopProjectNames] = useState<string[]>([]);
 
-    const chartData = useMemo(() => {
-        if (!projects || !allTasks) return [];
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
-        const processedProjects = projects.map(project => {
-            const projectTasks = allTasks.filter(t => t.projectId === project.id);
-            
-            // Logic: A project is finished if all its tasks are DONE/COMPLETED
-            const isAllFinished = projectTasks.length > 0 && projectTasks.every(t => {
-                const status = (t.taskStatus || t.status || "").toUpperCase();
-                return status === 'COMPLETED' || status === 'DONE';
-            });
-            
-            if (filter === 'COMPLETED') {
-                if (!isAllFinished) return null;
-                // Use the latest task update as the "Project Completion Date"
-                const completionDates = projectTasks.map(t => new Date(t.updatedAt || t.createdAt));
-                return { trendDate: max(completionDates) };
-            } else {
-                if (isAllFinished) return null;
-                // For ongoing, use the project creation date to show when it started
-                return { trendDate: new Date(project.createdAt) };
-            }
-        }).filter((p): p is { trendDate: Date } => p !== null);
+  useEffect(() => {
+    let cancelled = false;
 
-        const range = view === 'weekly' ? 14 : 6;
-        
-        const generatedData = Array.from({ length: range }).map((_, i) => {
-            const date = view === 'weekly' ? subWeeks(new Date(), i) : subMonths(new Date(), i);
-            const start = view === 'weekly' ? startOfWeek(date) : startOfMonth(date);
-            const end = view === 'weekly' ? endOfWeek(date) : endOfMonth(date);
-            
-            const count = processedProjects.filter((p: any) => 
-                isWithinInterval(p.trendDate, { start, end })
-            ).length;
+    const load = async () => {
+      setLoading(true);
 
-            return { 
-                name: view === 'weekly' ? `W${range - i}` : format(start, 'MMM'), 
-                projects: count,
-                sortKey: start 
+      const res = await getCompletionRates({
+        organizationId,
+        projectId,
+        groupBy: view === "weekly" ? "week" : "month",
+        topLimit: 10,
+      });
+
+      if (cancelled) return;
+
+      if (res.success && res.data) {
+        // Trend line
+        if (res.data.trend?.length) {
+          const points = res.data.trend.map((t) => {
+            const d = t.period ? parseISO(t.period) : new Date();
+            const label =
+              view === "weekly" ? `W${format(d, "w")}` : format(d, "MMM");
+            return {
+              name: label,
+              projects:
+                filter === "COMPLETED"
+                  ? t.completed
+                  : t.beforeDeadline + t.onDeadline + t.afterDeadline,
             };
-        });
+          });
+          setChartData(points);
+        } else {
+          setChartData([]);
+        }
 
-        return generatedData.sort((a, b) => a.sortKey.getTime() - b.sortKey.getTime());
-    }, [view, projects, allTasks, filter]);
+        // Top project names (for context)
+        if (res.data.byProject?.length) {
+          const names = res.data.byProject
+            .slice(0, 5)
+            .map((p) => projectNames[p.key] || p.key);
+          setTopProjectNames(names);
+        } else {
+          setTopProjectNames([]);
+        }
+      } else {
+        setChartData([]);
+        setTopProjectNames([]);
+      }
 
-    const generateYAxisTicks = (data: any[]) => {
-        const maxVal = Math.max(...data.map((d) => d.projects), 10);
-        const upperLimit = Math.ceil(maxVal / 2) * 2;
-        return Array.from({ length: (upperLimit / 2) + 1 }, (_, i) => i * 2);
+      setLoading(false);
     };
 
-    return (
-        <div className='bg-white p-4 sm:p-6 rounded-3xl border border-slate-100 shadow-sm w-full'>
-            <div className='flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8'>
-                <div>
-                    <h3 className='text-xl sm:text-[22px] font-medium text-[#1E1E1E]'>Projects Trends</h3>
-                    <div className='flex items-center gap-1 text-sm sm:text-[18px] text-[#888888] mt-1 lowercase font-medium'>
-                        showing:
-                        <div className="relative inline-block ml-1">
-                            <select 
-                                value={filter}
-                                onChange={(e) => setFilter(e.target.value as ProjectFilter)}
-                                className="appearance-none bg-blue-50 text-blue-600 text-[10px] sm:text-[12px] font-bold px-3 py-1 pr-8 rounded cursor-pointer outline-none border-none uppercase"
-                            >
-                                <option value="COMPLETED">Projects Completed</option>
-                                <option value="ON_GOING">Ongoing Projects</option>
-                            </select>
-                            <ChevronDown size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-blue-600 pointer-events-none" />
-                        </div>
-                    </div>
-                </div>
+    load();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, filter, organizationId, projectId]);
 
-                <div className='flex bg-slate-100 p-1 rounded-xl w-full sm:w-auto'>
-                    {(['weekly', 'monthly'] as const).map((v) => (
-                        <button
-                            key={v}
-                            onClick={() => setView(v)}
-                            className={`flex-1 sm:px-5 py-2 rounded-lg text-xs sm:text-[14px] font-bold transition-all ${
-                                view === v ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'
-                            }`}
-                        >
-                            {v.charAt(0).toUpperCase() + v.slice(1)}
-                        </button>
-                    ))}
-                </div>
-            </div>
+  const generateYAxisTicks = (data: ChartPoint[]) => {
+    const maxVal = Math.max(...data.map((d) => d.projects), 10);
+    const upperLimit = Math.ceil(maxVal / 2) * 2;
+    return Array.from({ length: upperLimit / 2 + 1 }, (_, i) => i * 2);
+  };
 
-            <div className='relative w-full h-64 sm:h-80'>
-                {mounted && (
-                    <ResponsiveContainer width='100%' height='100%'>
-                        <LineChart data={chartData} margin={{ top: 5, right: 20, left: -20, bottom: 25 }}>
-                            <CartesianGrid vertical={false} stroke='#E5E6E8' />
-                            <XAxis dataKey='name' axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} dy={15} />
-                            <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#94a3b8' }} ticks={generateYAxisTicks(chartData)} />
-                            <Tooltip content={<CustomTooltip />} />
-                            <Line 
-                                type='linear' 
-                                dataKey='projects' 
-                                stroke='#77D2A9' 
-                                strokeWidth={3} 
-                                dot={{ r: 4, fill: '#5eead4', stroke: '#fff' }} 
-                                activeDot={{ r: 6, fill: '#f97316', stroke: '#fff' }}
-                            />
-                        </LineChart>
-                    </ResponsiveContainer>
-                )}
+  return (
+    <div className="bg-white p-4 sm:p-6 rounded-3xl border border-slate-100 shadow-sm w-full">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+        <div>
+          <h3 className="text-xl sm:text-[22px] font-medium text-[#1E1E1E]">
+            Projects Trends
+          </h3>
+          <div className="flex items-center gap-1 text-sm sm:text-[18px] text-[#888888] mt-1 lowercase font-medium">
+            showing:
+            <div className="relative inline-block ml-1">
+              <select
+                value={filter}
+                onChange={(e) => setFilter(e.target.value as ProjectFilter)}
+                className="appearance-none bg-blue-50 text-blue-600 text-[10px] sm:text-[12px] font-bold px-3 py-1 pr-8 rounded cursor-pointer outline-none border-none uppercase"
+              >
+                <option value="COMPLETED">Projects Completed</option>
+                <option value="ON_GOING">Ongoing Projects</option>
+              </select>
+              <ChevronDown
+                size={12}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-blue-600 pointer-events-none"
+              />
             </div>
+          </div>
         </div>
-    );
+
+        <div className="flex bg-slate-100 p-1 rounded-xl w-full sm:w-auto">
+          {(["weekly", "monthly"] as const).map((v) => (
+            <button
+              key={v}
+              onClick={() => setView(v)}
+              className={`flex-1 sm:px-5 py-2 rounded-lg text-xs sm:text-[14px] font-bold transition-all ${
+                view === v
+                  ? "bg-white text-slate-900 shadow-sm"
+                  : "text-slate-500"
+              }`}
+            >
+              {v.charAt(0).toUpperCase() + v.slice(1)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="relative w-full h-64 sm:h-80">
+        {loading ? (
+          <div className="flex items-center justify-center h-full">
+            <Loader2 className="w-8 h-8 animate-spin text-slate-400" />
+          </div>
+        ) : mounted ? (
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart
+              data={chartData}
+              margin={{ top: 5, right: 20, left: -20, bottom: 25 }}
+            >
+              <CartesianGrid vertical={false} stroke="#E5E6E8" />
+              <XAxis
+                dataKey="name"
+                axisLine={false}
+                tickLine={false}
+                tick={{ fontSize: 10, fill: "#94a3b8" }}
+                dy={15}
+              />
+              <YAxis
+                axisLine={false}
+                tickLine={false}
+                tick={{ fontSize: 10, fill: "#94a3b8" }}
+                ticks={generateYAxisTicks(chartData)}
+              />
+              <Tooltip content={<CustomTooltip />} />
+              <Line
+                type="linear"
+                dataKey="projects"
+                stroke="#77D2A9"
+                strokeWidth={3}
+                dot={{ r: 4, fill: "#5eead4", stroke: "#fff" }}
+                activeDot={{ r: 6, fill: "#f97316", stroke: "#fff" }}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        ) : null}
+      </div>
+
+      {/* Top project names footer — replaces raw IDs with real names */}
+      {!loading && topProjectNames.length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-2 text-[11px] text-slate-500">
+          <span className="font-semibold text-slate-600">Top projects:</span>
+          {topProjectNames.map((name, i) => (
+            <span
+              key={`${name}-${i}`}
+              className="px-2 py-0.5 rounded-full bg-slate-50 border border-slate-100"
+            >
+              {name}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 };
 
 const CustomTooltip = ({ active, payload, label }: any) => {
-    if (active && payload && payload.length) {
-        return (
-            <div className='bg-[#1e293b] text-white p-3 rounded-lg shadow-xl text-[10px]'>
-                <p className='font-bold border-b border-slate-600 pb-1 mb-1 uppercase'>{label}</p>
-                <p className='text-slate-300'><span className='text-white font-bold'>{payload[0].value}</span> projects</p>
-            </div>
-        );
-    }
-    return null;
+  if (active && payload && payload.length) {
+    return (
+      <div className="bg-[#1e293b] text-white p-3 rounded-lg shadow-xl text-[10px]">
+        <p className="font-bold border-b border-slate-600 pb-1 mb-1 uppercase">
+          {label}
+        </p>
+        <p className="text-slate-300">
+          <span className="text-white font-bold">{payload[0].value}</span>{" "}
+          projects
+        </p>
+      </div>
+    );
+  }
+  return null;
 };

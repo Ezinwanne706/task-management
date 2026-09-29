@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import Image from "next/image";
 import { motion, Variants } from "framer-motion";
 import { Loader2, ArrowRight } from "lucide-react";
@@ -10,6 +10,8 @@ import TasksModal, {
   TaskOverviewCategory,
 } from "@/components/dashboard/TaskModal";
 import { useDashboardData } from "./Dashboard";
+import { getCompletionRates } from "@/actions/analytics/getCompletionRates";
+import Cookies from "js-cookie";
 
 const CHANGE_REQUEST_HREF = "/dashboard/changeRequest";
 
@@ -136,6 +138,49 @@ export default function OverviewSection() {
   const [activeCategory, setActiveCategory] =
     useState<TaskOverviewCategory | null>(null);
 
+  // Analytics-driven completion data
+  const [analyticsCompletion, setAnalyticsCompletion] = useState<{
+    completionRate: number;
+    totalCompleted: number;
+    totalTasks: number;
+  } | null>(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const load = async () => {
+      setAnalyticsLoading(true);
+      const organizationId = Cookies.get("organizationId");
+
+      const res = await getCompletionRates({
+        organizationId,
+        taskType: "PROJECT",
+        groupBy: "month",
+        topLimit: 10,
+      });
+
+      if (cancelled) return;
+
+      if (res.success && res.data) {
+        setAnalyticsCompletion({
+          completionRate: res.data.overview.completionRate,
+          totalCompleted: res.data.overview.totalCompleted,
+          totalTasks: res.data.overview.totalTasks,
+        });
+      } else {
+        setAnalyticsCompletion(null);
+      }
+
+      setAnalyticsLoading(false);
+    };
+
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const metrics = useMemo(() => {
     const todayStr = new Date().toISOString().split("T")[0];
 
@@ -191,15 +236,23 @@ export default function OverviewSection() {
 
     const crs = Array.isArray(changeRequests) ? changeRequests : [];
 
+    // Prefer analytics; fall back to local computation
+    const completionRate = analyticsCompletion
+      ? analyticsCompletion.completionRate
+      : projectTasks.length > 0
+        ? Math.round((doneTasks.length / projectTasks.length) * 100)
+        : 0;
+
+    const completedCount = analyticsCompletion
+      ? analyticsCompletion.totalCompleted
+      : doneTasks.length;
+
     return {
       dueToday: todayTasks.length,
       overdue: overdueTasks.length,
       inProgress: inProgressTasks.length,
-      completedCount: doneTasks.length,
-      completionRate:
-        projectTasks.length > 0
-          ? Math.round((doneTasks.length / projectTasks.length) * 100)
-          : 0,
+      completedCount,
+      completionRate,
       teamLeads: leadsCount,
       staffCount: leadsCount + staffOnlyCount,
       internCount,
@@ -213,7 +266,7 @@ export default function OverviewSection() {
       ).size,
       changeRequestsTotal: crs.length,
     };
-  }, [users, tasks, projects, changeRequests]);
+  }, [users, tasks, projects, changeRequests, analyticsCompletion]);
 
   if (isLoading) {
     return (
@@ -277,8 +330,17 @@ export default function OverviewSection() {
             index={3}
             footerContent={
               <p className="text-[11px] font-bold text-[#22C556] sm:text-[12px]">
-                <span className="mr-1">{metrics.completedCount}</span> tasks
-                completed
+                {analyticsLoading ? (
+                  <span className="inline-flex items-center gap-1">
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                    Loading…
+                  </span>
+                ) : (
+                  <>
+                    <span className="mr-1">{metrics.completedCount}</span>
+                    tasks completed
+                  </>
+                )}
               </p>
             }
           />
