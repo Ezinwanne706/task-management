@@ -1,50 +1,44 @@
 import Cookies from "js-cookie";
 
-export const signupOrganization = async (values: {
+export interface CreateOrganisationPayload {
   businessName: string;
   adminName: string;
   adminLastName: string;
   contactEmail: string;
   contactPhoneNumber: string;
- 
-}) => {
-  const signupOrganizationFormData = {
-    ...values,
-  };
+}
 
+export async function signupOrganization(values: CreateOrganisationPayload) {
   const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
-  const endpoint = `${BASE_URL}/api/v1/Authentication/create-organisation`;
+  if (!BASE_URL) {
+    throw new Error("Authentication API is not configured");
+  }
+
+  const endpoint = `${BASE_URL.replace(/\/+$/, "")}/api/v1/Authentication/create-organisation`;
   const token = Cookies.get("accessToken");
 
   const response = await fetch(endpoint, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-	  ...(token ? { "Authorization": `Bearer ${token}` } : {}),
+      Accept: "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: JSON.stringify(signupOrganizationFormData),
+    body: JSON.stringify(values),
+    cache: "no-store",
   });
-  const contentType = response.headers.get("content-type");
 
-  if (!response.ok) {
-    if (contentType && contentType.includes("application/json")) {
-      const text = await response.text();
-      if (text) {
-        const errorData = JSON.parse(text);
-        throw new Error(errorData.message || "Something went wrong");
-      }
-    }
-    throw new Error(`Error: ${response.statusText}`);
+  const text = await response.text();
+  let data: any = {};
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch {
+    data = { message: text || "Invalid server response" };
   }
 
-  if (contentType && contentType.includes("application/json")) {
-    const text = await response.text();
-    if (text) {
-      return JSON.parse(text);
-    }
+  if (!response.ok || data.status === false) {
+    throw new Error(data.message || `Error: ${response.statusText}`);
   }
 
-  return response;
-};
-
- 
+  return data;
+}

@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import React, {
   useEffect,
@@ -6,8 +6,10 @@ import React, {
   createContext,
   useContext,
   useCallback,
+  useMemo,
 } from "react";
 import { Plus, Loader2 } from "lucide-react";
+import Cookies from "js-cookie";
 
 import OverviewSection from "./OverviewSection";
 import TeamLeadsOverview from "./TeamLeadsOverview";
@@ -60,6 +62,21 @@ function DashboardHeader() {
   );
 }
 
+function hasExistingOrganization(organizationId?: string | null): boolean {
+  if (organizationId && String(organizationId).trim()) return true;
+  try {
+    if (Cookies.get("organizationId")) return true;
+    if (Cookies.get("organizationName")) return true;
+    if (typeof window !== "undefined") {
+      if (sessionStorage.getItem("organizationId")) return true;
+      if (sessionStorage.getItem("organizationName")) return true;
+    }
+  } catch {
+    /* ignore */
+  }
+  return false;
+}
+
 export default function Dashboard() {
   const { realUser } = useUser();
   const [isLoading, setIsLoading] = useState(true);
@@ -74,6 +91,11 @@ export default function Dashboard() {
     roles: [],
     changeRequests: [],
   });
+
+  /** Hide Create Organisation once user already belongs to an org */
+  const showCreateOrgButton = useMemo(() => {
+    return !hasExistingOrganization(realUser?.organizationId);
+  }, [realUser?.organizationId]);
 
   const fetchAllDashboardData = useCallback(async () => {
     const orgId = realUser?.organizationId;
@@ -134,6 +156,12 @@ export default function Dashboard() {
     fetchAllDashboardData();
   }, [fetchAllDashboardData]);
 
+  const handleOrgSuccess = useCallback(() => {
+    setIsOrgModalOpen(false);
+    // Refresh so org-scoped data loads after create
+    void fetchAllDashboardData();
+  }, [fetchAllDashboardData]);
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center p-4">
@@ -150,6 +178,7 @@ export default function Dashboard() {
         <CreateOrganizationModal
           isOpen={isOrgModalOpen}
           onClose={() => setIsOrgModalOpen(false)}
+          onSuccess={handleOrgSuccess}
         />
 
         <div className="w-full space-y-6 md:space-y-8 xl:space-y-10 2xl:space-y-12">
@@ -157,15 +186,20 @@ export default function Dashboard() {
             <div id="dashboard" className="w-full sm:flex-1">
               <DashboardHeader />
             </div>
-            <div className="w-full sm:w-auto flex-shrink-0">
-              <button
-                onClick={() => setIsOrgModalOpen(true)}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 sm:px-8 py-3.5 sm:py-4 bg-black text-white rounded-2xl font-black hover:bg-gray-800 transition-all shadow-xl active:scale-95 text-xs uppercase tracking-widest"
-              >
-                <Plus size={16} strokeWidth={3} />
-                Create Organisation
-              </button>
-            </div>
+
+            {/* Only when the user has no organisation yet */}
+            {showCreateOrgButton && (
+              <div className="w-full sm:w-auto flex-shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setIsOrgModalOpen(true)}
+                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 sm:px-8 py-3.5 sm:py-4 bg-black text-white rounded-2xl font-black hover:bg-gray-800 transition-all shadow-xl active:scale-95 text-xs uppercase tracking-widest"
+                >
+                  <Plus size={16} strokeWidth={3} />
+                  Create Organisation
+                </button>
+              </div>
+            )}
           </div>
 
           <div id="dashboard_overview" className="w-full">
