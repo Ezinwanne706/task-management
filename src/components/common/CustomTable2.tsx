@@ -43,17 +43,19 @@ export default function CustomTable2<T>({
   const safeData = Array.isArray(data) ? data : [];
 
   return (
-    <div className="w-full border border-gray-200 bg-white shadow-sm rounded-lg overflow-hidden">
-      {toolbar && <div className="border-b border-gray-200 p-4">{toolbar}</div>}
+    <div className="w-full overflow-hidden rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] shadow-sm">
+      {toolbar && (
+        <div className="border-b border-[var(--pt-border)] p-4">{toolbar}</div>
+      )}
 
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left">
-          <thead className="bg-gray-100 sticky top-0 z-10">
+          <thead className="sticky top-0 z-10 bg-[var(--pt-surface-hover)]">
             <tr>
               {columns.map((column, idx) => (
                 <th
                   key={column.key ? String(column.key) : `col-${idx}`}
-                  className={`px-6 py-4 text-xs font-semibold uppercase tracking-wide text-gray-600 border-b border-gray-200 ${column.headerClassName ?? ""}`}
+                  className={`border-b border-[var(--pt-border)] px-6 py-4 text-xs font-semibold tracking-wide text-[var(--pt-muted)] uppercase ${column.headerClassName ?? ""}`}
                 >
                   {column.header}
                 </th>
@@ -66,7 +68,7 @@ export default function CustomTable2<T>({
               <tr>
                 <td
                   colSpan={columns.length}
-                  className="px-6 py-16 text-center text-sm text-gray-500"
+                  className="px-6 py-16 text-center text-sm text-[var(--pt-muted)]"
                 >
                   Loading...
                 </td>
@@ -77,7 +79,7 @@ export default function CustomTable2<T>({
               <tr>
                 <td
                   colSpan={columns.length}
-                  className="px-6 py-16 text-center text-sm text-gray-500"
+                  className="px-6 py-16 text-center text-sm text-[var(--pt-muted)]"
                 >
                   {emptyMessage}
                 </td>
@@ -86,7 +88,6 @@ export default function CustomTable2<T>({
 
             {!loading &&
               safeData.map((row, index) => {
-                // Prefer caller key; always append index so duplicates never collide
                 const base = rowKey(row);
                 const uniqueKey =
                   base != null && String(base).trim() !== ""
@@ -98,17 +99,17 @@ export default function CustomTable2<T>({
                     key={uniqueKey}
                     onClick={() => onRowClick?.(row)}
                     className={`
-                      border-b border-gray-100
+                      border-b border-[var(--pt-border)]
                       transition-colors
-                      ${index % 2 === 0 ? "bg-white" : "bg-gray-50"}
-                      hover:bg-gray-100
+                      ${index % 2 === 0 ? "bg-[var(--pt-surface)]" : "bg-[var(--pt-surface-hover)]"}
+                      hover:bg-[var(--pt-accent-soft)]
                       ${onRowClick ? "cursor-pointer" : ""}
                     `}
                   >
                     {columns.map((column, idx) => (
                       <td
                         key={column.key ? String(column.key) : `cell-${idx}`}
-                        className={`px-6 py-4 text-sm text-gray-700 ${
+                        className={`px-6 py-4 text-sm text-[var(--pt-text)] ${
                           column.cellClassName ?? ""
                         }`}
                       >
@@ -132,7 +133,7 @@ export default function CustomTable2<T>({
       </div>
 
       {onPageChange && currentPage && totalPages && (
-        <div className="border-t border-gray-200">
+        <div className="border-t border-[var(--pt-border)]">
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}

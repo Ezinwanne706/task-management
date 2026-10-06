@@ -38,27 +38,26 @@ export default function Header() {
   return (
     <>
       <header
-        className="bg-white fixed top-0 z-30 w-full lg:w-[calc(100%-var(--sidebar-width))] lg:left-(--sidebar-width) border-b border-gray-200"
+        className="fixed top-0 z-30 w-full border-b border-[var(--pt-border)] bg-[var(--pt-surface)] lg:left-(--sidebar-width) lg:w-[calc(100%-var(--sidebar-width))]"
         style={
           {
             "--sidebar-width": `${getSidebarWidth()}px`,
           } as React.CSSProperties
         }
       >
-        <div className="flex items-center justify-between h-16 lg:h-18 px-4 md:px-6 lg:px-8">
-          <div className="flex items-center gap-3 md:gap-6 flex-1 min-w-0">
+        <div className="flex h-16 items-center justify-between px-4 md:px-6 lg:h-18 lg:px-8">
+          <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-6">
             <MobileMenuButton toggleSidebar={toggleSidebar} />
-            {/* Org name — visible when user has an organisation */}
             <OrganizationBadge />
           </div>
 
           {routeConfig.showSearch && (
-            <div className="hidden lg:flex items-center flex-1 max-w-md mx-8">
+            <div className="mx-8 hidden max-w-md flex-1 items-center lg:flex">
               <SearchInput />
             </div>
           )}
 
-          <div className="flex items-center gap-2 md:gap-4 shrink-0">
+          <div className="flex shrink-0 items-center gap-2 md:gap-4">
             {routeConfig.showSearch && (
               <div className="lg:hidden">
                 <SearchInput />

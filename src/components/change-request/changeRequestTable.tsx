@@ -1,4 +1,3 @@
-// src/components/changeRequest/changeRequestTable.tsx
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
@@ -193,7 +192,7 @@ export default function ChangeRequestTable() {
       : getEmptyFilterMessage(filters);
 
   return (
-    <div className="relative mx-auto w-full max-w-7xl space-y-6 rounded-2xl bg-white p-6">
+    <div className="relative mx-auto w-full max-w-7xl space-y-6 rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-6">
       <ChangeRequestHeader
         loading={loading}
         showCount={false}
@@ -229,12 +228,14 @@ export default function ChangeRequestTable() {
       )}
 
       {error && (
-        <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2">
-          <span className="text-xs text-amber-700">{error}</span>
+        <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 dark:border-amber-800 dark:bg-amber-950/40">
+          <span className="text-xs text-amber-700 dark:text-amber-200">
+            {error}
+          </span>
         </div>
       )}
 
-      <div className="flex items-center justify-between border-b border-gray-100 pb-1">
+      <div className="flex items-center justify-between border-b border-[var(--pt-border)] pb-1">
         <div className="flex gap-6 text-sm font-semibold">
           <button
             type="button"
@@ -243,21 +244,23 @@ export default function ChangeRequestTable() {
               setMyPage(1);
             }}
             className={`relative flex items-center gap-2 pb-3 ${
-              activeTab === "all" ? "text-blue-600" : "text-gray-400"
+              activeTab === "all"
+                ? "text-[var(--pt-accent)]"
+                : "text-[var(--pt-muted)]"
             }`}
           >
             All Requests
             <span
               className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                 activeTab === "all"
-                  ? "bg-blue-100 text-blue-700"
-                  : "bg-gray-100 text-gray-600"
+                  ? "bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]"
+                  : "bg-[var(--pt-surface-hover)] text-[var(--pt-muted)]"
               }`}
             >
               {allTabCount}
             </span>
             {activeTab === "all" && (
-              <div className="absolute bottom-0 left-0 right-0 h-0.5 rounded-full bg-blue-600" />
+              <div className="absolute right-0 bottom-0 left-0 h-0.5 rounded-full bg-[var(--pt-accent)]" />
             )}
           </button>
 
@@ -268,27 +271,29 @@ export default function ChangeRequestTable() {
               setMyPage(1);
             }}
             className={`relative flex items-center gap-2 pb-3 ${
-              activeTab === "my" ? "text-blue-600" : "text-gray-400"
+              activeTab === "my"
+                ? "text-[var(--pt-accent)]"
+                : "text-[var(--pt-muted)]"
             }`}
           >
             My Requests
             <span
               className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                 activeTab === "my"
-                  ? "bg-blue-100 text-blue-700"
-                  : "bg-gray-100 text-gray-600"
+                  ? "bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]"
+                  : "bg-[var(--pt-surface-hover)] text-[var(--pt-muted)]"
               }`}
             >
               {myTabCount}
             </span>
             {activeTab === "my" && (
-              <div className="absolute bottom-0 left-0 right-0 h-0.5 rounded-full bg-blue-600" />
+              <div className="absolute right-0 bottom-0 left-0 h-0.5 rounded-full bg-[var(--pt-accent)]" />
             )}
           </button>
         </div>
 
         {loading && (
-          <span className="flex items-center gap-1 text-xs text-gray-400">
+          <span className="flex items-center gap-1 text-xs text-[var(--pt-muted)]">
             <Loader2 size={12} className="animate-spin" /> Loading...
           </span>
         )}
