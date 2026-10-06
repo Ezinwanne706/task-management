@@ -12,6 +12,7 @@ import ApprovalModal from "@/components/approval-page/ApprovalModal";
 import ApprovalTable, {
   ProjectApproval,
 } from "@/components/approval-page/ApprovalTable";
+import { useUser } from "@/context/UserContext";
 
 const PAGE_SIZE = 10;
 const CLIENT_FETCH_SIZE = 100;
@@ -65,7 +66,9 @@ function matchesPriority(
   filter: PriorityFilter,
 ): boolean {
   if (filter === "ALL") return true;
-  return normalizePriority(priority) === filter;
+  // The "Mid" filter option has value "MID", while normalizePriority returns "MEDIUM"
+  const normalized = normalizePriority(priority);
+  return filter === "MID" ? normalized === "MEDIUM" : normalized === filter;
 }
 
 interface FilterSelectProps {
@@ -130,6 +133,8 @@ function mapApproval(
 
 const ApprovalPage = () => {
   const { showToast } = useToast();
+  const { realUser, isLoading: userLoading } = useUser();
+  const organizationId = realUser?.organizationId;
 
   const [allFiltered, setAllFiltered] = useState<ProjectApproval[]>([]);
   const [loading, setLoading] = useState(true);
@@ -171,22 +176,28 @@ const ApprovalPage = () => {
   }, [searchTerm, approvalType, statusFilter, priorityFilter]);
 
   const fetchTypeCounts = useCallback(async () => {
+    // Never query without an org, or every organisation's approvals would be counted
+    if (!organizationId) return;
+
     try {
       const [allRes, projectRes, changeRequestRes] = await Promise.all([
         getApprovals({
           currentPage: 1,
           pageSize: 1,
+          organizationId,
           search: searchTerm || undefined,
         }),
         getApprovals({
           currentPage: 1,
           pageSize: 1,
+          organizationId,
           search: searchTerm || undefined,
           entityType: "PROJECT",
         }),
         getApprovals({
           currentPage: 1,
           pageSize: 1,
+          organizationId,
           search: searchTerm || undefined,
           entityType: "CHANGE_REQUEST",
         }),
@@ -200,12 +211,22 @@ const ApprovalPage = () => {
     } catch {
       // keep previous counts
     }
-  }, [searchTerm]);
+  }, [searchTerm, organizationId]);
 
   const fetchData = useCallback(async () => {
+    // Never query without an org, or every organisation's approvals would load
+    if (!organizationId) {
+      if (!userLoading) {
+        setAllFiltered([]);
+        setServerTotal(0);
+        setLoading(false);
+      }
+      return;
+    }
+
     setLoading(true);
     try {
-      const usersRes = await getUsersAction({ pageSize: 100 });
+      const usersRes = await getUsersAction({ pageSize: 100, organizationId });
       const userMap = new Map<string, string>();
       if (usersRes?.success) {
         usersRes.data.forEach((user: User) => {
@@ -219,6 +240,7 @@ const ApprovalPage = () => {
         const approvalsRes = await getApprovals({
           currentPage,
           pageSize: PAGE_SIZE,
+          organizationId,
           search: searchTerm || undefined,
           entityType,
         });
@@ -245,6 +267,7 @@ const ApprovalPage = () => {
           const res = await getApprovals({
             currentPage: page,
             pageSize: CLIENT_FETCH_SIZE,
+            organizationId,
             search: searchTerm || undefined,
             entityType,
           });
@@ -297,6 +320,8 @@ const ApprovalPage = () => {
     priorityFilter,
     needsClientFilter,
     showToast,
+    organizationId,
+    userLoading,
   ]);
 
   useEffect(() => {

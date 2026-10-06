@@ -103,7 +103,7 @@ export const getApprovals = async (values?: {
     return {
       success: response?.status || response?.success || false,
       data: response?.data?.items || response?.data || [], 
-      total: response?.data?.total || 10, 
+      total: response?.data?.total , 
       message: response?.message || "Approval Groups fetched successfully",
     };
   } catch (error: any) {

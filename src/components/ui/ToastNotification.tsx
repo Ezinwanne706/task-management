@@ -35,7 +35,7 @@ export function ToastNotification({ message, type, onClose, duration = 3000 }: T
   return (
     
     <div 
-  className={`fixed top-10 left-1/2 -translate-x-1/2 z-[100] w-full max-w-md 
+  className={`fixed top-10 left-1/2 -translate-x-1/2 z-[9999] w-full max-w-md 
     flex items-center gap-3 p-4 rounded-xl border shadow-lg
     animate-in slide-in-from-top-full duration-500 ${bgColor} border-current/10`}
   style={{ isolation: 'isolate' }}
