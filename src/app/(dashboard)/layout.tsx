@@ -9,14 +9,14 @@ import VideoPortal from "@/components/tutorial/VideoPortal";
 import { UserProvider } from "@/context/UserContext";
 import { OrgIdSync } from "@/components/OrgIdSync";
 import { Toaster } from "react-hot-toast";
-// import SessionKeepAlive from '@/components/auth/SessionKeepAlive';
 import TokenRefreshProvider from "@/components/auth/TokenRefreshProvider";
+import { ThemeProvider } from "@/providers/theme-provider";
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const { collapsed } = useSidebar();
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[var(--pt-bg)] text-[var(--pt-text)]">
       <Sidebar />
 
       <div
@@ -39,38 +39,39 @@ export default function DashboardLayout({
   return (
     <SidebarProvider>
       <ToastProvider>
-        <UserProvider>
-          {/* Keep access token fresh while user is on the dashboard */}
-          {/* <SessionKeepAlive /> */}
-          <TokenRefreshProvider />
-          <OrgIdSync />
-          <VideoPortal />
-          <DashboardLayoutContent>{children}</DashboardLayoutContent>
+        <ThemeProvider>
+          <UserProvider>
+            <TokenRefreshProvider />
+            <OrgIdSync />
+            <VideoPortal />
+            <DashboardLayoutContent>{children}</DashboardLayoutContent>
 
-          <Toaster
-            position="top-right"
-            toastOptions={{
-              duration: 4000,
-              style: {
-                background: "#fff",
-                color: "#333",
-                fontSize: "13px",
-              },
-              success: {
-                iconTheme: {
-                  primary: "#10b981",
-                  secondary: "#fff",
+            <Toaster
+              position="top-right"
+              toastOptions={{
+                duration: 4000,
+                style: {
+                  background: "var(--pt-surface)",
+                  color: "var(--pt-text)",
+                  fontSize: "13px",
+                  border: "1px solid var(--pt-border)",
                 },
-              },
-              error: {
-                iconTheme: {
-                  primary: "#ef4444",
-                  secondary: "#fff",
+                success: {
+                  iconTheme: {
+                    primary: "#10b981",
+                    secondary: "#fff",
+                  },
                 },
-              },
-            }}
-          />
-        </UserProvider>
+                error: {
+                  iconTheme: {
+                    primary: "#ef4444",
+                    secondary: "#fff",
+                  },
+                },
+              }}
+            />
+          </UserProvider>
+        </ThemeProvider>
       </ToastProvider>
     </SidebarProvider>
   );

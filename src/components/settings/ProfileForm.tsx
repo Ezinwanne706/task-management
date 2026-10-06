@@ -17,7 +17,7 @@ function readUserBlob(): Record<string, unknown> {
   }
   try {
     if (typeof window !== "undefined") {
-      const raw = localStorage.getItem("userData");
+      const raw = sessionStorage.getItem("userData") || localStorage.getItem("userData");
       if (raw) return JSON.parse(raw);
     }
   } catch {
@@ -51,7 +51,7 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
     const id =
       Cookies.get("userId") ||
       (typeof window !== "undefined"
-        ? localStorage.getItem("userId") || ""
+        ? sessionStorage.getItem("userId") || localStorage.getItem("userId") || ""
         : "") ||
       String(userData.userId || "");
 
@@ -60,14 +60,14 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
     const firstName = String(
       userData.firstName ||
         (typeof window !== "undefined"
-          ? localStorage.getItem("userFirstName")
+          ? sessionStorage.getItem("userFirstName") || localStorage.getItem("userFirstName")
           : "") ||
         "",
     );
     const lastName = String(
       userData.lastName ||
         (typeof window !== "undefined"
-          ? localStorage.getItem("userLastName")
+          ? sessionStorage.getItem("userLastName") || localStorage.getItem("userLastName")
           : "") ||
         "",
     );
@@ -75,14 +75,14 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
       userData.phone ||
         userData.phoneNumber ||
         (typeof window !== "undefined"
-          ? localStorage.getItem("userPhone")
+          ? sessionStorage.getItem("userPhone") || localStorage.getItem("userPhone")
           : "") ||
         "",
     );
     const email = String(
       userData.email ||
         (typeof window !== "undefined"
-          ? localStorage.getItem("userEmail")
+          ? sessionStorage.getItem("userEmail") || localStorage.getItem("userEmail")
           : "") ||
         "",
     );
@@ -157,11 +157,11 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
       });
 
       if (typeof window !== "undefined") {
-        localStorage.setItem("userData", JSON.stringify(next));
-        localStorage.setItem("userFirstName", formData.firstName);
-        localStorage.setItem("userLastName", formData.lastName);
-        localStorage.setItem("userName", fullName);
-        if (formData.phone) localStorage.setItem("userPhone", formData.phone);
+        sessionStorage.setItem("userData", JSON.stringify(next));
+        sessionStorage.setItem("userFirstName", formData.firstName);
+        sessionStorage.setItem("userLastName", formData.lastName);
+        sessionStorage.setItem("userName", fullName);
+        if (formData.phone) sessionStorage.setItem("userPhone", formData.phone);
       }
 
       setOriginalData({
@@ -194,16 +194,19 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
     }
   };
 
+  const inputClass =
+    "w-full rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] p-2.5 text-[var(--pt-text)] outline-none transition-all focus:ring-2 focus:ring-[var(--pt-accent)] disabled:opacity-60";
+
   if (success) {
     return (
       <div className="flex flex-col items-center justify-center py-12 animate-in fade-in zoom-in-95 duration-500">
-        <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
+        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 dark:bg-green-950/40">
           <CheckCircle2 className="text-green-600" size={32} />
         </div>
-        <h3 className="text-lg font-bold text-gray-900 mb-1">
+        <h3 className="mb-1 text-lg font-bold text-[var(--pt-text)]">
           Profile Updated!
         </h3>
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-[var(--pt-muted)]">
           Your profile has been updated successfully.
         </p>
       </div>
@@ -216,15 +219,15 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
       className="space-y-6 animate-in fade-in duration-500"
     >
       {error && (
-        <div className="p-3 bg-red-50 border border-red-100 rounded-xl flex items-start gap-2 text-red-600 text-sm">
+        <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-600 dark:border-red-900/50 dark:bg-red-950/30">
           <AlertCircle size={16} className="mt-0.5 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">
+          <label className="text-sm font-medium text-[var(--pt-text)]">
             First Name
           </label>
           <input
@@ -233,27 +236,29 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
             value={formData.firstName}
             onChange={handleChange}
             placeholder="e.g. Onyekachi"
-            className="w-full p-2.5 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+            className={inputClass}
             disabled={loading}
           />
         </div>
 
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Last Name</label>
+          <label className="text-sm font-medium text-[var(--pt-text)]">
+            Last Name
+          </label>
           <input
             type="text"
             name="lastName"
             value={formData.lastName}
             onChange={handleChange}
             placeholder="e.g. Ngwobia"
-            className="w-full p-2.5 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+            className={inputClass}
             disabled={loading}
           />
         </div>
       </div>
 
       <div className="space-y-2">
-        <label className="text-sm font-medium text-gray-700">
+        <label className="text-sm font-medium text-[var(--pt-text)]">
           Email Address
         </label>
         <input
@@ -261,16 +266,16 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
           name="email"
           value={formData.email}
           onChange={handleChange}
-          className="w-full p-2.5 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 transition-all bg-gray-50"
+          className={`${inputClass} bg-[var(--pt-surface-hover)]`}
           disabled={true}
         />
-        <p className="text-xs text-gray-400">Email cannot be changed</p>
+        <p className="text-xs text-[var(--pt-muted)]">Email cannot be changed</p>
       </div>
 
       <button
         type="submit"
         disabled={loading || !hasChanges()}
-        className="bg-black text-white px-8 py-2.5 rounded-xl flex items-center gap-2 hover:bg-gray-800 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
+        className="flex items-center gap-2 rounded-xl bg-[var(--pt-text)] px-8 py-2.5 text-[var(--pt-bg)] shadow-md transition-all hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {loading ? (
           <Loader2 className="animate-spin" size={18} />
@@ -281,11 +286,10 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
       </button>
 
       {!hasChanges() && !loading && formData.firstName && (
-        <p className="text-xs text-gray-400 text-center">No changes to save</p>
+        <p className="text-center text-xs text-[var(--pt-muted)]">
+          No changes to save
+        </p>
       )}
     </form>
   );
-}
-function setUserId(_storedUserId: string) {
-  throw new Error("Function not implemented.");
 }

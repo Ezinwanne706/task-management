@@ -32,10 +32,12 @@ function fromQuery(raw: string | null): string {
   }
 }
 
-function persistTokensIfPresent(data?: {
-  accessToken?: string;
-  refreshToken?: string;
-} | null) {
+function persistTokensIfPresent(
+  data?: {
+    accessToken?: string;
+    refreshToken?: string;
+  } | null,
+) {
   if (!data) return;
   if (data.accessToken) {
     Cookies.set("accessToken", data.accessToken, {
@@ -60,10 +62,8 @@ export default function ActivateAccount() {
   const searchParams = useSearchParams();
   const { showToast } = useToast();
 
-  // ── Extract from URL (same idea as /reset-password?email=...) ──
   const emailFromUrl = useMemo(() => {
-    const value = fromQuery(searchParams.get("email")).toLowerCase();
-    return value;
+    return fromQuery(searchParams.get("email")).toLowerCase();
   }, [searchParams]);
 
   const tokenFromUrl = useMemo(() => {
@@ -98,7 +98,6 @@ export default function ActivateAccount() {
   const [orgLoading, setOrgLoading] = useState(false);
   const [orgError, setOrgError] = useState("");
 
-  // Keep form in sync when URL params arrive / change
   useEffect(() => {
     if (emailFromUrl) {
       setEmail(emailFromUrl);
@@ -109,7 +108,6 @@ export default function ActivateAccount() {
     }
   }, [emailFromUrl, tokenFromUrl]);
 
-  /** Auto-verify when both email + token are in the URL */
   useEffect(() => {
     if (!emailFromUrl || !tokenFromUrl || emailVerified) return;
 
@@ -258,9 +256,7 @@ export default function ActivateAccount() {
       });
 
       const orgId =
-        res?.data?.organizationId ||
-        res?.data?.id ||
-        res?.data?.organisationId;
+        res?.data?.organizationId || res?.data?.id || res?.data?.organisationId;
       const orgName = res?.data?.businessName || businessName.trim();
 
       if (orgId) {
@@ -294,9 +290,7 @@ export default function ActivateAccount() {
       }, 1500);
     } catch (err: unknown) {
       setOrgError(
-        err instanceof Error
-          ? err.message
-          : "Failed to create organisation",
+        err instanceof Error ? err.message : "Failed to create organisation",
       );
     } finally {
       setOrgLoading(false);
@@ -304,15 +298,15 @@ export default function ActivateAccount() {
   };
 
   const inputClass =
-    "w-full p-4 bg-gray-50 border border-transparent rounded-2xl outline-none focus:bg-white focus:border-gray-200 focus:ring-4 focus:ring-gray-50 transition-all text-gray-800 font-medium";
+    "w-full rounded-2xl border border-transparent bg-[var(--pt-surface-hover)] p-4 font-medium text-[var(--pt-text)] outline-none transition-all focus:border-[var(--pt-border)] focus:bg-[var(--pt-surface)] focus:ring-4 focus:ring-[var(--pt-accent-soft)] disabled:opacity-60";
 
   const busy = isVerifying || isSubmitting;
   const emailLocked = Boolean(emailFromUrl);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white p-6">
-      <div className="w-full max-w-110 flex flex-col items-center">
-        <div className="mb-8 p-3 bg-gray-900 rounded-xl shadow-lg shadow-gray-200">
+    <div className="flex min-h-screen items-center justify-center bg-[var(--pt-bg)] p-6">
+      <div className="flex w-full max-w-110 flex-col items-center">
+        <div className="mb-8 rounded-xl bg-[var(--pt-text)] p-3 shadow-lg">
           <Image
             src="/Protrack.svg"
             alt="ProTrack"
@@ -324,11 +318,11 @@ export default function ActivateAccount() {
 
         {step === "account" && (
           <div className="w-full animate-in fade-in duration-500">
-            <div className="text-center mb-8">
-              <h1 className="text-[32px] font-black text-gray-900 tracking-tight mb-2">
+            <div className="mb-8 text-center">
+              <h1 className="mb-2 text-[32px] font-black tracking-tight text-[var(--pt-text)]">
                 Activate your account
               </h1>
-              <p className="text-gray-500 font-medium">
+              <p className="font-medium text-[var(--pt-muted)]">
                 {emailFromUrl
                   ? "Confirm the code from your email and set a password"
                   : "Verify your email, then set a new password"}
@@ -336,31 +330,34 @@ export default function ActivateAccount() {
             </div>
 
             {isVerifying && (
-              <div className="mb-4 flex items-center justify-center gap-2 rounded-2xl border border-gray-100 bg-gray-50 py-3 text-sm text-gray-600">
+              <div className="mb-4 flex items-center justify-center gap-2 rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] py-3 text-sm text-[var(--pt-muted)]">
                 <Loader2 size={16} className="animate-spin" />
                 Verifying your email…
               </div>
             )}
 
             {emailVerified && (
-              <div className="mb-4 flex items-center gap-2 rounded-2xl border border-green-100 bg-green-50 p-3 text-sm text-green-700">
+              <div className="mb-4 flex items-center gap-2 rounded-2xl border border-green-200 bg-green-50 p-3 text-sm text-green-700 dark:border-green-900/40 dark:bg-green-950/30">
                 <CheckCircle2 size={16} className="shrink-0" />
                 Email verified. Set your password below.
               </div>
             )}
 
-            <div className="mb-5 rounded-2xl border border-blue-100 bg-blue-50 p-4 flex gap-3 text-sm text-blue-800">
-              <KeyRound className="shrink-0 mt-0.5" size={18} />
+            <div className="mb-5 flex gap-3 rounded-2xl border border-[var(--pt-accent-soft)] bg-[var(--pt-accent-soft)] p-4 text-sm text-[var(--pt-text)]">
+              <KeyRound
+                className="mt-0.5 shrink-0 text-[var(--pt-accent)]"
+                size={18}
+              />
               <div>
                 <p className="font-bold">Check your email</p>
-                <p className="text-blue-700/90">
+                <p className="text-[var(--pt-muted)]">
                   Open the link we sent, or enter the 6-digit code below.
                 </p>
               </div>
             </div>
 
             {error && (
-              <div className="mb-4 flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-600">
+              <div className="mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-600 dark:border-red-900/50 dark:bg-red-950/30">
                 <AlertCircle size={16} className="mt-0.5 shrink-0" />
                 <span>{error}</span>
               </div>
@@ -368,14 +365,18 @@ export default function ActivateAccount() {
 
             <form onSubmit={handleAccountSubmit} className="space-y-5">
               <div className="space-y-2">
-                <label className="text-sm font-bold text-gray-900 ml-1">
+                <label className="ml-1 text-sm font-bold text-[var(--pt-text)]">
                   Email Address
                 </label>
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className={`${inputClass} ${emailLocked ? "bg-gray-100 text-gray-700" : ""}`}
+                  className={`${inputClass} ${
+                    emailLocked
+                      ? "bg-[var(--pt-surface-hover)] text-[var(--pt-muted)]"
+                      : ""
+                  }`}
                   required
                   readOnly={emailLocked}
                   disabled={busy}
@@ -383,7 +384,7 @@ export default function ActivateAccount() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-bold text-gray-900 ml-1">
+                <label className="ml-1 text-sm font-bold text-[var(--pt-text)]">
                   Verification Code <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -402,7 +403,7 @@ export default function ActivateAccount() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-bold text-gray-900 ml-1">
+                <label className="ml-1 text-sm font-bold text-[var(--pt-text)]">
                   Current / temporary password{" "}
                   <span className="text-red-500">*</span>
                 </label>
@@ -419,7 +420,7 @@ export default function ActivateAccount() {
                   <button
                     type="button"
                     onClick={() => setShowCurrent((v) => !v)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--pt-muted)] hover:text-[var(--pt-text)]"
                   >
                     {showCurrent ? <EyeOff size={20} /> : <Eye size={20} />}
                   </button>
@@ -427,7 +428,7 @@ export default function ActivateAccount() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-bold text-gray-900 ml-1">
+                <label className="ml-1 text-sm font-bold text-[var(--pt-text)]">
                   New Password <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
@@ -443,7 +444,7 @@ export default function ActivateAccount() {
                   <button
                     type="button"
                     onClick={() => setShowNew((v) => !v)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--pt-muted)] hover:text-[var(--pt-text)]"
                   >
                     {showNew ? <EyeOff size={20} /> : <Eye size={20} />}
                   </button>
@@ -451,7 +452,7 @@ export default function ActivateAccount() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-bold text-gray-900 ml-1">
+                <label className="ml-1 text-sm font-bold text-[var(--pt-text)]">
                   Confirm Password <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
@@ -467,7 +468,7 @@ export default function ActivateAccount() {
                   <button
                     type="button"
                     onClick={() => setShowConfirm((v) => !v)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--pt-muted)] hover:text-[var(--pt-text)]"
                   >
                     {showConfirm ? <EyeOff size={20} /> : <Eye size={20} />}
                   </button>
@@ -477,7 +478,7 @@ export default function ActivateAccount() {
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full bg-[#1e1e1e] text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-black disabled:opacity-70"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--pt-text)] py-4 font-bold text-[var(--pt-bg)] transition-all hover:opacity-90 disabled:opacity-70"
               >
                 {busy ? (
                   <>
@@ -493,7 +494,7 @@ export default function ActivateAccount() {
             <div className="mt-8 text-center">
               <Link
                 href="/login"
-                className="text-sm font-bold text-gray-500 hover:text-gray-900"
+                className="text-sm font-bold text-[var(--pt-muted)] hover:text-[var(--pt-text)]"
               >
                 ← Back to Sign In
               </Link>
@@ -503,20 +504,20 @@ export default function ActivateAccount() {
 
         {step === "organisation" && (
           <div className="w-full animate-in fade-in duration-500">
-            <div className="text-center mb-8">
-              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-900 text-white">
+            <div className="mb-8 text-center">
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--pt-text)] text-[var(--pt-bg)]">
                 <Building2 size={22} />
               </div>
-              <h1 className="text-[28px] font-black text-gray-900 tracking-tight mb-2">
+              <h1 className="mb-2 text-[28px] font-black tracking-tight text-[var(--pt-text)]">
                 Create your organisation
               </h1>
-              <p className="text-gray-500 font-medium">
+              <p className="font-medium text-[var(--pt-muted)]">
                 One more step before you can sign in
               </p>
             </div>
 
             {orgError && (
-              <div className="mb-4 flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-600">
+              <div className="mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-600 dark:border-red-900/50 dark:bg-red-950/30">
                 <AlertCircle size={16} className="mt-0.5 shrink-0" />
                 <span>{orgError}</span>
               </div>
@@ -524,7 +525,7 @@ export default function ActivateAccount() {
 
             <form onSubmit={handleOrgSubmit} className="space-y-4">
               <div className="space-y-2">
-                <label className="text-sm font-bold text-gray-900 ml-1">
+                <label className="ml-1 text-sm font-bold text-[var(--pt-text)]">
                   Business name
                 </label>
                 <input
@@ -536,7 +537,7 @@ export default function ActivateAccount() {
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <label className="text-sm font-bold text-gray-900 ml-1">
+                  <label className="ml-1 text-sm font-bold text-[var(--pt-text)]">
                     Admin first name
                   </label>
                   <input
@@ -547,7 +548,7 @@ export default function ActivateAccount() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-bold text-gray-900 ml-1">
+                  <label className="ml-1 text-sm font-bold text-[var(--pt-text)]">
                     Admin last name
                   </label>
                   <input
@@ -559,7 +560,7 @@ export default function ActivateAccount() {
                 </div>
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-bold text-gray-900 ml-1">
+                <label className="ml-1 text-sm font-bold text-[var(--pt-text)]">
                   Contact email
                 </label>
                 <input
@@ -571,7 +572,7 @@ export default function ActivateAccount() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-bold text-gray-900 ml-1">
+                <label className="ml-1 text-sm font-bold text-[var(--pt-text)]">
                   Phone number
                 </label>
                 <input
@@ -585,7 +586,7 @@ export default function ActivateAccount() {
               <button
                 type="submit"
                 disabled={orgLoading}
-                className="w-full bg-[#1e1e1e] text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-black disabled:opacity-70"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--pt-text)] py-4 font-bold text-[var(--pt-bg)] transition-all hover:opacity-90 disabled:opacity-70"
               >
                 {orgLoading ? (
                   <>
@@ -601,13 +602,13 @@ export default function ActivateAccount() {
         )}
 
         {step === "done" && (
-          <div className="w-full text-center py-10 space-y-4">
+          <div className="w-full space-y-4 py-10 text-center">
             <CheckCircle2 className="mx-auto text-green-600" size={48} />
-            <h1 className="text-2xl font-black text-gray-900">
+            <h1 className="text-2xl font-black text-[var(--pt-text)]">
               You&apos;re all set
             </h1>
-            <p className="text-gray-500">Redirecting to sign in…</p>
-            <Loader2 className="mx-auto animate-spin text-gray-400" />
+            <p className="text-[var(--pt-muted)]">Redirecting to sign in…</p>
+            <Loader2 className="mx-auto animate-spin text-[var(--pt-muted)]" />
           </div>
         )}
       </div>

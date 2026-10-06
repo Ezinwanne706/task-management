@@ -22,6 +22,7 @@ import { useUser } from "@/context/UserContext";
 import { getTasksAction } from "@/actions/tasks/getAllTask";
 import Link from "next/link";
 import Cookies from "js-cookie";
+import ThemeToggle from "@/components/theme/ThemeToggle";
 
 /** Legacy helper: read org name from cookie / session. Kept for other screens that import it. */
 function readOrganizationName(): string | null {
@@ -57,7 +58,6 @@ function readHasOrganization(): boolean {
   return false;
 }
 
-/** Compact badge next to the mobile menu / title area */
 export const OrganizationBadge = () => {
   const { organizationName } = useUser();
   const [isHydrated, setIsHydrated] = useState(false);
@@ -88,7 +88,6 @@ export const SearchInput = () => {
   const [results, setResults] = useState<any[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
-
   const searchRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -160,15 +159,18 @@ export const SearchInput = () => {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 5 }}
-          className="absolute top-full left-0 right-0 mt-2 bg-white border border-gray-100 rounded-xl shadow-2xl z-[60] overflow-hidden"
+          className="absolute top-full right-0 left-0 z-[60] mt-2 overflow-hidden rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] shadow-2xl"
         >
           {isSearching ? (
-            <div className="p-4 flex justify-center">
-              <Loader2 className="animate-spin text-blue-600" size={18} />
+            <div className="flex justify-center p-4">
+              <Loader2
+                className="animate-spin text-[var(--pt-accent)]"
+                size={18}
+              />
             </div>
           ) : results.length > 0 ? (
             <div className="flex flex-col">
-              <div className="py-1 max-h-[350px] overflow-y-auto">
+              <div className="max-h-[350px] overflow-y-auto py-1">
                 {results.map((task) => {
                   const firstAssignee = task.assigneeIds?.[0];
                   const isAssignedToOther =
@@ -178,14 +180,14 @@ export const SearchInput = () => {
                   return (
                     <div
                       key={task.id}
-                      className="px-4 py-3 border-b border-gray-50 last:border-0 bg-white hover:bg-gray-50 transition-colors cursor-pointer"
+                      className="cursor-pointer border-b border-[var(--pt-border)] bg-[var(--pt-surface)] px-4 py-3 transition-colors last:border-0 hover:bg-[var(--pt-surface-hover)]"
                     >
-                      <div className="flex justify-between items-start gap-2">
-                        <p className="text-sm font-bold text-gray-900 truncate">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="truncate text-sm font-bold text-[var(--pt-text)]">
                           {task.title}
                         </p>
                         <span
-                          className={`text-[9px] shrink-0 px-1.5 py-0.5 rounded font-black uppercase tracking-tighter ${
+                          className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-black tracking-tighter uppercase ${
                             task.taskType === "PERSONAL"
                               ? "bg-blue-100 text-blue-700"
                               : "bg-purple-100 text-purple-700"
@@ -194,18 +196,22 @@ export const SearchInput = () => {
                           {task.taskType}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-x-2 mt-1.5">
-                        <p className="text-[10px] text-gray-500 font-bold uppercase whitespace-nowrap">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2">
+                        <p className="text-[10px] font-bold whitespace-nowrap text-[var(--pt-muted)] uppercase">
                           {task.taskStatus?.replace(/_/g, " ")}
                         </p>
-                        <span className="text-[10px] text-gray-300">•</span>
-                        <p className="text-[10px] text-blue-500 font-bold uppercase tracking-tight">
+                        <span className="text-[10px] text-[var(--pt-muted)]">
+                          •
+                        </span>
+                        <p className="text-[10px] font-bold tracking-tight text-blue-500 uppercase">
                           {task.taskPriority}
                         </p>
                         {isAssignedToOther && (
                           <>
-                            <span className="text-[10px] text-gray-300">•</span>
-                            <p className="text-[10px] text-amber-600 font-black uppercase whitespace-nowrap">
+                            <span className="text-[10px] text-[var(--pt-muted)]">
+                              •
+                            </span>
+                            <p className="text-[10px] font-black whitespace-nowrap text-amber-600 uppercase">
                               Assigned
                             </p>
                           </>
@@ -221,13 +227,13 @@ export const SearchInput = () => {
                   clearSearch();
                   setIsSearchExpanded(false);
                 }}
-                className="flex items-center justify-center gap-2 py-3 bg-gray-50 hover:bg-black hover:text-white text-gray-900 text-[11px] font-black uppercase transition-all border-t border-gray-100"
+                className="flex items-center justify-center gap-2 border-t border-[var(--pt-border)] bg-[var(--pt-surface-hover)] py-3 text-[11px] font-black text-[var(--pt-text)] uppercase transition-all hover:bg-[var(--pt-text)] hover:text-[var(--pt-surface)]"
               >
                 View All Tasks <ArrowRight size={14} />
               </Link>
             </div>
           ) : (
-            <div className="p-4 text-center text-xs text-gray-400 font-medium">
+            <div className="p-4 text-center text-xs font-medium text-[var(--pt-muted)]">
               No tasks found
             </div>
           )}
@@ -252,39 +258,38 @@ export const SearchInput = () => {
   return (
     <div
       ref={searchRef}
-      className="flex items-center w-full max-w-xs xl:max-w-sm"
+      className="flex w-full max-w-xs items-center xl:max-w-sm"
       suppressHydrationWarning
     >
       {!isSearchExpanded && (
         <button
+          type="button"
           onClick={() => setIsSearchExpanded(true)}
-          className="lg:hidden p-2 rounded-lg hover:bg-gray-100"
-          suppressHydrationWarning
+          className="rounded-lg p-2 hover:bg-[var(--pt-surface-hover)] lg:hidden"
         >
-          <Search className="h-4 w-4 text-gray-400" />
+          <Search className="h-4 w-4 text-[var(--pt-muted)]" />
         </button>
       )}
 
-      <div className="hidden lg:block relative w-full">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+      <div className="relative hidden w-full lg:block">
+        <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--pt-muted)]" />
         <input
           type="text"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           placeholder="Search for tasks"
-          className="w-full py-2.5 pl-10 pr-10 text-sm border border-gray-200 rounded-lg bg-gray-50/50 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
-          suppressHydrationWarning
+          className="w-full rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] py-2.5 pr-10 pl-10 text-sm text-[var(--pt-text)] transition-colors focus:ring-2 focus:ring-[var(--pt-accent)] focus:outline-none"
         />
         {searchTerm ? (
           <button
+            type="button"
             onClick={clearSearch}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-            suppressHydrationWarning
+            className="absolute top-1/2 right-3 -translate-y-1/2 text-[var(--pt-muted)] hover:text-[var(--pt-text)]"
           >
             <X className="h-4 w-4" />
           </button>
         ) : (
-          <ListFilter className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 cursor-pointer hover:text-gray-600" />
+          <ListFilter className="absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 cursor-pointer text-[var(--pt-muted)] hover:text-[var(--pt-text)]" />
         )}
         <ResultsDropdown />
       </div>
@@ -295,30 +300,29 @@ export const SearchInput = () => {
             initial={{ opacity: 0, x: 10 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 10 }}
-            className="lg:hidden fixed inset-x-0 top-0 bg-white h-16 flex items-center px-4 z-[100] shadow-md"
+            className="fixed inset-x-0 top-0 z-[100] flex h-16 items-center bg-[var(--pt-surface)] px-4 shadow-md lg:hidden"
           >
-            <div className="relative w-full flex items-center">
-              <Search className="absolute left-3 h-4 w-4 text-gray-400" />
+            <div className="relative flex w-full items-center">
+              <Search className="absolute left-3 h-4 w-4 text-[var(--pt-muted)]" />
               <input
                 type="text"
                 autoFocus
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search..."
-                className="w-full py-2.5 pl-10 pr-10 text-sm border-none bg-gray-100 rounded-full focus:ring-0"
-                suppressHydrationWarning
+                className="w-full rounded-full border-none bg-[var(--pt-surface-hover)] py-2.5 pr-10 pl-10 text-sm text-[var(--pt-text)] focus:ring-0"
               />
               <button
+                type="button"
                 onClick={() => {
                   if (searchTerm) clearSearch();
                   else setIsSearchExpanded(false);
                 }}
                 className="absolute right-3 p-1"
-                suppressHydrationWarning
               >
-                <X className="h-5 w-5 text-gray-500" />
+                <X className="h-5 w-5 text-[var(--pt-muted)]" />
               </button>
-              <div className="absolute top-full left-0 right-0 mt-2">
+              <div className="absolute top-full right-0 left-0 mt-2">
                 <ResultsDropdown />
               </div>
             </div>
@@ -371,9 +375,9 @@ export const ProfileMenu = () => {
   if (!isHydrated) {
     return (
       <div className="flex items-center space-x-2 md:space-x-4">
-        <div className="w-8 h-8 rounded-lg bg-gray-100" />
-        <div className="w-8 h-8 rounded-lg bg-gray-100" />
-        <div className="w-32 h-10 rounded-lg bg-gray-100" />
+        <div className="h-8 w-8 rounded-lg bg-[var(--pt-surface-hover)]" />
+        <div className="h-8 w-8 rounded-lg bg-[var(--pt-surface-hover)]" />
+        <div className="h-10 w-32 rounded-lg bg-[var(--pt-surface-hover)]" />
       </div>
     );
   }
@@ -383,17 +387,17 @@ export const ProfileMenu = () => {
       className="flex items-center space-x-2 md:space-x-4"
       suppressHydrationWarning
     >
+      {/* Help */}
       <div className="relative" ref={helpMenuRef}>
         <HydrationSafeButton
           onClick={() => setShowHelpMenu(!showHelpMenu)}
-          className={`p-1.5 rounded-lg transition-all ${
+          className={`rounded-lg p-1.5 transition-all ${
             showHelpMenu
-              ? "bg-blue-50 text-blue-600"
-              : "hover:bg-blue-50 text-gray-400 hover:text-blue-600"
+              ? "bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]"
+              : "text-[var(--pt-muted)] hover:bg-[var(--pt-accent-soft)] hover:text-[var(--pt-accent)]"
           }`}
-          suppressHydrationWarning
         >
-          <HelpCircle className="w-5 h-5 md:w-6 md:h-6" />
+          <HelpCircle className="h-5 w-5 md:h-6 md:w-6" />
         </HydrationSafeButton>
         <AnimatePresence>
           {showHelpMenu && (
@@ -401,17 +405,19 @@ export const ProfileMenu = () => {
               initial={{ opacity: 0, y: 10, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 5 }}
-              className="absolute right-0 top-12 w-60 bg-white rounded-xl shadow-2xl border border-gray-100 py-2 z-[70] overflow-hidden"
+              className="absolute top-12 right-0 z-[70] w-60 overflow-hidden rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] py-2 shadow-2xl"
             >
               <button
+                type="button"
                 onClick={handleStartTutorial}
-                className="w-full flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 transition-colors group"
-                suppressHydrationWarning
+                className="group flex w-full items-center gap-3 px-4 py-3 text-sm text-[var(--pt-text)] transition-colors hover:bg-[var(--pt-accent-soft)]"
               >
-                <PlayCircle size={18} className="text-blue-600" />
+                <PlayCircle size={18} className="text-[var(--pt-accent)]" />
                 <div className="text-left">
-                  <p className="font-semibold text-gray-900">Watch Video</p>
-                  <p className="text-[10px] text-gray-500">
+                  <p className="font-semibold text-[var(--pt-text)]">
+                    Watch Video
+                  </p>
+                  <p className="text-[10px] text-[var(--pt-muted)]">
                     Full video walkthrough
                   </p>
                 </div>
@@ -421,13 +427,17 @@ export const ProfileMenu = () => {
         </AnimatePresence>
       </div>
 
+      {/* Theme toggle — sibling of profile, not nested in a broken div */}
+      <ThemeToggle />
+
+      {/* Profile */}
       <div className="relative" ref={profileMenuRef}>
         <button
+          type="button"
           onClick={() => setShowProfileMenu(!showProfileMenu)}
-          className="flex items-center space-x-2 md:space-x-3 cursor-pointer group p-1.5 rounded-lg hover:bg-gray-50 transition-colors"
-          suppressHydrationWarning
+          className="flex cursor-pointer items-center space-x-2 rounded-lg p-1.5 transition-colors group hover:bg-[var(--pt-surface-hover)] md:space-x-3"
         >
-          <div className="relative w-6 h-6 md:w-8 md:h-8">
+          <div className="relative h-6 w-6 md:h-8 md:w-8">
             <Image
               src="/Avatar (3).svg"
               alt="User Avatar"
@@ -435,8 +445,8 @@ export const ProfileMenu = () => {
               className="rounded-full object-cover"
             />
           </div>
-          <div className="hidden md:block text-left min-w-0">
-            <p className="text-sm font-semibold text-gray-800 leading-none truncate max-w-[120px]">
+          <div className="hidden min-w-0 text-left md:block">
+            <p className="max-w-[120px] truncate text-sm leading-none font-semibold text-[var(--pt-text)]">
               {realUser?.fullName || " "}
             </p>
             <p className="text-[10px] text-gray-400 font-bold uppercase mt-1 truncate max-w-[120px]">
@@ -444,7 +454,7 @@ export const ProfileMenu = () => {
             </p>
           </div>
           <ChevronDown
-            className={`hidden md:block w-4 h-4 text-gray-500 transition-transform ${
+            className={`hidden h-4 w-4 text-[var(--pt-muted)] transition-transform md:block ${
               showProfileMenu ? "rotate-180" : ""
             }`}
           />
@@ -456,13 +466,13 @@ export const ProfileMenu = () => {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 5 }}
-              className="absolute right-0 top-full mt-2 w-64 bg-white rounded-xl shadow-2xl border border-gray-100 py-3 z-[70]"
+              className="absolute top-full right-0 z-[70] mt-2 w-64 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] py-3 shadow-2xl"
             >
-              <div className="px-4 pb-3 border-b border-gray-50 text-left">
-                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">
+              <div className="border-b border-[var(--pt-border)] px-4 pb-3 text-left">
+                <p className="mb-1 text-[10px] font-black tracking-widest text-[var(--pt-muted)] uppercase">
                   Account
                 </p>
-                <p className="text-sm font-bold text-gray-900 truncate">
+                <p className="truncate text-sm font-bold text-[var(--pt-text)]">
                   {realUser?.fullName}
                 </p>
                 <p className="text-[11px] text-gray-500 truncate">
@@ -507,7 +517,7 @@ export const ProfileMenu = () => {
                 <div className="px-4 py-2 flex items-center gap-3 hover:bg-gray-50">
                   <UserIcon size={16} className="text-emerald-600" />
                   <div className="text-left">
-                    <p className="text-[9px] font-bold text-gray-400 uppercase leading-none mb-0.5">
+                    <p className="mb-0.5 text-[9px] font-bold leading-none text-[var(--pt-muted)] uppercase">
                       User Type
                     </p>
                     <p className="text-xs font-bold text-gray-700">
@@ -536,16 +546,18 @@ export const MobileMenuButton = ({
   }, []);
 
   if (!isHydrated) {
-    return <div className="lg:hidden p-2 rounded-lg w-9 h-9 bg-gray-100" />;
+    return (
+      <div className="h-9 w-9 rounded-lg bg-[var(--pt-surface-hover)] p-2 lg:hidden" />
+    );
   }
 
   return (
     <button
+      type="button"
       onClick={toggleSidebar}
-      className="lg:hidden p-2 rounded-lg hover:bg-gray-100"
-      suppressHydrationWarning
+      className="rounded-lg p-2 hover:bg-[var(--pt-surface-hover)] lg:hidden"
     >
-      <Menu className="h-5 w-5 text-gray-600" />
+      <Menu className="h-5 w-5 text-[var(--pt-muted)]" />
     </button>
   );
 };

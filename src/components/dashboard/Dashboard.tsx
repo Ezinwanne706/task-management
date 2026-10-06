@@ -52,10 +52,10 @@ export const useDashboardData = () => {
 function DashboardHeader() {
   return (
     <div className="text-left">
-      <h1 className="font-dm-sans font-semibold text-2xl md:text-[28px] xl:text-[32px] 2xl:text-[36px] leading-tight tracking-[-0.02em] text-[#101828]">
+      <h1 className="font-dm-sans text-2xl leading-tight font-semibold tracking-[-0.02em] text-[var(--pt-text)] md:text-[28px] xl:text-[32px] 2xl:text-[36px]">
         Executive Dashboard
       </h1>
-      <p className="font-dm-sans font-medium text-sm md:text-base xl:text-lg text-[#667085] mt-1">
+      <p className="font-dm-sans mt-1 text-sm font-medium text-[var(--pt-muted)] md:text-base xl:text-lg">
         Organization-wide overview and team performance metrics
       </p>
     </div>
@@ -92,7 +92,6 @@ export default function Dashboard() {
     changeRequests: [],
   });
 
-  /** Hide Create Organisation once user already belongs to an org */
   const showCreateOrgButton = useMemo(() => {
     return !hasExistingOrganization(realUser?.organizationId);
   }, [realUser?.organizationId]);
@@ -158,14 +157,13 @@ export default function Dashboard() {
 
   const handleOrgSuccess = useCallback(() => {
     setIsOrgModalOpen(false);
-    // Refresh so org-scoped data loads after create
     void fetchAllDashboardData();
   }, [fetchAllDashboardData]);
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center p-4">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+      <div className="flex min-h-screen items-center justify-center bg-[var(--pt-bg)] p-4">
+        <Loader2 className="h-8 w-8 animate-spin text-[var(--pt-accent)]" />
       </div>
     );
   }
@@ -174,7 +172,7 @@ export default function Dashboard() {
     <DashboardDataContext.Provider
       value={{ ...dashboardData, isLoading, refresh: fetchAllDashboardData }}
     >
-      <div className="min-h-screen bg-[#F9FAFB] px-4 py-6 sm:p-6 md:p-8 xl:px-12 2xl:px-16 w-full flex flex-col items-stretch overflow-x-hidden">
+      <div className="flex min-h-screen w-full flex-col items-stretch overflow-x-hidden bg-[var(--pt-bg)] px-4 py-6 sm:p-6 md:p-8 xl:px-12 2xl:px-16">
         <CreateOrganizationModal
           isOpen={isOrgModalOpen}
           onClose={() => setIsOrgModalOpen(false)}
@@ -182,18 +180,17 @@ export default function Dashboard() {
         />
 
         <div className="w-full space-y-6 md:space-y-8 xl:space-y-10 2xl:space-y-12">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-100 pb-4 xl:pb-6">
+          <div className="flex flex-col items-start justify-between gap-4 border-b border-[var(--pt-border)] pb-4 sm:flex-row sm:items-center xl:pb-6">
             <div id="dashboard" className="w-full sm:flex-1">
               <DashboardHeader />
             </div>
 
-            {/* Only when the user has no organisation yet */}
             {showCreateOrgButton && (
-              <div className="w-full sm:w-auto flex-shrink-0">
+              <div className="w-full shrink-0 sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setIsOrgModalOpen(true)}
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 sm:px-8 py-3.5 sm:py-4 bg-black text-white rounded-2xl font-black hover:bg-gray-800 transition-all shadow-xl active:scale-95 text-xs uppercase tracking-widest"
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--pt-text)] px-6 py-3.5 text-xs font-black tracking-widest text-[var(--pt-bg)] uppercase shadow-xl transition-all hover:opacity-90 active:scale-95 sm:w-auto sm:px-8 sm:py-4"
                 >
                   <Plus size={16} strokeWidth={3} />
                   Create Organisation
@@ -206,7 +203,7 @@ export default function Dashboard() {
             <OverviewSection />
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] xl:grid-cols-[1.8fr_1fr] 2xl:grid-cols-[2.2fr_1fr] gap-6 xl:gap-8 2xl:gap-10 items-start lg:items-stretch w-full">
+          <div className="grid w-full grid-cols-1 items-start gap-6 lg:grid-cols-[1.5fr_1fr] lg:items-stretch xl:grid-cols-[1.8fr_1fr] xl:gap-8 2xl:grid-cols-[2.2fr_1fr] 2xl:gap-10">
             <div id="dashboard_teamlead" className="w-full overflow-hidden">
               <TeamLeadsOverview />
             </div>

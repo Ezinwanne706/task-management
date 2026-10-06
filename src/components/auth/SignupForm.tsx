@@ -105,7 +105,6 @@ export default function SignupForm() {
     setOtpError("");
 
     try {
-      // Must match verifyEmail({ email, token })
       const response = await verifyEmail({ email, token });
 
       if (response.status) {
@@ -138,13 +137,18 @@ export default function SignupForm() {
     }
   };
 
+  const fieldClass =
+    "w-full rounded-2xl border-2 border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 font-medium text-[var(--pt-text)] outline-none transition-all focus:border-[var(--pt-accent)]";
+
   if (step === "success") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-white p-6 text-center">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--pt-bg)] p-6 text-center">
         <div>
           <CheckCircle2 className="mx-auto mb-4 h-16 w-16 text-green-500" />
-          <h1 className="mb-2 text-2xl font-black">Setup Complete!</h1>
-          <p className="text-gray-500">Redirecting to login...</p>
+          <h1 className="mb-2 text-2xl font-black text-[var(--pt-text)]">
+            Setup Complete!
+          </h1>
+          <p className="text-[var(--pt-muted)]">Redirecting to login...</p>
         </div>
       </div>
     );
@@ -152,11 +156,14 @@ export default function SignupForm() {
 
   if (step === "otp") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-white p-6">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--pt-bg)] p-6">
         <div className="w-full max-w-110 text-center">
-          <h1 className="mb-4 text-2xl font-black">Verify Email</h1>
-          <p className="mb-6 text-sm text-gray-500">
-            Enter code sent to <b className="text-black">{email}</b>
+          <h1 className="mb-4 text-2xl font-black text-[var(--pt-text)]">
+            Verify Email
+          </h1>
+          <p className="mb-6 text-sm text-[var(--pt-muted)]">
+            Enter code sent to{" "}
+            <b className="text-[var(--pt-text)]">{email}</b>
           </p>
           {otpError && (
             <p className="mb-4 text-xs font-bold text-red-500">{otpError}</p>
@@ -185,7 +192,7 @@ export default function SignupForm() {
                     inputRefs.current[i - 1]?.focus();
                   }
                 }}
-                className="h-14 w-12 rounded-xl border-2 text-center text-xl font-bold outline-none transition-all focus:border-black"
+                className="h-14 w-12 rounded-xl border-2 border-[var(--pt-border)] bg-[var(--pt-surface)] text-center text-xl font-bold text-[var(--pt-text)] outline-none transition-all focus:border-[var(--pt-accent)]"
               />
             ))}
           </div>
@@ -193,7 +200,7 @@ export default function SignupForm() {
             type="button"
             onClick={handleVerifyOtp}
             disabled={isLoading || otp.join("").length < 6}
-            className="mb-6 w-full rounded-2xl bg-black py-4 font-bold text-white transition-all hover:opacity-90 disabled:opacity-50"
+            className="mb-6 w-full rounded-2xl bg-[var(--pt-text)] py-4 font-bold text-[var(--pt-bg)] transition-all hover:opacity-90 disabled:opacity-50"
           >
             {isLoading ? (
               <Loader2 className="mx-auto animate-spin" size={24} />
@@ -203,15 +210,15 @@ export default function SignupForm() {
           </button>
           <div className="text-sm font-medium">
             {timer > 0 ? (
-              <p className="text-gray-400">
+              <p className="text-[var(--pt-muted)]">
                 Resend code in{" "}
-                <span className="font-bold text-black">{timer}s</span>
+                <span className="font-bold text-[var(--pt-text)]">{timer}s</span>
               </p>
             ) : (
               <button
                 type="button"
                 onClick={handleResendOtp}
-                className="font-bold text-black underline underline-offset-4 hover:text-gray-700"
+                className="font-bold text-[var(--pt-text)] underline underline-offset-4 hover:opacity-80"
               >
                 Click here to resend
               </button>
@@ -223,7 +230,7 @@ export default function SignupForm() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-white p-6">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--pt-bg)] p-6">
       <Image
         src="/Protrack.svg"
         alt="ProTrack Logo"
@@ -233,22 +240,22 @@ export default function SignupForm() {
         className="mb-6"
       />
       <form onSubmit={handleSignUpSubmit} className="w-full max-w-110">
-        <h1 className="mb-2 text-center text-2xl font-black">
+        <h1 className="mb-2 text-center text-2xl font-black text-[var(--pt-text)]">
           Complete Your Setup
         </h1>
-        <p className="mb-8 text-center text-sm font-medium text-gray-500">
+        <p className="mb-8 text-center text-sm font-medium text-[var(--pt-muted)]">
           Set your password to activate your account
         </p>
 
         {generalError && (
-          <div className="mb-6 rounded-xl border border-red-100 bg-red-50 p-4 text-xs font-bold text-red-600">
+          <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-xs font-bold text-red-600 dark:border-red-900/50 dark:bg-red-950/30">
             {generalError}
           </div>
         )}
 
         <div className="space-y-6">
           <div>
-            <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-gray-400">
+            <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-[var(--pt-muted)]">
               Invitation Code
             </label>
             <input
@@ -257,12 +264,12 @@ export default function SignupForm() {
               value={invitationCode}
               onChange={(e) => setInvitationCode(e.target.value)}
               placeholder="Enter invitation code"
-              className="w-full rounded-2xl border-2 border-gray-100 p-4 font-medium outline-none transition-all focus:border-black"
+              className={fieldClass}
             />
           </div>
 
           <div>
-            <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-gray-400">
+            <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-[var(--pt-muted)]">
               Password
             </label>
             <div className="relative">
@@ -272,12 +279,12 @@ export default function SignupForm() {
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-2xl border-2 border-gray-100 p-4 pr-12 font-medium outline-none transition-all focus:border-black"
+                className={`${fieldClass} pr-12`}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-black"
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--pt-muted)] hover:text-[var(--pt-text)]"
               >
                 {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
               </button>
@@ -285,7 +292,7 @@ export default function SignupForm() {
           </div>
 
           <div>
-            <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-gray-400">
+            <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-[var(--pt-muted)]">
               Confirm Password
             </label>
             <div className="relative">
@@ -295,12 +302,12 @@ export default function SignupForm() {
                 placeholder="••••••••"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full rounded-2xl border-2 border-gray-100 p-4 pr-12 font-medium outline-none transition-all focus:border-black"
+                className={`${fieldClass} pr-12`}
               />
               <button
                 type="button"
                 onClick={() => setShowConfirmPassword((v) => !v)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-black"
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--pt-muted)] hover:text-[var(--pt-text)]"
               >
                 {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
               </button>
@@ -311,7 +318,7 @@ export default function SignupForm() {
         <button
           type="submit"
           disabled={isLoading}
-          className="mt-8 w-full rounded-2xl bg-black py-4 font-bold text-white shadow-lg shadow-black/5 transition-all hover:opacity-90 disabled:opacity-50"
+          className="mt-8 w-full rounded-2xl bg-[var(--pt-text)] py-4 font-bold text-[var(--pt-bg)] shadow-lg transition-all hover:opacity-90 disabled:opacity-50"
         >
           {isLoading ? (
             <Loader2 className="mx-auto animate-spin" size={24} />
