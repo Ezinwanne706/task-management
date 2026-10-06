@@ -11,6 +11,8 @@ import { jwtDecode } from "jwt-decode";
 import Cookies from "js-cookie";
 import { getUsersAction, User } from "@/actions/users/getAllUsers";
 import { clearAuthTokens } from "@/actions/auth/tokenStorage";
+import { getRoleById } from "@/actions/roles/getRoleById"; 
+import { getOneOrganization} from "@/actions/auth/organisationSignUp"; 
 
 interface RealUser {
   userId: string;
@@ -27,6 +29,8 @@ interface UserContextType {
   logout: () => void;
   realUser: RealUser | null;
   refreshUser: () => Promise<void>;
+  roleName: string;
+  organizationName: string | null;
 }
 
 interface JWTPayload {
@@ -67,6 +71,9 @@ function pickString(value: unknown): string {
 function buildUserFromToken(token: string): RealUser | null {
   try {
     const decoded = jwtDecode<JWTPayload>(token);
+    if (process.env.NODE_ENV !== "production") {
+      console.log("[UserContext] Decoded JWT claims:", decoded);
+    }
 
     const userId = pickString(
       decoded.userId || decoded.sub || decoded.id || decoded.nameid,
@@ -119,6 +126,8 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
 }) => {
   const [realUser, setRealUser] = useState<RealUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [roleName, setRoleName] = useState("");
+  const [organizationName, setOrganizationName] = useState<string | null>(null);
 
   const refreshUser = useCallback(async () => {
     const token = Cookies.get("accessToken");
@@ -172,7 +181,6 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
         }
       }
     } catch {
-      // JWT user is enough; do not break the app if users API fails
     } finally {
       setIsLoading(false);
     }
@@ -182,8 +190,86 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
     refreshUser();
   }, [refreshUser]);
 
+  const roleId = realUser?.roleId;
+  const organizationId = realUser?.organizationId;
+
+  // roleId -> role name
+  useEffect(() => {
+    // buildUserFromToken falls back to "default-role", so don't call the API with it
+    if (!roleId || roleId === "default-role") {
+      setRoleName("");
+      return;
+    }
+    let cancelled = false;
+
+    (async () => {
+      try {
+        // getRoleByIdAction returns RoleDetail directly (no { data } wrapper)
+        const res = await getRoleById(roleId);
+        const name = res?.name;
+        if (!name) {
+          console.warn("[UserContext] Role response has no name:", roleId, res);
+        }
+        if (!cancelled) setRoleName(String(name || roleId).replace(/_/g, " "));
+      } catch (err) {
+        console.error("[UserContext] Role lookup failed:", roleId, err);
+        if (!cancelled) setRoleName(roleId.replace(/_/g, " "));
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [roleId]);
+
+  // organizationId -> organisation name
+  useEffect(() => {
+    if (!organizationId) {
+      setOrganizationName(null);
+      return;
+    }
+    let cancelled = false;
+
+    (async () => {
+      try {
+        // getOneOrganization returns { success, data, message }
+        const res: any = await getOneOrganization(organizationId);
+        const raw = res?.data ?? res;
+        const org = Array.isArray(raw)
+          ? raw[0]
+          : raw?.organization ?? raw?.organisation ?? raw;
+
+        const name =
+          org?.businessName ??
+          org?.name ??
+          org?.organizationName ??
+          org?.organisationName ??
+          org?.orgName ??
+          org?.companyName ??
+          org?.title ??
+          null;
+
+        if (!name) {
+          console.warn(
+            "[UserContext] No organisation name found. Available keys:",
+            org ? Object.keys(org) : null,
+          );
+        }
+        if (!cancelled) setOrganizationName(name);
+      } catch (err) {
+        console.error("[UserContext] Organisation lookup failed:", organizationId, err);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [organizationId]);
+
   const logout = () => {
     setRealUser(null);
+    setRoleName("");
+    setOrganizationName(null);
     clearAuthTokens();
     if (typeof window !== "undefined") {
       sessionStorage.clear();
@@ -192,7 +278,16 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   };
 
   return (
-    <UserContext.Provider value={{ isLoading, logout, realUser, refreshUser }}>
+    <UserContext.Provider
+      value={{
+        isLoading,
+        logout,
+        realUser,
+        refreshUser,
+        roleName,
+        organizationName,
+      }}
+    >
       {children}
     </UserContext.Provider>
   );
