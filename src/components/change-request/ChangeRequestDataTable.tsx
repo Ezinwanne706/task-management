@@ -1,9 +1,11 @@
-// src/components/changeRequest/ChangeRequestDataTable.tsx
+// src/components/change-request/ChangeRequestDataTable.tsx
 "use client";
 
 import { useMemo } from "react";
 import { MoreVertical } from "lucide-react";
-import CustomTable, { type Column } from "@/components/change-request/CustomTable";
+import CustomTable, {
+  type Column,
+} from "@/components/change-request/CustomTable";
 import {
   downloadChangeRequestCSV,
   downloadChangeRequestPDF,
@@ -92,7 +94,7 @@ export default function ChangeRequestDataTable({
       {
         key: "projectName",
         header: "Project Name",
-        cellClassName: "max-w-[220px] truncate font-bold text-gray-900",
+        cellClassName: "max-w-[220px] truncate font-bold text-[var(--pt-text)]",
         render: (_v, row) => row.projectName || "—",
       },
       {
@@ -100,10 +102,10 @@ export default function ChangeRequestDataTable({
         header: "Request By",
         render: (_v, row) => (
           <div className="flex items-center gap-2">
-            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border bg-gray-100 text-[9px] font-bold text-gray-600">
+            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] text-[9px] font-bold text-[var(--pt-muted)]">
               {row.requestedBy?.avatar || "U"}
             </div>
-            <span className="font-semibold text-gray-700">
+            <span className="font-semibold text-[var(--pt-text)]">
               {row.requestedBy?.name || "—"}
             </span>
           </div>
@@ -126,7 +128,7 @@ export default function ChangeRequestDataTable({
       {
         key: "dateCreated",
         header: "Date Created",
-        cellClassName: "font-semibold text-gray-600",
+        cellClassName: "font-semibold text-[var(--pt-muted)]",
         render: (_v, row) => row.dateCreated || "—",
       },
       {
@@ -144,7 +146,7 @@ export default function ChangeRequestDataTable({
               onClick={() =>
                 setActiveActionId(activeActionId === row.id ? null : row.id)
               }
-              className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100"
+              className="rounded-lg p-1.5 text-[var(--pt-muted)] transition-colors hover:bg-[var(--pt-surface-hover)] hover:text-[var(--pt-text)]"
               aria-label="Open actions"
             >
               <MoreVertical size={14} />
@@ -157,20 +159,20 @@ export default function ChangeRequestDataTable({
                   onClick={() => setActiveActionId(null)}
                 />
                 <div
-                  className="absolute right-0 top-full z-50 mt-1 flex w-48 flex-col overflow-hidden rounded-lg border border-gray-200 bg-white py-1 shadow-lg"
+                  className="absolute right-0 top-full z-50 mt-1 flex w-48 flex-col overflow-hidden rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] py-1 shadow-lg"
                   style={{ minWidth: "12rem" }}
                 >
                   <button
                     type="button"
                     onClick={() => onViewDetails(row)}
-                    className="w-full px-3 py-2 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                    className="w-full px-3 py-2 text-left text-xs font-semibold text-[var(--pt-text)] hover:bg-[var(--pt-surface-hover)]"
                   >
                     View Details
                   </button>
                   <button
                     type="button"
                     onClick={() => onEdit(row)}
-                    className="w-full border-t border-gray-100 px-3 py-2 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                    className="w-full border-t border-[var(--pt-border)] px-3 py-2 text-left text-xs font-semibold text-[var(--pt-text)] hover:bg-[var(--pt-surface-hover)]"
                   >
                     Edit Request
                   </button>
@@ -180,21 +182,21 @@ export default function ChangeRequestDataTable({
                       onAddFeedback(row);
                       setActiveActionId(null);
                     }}
-                    className="w-full border-t border-gray-100 px-3 py-2 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                    className="w-full border-t border-[var(--pt-border)] px-3 py-2 text-left text-xs font-semibold text-[var(--pt-text)] hover:bg-[var(--pt-surface-hover)]"
                   >
                     Add Request Feedback
                   </button>
                   <button
                     type="button"
                     onClick={() => onViewFeedback(row)}
-                    className="w-full border-t border-gray-100 px-3 py-2 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                    className="w-full border-t border-[var(--pt-border)] px-3 py-2 text-left text-xs font-semibold text-[var(--pt-text)] hover:bg-[var(--pt-surface-hover)]"
                   >
                     View Feedback
                   </button>
                   <button
                     type="button"
                     onClick={() => onEditFeedback(row)}
-                    className="w-full border-t border-gray-100 px-3 py-2 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                    className="w-full border-t border-[var(--pt-border)] px-3 py-2 text-left text-xs font-semibold text-[var(--pt-text)] hover:bg-[var(--pt-surface-hover)]"
                   >
                     Edit Feedback
                   </button>
@@ -204,7 +206,7 @@ export default function ChangeRequestDataTable({
                       downloadChangeRequestCSV(row as any);
                       setActiveActionId(null);
                     }}
-                    className="w-full border-t border-gray-100 px-3 py-2 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                    className="w-full border-t border-[var(--pt-border)] px-3 py-2 text-left text-xs font-semibold text-[var(--pt-text)] hover:bg-[var(--pt-surface-hover)]"
                   >
                     Download as CSV
                   </button>
@@ -214,7 +216,7 @@ export default function ChangeRequestDataTable({
                       void downloadChangeRequestPDF(row as any);
                       setActiveActionId(null);
                     }}
-                    className="w-full border-t border-gray-100 px-3 py-2 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                    className="w-full border-t border-[var(--pt-border)] px-3 py-2 text-left text-xs font-semibold text-[var(--pt-text)] hover:bg-[var(--pt-surface-hover)]"
                   >
                     Download as PDF
                   </button>

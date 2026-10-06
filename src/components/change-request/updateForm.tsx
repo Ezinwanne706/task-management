@@ -66,7 +66,6 @@ export default function ChangeRequestUpdateModal({
   const [loadingChangeRequests, setLoadingChangeRequests] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Apply prefill when modal opens
   useEffect(() => {
     if (!isOpen) return;
     setProjectId(initialProjectId || "");
@@ -189,11 +188,9 @@ export default function ChangeRequestUpdateModal({
     return changeRequests.filter((cr) => cr.projectId === projectId);
   }, [changeRequests, projectId]);
 
-  // Only clear CR if user changed project filter and selection is invalid
   useEffect(() => {
     if (!changeRequestId || !projectId) return;
     if (!filteredChangeRequests.some((c) => c.id === changeRequestId)) {
-      // Keep prefilled id if lists not loaded yet
       if (loadingChangeRequests) return;
       if (
         initialChangeRequestId &&
@@ -286,17 +283,17 @@ export default function ChangeRequestUpdateModal({
   };
 
   const selectClass = (hasError?: boolean) =>
-    `w-full px-3.5 py-2.5 bg-white border rounded-xl outline-none font-medium text-gray-800 appearance-none transition-all shadow-2xs disabled:opacity-60 ${
+    `w-full appearance-none rounded-xl border bg-[var(--pt-surface)] px-3.5 py-2.5 font-medium text-[var(--pt-text)] outline-none transition-all shadow-2xs disabled:opacity-60 ${
       hasError
         ? "border-red-400 focus:border-red-500"
-        : "border-gray-200 focus:border-gray-400"
+        : "border-[var(--pt-border)] focus:border-[var(--pt-accent)] focus:ring-2 focus:ring-[var(--pt-accent-soft)]"
     }`;
 
   const textareaClass = (hasError?: boolean) =>
-    `w-full min-h-[86px] px-3.5 py-2.5 border rounded-xl outline-none font-medium text-gray-800 placeholder-gray-400 resize-y transition-all shadow-2xs ${
+    `w-full min-h-[86px] resize-y rounded-xl border bg-[var(--pt-surface)] px-3.5 py-2.5 font-medium text-[var(--pt-text)] outline-none transition-all placeholder:text-[var(--pt-muted)] shadow-2xs ${
       hasError
         ? "border-red-400 focus:border-red-500"
-        : "border-gray-200 focus:border-gray-400"
+        : "border-[var(--pt-border)] focus:border-[var(--pt-accent)] focus:ring-2 focus:ring-[var(--pt-accent-soft)]"
     }`;
 
   const errorText = (msg?: string) =>
@@ -309,9 +306,9 @@ export default function ChangeRequestUpdateModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 duration-200 backdrop-blur-xs animate-in fade-in">
       <div className="fixed inset-0" onClick={onClose} />
-      <div className="relative z-10 flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl duration-200 animate-in zoom-in-95">
-        <div className="relative flex items-start gap-3.5 border-b border-gray-100 bg-gray-50/70 p-6 pr-14">
-          <div className="shrink-0 rounded-xl border border-gray-100 bg-white p-2.5 text-gray-500 shadow-xs">
+      <div className="relative z-10 flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] shadow-xl duration-200 animate-in zoom-in-95">
+        <div className="relative flex items-start gap-3.5 border-b border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-6 pr-14">
+          <div className="shrink-0 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-2.5 text-[var(--pt-muted)] shadow-xs">
             <svg
               className="h-6 w-6"
               fill="none"
@@ -327,10 +324,10 @@ export default function ChangeRequestUpdateModal({
             </svg>
           </div>
           <div>
-            <h2 className="text-base font-bold tracking-tight text-gray-900">
+            <h2 className="text-base font-bold tracking-tight text-[var(--pt-text)]">
               Add Request Feedback
             </h2>
-            <p className="mt-0.5 text-xs font-medium leading-relaxed text-gray-500">
+            <p className="mt-0.5 text-xs font-medium leading-relaxed text-[var(--pt-muted)]">
               {prefilledFromRow
                 ? "Change request pre-selected from the table. Complete the feedback fields below."
                 : "Select a change request and fill in all completion / feedback details."}
@@ -339,7 +336,7 @@ export default function ChangeRequestUpdateModal({
           <button
             type="button"
             onClick={onClose}
-            className="absolute right-5 top-5 rounded-lg border border-gray-200 bg-white p-1.5 text-gray-400 shadow-2xs transition-colors hover:bg-gray-100 hover:text-gray-700"
+            className="absolute right-5 top-5 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] p-1.5 text-[var(--pt-muted)] shadow-2xs transition-colors hover:bg-[var(--pt-accent-soft)] hover:text-[var(--pt-text)]"
           >
             <X size={16} />
           </button>
@@ -348,12 +345,12 @@ export default function ChangeRequestUpdateModal({
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="space-y-5 overflow-y-auto p-6 text-xs font-medium text-gray-700"
+          className="space-y-5 overflow-y-auto p-6 text-xs font-medium text-[var(--pt-text)]"
         >
           <div className="space-y-1.5">
-            <label className="block font-bold text-gray-800">
+            <label className="block font-bold text-[var(--pt-text)]">
               Project Name{" "}
-              <span className="font-medium text-gray-400">
+              <span className="font-medium text-[var(--pt-muted)]">
                 (optional filter)
               </span>
             </label>
@@ -373,7 +370,7 @@ export default function ChangeRequestUpdateModal({
                   </option>
                 ))}
               </select>
-              <div className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-gray-400">
+              <div className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-[var(--pt-muted)]">
                 {loadingProjects ? (
                   <Loader2 size={16} className="animate-spin" />
                 ) : (
@@ -396,7 +393,7 @@ export default function ChangeRequestUpdateModal({
           </div>
 
           <div className="space-y-1.5">
-            <label className="block font-bold text-gray-800">
+            <label className="block font-bold text-[var(--pt-text)]">
               Change Request <span className="text-red-500">*</span>
             </label>
             <div className="relative">
@@ -427,7 +424,7 @@ export default function ChangeRequestUpdateModal({
                   ))
                 )}
               </select>
-              <div className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-gray-400">
+              <div className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-[var(--pt-muted)]">
                 {loadingChangeRequests ? (
                   <Loader2 size={16} className="animate-spin" />
                 ) : (
@@ -451,7 +448,7 @@ export default function ChangeRequestUpdateModal({
           </div>
 
           <div className="space-y-1.5">
-            <label className="block font-bold text-gray-800">
+            <label className="block font-bold text-[var(--pt-text)]">
               Work Allocation & Training Required{" "}
               <span className="text-red-500">*</span>
             </label>
@@ -467,14 +464,14 @@ export default function ChangeRequestUpdateModal({
             />
             <div className="flex justify-between">
               {errorText(errors.workAllocation)}
-              <div className="ml-auto text-right text-[10px] font-semibold tracking-wide text-gray-400">
+              <div className="ml-auto text-right text-[10px] font-semibold tracking-wide text-[var(--pt-muted)]">
                 {workAllocation.length}/400
               </div>
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label className="block font-bold text-gray-800">
+            <label className="block font-bold text-[var(--pt-text)]">
               Controls Required During Execution{" "}
               <span className="text-red-500">*</span>
             </label>
@@ -490,14 +487,14 @@ export default function ChangeRequestUpdateModal({
             />
             <div className="flex justify-between">
               {errorText(errors.controlsRequired)}
-              <div className="ml-auto text-right text-[10px] font-semibold tracking-wide text-gray-400">
+              <div className="ml-auto text-right text-[10px] font-semibold tracking-wide text-[var(--pt-muted)]">
                 {controlsRequired.length}/400
               </div>
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label className="block font-bold text-gray-800">
+            <label className="block font-bold text-[var(--pt-text)]">
               Responsibility <span className="text-red-500">*</span>
             </label>
             <textarea
@@ -512,14 +509,14 @@ export default function ChangeRequestUpdateModal({
             />
             <div className="flex justify-between">
               {errorText(errors.responsibility)}
-              <div className="ml-auto text-right text-[10px] font-semibold tracking-wide text-gray-400">
+              <div className="ml-auto text-right text-[10px] font-semibold tracking-wide text-[var(--pt-muted)]">
                 {responsibility.length}/400
               </div>
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label className="block font-bold text-gray-800">
+            <label className="block font-bold text-[var(--pt-text)]">
               Date Completed <span className="text-red-500">*</span>
             </label>
             <div className="relative">
@@ -530,13 +527,13 @@ export default function ChangeRequestUpdateModal({
                   setDateCompleted(e.target.value);
                   clearFieldError("dateCompleted");
                 }}
-                className={`w-full rounded-xl border bg-white px-3.5 py-2.5 font-medium text-gray-800 outline-none transition-all shadow-2xs ${
+                className={`w-full rounded-xl border bg-[var(--pt-surface)] px-3.5 py-2.5 font-medium text-[var(--pt-text)] outline-none transition-all shadow-2xs ${
                   errors.dateCompleted
                     ? "border-red-400 focus:border-red-500"
-                    : "border-gray-200 focus:border-gray-400"
+                    : "border-[var(--pt-border)] focus:border-[var(--pt-accent)] focus:ring-2 focus:ring-[var(--pt-accent-soft)]"
                 }`}
               />
-              <div className="pointer-events-none absolute inset-y-0 right-4 flex items-center bg-white pl-2 text-gray-400">
+              <div className="pointer-events-none absolute inset-y-0 right-4 flex items-center bg-[var(--pt-surface)] pl-2 text-[var(--pt-muted)]">
                 <Calendar size={16} />
               </div>
             </div>
@@ -544,7 +541,7 @@ export default function ChangeRequestUpdateModal({
           </div>
 
           <div className="space-y-1.5">
-            <label className="block font-bold text-gray-800">
+            <label className="block font-bold text-[var(--pt-text)]">
               Challenges & Lessons Learnt{" "}
               <span className="text-red-500">*</span>
             </label>
@@ -560,14 +557,14 @@ export default function ChangeRequestUpdateModal({
             />
             <div className="flex justify-between">
               {errorText(errors.challenges)}
-              <div className="ml-auto text-right text-[10px] font-semibold tracking-wide text-gray-400">
+              <div className="ml-auto text-right text-[10px] font-semibold tracking-wide text-[var(--pt-muted)]">
                 {challenges.length}/400
               </div>
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label className="block font-bold text-gray-800">
+            <label className="block font-bold text-[var(--pt-text)]">
               Effectiveness of Change <span className="text-red-500">*</span>
             </label>
             <textarea
@@ -582,18 +579,18 @@ export default function ChangeRequestUpdateModal({
             />
             <div className="flex justify-between">
               {errorText(errors.effectiveness)}
-              <div className="ml-auto text-right text-[10px] font-semibold tracking-wide text-gray-400">
+              <div className="ml-auto text-right text-[10px] font-semibold tracking-wide text-[var(--pt-muted)]">
                 {effectiveness.length}/400
               </div>
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 border-t border-gray-100 pt-4">
+          <div className="flex justify-end gap-3 border-t border-[var(--pt-border)] pt-4">
             <button
               type="button"
               disabled={isSubmitting}
               onClick={onClose}
-              className="rounded-xl border border-gray-200 bg-white px-5 py-2.5 text-xs font-bold text-gray-600 shadow-2xs transition-colors hover:bg-gray-50"
+              className="rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] px-5 py-2.5 text-xs font-bold text-[var(--pt-muted)] shadow-2xs transition-colors hover:bg-[var(--pt-surface-hover)] hover:text-[var(--pt-text)]"
             >
               Cancel
             </button>
@@ -602,10 +599,10 @@ export default function ChangeRequestUpdateModal({
               disabled={
                 isSubmitting || loadingProjects || loadingChangeRequests
               }
-              className="flex items-center gap-1.5 rounded-xl bg-[#1C1F26] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-800 disabled:bg-gray-400"
+              className="flex items-center gap-1.5 rounded-xl bg-[var(--pt-text)] px-5 py-2.5 text-xs font-bold text-[var(--pt-bg)] shadow-sm transition-all hover:opacity-90 disabled:opacity-50"
             >
               {isSubmitting ? (
-                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[var(--pt-bg)] border-t-transparent" />
               ) : null}
               Submit →
             </button>
