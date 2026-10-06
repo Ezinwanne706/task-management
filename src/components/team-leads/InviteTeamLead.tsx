@@ -75,6 +75,9 @@ const emptyForm = {
   roleId: "",
 };
 
+const inputClass =
+  "w-full rounded-md border border-[var(--pt-border)] bg-[var(--pt-surface)] px-3 py-2 text-[var(--pt-text)] caret-[var(--pt-text)] outline-none transition focus:border-[var(--pt-accent)] focus:ring-2 focus:ring-[var(--pt-accent-soft)]";
+
 const InviteLead: React.FC<InviteLeadProps> = ({
   isOpen,
   onClose,
@@ -201,7 +204,7 @@ const InviteLead: React.FC<InviteLeadProps> = ({
 
     if (isOtherRole) {
       setInviteError(
-        'Please create the role first, then select it from the dropdown.',
+        "Please create the role first, then select it from the dropdown.",
       );
       setIsSubmitting(false);
       return;
@@ -226,9 +229,10 @@ const InviteLead: React.FC<InviteLeadProps> = ({
           departmentId: formData.departmentId as "string",
           roleId: formData.roleId,
         });
-        result = res && !(res as { error?: string }).error
-          ? { success: true }
-          : { success: false, error: (res as { error?: string })?.error };
+        result =
+          res && !(res as { error?: string }).error
+            ? { success: true }
+            : { success: false, error: (res as { error?: string })?.error };
       } else {
         result = await inviteLead({
           firstName: formData.firstName,
@@ -291,8 +295,8 @@ const InviteLead: React.FC<InviteLeadProps> = ({
 
       {isOpen && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 backdrop-blur-sm">
-          <div className="z-[100] max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-lg border-8 border-gray-200 bg-white p-6 shadow-lg">
-            <div className="mb-4 rounded-sm border bg-gray-50 p-6">
+          <div className="z-[100] max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-lg border-8 border-[var(--pt-border)] bg-[var(--pt-surface)] p-6 shadow-lg">
+            <div className="mb-4 rounded-sm border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-6">
               <div className="mb-4 flex items-center">
                 <Image
                   src="/Members.svg"
@@ -301,11 +305,11 @@ const InviteLead: React.FC<InviteLeadProps> = ({
                   height={18}
                   className="mr-2"
                 />
-                <h2 className="text-xl font-bold text-black">
+                <h2 className="text-xl font-bold text-[var(--pt-text)]">
                   {isEditing ? "Edit Invitation" : "Invite Users"}
                 </h2>
               </div>
-              <p className="text-gray-400">
+              <p className="text-[var(--pt-muted)]">
                 {isEditing
                   ? "Update details, user type, role, and department information for this pending invitation."
                   : "Select user type, role, and department, then invite users to platform."}
@@ -314,7 +318,7 @@ const InviteLead: React.FC<InviteLeadProps> = ({
 
             <form onSubmit={handleSubmit}>
               {inviteError && (
-                <div className="mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600">
+                <div className="mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600 dark:border-red-900/50 dark:bg-red-950/30">
                   <AlertCircle size={16} className="mt-0.5 shrink-0" />
                   <div>
                     <p className="font-medium">Submission Failed</p>
@@ -326,7 +330,7 @@ const InviteLead: React.FC<InviteLeadProps> = ({
               <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
                   <label
-                    className="mb-1 block text-gray-700"
+                    className="mb-1 block text-[var(--pt-text)]"
                     htmlFor="firstName"
                   >
                     First Name <span className="text-red-500">*</span>
@@ -338,14 +342,14 @@ const InviteLead: React.FC<InviteLeadProps> = ({
                     placeholder="e.g. Ada"
                     value={formData.firstName}
                     onChange={handleChange}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-black caret-black focus:border-transparent focus:ring-2 focus:ring-blue-500"
+                    className={inputClass}
                     required
                     disabled={isSubmitting}
                   />
                 </div>
                 <div>
                   <label
-                    className="mb-1 block text-gray-700"
+                    className="mb-1 block text-[var(--pt-text)]"
                     htmlFor="lastName"
                   >
                     Last Name <span className="text-red-500">*</span>
@@ -357,7 +361,7 @@ const InviteLead: React.FC<InviteLeadProps> = ({
                     placeholder="e.g. Obi"
                     value={formData.lastName}
                     onChange={handleChange}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-black caret-black focus:border-transparent focus:ring-2 focus:ring-blue-500"
+                    className={inputClass}
                     required
                     disabled={isSubmitting}
                   />
@@ -365,7 +369,10 @@ const InviteLead: React.FC<InviteLeadProps> = ({
               </div>
 
               <div className="mb-4">
-                <label className="mb-1 block text-gray-700" htmlFor="email">
+                <label
+                  className="mb-1 block text-[var(--pt-text)]"
+                  htmlFor="email"
+                >
                   Email Address <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -375,7 +382,7 @@ const InviteLead: React.FC<InviteLeadProps> = ({
                   placeholder="e.g. adaobi@hello.com"
                   value={formData.email}
                   onChange={handleChange}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-black caret-black focus:border-transparent focus:ring-2 focus:ring-blue-500"
+                  className={inputClass}
                   required
                   disabled={isSubmitting}
                 />
@@ -383,7 +390,7 @@ const InviteLead: React.FC<InviteLeadProps> = ({
 
               <div className="mb-4">
                 <label
-                  className="mb-1 block text-gray-700"
+                  className="mb-1 block text-[var(--pt-text)]"
                   htmlFor="phoneNumber"
                 >
                   Phone Number <span className="text-red-500">*</span>
@@ -395,17 +402,20 @@ const InviteLead: React.FC<InviteLeadProps> = ({
                   placeholder="e.g. 08012345678 or +2348012345678"
                   value={formData.phoneNumber}
                   onChange={handleChange}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-black caret-black focus:border-transparent focus:ring-2 focus:ring-blue-500"
+                  className={inputClass}
                   required
                   disabled={isSubmitting}
                 />
-                <p className="mt-1 text-xs text-gray-400">
+                <p className="mt-1 text-xs text-[var(--pt-muted)]">
                   Enter Nigerian number (e.g., 08012345678 or +2348012345678)
                 </p>
               </div>
 
               <div className="mb-4">
-                <label className="mb-1 block text-gray-700" htmlFor="userType">
+                <label
+                  className="mb-1 block text-[var(--pt-text)]"
+                  htmlFor="userType"
+                >
                   User Type <span className="text-red-500">*</span>
                 </label>
                 <select
@@ -413,7 +423,7 @@ const InviteLead: React.FC<InviteLeadProps> = ({
                   name="userType"
                   value={formData.userType}
                   onChange={handleChange}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-black focus:border-transparent focus:ring-2 focus:ring-blue-500"
+                  className={inputClass}
                   required
                   disabled={isSubmitting || loadingData}
                 >
@@ -428,7 +438,7 @@ const InviteLead: React.FC<InviteLeadProps> = ({
 
               <div className="mb-4">
                 <label
-                  className="mb-1 block text-gray-700"
+                  className="mb-1 block text-[var(--pt-text)]"
                   htmlFor="departmentId"
                 >
                   Department <span className="text-red-500">*</span>
@@ -438,7 +448,7 @@ const InviteLead: React.FC<InviteLeadProps> = ({
                   name="departmentId"
                   value={formData.departmentId}
                   onChange={handleChange}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-black focus:border-transparent focus:ring-2 focus:ring-blue-500"
+                  className={inputClass}
                   required
                   disabled={isSubmitting || loadingData}
                 >
@@ -457,7 +467,7 @@ const InviteLead: React.FC<InviteLeadProps> = ({
 
               <div className="mb-4">
                 <label
-                  className="mb-1 block font-bold text-gray-700"
+                  className="mb-1 block font-bold text-[var(--pt-text)]"
                   htmlFor="roleId"
                 >
                   Role <span className="text-red-500">*</span>
@@ -467,7 +477,7 @@ const InviteLead: React.FC<InviteLeadProps> = ({
                   name="roleId"
                   value={isOtherRole ? "OTHER" : formData.roleId}
                   onChange={handleRoleSelectChange}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-black focus:border-transparent focus:ring-2 focus:ring-blue-500"
+                  className={inputClass}
                   required={!isOtherRole}
                   disabled={isSubmitting || loadingData}
                 >
@@ -481,44 +491,47 @@ const InviteLead: React.FC<InviteLeadProps> = ({
                       </option>
                     ))
                   )}
-                  <option value="OTHER" className="font-bold text-blue-600">
+                  <option
+                    value="OTHER"
+                    className="font-bold text-[var(--pt-accent)]"
+                  >
                     + Other (Create new role)
                   </option>
                 </select>
 
                 {isOtherRole && (
-                  <div className="mt-2 rounded-md border border-blue-200 bg-blue-50 p-3">
-                    <p className="text-xs text-blue-700">
+                  <div className="mt-2 rounded-md border border-[var(--pt-accent)]/30 bg-[var(--pt-accent-soft)] p-3">
+                    <p className="text-xs text-[var(--pt-accent)]">
                       Create the new role from the Roles page, then return here
                       and select it from this dropdown.
                     </p>
                   </div>
                 )}
 
-                <p className="mt-1 text-xs text-gray-400">
+                <p className="mt-1 text-xs text-[var(--pt-muted)]">
                   The role determines what permissions the user will have
                 </p>
               </div>
 
               {loadingData && (
-                <div className="mb-4 flex items-center gap-2 rounded-md bg-blue-50 p-3 text-sm text-blue-700">
+                <div className="mb-4 flex items-center gap-2 rounded-md bg-[var(--pt-accent-soft)] p-3 text-sm text-[var(--pt-accent)]">
                   <Loader2 className="animate-spin" size={16} />
                   Loading departments and roles...
                 </div>
               )}
 
-              <div className="flex justify-end gap-3 border-t pt-4">
+              <div className="flex justify-end gap-3 border-t border-[var(--pt-border)] pt-4">
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="rounded-lg border-2 border-gray-300 px-4 py-2 text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50"
+                  className="rounded-lg border-2 border-[var(--pt-border)] px-4 py-2 text-[var(--pt-text)] transition-colors hover:bg-[var(--pt-surface-hover)] disabled:opacity-50"
                   disabled={isSubmitting}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex items-center gap-2 rounded-lg bg-black px-4 py-2 text-white disabled:opacity-50"
+                  className="flex items-center gap-2 rounded-lg bg-[var(--pt-text)] px-4 py-2 text-[var(--pt-bg)] disabled:opacity-50"
                   disabled={
                     isSubmitting ||
                     loadingData ||

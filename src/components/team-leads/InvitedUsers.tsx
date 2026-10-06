@@ -59,7 +59,7 @@ function InviteRowActions({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100"
+        className="rounded-lg p-2 text-[var(--pt-muted)] transition-colors hover:bg-[var(--pt-surface-hover)]"
         aria-label="Actions menu"
       >
         <MoreVertical size={18} />
@@ -76,7 +76,7 @@ function InviteRowActions({
               initial={{ opacity: 0, scale: 0.95, y: -10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: -10 }}
-              className="absolute right-0 top-10 z-20 w-48 overflow-hidden rounded-xl border border-gray-100 bg-white shadow-xl"
+              className="absolute right-0 top-10 z-20 w-48 overflow-hidden rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] shadow-xl"
             >
               <button
                 type="button"
@@ -88,8 +88,8 @@ function InviteRowActions({
                 }}
                 className={`flex w-full items-center gap-3 px-4 py-3 text-xs font-bold transition-colors ${
                   canAct
-                    ? 'text-gray-700 hover:bg-blue-50 hover:text-blue-600 cursor-pointer'
-                    : 'text-gray-300 cursor-not-allowed bg-gray-50'
+                    ? 'cursor-pointer text-[var(--pt-text)] hover:bg-[var(--pt-accent-soft)] hover:text-[var(--pt-accent)]'
+                    : 'cursor-not-allowed bg-[var(--pt-surface-hover)] text-[var(--pt-muted)] opacity-60'
                 }`}
               >
                 <RefreshCw size={14} /> Update / Resend
@@ -102,10 +102,10 @@ function InviteRowActions({
                   setOpen(false);
                   onDelete();
                 }}
-                className={`flex w-full items-center gap-3 border-t border-gray-50 px-4 py-3 text-xs font-bold transition-colors ${
+                className={`flex w-full items-center gap-3 border-t border-[var(--pt-border)] px-4 py-3 text-xs font-bold transition-colors ${
                   canAct
-                    ? 'text-red-500 hover:bg-red-50 cursor-pointer'
-                    : 'text-gray-300 cursor-not-allowed bg-gray-50'
+                    ? 'cursor-pointer text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30'
+                    : 'cursor-not-allowed bg-[var(--pt-surface-hover)] text-[var(--pt-muted)] opacity-60'
                 }`}
               >
                 <Trash2 size={14} /> Delete Invite
@@ -135,15 +135,15 @@ export default function InvitedUsersTable({
       header: 'User',
       render: (_value: unknown, invite: InviteItem) => (
         <div className="flex items-center gap-3">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-xs font-bold text-gray-500">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--pt-surface-hover)] text-xs font-bold text-[var(--pt-muted)]">
             {invite.firstName?.[0]}
             {invite.lastName?.[0]}
           </div>
           <div>
-            <p className="text-sm font-bold capitalize text-gray-900">
+            <p className="text-sm font-bold capitalize text-[var(--pt-text)]">
               {invite.firstName} {invite.lastName}
             </p>
-            <p className="text-[10px] font-bold uppercase text-gray-400">
+            <p className="text-[10px] font-bold uppercase text-[var(--pt-muted)]">
               {invite.userType?.replace(/_/g, ' ')}
             </p>
           </div>
@@ -155,10 +155,10 @@ export default function InvitedUsersTable({
       header: 'Contact',
       render: (_value: unknown, invite: InviteItem) => (
         <div className="space-y-1">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-gray-600">
-            <Mail size={12} className="text-blue-500" /> {invite.email}
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--pt-text)]">
+            <Mail size={12} className="text-[var(--pt-accent)]" /> {invite.email}
           </div>
-          <div className="pl-[18px] text-[10px] font-bold text-gray-400">
+          <div className="pl-[18px] text-[10px] font-bold text-[var(--pt-muted)]">
             {invite.phoneNumber || 'N/A'}
           </div>
         </div>
@@ -169,10 +169,10 @@ export default function InvitedUsersTable({
       header: 'Invited By',
       render: (_value: unknown, invite: InviteItem) => (
         <div
-          className="flex cursor-help items-center gap-1.5 text-xs text-gray-500"
+          className="flex cursor-help items-center gap-1.5 text-xs text-[var(--pt-muted)]"
           title={invite.createdBy}
         >
-          <User size={12} className="shrink-0 text-gray-300" />
+          <User size={12} className="shrink-0 text-[var(--pt-muted)]" />
           <span className="max-w-[80px] truncate font-medium italic">
             {invite.createdBy}
           </span>
@@ -186,8 +186,8 @@ export default function InvitedUsersTable({
         <span
           className={`rounded-md px-2 py-1 text-[10px] font-black uppercase ${
             invite.status === 'SUCCESSFUL'
-              ? 'bg-green-50 text-green-600'
-              : 'bg-amber-50 text-amber-600'
+              ? 'bg-green-50 text-green-600 dark:bg-green-950/40 dark:text-green-400'
+              : 'bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400'
           }`}
         >
           {invite.status}
@@ -199,10 +199,10 @@ export default function InvitedUsersTable({
       header: 'Date/Time',
       render: (_value: unknown, invite: InviteItem) => (
         <>
-          <div className="text-xs font-medium text-gray-600">
+          <div className="text-xs font-medium text-[var(--pt-text)]">
             {new Date(invite.createdAt).toLocaleDateString()}
           </div>
-          <div className="text-[10px] text-gray-400">
+          <div className="text-[10px] text-[var(--pt-muted)]">
             {new Date(invite.createdAt).toLocaleTimeString([], {
               hour: '2-digit',
               minute: '2-digit',

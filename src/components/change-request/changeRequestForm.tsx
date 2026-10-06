@@ -1,4 +1,4 @@
-// src/components/changeRequest/changeRequestForm.tsx
+// src/components/change-request/changeRequestForm.tsx
 "use client";
 
 import React, { useState } from "react";
@@ -22,71 +22,73 @@ function ReviewConfirmSection({
 }) {
   return (
     <div className="space-y-6 duration-200 animate-in fade-in">
-      <div className="p-4 mb-4 border border-gray-100 bg-gray-50 rounded-xl">
-        <h3 className="text-sm font-semibold text-gray-900">Review Summary</h3>
-        <p className="text-xs text-gray-500 mt-0.5">
+      <div className="mb-4 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-4">
+        <h3 className="text-sm font-semibold text-[var(--pt-text)]">
+          Review Summary
+        </h3>
+        <p className="mt-0.5 text-xs text-[var(--pt-muted)]">
           Please review all data points before executing submission.
         </p>
       </div>
 
-      <div className="p-5 space-y-4 bg-white border border-gray-100 shadow-sm rounded-xl">
-        <div className="flex items-center justify-between pb-2 border-b border-gray-50">
-          <h4 className="text-sm font-bold text-gray-800">
+      <div className="space-y-4 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-5 shadow-sm">
+        <div className="flex items-center justify-between border-b border-[var(--pt-border)] pb-2">
+          <h4 className="text-sm font-bold text-[var(--pt-text)]">
             1. Request Information
           </h4>
           <button
             type="button"
             onClick={() => onEditStep(1)}
-            className="text-xs font-bold text-black hover:underline"
+            className="text-xs font-bold text-[var(--pt-accent)] hover:underline"
           >
             Edit
           </button>
         </div>
         <div className="grid grid-cols-2 gap-4 text-xs">
           <div>
-            <span className="block mb-1 font-semibold text-gray-400 uppercase">
+            <span className="mb-1 block font-semibold uppercase text-[var(--pt-muted)]">
               Project Name
             </span>
-            <p className="font-medium text-gray-800">
+            <p className="font-medium text-[var(--pt-text)]">
               {formData.projectName || "—"}
             </p>
           </div>
           <div>
-            <span className="block mb-1 font-semibold text-gray-400 uppercase">
+            <span className="mb-1 block font-semibold uppercase text-[var(--pt-muted)]">
               Type of Change
             </span>
-            <p className="font-medium text-gray-800">
+            <p className="font-medium text-[var(--pt-text)]">
               {formData.typeOfChange || "—"}
             </p>
           </div>
           <div className="col-span-2">
-            <span className="block mb-1 font-semibold text-gray-400 uppercase">
+            <span className="mb-1 block font-semibold uppercase text-[var(--pt-muted)]">
               Present Situation Description
             </span>
-            <p className="p-2 text-gray-800 whitespace-pre-wrap rounded-lg bg-gray-50">
+            <p className="whitespace-pre-wrap rounded-lg bg-[var(--pt-surface-hover)] p-2 text-[var(--pt-text)]">
               {formData.presentSituation || "—"}
             </p>
           </div>
           <div className="col-span-2">
-            <span className="block mb-1 font-semibold text-gray-400 uppercase">
+            <span className="mb-1 block font-semibold uppercase text-[var(--pt-muted)]">
               Justification
             </span>
-            <p className="p-2 text-gray-800 whitespace-pre-wrap rounded-lg bg-gray-50">
+            <p className="whitespace-pre-wrap rounded-lg bg-[var(--pt-surface-hover)] p-2 text-[var(--pt-text)]">
               {formData.justification || "—"}
             </p>
           </div>
         </div>
       </div>
 
-      <div className="p-5 space-y-4 bg-white border border-gray-100 shadow-sm rounded-xl">
-        <div className="flex items-center justify-between pb-2 border-b border-gray-50">
-          <h4 className="text-sm font-bold text-gray-800">
+      <div className="space-y-4 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-5 shadow-sm">
+        <div className="flex items-center justify-between border-b border-[var(--pt-border)] pb-2">
+          <h4 className="text-sm font-bold text-[var(--pt-text)]">
             2. Risk & Mitigation
           </h4>
           <button
             type="button"
             onClick={() => onEditStep(2)}
-            className="text-xs font-bold text-black hover:underline"
+            className="text-xs font-bold text-[var(--pt-accent)] hover:underline"
           >
             Edit
           </button>
@@ -97,62 +99,62 @@ function ReviewConfirmSection({
             {formData.riskEntries.map((risk: any, index: number) => (
               <div
                 key={risk.id || index}
-                className="p-3 border border-gray-100 rounded-lg bg-gray-50/50"
+                className="rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-3"
               >
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <div className="col-span-2">
-                    <span className="block mb-1 font-semibold text-gray-400 uppercase">
+                    <span className="mb-1 block font-semibold uppercase text-[var(--pt-muted)]">
                       Potential Risk #{index + 1}
                     </span>
-                    <p className="font-medium text-gray-800">
+                    <p className="font-medium text-[var(--pt-text)]">
                       {risk.potentialRisk || "—"}
                     </p>
                   </div>
                   <div className="col-span-2">
-                    <span className="block mb-1 font-semibold text-gray-400 uppercase">
+                    <span className="mb-1 block font-semibold uppercase text-[var(--pt-muted)]">
                       Impact
                     </span>
-                    <p className="font-medium text-gray-800">
+                    <p className="font-medium text-[var(--pt-text)]">
                       {risk.impact || "—"}
                     </p>
                   </div>
                   <div>
-                    <span className="block mb-1 font-semibold text-gray-400 uppercase">
+                    <span className="mb-1 block font-semibold uppercase text-[var(--pt-muted)]">
                       Likelihood
                     </span>
-                    <p className="font-bold text-green-700 uppercase">
+                    <p className="font-bold uppercase text-green-700 dark:text-green-400">
                       {risk.likelihoodOfRisk || "LOW"}
                     </p>
                   </div>
                   <div>
-                    <span className="block mb-1 font-semibold text-gray-400 uppercase">
+                    <span className="mb-1 block font-semibold uppercase text-[var(--pt-muted)]">
                       Impact Value
                     </span>
-                    <p className="font-bold text-green-700 uppercase">
+                    <p className="font-bold uppercase text-green-700 dark:text-green-400">
                       {risk.impactValue || "LOW"}
                     </p>
                   </div>
                   <div>
-                    <span className="block mb-1 font-semibold text-gray-400 uppercase">
+                    <span className="mb-1 block font-semibold uppercase text-[var(--pt-muted)]">
                       Risk Value
                     </span>
-                    <p className="font-bold text-green-700 uppercase">
+                    <p className="font-bold uppercase text-green-700 dark:text-green-400">
                       {risk.riskValue || "LOW"}
                     </p>
                   </div>
                   <div>
-                    <span className="block mb-1 font-semibold text-gray-400 uppercase">
+                    <span className="mb-1 block font-semibold uppercase text-[var(--pt-muted)]">
                       Change Category
                     </span>
-                    <p className="font-bold text-gray-800 uppercase">
+                    <p className="font-bold uppercase text-[var(--pt-text)]">
                       {formData.changeCategory || "LOW"}
                     </p>
                   </div>
                   <div className="col-span-2">
-                    <span className="block mb-1 font-semibold text-gray-400 uppercase">
+                    <span className="mb-1 block font-semibold uppercase text-[var(--pt-muted)]">
                       Mitigation
                     </span>
-                    <p className="p-2 text-gray-800 rounded-lg bg-gray-50">
+                    <p className="rounded-lg bg-[var(--pt-surface)] p-2 text-[var(--pt-text)]">
                       {risk.mitigation || "—"}
                     </p>
                   </div>
@@ -163,50 +165,50 @@ function ReviewConfirmSection({
         ) : (
           <div className="grid grid-cols-3 gap-4 text-xs">
             <div className="col-span-3">
-              <span className="block mb-1 font-semibold text-gray-400 uppercase">
+              <span className="mb-1 block font-semibold uppercase text-[var(--pt-muted)]">
                 Potential Risk
               </span>
-              <p className="font-medium text-gray-800">
+              <p className="font-medium text-[var(--pt-text)]">
                 {formData.potentialRisk || "—"}
               </p>
             </div>
             <div className="col-span-3">
-              <span className="block mb-1 font-semibold text-gray-400 uppercase">
+              <span className="mb-1 block font-semibold uppercase text-[var(--pt-muted)]">
                 Impact
               </span>
-              <p className="font-medium text-gray-800">
+              <p className="font-medium text-[var(--pt-text)]">
                 {formData.impact || "—"}
               </p>
             </div>
             <div>
-              <span className="block mb-1 font-semibold text-gray-400 uppercase">
+              <span className="mb-1 block font-semibold uppercase text-[var(--pt-muted)]">
                 Likelihood
               </span>
-              <p className="font-bold text-green-700 uppercase">
+              <p className="font-bold uppercase text-green-700 dark:text-green-400">
                 {formData.likelihoodOfRisk || "LOW"}
               </p>
             </div>
             <div>
-              <span className="block mb-1 font-semibold text-gray-400 uppercase">
+              <span className="mb-1 block font-semibold uppercase text-[var(--pt-muted)]">
                 Impact Value
               </span>
-              <p className="font-bold text-green-700 uppercase">
+              <p className="font-bold uppercase text-green-700 dark:text-green-400">
                 {formData.impactValue || "LOW"}
               </p>
             </div>
             <div>
-              <span className="block mb-1 font-semibold text-gray-400 uppercase">
+              <span className="mb-1 block font-semibold uppercase text-[var(--pt-muted)]">
                 Risk Value
               </span>
-              <p className="font-bold text-green-700 uppercase">
+              <p className="font-bold uppercase text-green-700 dark:text-green-400">
                 {formData.riskValue || "LOW"}
               </p>
             </div>
             <div className="col-span-3">
-              <span className="block mb-1 font-semibold text-gray-400 uppercase">
+              <span className="mb-1 block font-semibold uppercase text-[var(--pt-muted)]">
                 Mitigation
               </span>
-              <p className="p-2 text-gray-800 rounded-lg bg-gray-50">
+              <p className="rounded-lg bg-[var(--pt-surface-hover)] p-2 text-[var(--pt-text)]">
                 {formData.mitigation || "—"}
               </p>
             </div>
@@ -214,15 +216,15 @@ function ReviewConfirmSection({
         )}
       </div>
 
-      <div className="p-5 space-y-4 bg-white border border-gray-100 shadow-sm rounded-xl">
-        <div className="flex items-center justify-between pb-2 border-b border-gray-50">
-          <h4 className="text-sm font-bold text-gray-800">
+      <div className="space-y-4 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-5 shadow-sm">
+        <div className="flex items-center justify-between border-b border-[var(--pt-border)] pb-2">
+          <h4 className="text-sm font-bold text-[var(--pt-text)]">
             3. Selected Approver(s)
           </h4>
           <button
             type="button"
             onClick={() => onEditStep(3)}
-            className="text-xs font-bold text-black hover:underline"
+            className="text-xs font-bold text-[var(--pt-accent)] hover:underline"
           >
             Edit
           </button>
@@ -232,13 +234,13 @@ function ReviewConfirmSection({
             formData.selectedLevelIds.map((id: string) => (
               <span
                 key={id}
-                className="inline-flex items-center gap-1.5 px-3 py-1 bg-gray-50 text-gray-700 rounded-full border text-xs font-medium"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] px-3 py-1 text-xs font-medium text-[var(--pt-text)]"
               >
                 {id}
               </span>
             ))
           ) : (
-            <p className="text-xs italic text-gray-400">
+            <p className="text-xs italic text-[var(--pt-muted)]">
               No approvers specified.
             </p>
           )}
@@ -465,10 +467,10 @@ export default function ChangeRequestForm() {
   };
 
   return (
-    <div className="flex w-full min-h-screen bg-white">
-      <aside className="hidden p-8 bg-white border-r border-gray-100 w-80 shrink-0 md:block">
-        <div className="relative flex flex-col justify-between h-full max-h-[280px]">
-          <div className="absolute left-[13px] top-2 bottom-2 w-0.5 bg-gray-100 -z-0" />
+    <div className="flex min-h-screen w-full bg-[var(--pt-bg)]">
+      <aside className="hidden w-80 shrink-0 border-r border-[var(--pt-border)] bg-[var(--pt-surface)] p-8 md:block">
+        <div className="relative flex h-full max-h-[280px] flex-col justify-between">
+          <div className="absolute -z-0 left-[13px] top-2 bottom-2 w-0.5 bg-[var(--pt-border)]" />
 
           {steps.map((step, idx) => {
             const isCompleted = currentStep > step.id;
@@ -477,29 +479,33 @@ export default function ChangeRequestForm() {
             return (
               <div
                 key={step.id}
-                className="relative z-10 flex items-center gap-4 group"
+                className="group relative z-10 flex items-center gap-4"
               >
                 {idx < steps.length - 1 && (
                   <div
-                    className={`absolute left-[13px] top-7 h-10 w-0.5 transition-colors duration-200 -z-10 ${
-                      currentStep > step.id ? "bg-blue-600" : "bg-gray-100"
+                    className={`absolute -z-10 left-[13px] top-7 h-10 w-0.5 transition-colors duration-200 ${
+                      currentStep > step.id
+                        ? "bg-[var(--pt-accent)]"
+                        : "bg-[var(--pt-border)]"
                     }`}
                   />
                 )}
                 <div
-                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all border ${
+                  className={`flex h-7 w-7 items-center justify-center rounded-full border text-xs font-bold transition-all ${
                     isCompleted
-                      ? "bg-blue-600 text-white border-blue-600"
+                      ? "border-[var(--pt-accent)] bg-[var(--pt-accent)] text-white"
                       : isActive
-                        ? "bg-blue-50 text-blue-600 border-blue-600 ring-4 ring-blue-50"
-                        : "bg-white text-gray-400 border-gray-200"
+                        ? "border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] text-[var(--pt-accent)] ring-4 ring-[var(--pt-accent-soft)]"
+                        : "border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-muted)]"
                   }`}
                 >
                   {isCompleted ? <Check size={12} strokeWidth={3} /> : step.id}
                 </div>
                 <span
                   className={`text-sm font-semibold tracking-tight transition-colors ${
-                    isActive ? "text-blue-600 font-bold" : "text-gray-500"
+                    isActive
+                      ? "font-bold text-[var(--pt-accent)]"
+                      : "text-[var(--pt-muted)]"
                   }`}
                 >
                   {step.label}
@@ -510,10 +516,10 @@ export default function ChangeRequestForm() {
         </div>
       </aside>
 
-      <main className="flex flex-col justify-between flex-1 max-w-4xl min-w-0 p-6 mx-auto bg-white md:p-12">
-        <div className="w-full bg-white">
+      <main className="mx-auto flex min-w-0 max-w-4xl flex-1 flex-col justify-between bg-[var(--pt-surface)] p-6 md:p-12">
+        <div className="w-full bg-[var(--pt-surface)]">
           {submitError && (
-            <div className="p-3 mb-4 text-sm text-red-600 border border-red-200 bg-red-50 rounded-xl">
+            <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-600 dark:border-red-900/50 dark:bg-red-950/30">
               {submitError}
             </div>
           )}
@@ -546,12 +552,12 @@ export default function ChangeRequestForm() {
           )}
         </div>
 
-        <footer className="flex items-center justify-end gap-3 pt-6 mt-12 bg-white border-t border-gray-100">
+        <footer className="mt-12 flex items-center justify-end gap-3 border-t border-[var(--pt-border)] bg-[var(--pt-surface)] pt-6">
           <button
             type="button"
             onClick={handleBack}
             disabled={currentStep === 1 || isSubmitting}
-            className="px-5 py-2.5 text-sm font-bold text-gray-700 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition-all disabled:opacity-40"
+            className="rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] px-5 py-2.5 text-sm font-bold text-[var(--pt-text)] transition-all hover:bg-[var(--pt-surface-hover)] disabled:opacity-40"
           >
             Previous
           </button>
@@ -560,7 +566,7 @@ export default function ChangeRequestForm() {
             <button
               type="button"
               onClick={handleNext}
-              className="px-6 py-2.5 text-sm font-bold text-white bg-[#1D2939] hover:bg-black rounded-xl transition-colors shadow-sm"
+              className="rounded-xl bg-[var(--pt-text)] px-6 py-2.5 text-sm font-bold text-[var(--pt-bg)] shadow-sm transition-opacity hover:opacity-90"
             >
               Next
             </button>
@@ -569,10 +575,10 @@ export default function ChangeRequestForm() {
               type="button"
               onClick={handleSubmit}
               disabled={isSubmitting}
-              className="px-6 py-2.5 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors shadow-sm disabled:bg-blue-400 flex items-center gap-2"
+              className="flex items-center gap-2 rounded-xl bg-[var(--pt-accent)] px-6 py-2.5 text-sm font-bold text-white shadow-sm transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {isSubmitting && (
-                <span className="w-4 h-4 border-2 border-white rounded-full border-t-transparent animate-spin" />
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
               )}
               Submit Form
             </button>

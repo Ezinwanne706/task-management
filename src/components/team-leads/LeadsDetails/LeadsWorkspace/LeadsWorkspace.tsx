@@ -25,9 +25,8 @@ const LeadsWorkspace: React.FC<LeadsWorkspaceProps> = ({
     {},
   );
 
-  // --- Pagination State ---
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10; // Adjust this number as needed
+  const itemsPerPage = 10;
 
   const leadId = lead?.id;
   const orgId = lead?.organizationId;
@@ -75,7 +74,6 @@ const LeadsWorkspace: React.FC<LeadsWorkspaceProps> = ({
     loadInitialData();
   }, [leadId, orgId]);
 
-  // --- Pagination Logic ---
   const totalPages = Math.ceil(projects.length / itemsPerPage);
 
   const paginatedProjects = useMemo(() => {
@@ -115,9 +113,9 @@ const LeadsWorkspace: React.FC<LeadsWorkspaceProps> = ({
 
   if (isLoading) {
     return (
-      <div className="py-20 flex flex-col items-center justify-center gap-4">
-        <Loader2 className="animate-spin text-blue-600" size={32} />
-        <p className="text-xs text-gray-400 font-bold uppercase tracking-widest">
+      <div className="flex flex-col items-center justify-center gap-4 py-20">
+        <Loader2 className="animate-spin text-[var(--pt-accent)]" size={32} />
+        <p className="text-xs font-bold uppercase tracking-widest text-[var(--pt-muted)]">
           Syncing Workspaces...
         </p>
       </div>
@@ -125,7 +123,7 @@ const LeadsWorkspace: React.FC<LeadsWorkspaceProps> = ({
   }
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-500">
+    <div className="animate-in fade-in space-y-4 duration-500">
       {paginatedProjects.length > 0 ? (
         <>
           <div className="space-y-4">
@@ -142,13 +140,13 @@ const LeadsWorkspace: React.FC<LeadsWorkspaceProps> = ({
             ))}
           </div>
 
-          {/* Pagination Controls */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between px-2 py-4 bg-white rounded-xl border border-gray-100 shadow-sm mt-6">
+            <div className="mt-6 flex items-center justify-between rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2 py-4 shadow-sm">
               <button
+                type="button"
                 disabled={currentPage === 1}
                 onClick={() => setCurrentPage((prev) => prev - 1)}
-                className="flex items-center gap-1 px-3 py-1.5 text-sm font-semibold text-gray-600 hover:text-blue-600 disabled:opacity-30 disabled:hover:text-gray-600 transition-colors"
+                className="flex items-center gap-1 px-3 py-1.5 text-sm font-semibold text-[var(--pt-muted)] transition-colors hover:text-[var(--pt-accent)] disabled:opacity-30 disabled:hover:text-[var(--pt-muted)]"
               >
                 <ChevronLeft size={18} /> Previous
               </button>
@@ -158,11 +156,12 @@ const LeadsWorkspace: React.FC<LeadsWorkspaceProps> = ({
                   (page) => (
                     <button
                       key={page}
+                      type="button"
                       onClick={() => setCurrentPage(page)}
-                      className={`w-8 h-8 rounded-lg text-xs font-bold transition-all ${
+                      className={`h-8 w-8 rounded-lg text-xs font-bold transition-all ${
                         currentPage === page
-                          ? "bg-blue-600 text-white shadow-md"
-                          : "bg-white text-gray-600 hover:bg-gray-100 border border-gray-200"
+                          ? "bg-[var(--pt-accent)] text-white shadow-md"
+                          : "border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-muted)] hover:bg-[var(--pt-surface-hover)]"
                       }`}
                     >
                       {page}
@@ -172,9 +171,10 @@ const LeadsWorkspace: React.FC<LeadsWorkspaceProps> = ({
               </div>
 
               <button
+                type="button"
                 disabled={currentPage === totalPages}
                 onClick={() => setCurrentPage((prev) => prev + 1)}
-                className="flex items-center gap-1 px-3 py-1.5 text-sm font-semibold text-gray-600 hover:text-blue-600 disabled:opacity-30 disabled:hover:text-gray-600 transition-colors"
+                className="flex items-center gap-1 px-3 py-1.5 text-sm font-semibold text-[var(--pt-muted)] transition-colors hover:text-[var(--pt-accent)] disabled:opacity-30 disabled:hover:text-[var(--pt-muted)]"
               >
                 Next <ChevronRight size={18} />
               </button>
@@ -182,9 +182,9 @@ const LeadsWorkspace: React.FC<LeadsWorkspaceProps> = ({
           )}
         </>
       ) : (
-        <div className="bg-gray-50 border-2 border-dashed border-gray-200 rounded-2xl p-12 text-center flex flex-col items-center gap-3">
-          <AlertCircle className="text-gray-400" size={40} />
-          <p className="text-gray-500 font-medium italic">
+        <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-12 text-center">
+          <AlertCircle className="text-[var(--pt-muted)]" size={40} />
+          <p className="font-medium italic text-[var(--pt-muted)]">
             No Projects found for this user.
           </p>
         </div>

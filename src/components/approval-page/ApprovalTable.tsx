@@ -1,24 +1,27 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
-import CustomTable2 from '@/components/common/CustomTable2';
-import { ApprovalRowActions } from './ApprovalModal';
-import { ApprovalStatusBadge, PriorityBadge } from '@/components/common/StatusBadge';
-import { getApprovalGroupsbyIdAction } from '@/actions/approvalWorkflow/getApprovalWorkflow';
+import React, { useState, useEffect } from "react";
+import Link from "next/link";
+import CustomTable2 from "@/components/common/CustomTable2";
+import { ApprovalRowActions } from "./ApprovalModal";
+import {
+  ApprovalStatusBadge,
+  PriorityBadge,
+} from "@/components/common/StatusBadge";
+import { getApprovalGroupsbyIdAction } from "@/actions/approvalWorkflow/getApprovalWorkflow";
 
 export interface ProjectApproval {
   id: string;
   projectName: string;
   createdBy: string;
   departmentName: string;
-  priority: 'LOW' | 'MEDIUM' | 'HIGH';
-  approvalStatus: 'PENDING' | 'APPROVED' | 'DECLINED';
+  priority: "LOW" | "MEDIUM" | "HIGH";
+  approvalStatus: "PENDING" | "APPROVED" | "DECLINED";
   approvedBy: string | null;
   declinedBy: string | null;
   reason?: string;
   entityId: string;
-  entityType: 'PROJECT' | 'CHANGE_REQUEST' | 'TASK';
+  entityType: "PROJECT" | "CHANGE_REQUEST" | "TASK";
   approvalGroupId: string;
   level?: number;
 }
@@ -44,16 +47,16 @@ interface ApprovalTableProps {
 /**
  * Map priority to PriorityBadge priority format
  */
-const mapPriorityToBadge = (priority: string): 'LOW' | 'MID' | 'HIGH' => {
+const mapPriorityToBadge = (priority: string): "LOW" | "MID" | "HIGH" => {
   switch (priority) {
-    case 'HIGH':
-      return 'HIGH';
-    case 'MEDIUM':
-      return 'MID';
-    case 'LOW':
-      return 'LOW';
+    case "HIGH":
+      return "HIGH";
+    case "MEDIUM":
+      return "MID";
+    case "LOW":
+      return "LOW";
     default:
-      return 'LOW';
+      return "LOW";
   }
 };
 
@@ -72,14 +75,18 @@ export default function ApprovalTable({
   totalPages,
   onPageChange,
 }: ApprovalTableProps) {
-  const [approvalGroups, setApprovalGroups] = useState<Record<string, ApprovalGroupData>>({});
+  const [approvalGroups, setApprovalGroups] = useState<
+    Record<string, ApprovalGroupData>
+  >({});
   const [loadingGroups, setLoadingGroups] = useState(false);
 
   // Fetch approval group details for all unique approvalGroupIds in parallel
   useEffect(() => {
     const fetchApprovalGroups = async () => {
       const uniqueGroupIds = Array.from(
-        new Set(data.map((item) => item.approvalGroupId).filter(Boolean) as string[])
+        new Set(
+          data.map((item) => item.approvalGroupId).filter(Boolean) as string[],
+        ),
       );
 
       // Only fetch groups we haven't cached yet
@@ -90,12 +97,19 @@ export default function ApprovalTable({
       try {
         const fetchPromises = idsToFetch.map(async (groupId) => {
           try {
-            const response = await getApprovalGroupsbyIdAction({ id: groupId });
+            const response = await getApprovalGroupsbyIdAction({
+              id: groupId,
+            });
             if (response.success && response.data) {
-              const groupData = Array.isArray(response.data) ? response.data[0] : response.data;
+              const groupData = Array.isArray(response.data)
+                ? response.data[0]
+                : response.data;
               return {
                 id: groupId,
-                name: groupData?.approvalGroupName || groupData?.name || 'Unknown Group',
+                name:
+                  groupData?.approvalGroupName ||
+                  groupData?.name ||
+                  "Unknown Group",
                 defaultApproverId: groupData?.defaultApproverId,
                 members: groupData?.members || [],
               };
@@ -103,18 +117,18 @@ export default function ApprovalTable({
           } catch {
             // Silently fail individual fetches to avoid blocking the whole table
           }
-          return { id: groupId, name: 'Unknown Group' };
+          return { id: groupId, name: "Unknown Group" };
         });
 
         const results = await Promise.all(fetchPromises);
-        
+
         setApprovalGroups((prev) => {
           const updates: Record<string, ApprovalGroupData> = {};
           results.forEach((res) => {
-            updates[res.id] = { 
+            updates[res.id] = {
               name: res.name,
               defaultApproverId: res.defaultApproverId,
-              members: res.members 
+              members: res.members,
             };
           });
           return { ...prev, ...updates };
@@ -129,71 +143,76 @@ export default function ApprovalTable({
 
   const columns = [
     {
-      key: 'projectName' as const,
-      header: 'Entity Name',
+      key: "projectName" as const,
+      header: "Entity Name",
       render: (_value: unknown, item: ProjectApproval) => (
-        <div className="font-bold text-gray-900">{item.projectName}</div>
+        <div className="font-bold text-[var(--pt-text)]">
+          {item.projectName}
+        </div>
       ),
-      cellClassName: 'max-w-xs truncate',
+      cellClassName: "max-w-xs truncate",
     },
     {
-      key: 'entityType' as const,
-      header: 'Type',
+      key: "entityType" as const,
+      header: "Type",
       render: (_value: unknown, item: ProjectApproval) => (
-        <span className="text-xs font-semibold text-gray-600">{item.entityType}</span>
+        <span className="text-xs font-semibold text-[var(--pt-muted)]">
+          {item.entityType}
+        </span>
       ),
-      cellClassName: 'text-gray-600 font-medium',
+      cellClassName: "text-[var(--pt-muted)] font-medium",
     },
     {
-      key: 'priority' as const,
-      header: 'Priority',
+      key: "priority" as const,
+      header: "Priority",
       render: (_value: unknown, item: ProjectApproval) => (
         <PriorityBadge priority={mapPriorityToBadge(item.priority)} />
       ),
     },
     {
-      key: 'approvalStatus' as const,
-      header: 'Status',
+      key: "approvalStatus" as const,
+      header: "Status",
       render: (_value: unknown, item: ProjectApproval) => (
         <ApprovalStatusBadge status={item.approvalStatus} />
       ),
     },
     {
-      key: 'approvedBy' as const,
-      header: 'Reviewed By',
+      key: "approvedBy" as const,
+      header: "Reviewed By",
       render: (_value: unknown, item: ProjectApproval) =>
-        item.approvedBy || '-',
-      cellClassName: 'text-xs text-gray-500 font-medium italic',
+        item.approvedBy || "-",
+      cellClassName: "text-xs text-[var(--pt-muted)] font-medium italic",
     },
     {
-      key: 'level' as const,
-      header: 'Level',
+      key: "level" as const,
+      header: "Level",
       render: (_value: unknown, item: ProjectApproval) =>
-        item.level ? `Level ${item.level}` : '-',
-      cellClassName: 'text-center text-xs font-semibold text-gray-600',
+        item.level ? `Level ${item.level}` : "-",
+      cellClassName: "text-center text-xs font-semibold text-[var(--pt-muted)]",
     },
     {
-      key: 'approvalGroupId' as const,
-      header: 'Approval Group',
+      key: "approvalGroupId" as const,
+      header: "Approval Group",
       render: (_value: unknown, item: ProjectApproval) => {
-        const groupName = approvalGroups[item.approvalGroupId]?.name || 'Loading...';
-        
+        const groupName =
+          approvalGroups[item.approvalGroupId]?.name || "Loading...";
+
         return (
           <Link
             href={`/dashboard/approvalWorkflow`}
-            className="text-gray-600 hover:text-gray-800 hover:underline font-medium text-sm transition-colors"
+            className="text-[var(--pt-muted)] transition-colors hover:text-[var(--pt-accent)] hover:underline font-medium text-sm"
             title={`View members of ${groupName}`}
           >
             {groupName}
           </Link>
         );
       },
-      cellClassName: 'text-left',
+      cellClassName: "text-left",
     },
     {
-      header: 'Actions',
-      headerClassName: 'text-right w-20',
-      cellClassName: 'text-right',
+      header: "Actions",
+      headerClassName: "text-right w-20",
+      cellClassName: "text-right",
       render: (_value: unknown, item: ProjectApproval) => {
         const canAct = canActOnApproval(item);
         const itemLevel = item.level ?? 0;
@@ -202,12 +221,12 @@ export default function ApprovalTable({
             approval.entityId === item.entityId &&
             approval.level !== undefined &&
             approval.level < itemLevel &&
-            approval.approvalStatus === 'PENDING'
+            approval.approvalStatus === "PENDING",
         );
 
         return (
           <div className="flex justify-end">
-            {item.approvalStatus === 'PENDING' && (
+            {item.approvalStatus === "PENDING" && (
               <ApprovalRowActions
                 onApprove={() => onApprove(item.entityId)}
                 onDecline={() => onDecline(item.entityId)}
@@ -215,7 +234,7 @@ export default function ApprovalTable({
                 isDisabled={!canAct}
                 disabledReason={
                   lowerLevelPending
-                    ? 'Lower approval levels must be approved first'
+                    ? "Lower approval levels must be approved first"
                     : undefined
                 }
               />
@@ -227,17 +246,17 @@ export default function ApprovalTable({
   ];
 
   return (
-  <div className="w-full overflow-x-auto">
-    <CustomTable2<ProjectApproval>
-      columns={columns}
-      data={data}
-      rowKey={(item) => item.entityId}
-      loading={isLoading || loadingGroups}
-      emptyMessage="No approvals matching criteria."
-      currentPage={currentPage}
-      totalPages={totalPages}
-      onPageChange={onPageChange}
-    />
-  </div>
-);
+    <div className="w-full overflow-x-auto">
+      <CustomTable2<ProjectApproval>
+        columns={columns}
+        data={data}
+        rowKey={(item) => item.entityId}
+        loading={isLoading || loadingGroups}
+        emptyMessage="No approvals matching criteria."
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={onPageChange}
+      />
+    </div>
+  );
 }

@@ -235,8 +235,8 @@ const StaffStatus: React.FC = () => {
   };
 
   return (
-    <div className="relative min-h-screen space-y-6 rounded-xl bg-gray-50">
-      <div className="flex w-fit rounded-lg bg-gray-100 p-1">
+    <div className="relative min-h-screen space-y-6 rounded-xl bg-[var(--pt-bg)]">
+      <div className="flex w-fit rounded-lg bg-[var(--pt-surface-hover)] p-1">
         <button
           type="button"
           onClick={() => {
@@ -245,8 +245,8 @@ const StaffStatus: React.FC = () => {
           }}
           className={`rounded-md px-4 py-2 text-sm font-bold transition-all ${
             viewMode === "members"
-              ? "bg-black text-white shadow-sm"
-              : "text-gray-500 hover:text-gray-700"
+              ? "bg-[var(--pt-text)] text-[var(--pt-bg)] shadow-sm"
+              : "text-[var(--pt-muted)] hover:text-[var(--pt-text)]"
           }`}
         >
           Staff Members
@@ -259,8 +259,8 @@ const StaffStatus: React.FC = () => {
           }}
           className={`rounded-md px-4 py-2 text-sm font-bold transition-all ${
             viewMode === "invited"
-              ? "bg-black text-white shadow-sm"
-              : "text-gray-500 hover:text-gray-700"
+              ? "bg-[var(--pt-text)] text-[var(--pt-bg)] shadow-sm"
+              : "text-[var(--pt-muted)] hover:text-[var(--pt-text)]"
           }`}
         >
           Invited Users
@@ -268,12 +268,12 @@ const StaffStatus: React.FC = () => {
       </div>
 
       {viewMode === "members" && (
-        <div className="rounded-lg border border-gray-100 bg-white p-4 shadow-sm">
-          <h2 className="mb-4 text-xl font-bold text-black md:text-[20px]">
+        <div className="rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-sm">
+          <h2 className="mb-4 text-xl font-bold text-[var(--pt-text)] md:text-[20px]">
             Overview
           </h2>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="rounded-lg border border-blue-500 bg-blue-50 p-4">
+            <div className="rounded-lg border border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] p-4">
               <div className="mb-2 flex items-center gap-2">
                 <Image
                   src="/Calendar Mark-2.svg"
@@ -281,21 +281,21 @@ const StaffStatus: React.FC = () => {
                   height={20}
                   alt="icon"
                 />
-                <h3 className="text-lg font-light text-gray-800">
+                <h3 className="text-lg font-light text-[var(--pt-text)]">
                   Total Staff
                 </h3>
               </div>
-              <p className="text-2xl font-bold text-black">
+              <p className="text-2xl font-bold text-[var(--pt-text)]">
                 {totalCount.toString().padStart(2, "0")}
               </p>
-              <p className="text-xs font-medium tracking-tighter text-gray-600">
+              <p className="text-xs font-medium tracking-tighter text-[var(--pt-muted)]">
                 Across{" "}
                 {selectedUserType === "ALL"
                   ? "Management & Team Leads"
                   : selectedUserType}
               </p>
             </div>
-            <div className="rounded-lg border border-green-500 bg-green-50 p-4">
+            <div className="rounded-lg border border-green-500 bg-green-50 p-4 dark:border-green-700 dark:bg-green-950/30">
               <div className="mb-2 flex items-center gap-2">
                 <Image
                   src="/Calendar Mark-3.svg"
@@ -303,14 +303,14 @@ const StaffStatus: React.FC = () => {
                   height={20}
                   alt="icon"
                 />
-                <h3 className="text-lg font-light text-gray-800">
+                <h3 className="text-lg font-light text-[var(--pt-text)]">
                   Average Completion
                 </h3>
               </div>
-              <p className="text-2xl font-bold text-black">
+              <p className="text-2xl font-bold text-[var(--pt-text)]">
                 {Math.round(avgComp)}%
               </p>
-              <p className="text-xs font-bold uppercase tracking-tight text-green-600">
+              <p className="text-xs font-bold uppercase tracking-tight text-green-600 dark:text-green-400">
                 {getPerformanceLabel(avgComp)}
               </p>
             </div>
@@ -328,15 +328,15 @@ const StaffStatus: React.FC = () => {
           }
         />
       ) : viewMode === "members" ? (
-        <div className="rounded-lg bg-white p-4 shadow-sm">
+        <div className="rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-sm">
           <div className="mb-6 flex flex-col items-start justify-between space-y-4 lg:flex-row lg:items-center lg:space-y-0">
-            <h2 className="text-xl font-bold capitalize text-black">
+            <h2 className="text-xl font-bold capitalize text-[var(--pt-text)]">
               {USER_TYPES.find((t) => t.id === selectedUserType)?.name}
             </h2>
 
             <div className="flex w-full flex-col items-stretch space-y-2 sm:flex-row sm:items-center sm:space-x-2 sm:space-y-0 lg:w-auto">
               <div className="relative w-full sm:w-64">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--pt-muted)]" />
                 <input
                   type="text"
                   placeholder="Search staff..."
@@ -345,7 +345,7 @@ const StaffStatus: React.FC = () => {
                     setSearchTerm(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="w-full rounded-lg border border-gray-200 bg-gray-50 py-2.5 pl-10 pr-4 text-sm outline-none"
+                  className="w-full rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] py-2.5 pl-10 pr-4 text-sm text-[var(--pt-text)] outline-none focus:border-[var(--pt-accent)]"
                 />
               </div>
 
@@ -353,21 +353,21 @@ const StaffStatus: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsTypeFilterOpen(!isTypeFilterOpen)}
-                  className="flex min-w-[200px] items-center justify-between rounded-lg border border-gray-300 bg-gray-50 px-4 py-2.5 text-sm font-bold text-black hover:bg-gray-100"
+                  className="flex min-w-[200px] items-center justify-between rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] px-4 py-2.5 text-sm font-bold text-[var(--pt-text)] hover:bg-[var(--pt-surface)]"
                 >
                   {USER_TYPES.find((t) => t.id === selectedUserType)?.name}
                   <span className="ml-2 text-[10px] opacity-50">▼</span>
                 </button>
                 {isTypeFilterOpen && (
-                  <div className="absolute right-0 top-full z-50 mt-1 w-full overflow-hidden rounded-xl border border-gray-200 bg-white p-1 shadow-xl sm:w-64">
+                  <div className="absolute right-0 top-full z-50 mt-1 w-full overflow-hidden rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-1 shadow-xl sm:w-64">
                     {USER_TYPES.map((type) => (
                       <button
                         key={type.id}
                         type="button"
                         className={`mb-1 block w-full rounded-lg px-4 py-2 text-left text-sm transition-all ${
                           selectedUserType === type.id
-                            ? "bg-blue-600 font-bold text-white"
-                            : "text-gray-700 hover:bg-gray-50"
+                            ? "bg-[var(--pt-accent)] font-bold text-white"
+                            : "text-[var(--pt-text)] hover:bg-[var(--pt-surface-hover)]"
                         }`}
                         onClick={() => handleTypeChange(type.id)}
                       >
@@ -382,10 +382,10 @@ const StaffStatus: React.FC = () => {
 
           {users.length === 0 ? (
             <div className="flex flex-col items-center justify-center px-4 py-20 text-center">
-              <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-gray-50">
-                <UserPlus className="h-10 w-10 text-gray-300" />
+              <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-[var(--pt-surface-hover)]">
+                <UserPlus className="h-10 w-10 text-[var(--pt-muted)]" />
               </div>
-              <h3 className="mb-2 text-lg font-bold text-gray-900">
+              <h3 className="mb-2 text-lg font-bold text-[var(--pt-text)]">
                 No staff members found
               </h3>
             </div>
@@ -399,33 +399,33 @@ const StaffStatus: React.FC = () => {
                   return (
                     <div
                       key={user.id}
-                      className="relative flex flex-col justify-between rounded-2xl border border-gray-100 bg-white p-6 shadow-sm transition-all duration-300 hover:shadow-md"
+                      className="relative flex flex-col justify-between rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-6 shadow-sm transition-all duration-300 hover:shadow-md"
                     >
                       <div>
-                        <div className="absolute right-6 top-6 rounded-lg border border-gray-100 bg-gray-50 px-3 py-1 text-[10px] font-bold uppercase text-gray-400">
+                        <div className="absolute right-6 top-6 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] px-3 py-1 text-[10px] font-bold uppercase text-[var(--pt-muted)]">
                           {user.deptName}
                         </div>
                         <div className="mb-6 flex items-start gap-4">
-                          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-blue-100 bg-blue-50 text-xl font-bold uppercase text-blue-600">
+                          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-[var(--pt-accent-soft)] bg-[var(--pt-accent-soft)] text-xl font-bold uppercase text-[var(--pt-accent)]">
                             {user.firstName?.[0]}
                             {user.lastName?.[0]}
                           </div>
                           <div className="pr-16">
-                            <h3 className="mb-2 truncate text-lg font-bold capitalize leading-none text-gray-900">
+                            <h3 className="mb-2 truncate text-lg font-bold capitalize leading-none text-[var(--pt-text)]">
                               {user.firstName} {user.lastName}
                             </h3>
-                            <p className="text-[11px] font-black uppercase tracking-wider text-gray-400">
+                            <p className="text-[11px] font-black uppercase tracking-wider text-[var(--pt-muted)]">
                               {roleData
                                 ? roleData.name.replace(/_/g, " ")
                                 : user.userType?.replace(/_/g, " ") || "Staff"}
                             </p>
                           </div>
                         </div>
-                        <div className="mb-6 flex items-center gap-6 text-sm font-bold text-gray-500">
+                        <div className="mb-6 flex items-center gap-6 text-sm font-bold text-[var(--pt-muted)]">
                           <span className="flex items-center gap-1.5">
                             <FolderOpenDot
                               size={14}
-                              className="text-blue-500"
+                              className="text-[var(--pt-accent)]"
                             />{" "}
                             {user.activeProjects} Projects
                           </span>
@@ -442,26 +442,26 @@ const StaffStatus: React.FC = () => {
                       <div>
                         <div className="mb-6">
                           <div className="mb-2 flex items-center justify-between">
-                            <p className="text-xs font-bold text-gray-500">
+                            <p className="text-xs font-bold text-[var(--pt-muted)]">
                               Completion Rate
                             </p>
-                            <span className="text-sm font-bold text-blue-600">
+                            <span className="text-sm font-bold text-[var(--pt-accent)]">
                               {Math.round(user.completionRate)}%
                             </span>
                           </div>
-                          <div className="h-2.5 w-full overflow-hidden rounded-full bg-gray-100">
+                          <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--pt-surface-hover)]">
                             <motion.div
                               initial={{ width: 0 }}
                               animate={{ width: `${user.completionRate}%` }}
                               transition={{ duration: 0.8 }}
-                              className="h-full rounded-full bg-blue-500"
+                              className="h-full rounded-full bg-[var(--pt-accent)]"
                             />
                           </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => setSelectedLeadId(user.id)}
-                          className="flex w-fit items-center py-2 pr-4 text-xs font-bold text-blue-600 transition-transform hover:translate-x-1"
+                          className="flex w-fit items-center py-2 pr-4 text-xs font-bold text-[var(--pt-accent)] transition-transform hover:translate-x-1"
                         >
                           View Profile
                           <Image
@@ -529,17 +529,17 @@ const StaffStatus: React.FC = () => {
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="fixed inset-0 z-[110] m-auto h-fit w-[90%] max-w-md rounded-2xl bg-white p-6 text-center shadow-2xl"
+              className="fixed inset-0 z-[110] m-auto h-fit w-[90%] max-w-md rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-6 text-center shadow-2xl"
             >
-              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-50 text-red-500">
+              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-50 text-red-500 dark:bg-red-950/40">
                 <AlertCircle size={32} />
               </div>
-              <h3 className="mb-2 text-xl font-bold text-gray-900">
+              <h3 className="mb-2 text-xl font-bold text-[var(--pt-text)]">
                 Delete Invitation?
               </h3>
-              <p className="mb-8 text-sm text-gray-500">
+              <p className="mb-8 text-sm text-[var(--pt-muted)]">
                 Are you sure you want to delete the invite for{" "}
-                <span className="font-bold text-gray-800">
+                <span className="font-bold text-[var(--pt-text)]">
                   {inviteToDelete.email}
                 </span>
                 ?
@@ -549,7 +549,7 @@ const StaffStatus: React.FC = () => {
                   type="button"
                   disabled={isDeleting}
                   onClick={() => setInviteToDelete(null)}
-                  className="flex-1 rounded-xl border border-gray-200 px-4 py-3 text-sm font-bold text-gray-600 transition-colors hover:bg-gray-50"
+                  className="flex-1 rounded-xl border border-[var(--pt-border)] px-4 py-3 text-sm font-bold text-[var(--pt-muted)] transition-colors hover:bg-[var(--pt-surface-hover)]"
                 >
                   Cancel
                 </button>
@@ -579,7 +579,7 @@ const StaffStatus: React.FC = () => {
               onClick={() => setSelectedLeadId(null)}
             />
             <motion.div
-              className="fixed right-0 top-0 z-50 h-screen w-full overflow-hidden bg-white shadow-2xl md:w-3/4 lg:w-2/3"
+              className="fixed right-0 top-0 z-50 h-screen w-full overflow-hidden bg-[var(--pt-surface)] shadow-2xl md:w-3/4 lg:w-2/3"
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
