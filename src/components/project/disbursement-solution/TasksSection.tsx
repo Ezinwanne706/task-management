@@ -17,7 +17,7 @@ import { isAfter, startOfDay } from "date-fns";
 
 import CreateNewTask from "@/components/common/CreateNewTask";
 import CustomTable, { Column } from "@/components/common/CustomTable2";
-import { StatusBadge } from "@/components/common/StatusBadge";
+import { StatusBadge, getStatusStyles, getPriorityStyles } from "@/components/common/StatusBadge";
 import DeleteModal from "@/components/common/DeleteModal";
 
 import {
@@ -33,9 +33,6 @@ import { getUsersAction, User } from "@/actions/users/getAllUsers";
 import { getTasksByUserAction } from "@/actions/tasks/getUserTasks";
 import { useUser } from "@/context/UserContext";
 
-// ✅ Note: Using DeleteModal from @/components/common/DeleteModal instead
-
-// ✅ Helper to get creator name from user ID
 function getCreatorName(
   createdById: string | undefined,
   systemUsers: User[],
@@ -48,7 +45,6 @@ function getCreatorName(
   return "Unknown";
 }
 
-// ✅ Map different status formats to standard ones
 function mapStatus(
   status: string,
 ): "TO_DO" | "IN_PROGRESS" | "COMPLETED" | "OVERDUE" {
@@ -80,14 +76,13 @@ function mapStatus(
   );
 }
 
-// ✅ Map priority formats to standard ones (MEDIUM -> MID)
 function mapPriority(priority: string): "LOW" | "MID" | "HIGH" {
   const priorityMap: Record<string, "LOW" | "MID" | "HIGH"> = {
     low: "LOW",
     LOW: "LOW",
     mid: "MID",
     MID: "MID",
-    medium: "MID", // ✅ MEDIUM maps to MID
+    medium: "MID", 
     MEDIUM: "MID",
     high: "HIGH",
     HIGH: "HIGH",
@@ -243,16 +238,30 @@ export default function TasksSection({ projectId }: { projectId: string }) {
       if (res?.success || res?.status) {
         const finalId = res.data?.id || editingTask?.id;
         if (finalId && data.assigneeIds?.length > 0) {
-          await assignTaskAction(finalId, { userIds: data.assigneeIds });
+          const assignRes: any = await assignTaskAction(finalId, { userIds: data.assigneeIds });
+          
+          // Show assignment message if available
+          if (assignRes?.message) {
+            showToast(assignRes.message, assignRes.success ? "success" : "error");
+          }
         }
 
-        showToast(editingTask ? "Task updated" : "Task created", "success");
+        // Show backend message or default message
+        const successMessage = res?.message || (editingTask ? "Task updated successfully" : "Task created successfully");
+        showToast(successMessage, "success");
+        
         setIsModalOpen(false);
         setEditingTask(null);
         loadData(true);
+      } else {
+        // Show backend error message if available
+        const errorMessage = res?.message || "Failed to save task. Please try again.";
+        showToast(errorMessage, "error");
       }
-    } catch (e) {
-      showToast("Error saving task", "error");
+    } catch (e: any) {
+      // Show error message from exception
+      const errorMessage = e?.message || "An unexpected error occurred while saving the task";
+      showToast(errorMessage, "error");
     }
   };
 
@@ -260,13 +269,21 @@ export default function TasksSection({ projectId }: { projectId: string }) {
     if (!taskToDelete) return;
     setIsDeleting(true);
     try {
-      const res = await deleteTaskAction(taskToDelete);
+      const res: any = await deleteTaskAction(taskToDelete);
       if (res?.message || res?.status) {
-        showToast("Task deleted", "success");
+        // Show backend message or default message
+        const successMessage = res?.message || "Task deleted successfully";
+        showToast(successMessage, "success");
         loadData(true);
+      } else {
+        // Show backend error message
+        const errorMessage = res?.message || "Failed to delete task";
+        showToast(errorMessage, "error");
       }
-    } catch (error) {
-      showToast("Error deleting", "error");
+    } catch (error: any) {
+      // Show error message from exception
+      const errorMessage = error?.message || "An error occurred while deleting the task";
+      showToast(errorMessage, "error");
     } finally {
       setIsDeleting(false);
       setIsDeleteModalOpen(false);
@@ -274,30 +291,9 @@ export default function TasksSection({ projectId }: { projectId: string }) {
     }
   };
 
-  const getStatusStyle = (status: string) => {
-    switch (status?.toUpperCase()) {
-      case "COMPLETED":
-        return "bg-[#ECFDF3] text-[#027A48] border-[#ABEFC6]";
-      case "IN_PROGRESS":
-        return "bg-[#EFF8FF] text-[#175CD3] border-[#B2DDFF]";
-      case "OVERDUE":
-        return "bg-[#FFF1F0] text-[#D92D20] border-[#FEE4E2]";
-      default:
-        return "bg-[#F2F4F7] text-[#344054] border-[#EAECF0]";
-    }
-  };
-
   const getPriorityStyle = (priority: string) => {
-    const p = (priority || "LOW").toUpperCase();
-    switch (p) {
-      case "HIGH":
-        return "text-[#D92D20] bg-[#FFF1F0] border-[#FEE2E2]";
-      case "MEDIUM":
-      case "MID":
-        return "text-[#B54708] bg-[#FFFAEB] border-[#FEF0C7]";
-      default:
-        return "text-[#027A48] bg-[#ECFDF3] border-[#D1FADF]";
-    }
+    const p = mapPriority(priority);
+    return getPriorityStyles(p);
   };
 
   const filteredTasks = useMemo(() => {
@@ -361,14 +357,16 @@ export default function TasksSection({ projectId }: { projectId: string }) {
     {
       key: "taskPriority",
       header: "Priority",
-      render: (_value: unknown, task: any): JSX.Element => (
-        <span
-          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold border uppercase ${getPriorityStyle(task.taskPriority)}`}
-        >
-          <Flag size={10} fill="currentColor" />{" "}
-          {mapPriority(task.taskPriority)}
-        </span>
-      ),
+      render: (_value: unknown, task: any): JSX.Element => {
+        const styles = getPriorityStyle(task.taskPriority);
+        return (
+          <span
+            className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold border uppercase ${styles.bg} ${styles.text} ${styles.border}`}
+          >
+            <Flag size={10} fill="currentColor" /> {mapPriority(task.taskPriority)}
+          </span>
+        );
+      },
     },
     {
       key: "deadline",
@@ -484,7 +482,6 @@ export default function TasksSection({ projectId }: { projectId: string }) {
         </div>
       </div>
 
-      {/* ✅ Using CustomTable2 instead of manual table */}
       <div className="overflow-x-auto min-h-[200px]">
         {isLoading ? (
           <div className="py-10 text-center text-gray-400">

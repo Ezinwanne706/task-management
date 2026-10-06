@@ -19,12 +19,11 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import HydrationSafeButton from "@/components/ui/HydrationSafeButton";
 import { useUser } from "@/context/UserContext";
-import { getRolesAction } from "@/actions/roles/getAllRoles";
 import { getTasksAction } from "@/actions/tasks/getAllTask";
 import Link from "next/link";
 import Cookies from "js-cookie";
 
-/** Read org name from cookie / session (set after create-organisation or login) */
+/** Legacy helper: read org name from cookie / session. Kept for other screens that import it. */
 function readOrganizationName(): string | null {
   try {
     const fromCookie = Cookies.get("organizationName");
@@ -60,23 +59,24 @@ function readHasOrganization(): boolean {
 
 /** Compact badge next to the mobile menu / title area */
 export const OrganizationBadge = () => {
-  const [orgName, setOrgName] = useState<string | null>(null);
+  const { organizationName } = useUser();
   const [isHydrated, setIsHydrated] = useState(false);
 
   useEffect(() => {
     setIsHydrated(true);
-    setOrgName(readOrganizationName());
   }, []);
 
-  if (!isHydrated || !orgName) return null;
+  if (!isHydrated || !organizationName) return null;
 
   return (
     <div
       className="hidden sm:flex items-center gap-2 min-w-0 max-w-[160px] md:max-w-[220px] px-2.5 py-1.5 rounded-lg bg-gray-50 border border-gray-100"
-      title={orgName}
+      title={organizationName}
     >
       <Building2 className="h-3.5 w-3.5 text-blue-600 shrink-0" />
-      <span className="text-xs font-bold text-gray-800 truncate">{orgName}</span>
+      <span className="text-xs font-bold text-gray-800 truncate">
+        {organizationName}
+      </span>
     </div>
   );
 };
@@ -238,7 +238,10 @@ export const SearchInput = () => {
 
   if (!isHydrated) {
     return (
-      <div ref={searchRef} className="flex items-center w-full max-w-xs xl:max-w-sm">
+      <div
+        ref={searchRef}
+        className="flex items-center w-full max-w-xs xl:max-w-sm"
+      >
         <div className="hidden lg:block relative w-full">
           <div className="w-full py-2.5 pl-10 pr-10 text-sm border border-gray-200 rounded-lg bg-gray-50/50 h-10" />
         </div>
@@ -329,39 +332,15 @@ export const SearchInput = () => {
 export const ProfileMenu = () => {
   const [showHelpMenu, setShowHelpMenu] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
-  const [roleName, setRoleName] = useState<string>("");
-  const [orgName, setOrgName] = useState<string | null>(null);
   const [isHydrated, setIsHydrated] = useState(false);
-  const { realUser } = useUser();
+  const { realUser, roleName, organizationName: orgName } = useUser();
+  const userTypeLabel = realUser?.userType?.replace(/_/g, " ") || "Standard";
   const helpMenuRef = useRef<HTMLDivElement>(null);
   const profileMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setIsHydrated(true);
-    setOrgName(readOrganizationName());
   }, []);
-
-  useEffect(() => {
-    const fetchRoleName = async () => {
-      if (realUser?.roleId) {
-        try {
-          const res = await getRolesAction({ pageSize: 100 });
-          const rolesArray = res.data?.roles || res.data || [];
-          const matchedRole = rolesArray.find(
-            (r: any) => r.id === realUser.roleId,
-          );
-          setRoleName(
-            matchedRole
-              ? matchedRole.name.replace(/_/g, " ")
-              : realUser.roleId.replace(/_/g, " "),
-          );
-        } catch {
-          setRoleName(realUser.roleId.replace(/_/g, " "));
-        }
-      }
-    };
-    fetchRoleName();
-  }, [realUser?.roleId]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -461,7 +440,7 @@ export const ProfileMenu = () => {
               {realUser?.fullName || " "}
             </p>
             <p className="text-[10px] text-gray-400 font-bold uppercase mt-1 truncate max-w-[120px]">
-              {orgName || roleName || " "}
+              { roleName || " "}
             </p>
           </div>
           <ChevronDown
@@ -486,33 +465,45 @@ export const ProfileMenu = () => {
                 <p className="text-sm font-bold text-gray-900 truncate">
                   {realUser?.fullName}
                 </p>
-                <p className="text-[11px] text-gray-500">{realUser?.email}</p>
+                <p className="text-[11px] text-gray-500 truncate">
+                  {realUser?.email}
+                </p>
+                <p className="text-[9px] text-gray-400 mt-1 truncate">
+                  User ID: {realUser?.userId || "—"}
+                </p>
               </div>
-              <div className="py-2">
-                {orgName && (
-                  <div className="px-4 py-2 flex items-center gap-3 hover:bg-gray-50">
-                    <Building2 size={16} className="text-indigo-600" />
-                    <div className="text-left min-w-0">
-                      <p className="text-[9px] font-bold text-gray-400 uppercase leading-none mb-0.5">
-                        Organisation
-                      </p>
-                      <p className="text-xs font-bold text-gray-700 truncate">
-                        {orgName}
-                      </p>
-                    </div>
-                  </div>
-                )}
-                <div className="px-4 py-2 flex items-center gap-3 hover:bg-gray-50">
-                  <ShieldCheck size={16} className="text-blue-600" />
-                  <div className="text-left">
+              <div className="px-4 py-2 flex items-center gap-3 hover:bg-gray-50">
+                  <ShieldCheck size={16} className="text-blue-600 shrink-0" />
+                  <div className="text-left min-w-0">
                     <p className="text-[9px] font-bold text-gray-400 uppercase leading-none mb-0.5">
                       Role
                     </p>
-                    <p className="text-xs font-bold text-gray-700 capitalize">
-                      {roleName}
+                    <p className="text-xs font-bold text-gray-700 capitalize truncate">
+                      {roleName || "—"}
+                    </p>
+                    <p className="text-[9px] text-gray-400 truncate mt-0.5">
+                      ID: {realUser?.roleId || "—"}
                     </p>
                   </div>
                 </div>
+
+              <div className="py-2">
+                <div className="px-4 py-2 flex items-center gap-3 hover:bg-gray-50">
+                  <Building2 size={16} className="text-indigo-600 shrink-0" />
+                  <div className="text-left min-w-0">
+                    <p className="text-[9px] font-bold text-gray-400 uppercase leading-none mb-0.5">
+                      Organisation
+                    </p>
+                    <p className="text-xs font-bold text-gray-700 truncate">
+                      {orgName || "—"}
+                    </p>
+                    <p className="text-[9px] text-gray-400 truncate mt-0.5">
+                      ID: {realUser?.organizationId || "—"}
+                    </p>
+                  </div>
+                </div>
+
+
                 <div className="px-4 py-2 flex items-center gap-3 hover:bg-gray-50">
                   <UserIcon size={16} className="text-emerald-600" />
                   <div className="text-left">
@@ -520,7 +511,7 @@ export const ProfileMenu = () => {
                       User Type
                     </p>
                     <p className="text-xs font-bold text-gray-700">
-                      {realUser?.userType?.replace(/_/g, " ") || "Standard"}
+                      {userTypeLabel}
                     </p>
                   </div>
                 </div>
@@ -559,5 +550,5 @@ export const MobileMenuButton = ({
   );
 };
 
-/** Optional helper if other screens need it */
+/** Optional helpers if other screens need them */
 export { readOrganizationName, readHasOrganization };
