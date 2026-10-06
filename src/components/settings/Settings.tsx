@@ -39,15 +39,10 @@ function readUserData(): UserData {
   return {};
 }
 
-/** true if string looks like it contains an email */
 function looksLikeEmail(value: string): boolean {
   return /@/.test(value);
 }
 
-/**
- * Build a clean display name.
- * Prefer first + last. Never show email as the name.
- */
 function resolveDisplayName(userData: UserData): string {
   const first = (userData.firstName || "").trim();
   const last = (userData.lastName || "").trim();
@@ -56,9 +51,7 @@ function resolveDisplayName(userData: UserData): string {
 
   let full = (userData.fullName || "").trim();
 
-  // Bad values like: "email@x.com,ONYEKACHI NGWOBIA" or pure email
   if (full && looksLikeEmail(full)) {
-    // Try segment after comma/pipe if present
     const afterSep = full.split(/[,|;]/)[1]?.trim();
     if (afterSep && !looksLikeEmail(afterSep)) {
       full = afterSep;
@@ -69,7 +62,6 @@ function resolveDisplayName(userData: UserData): string {
 
   if (full && full !== "User") return full;
 
-  // Last resort: prettify local-part of email (not the full address)
   const email = (userData.email || "").trim();
   if (email.includes("@")) {
     return email
@@ -129,8 +121,7 @@ export default function SettingsComponent() {
         setUserName(String(detail.fullName));
       }
       if (detail?.firstName || detail?.lastName) {
-        const n =
-          `${detail.firstName || ""} ${detail.lastName || ""}`.trim();
+        const n = `${detail.firstName || ""} ${detail.lastName || ""}`.trim();
         if (n) setUserName(n);
       }
       if (detail?.phone) setUserPhone(String(detail.phone));
@@ -172,8 +163,8 @@ export default function SettingsComponent() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Loader2 className="animate-spin text-blue-600" size={40} />
+      <div className="flex min-h-screen items-center justify-center bg-[var(--pt-bg)]">
+        <Loader2 className="animate-spin text-[var(--pt-accent)]" size={40} />
       </div>
     );
   }
@@ -189,12 +180,14 @@ export default function SettingsComponent() {
       />
 
       <div className="flex items-center gap-4">
-        <div className="rounded-3xl bg-blue-100 p-4 text-blue-600 shadow-sm shadow-blue-50">
+        <div className="rounded-3xl bg-[var(--pt-accent-soft)] p-4 text-[var(--pt-accent)] shadow-sm">
           <Settings size={32} />
         </div>
         <div>
-          <h1 className="text-3xl font-black text-gray-900">Settings</h1>
-          <p className="font-medium text-gray-400">
+          <h1 className="text-3xl font-black text-[var(--pt-text)]">
+            Settings
+          </h1>
+          <p className="font-medium text-[var(--pt-muted)]">
             Update your profile and preferences
           </p>
         </div>
@@ -202,9 +195,9 @@ export default function SettingsComponent() {
 
       <div className="flex flex-col gap-12 py-4 md:flex-row">
         <aside className="w-full space-y-8 md:w-72">
-          <div className="flex flex-col items-center rounded-3xl border border-gray-100 bg-white p-6 text-center shadow-sm">
+          <div className="flex flex-col items-center rounded-3xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-6 text-center shadow-sm">
             <div className="group relative">
-              <div className="h-24 w-24 overflow-hidden rounded-full border-4 border-blue-50 shadow-md">
+              <div className="h-24 w-24 overflow-hidden rounded-full border-4 border-[var(--pt-accent-soft)] shadow-md">
                 <Image
                   src={avatar}
                   alt={userName}
@@ -216,22 +209,21 @@ export default function SettingsComponent() {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="absolute bottom-0 right-0 scale-90 cursor-pointer rounded-full bg-blue-600 p-2.5 text-white opacity-0 shadow-lg transition-all hover:bg-blue-700 group-hover:scale-100 group-hover:opacity-100"
+                className="absolute bottom-0 right-0 scale-90 cursor-pointer rounded-full bg-[var(--pt-accent)] p-2.5 text-white opacity-0 shadow-lg transition-all hover:opacity-90 group-hover:scale-100 group-hover:opacity-100"
               >
                 <Camera size={14} />
               </button>
             </div>
 
             <div className="mt-4 space-y-1">
-              {/* Name only — never email */}
-              <h2 className="text-lg font-bold leading-tight text-gray-900">
+              <h2 className="text-lg font-bold leading-tight text-[var(--pt-text)]">
                 {userName}
               </h2>
-              <p className="text-sm font-semibold uppercase tracking-wide text-blue-600">
+              <p className="text-sm font-semibold uppercase tracking-wide text-[var(--pt-accent)]">
                 {userRole}
               </p>
               {userPhone ? (
-                <p className="text-xs text-gray-400">{userPhone}</p>
+                <p className="text-xs text-[var(--pt-muted)]">{userPhone}</p>
               ) : null}
             </div>
           </div>
@@ -244,8 +236,8 @@ export default function SettingsComponent() {
                 onClick={() => setTab(item.id)}
                 className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium transition-all ${
                   tab === item.id
-                    ? "bg-blue-600 text-white shadow-lg shadow-blue-200"
-                    : "text-gray-500 hover:bg-gray-100"
+                    ? "bg-[var(--pt-accent)] text-white shadow-lg"
+                    : "text-[var(--pt-muted)] hover:bg-[var(--pt-surface-hover)]"
                 }`}
               >
                 <item.icon size={18} />
@@ -255,12 +247,12 @@ export default function SettingsComponent() {
           </nav>
         </aside>
 
-        <main className="min-h-125 flex-1 rounded-[2.5rem] border border-gray-100 bg-white p-10 shadow-sm">
+        <main className="min-h-125 flex-1 rounded-[2.5rem] border border-[var(--pt-border)] bg-[var(--pt-surface)] p-10 shadow-sm">
           <div className="mb-8">
-            <h1 className="text-2xl font-black capitalize text-gray-900">
+            <h1 className="text-2xl font-black capitalize text-[var(--pt-text)]">
               {tab} Settings
             </h1>
-            <div className="mt-2 h-1.5 w-10 rounded-full bg-blue-600" />
+            <div className="mt-2 h-1.5 w-10 rounded-full bg-[var(--pt-accent)]" />
           </div>
 
           {tab === "profile" && (

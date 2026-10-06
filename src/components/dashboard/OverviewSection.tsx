@@ -35,7 +35,7 @@ function MetricCard({
   showViewAll = false,
   viewAllLink = "#",
   onViewAll,
-  borderColor = "border-[#EAECF0]",
+  borderColor = "border-[var(--pt-border)]",
   iconSrc,
   index = 0,
   footerContent,
@@ -48,7 +48,7 @@ function MetricCard({
     if (border.includes("#DC2626")) return "bg-[#FEF2F2]";
     if (border.includes("#1D58D8")) return "bg-[#EFF6FF]";
     if (border.includes("#22C556")) return "bg-[#F0FDF4]";
-    return "bg-white";
+    return "bg-[var(--pt-surface)]";
   };
 
   const cardVariants: Variants = {
@@ -86,6 +86,7 @@ function MetricCard({
           <div className="relative h-5 w-5 shrink-0">
             <Image src={iconSrc} alt={title} fill className="object-contain" />
           </div>
+          {/* Fixed dark text — readable on pastel tiles in light & dark shell */}
           <h3 className="text-xs font-semibold text-[#101828] sm:text-sm">
             {title}
           </h3>
@@ -138,7 +139,6 @@ export default function OverviewSection() {
   const [activeCategory, setActiveCategory] =
     useState<TaskOverviewCategory | null>(null);
 
-  // Analytics-driven completion data
   const [analyticsCompletion, setAnalyticsCompletion] = useState<{
     completionRate: number;
     totalCompleted: number;
@@ -236,7 +236,6 @@ export default function OverviewSection() {
 
     const crs = Array.isArray(changeRequests) ? changeRequests : [];
 
-    // Prefer analytics; fall back to local computation
     const completionRate = analyticsCompletion
       ? analyticsCompletion.completionRate
       : projectTasks.length > 0
@@ -270,8 +269,8 @@ export default function OverviewSection() {
 
   if (isLoading) {
     return (
-      <div className="flex h-64 w-full items-center justify-center rounded-2xl border border-gray-100 bg-white">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+      <div className="flex h-64 w-full items-center justify-center rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)]">
+        <Loader2 className="h-8 w-8 animate-spin text-[var(--pt-accent)]" />
       </div>
     );
   }
@@ -282,10 +281,10 @@ export default function OverviewSection() {
         width="w-full"
         padding="p-4 md:p-6"
         borderRadius="rounded-[16px]"
-        className="flex w-full flex-col gap-6 border border-[#EAECF0] bg-white shadow-sm"
+        className="flex w-full flex-col gap-6 shadow-sm"
       >
         <div className="flex w-full flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-          <h2 className="text-lg font-bold text-[#101828] md:text-[20px]">
+          <h2 className="text-lg font-bold text-[var(--pt-text)] md:text-[20px]">
             Overview
           </h2>
         </div>
@@ -332,7 +331,7 @@ export default function OverviewSection() {
               <p className="text-[11px] font-bold text-[#22C556] sm:text-[12px]">
                 {analyticsLoading ? (
                   <span className="inline-flex items-center gap-1">
-                    <Loader2 className="w-3 h-3 animate-spin" />
+                    <Loader2 className="h-3 w-3 animate-spin" />
                     Loading…
                   </span>
                 ) : (

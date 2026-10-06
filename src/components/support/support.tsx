@@ -1,11 +1,11 @@
 "use client";
-import { useState, useEffect } from 'react';
-import { CheckCircle, LifeBuoy } from 'lucide-react';
-import FaqSection from '@/components/support/FaqSection';
-//import ContactForm from './ContactForm';
+
+import { useState, useEffect } from "react";
+import { CheckCircle, LifeBuoy } from "lucide-react";
+import FaqSection from "@/components/support/FaqSection";
 
 export default function SupportComponent() {
-  const [toast, setToast] = useState({ show: false, msg: '' });
+  const [toast, setToast] = useState({ show: false, msg: "" });
 
   const triggerToast = (msg: string) => setToast({ show: true, msg });
 
@@ -17,22 +17,28 @@ export default function SupportComponent() {
   }, [toast]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8 relative">
+    <div className="relative mx-auto max-w-7xl px-4 py-8">
       {toast.show && (
-        <div className="fixed top-8 right-8 z-100 flex items-center gap-3 bg-white text-black px-6 py-4 rounded-2xl shadow-2xl border border-white/10 animate-in fade-in slide-in-from-right-10 duration-500">
-          <div className="bg-green-500 p-1 rounded-full"><CheckCircle size={18} className="text-white" /></div>
+        <div className="fixed right-8 top-8 z-100 flex items-center gap-3 rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] px-6 py-4 text-[var(--pt-text)] shadow-2xl animate-in fade-in slide-in-from-right-10 duration-500">
+          <div className="rounded-full bg-green-500 p-1">
+            <CheckCircle size={18} className="text-white" />
+          </div>
           <p className="text-sm font-semibold tracking-wide">{toast.msg}</p>
         </div>
       )}
 
-      <div className="mb-12 flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="mb-12 flex flex-col justify-between gap-6 md:flex-row md:items-center">
         <div className="flex items-center gap-4">
-          <div className="p-4 bg-blue-100 text-blue-600 rounded-3xl shadow-sm shadow-blue-50">
+          <div className="rounded-3xl bg-[var(--pt-accent-soft)] p-4 text-[var(--pt-accent)] shadow-sm">
             <LifeBuoy size={32} />
           </div>
           <div>
-            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Support Center</h1>
-            <p className="text-gray-500 text-sm font-medium">Everything you need to master your workflow.</p>
+            <h1 className="text-3xl font-black tracking-tight text-[var(--pt-text)]">
+              Support Center
+            </h1>
+            <p className="text-sm font-medium text-[var(--pt-muted)]">
+              Everything you need to master your workflow.
+            </p>
           </div>
         </div>
       </div>
@@ -41,16 +47,6 @@ export default function SupportComponent() {
         <section>
           <FaqSection />
         </section>
-
-        {/* <section className="flex justify-center">
-          <div className="w-full max-w-2xl bg-white p-10 rounded-[3rem] border border-gray-100 shadow-sm">
-            <div className="text-center mb-8">
-              <h2 className="text-2xl font-bold text-gray-900">Still have questions?</h2>
-              <p className="text-sm text-gray-500 mt-2">Our support team typically responds within 2 hours.</p>
-            </div>
-            <ContactForm onSend={() => triggerToast("Message sent! We'll get back to you soon.")} />
-          </div>
-        </section> */}
       </div>
     </div>
   );

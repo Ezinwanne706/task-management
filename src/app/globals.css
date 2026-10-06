@@ -1,208 +1,261 @@
-/* 1. Import DM Sans */
-/* //@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap'); */
-
-/* 2. Tailwind v4 Import */
-@import 'tailwindcss';
+/* 1. Tailwind v4 */
+@import "tailwindcss";
 
 @theme {
-	--font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
 
-	/* FLUID TYPOGRAPHY: Scale based on screen size using clamp */
-	--font-size-title: clamp(20px, 4vw, 24px);
-	--font-size-subtitle: clamp(14px, 2.5vw, 16px);
+  --font-size-title: clamp(20px, 4vw, 24px);
+  --font-size-subtitle: clamp(14px, 2.5vw, 16px);
 
-	--letter-spacing-title: -0.02em;
-	--letter-spacing-subtitle: -0.03em;
+  --letter-spacing-title: -0.02em;
+  --letter-spacing-subtitle: -0.03em;
 
-	--radius-2xl: 16px;
-	--shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.1);
+  --radius-2xl: 16px;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.1);
 
-	--color-success: oklch(0.68 0.14 160);
-	--color-warning: oklch(0.72 0.18 60);
-	--color-alert: oklch(0.65 0.22 25);
-	--color-info: oklch(0.7 0.15 240);
+  --color-success: oklch(0.68 0.14 160);
+  --color-warning: oklch(0.72 0.18 60);
+  --color-alert: oklch(0.65 0.22 25);
+  --color-info: oklch(0.7 0.15 240);
 
-	--background: #ffffff;
-	--foreground: #171717;
+  /* Fallbacks — overridden by ProTrack themes below */
+  --background: #f9fafb;
+  --foreground: #101828;
 }
 
-:root {
-	--background: #ffffff;
-	--foreground: #171717;
-	/* Sidebar variables for responsive math */
-	--sidebar-width: 272px;
+/* ========== ProTrack theme tokens (Light + Dark only) ========== */
+
+/* Light = original ProTrack look */
+:root,
+html[data-theme="light"] {
+  --background: #f9fafb;
+  --foreground: #101828;
+
+  --pt-bg: #f9fafb;
+  --pt-surface: #ffffff;
+  --pt-surface-hover: #f3f4f6;
+  --pt-border: #eaecf0;
+  --pt-text: #101828;
+  --pt-muted: #667085;
+  --pt-accent: #1d58d8;
+  --pt-accent-soft: #eff6ff;
+  --pt-shell-gradient: none;
+  --pt-card-gradient: none;
+
+  --pt-scrollbar-track: #f1f1f1;
+  --pt-scrollbar-thumb: #c1c1c1;
+  --pt-scrollbar-thumb-hover: #a1a1a1;
+
+  --sidebar-width: 272px;
+}
+
+/* Dark */
+html[data-theme="dark"],
+html.dark {
+  --background: #0b1220;
+  --foreground: #f9fafb;
+
+  --pt-bg: #0b1220;
+  --pt-surface: #111827;
+  --pt-surface-hover: #1f2937;
+  --pt-border: #1f2937;
+  --pt-text: #f9fafb;
+  --pt-muted: #9ca3af;
+  --pt-accent: #60a5fa;
+  --pt-accent-soft: #1e3a5f;
+  --pt-shell-gradient: none;
+  --pt-card-gradient: none;
+
+  --pt-scrollbar-track: #0f172a;
+  --pt-scrollbar-thumb: #374151;
+  --pt-scrollbar-thumb-hover: #4b5563;
 }
 
 @media (max-width: 1024px) {
-	:root {
-		--sidebar-width: 0px;
-	}
+  :root {
+    --sidebar-width: 0px;
+  }
 }
 
 @layer base {
-	html {
-		/* Prevent horizontal scroll issues on mobile */
-		overflow-x: hidden;
-		/* Responsive base font size */
-		font-size: 14px;
-	}
+  html {
+    overflow-x: hidden;
+    font-size: 14px;
+  }
 
-	@media (min-width: 768px) {
-		html {
-			font-size: 16px;
-		}
-	}
+  @media (min-width: 768px) {
+    html {
+      font-size: 16px;
+    }
+  }
 
-	body {
-		background: var(--background);
-		color: var(--foreground);
-		font-family: var(--font-sans);
-		@apply antialiased min-h-screen text-black overflow-x-hidden;
-	}
+  body {
+    background-color: var(--pt-bg);
+    background-image: var(--pt-shell-gradient);
+    background-attachment: fixed;
+    color: var(--pt-text);
+    font-family: var(--font-sans);
+    @apply antialiased min-h-screen overflow-x-hidden;
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
+  }
 
-	/* Ensure images don't break layouts on mobile */
-	img,
-	svg,
-	video {
-		@apply max-w-full h-auto block;
-	}
+  img,
+  svg,
+  video {
+    @apply max-w-full h-auto block;
+  }
 
-	h1,
-	h2,
-	h3 {
-		@apply tracking-tight font-bold;
-	}
+  h1,
+  h2,
+  h3 {
+    @apply tracking-tight font-bold;
+    color: var(--pt-text);
+  }
 }
 
 @layer utilities {
-	/* RESPONSIVE CONTAINER: Global rule for content width */
-	.main-container {
-		width: 100%;
-		margin-inline: auto;
-		padding-inline: 1rem;
-		max-width: 1400px;
-	}
+  .main-container {
+    width: 100%;
+    margin-inline: auto;
+    padding-inline: 1rem;
+    max-width: 1400px;
+  }
 
-	@media (min-width: 768px) {
-		.main-container {
-			padding-inline: 2rem;
-		}
-	}
+  @media (min-width: 768px) {
+    .main-container {
+      padding-inline: 2rem;
+    }
+  }
 
-	/* UTILITY FOR FLEX TO COLUMN: Standard dashboard pattern */
-	.stack-on-mobile {
-		@apply flex flex-col md:flex-row;
-	}
+  .stack-on-mobile {
+    @apply flex flex-col md:flex-row;
+  }
 
-	/* UTILITY FOR HIDING ELEMENTS ON MOBILE */
-	.hide-on-mobile {
-		@apply hidden md:block;
-	}
+  .hide-on-mobile {
+    @apply hidden md:block;
+  }
 
-	/* ============ PROGRESS BAR ANIMATIONS ============ */
+  /* Theme helpers */
+  .pt-surface {
+    background-color: var(--pt-surface);
+    background-image: var(--pt-card-gradient);
+    border-color: var(--pt-border);
+    color: var(--pt-text);
+  }
 
-	/* Keyframes for moving stripes effect */
-	@keyframes stripedMove {
-		0% {
-			background-position: 0 0;
-		}
-		100% {
-			background-position: 20px 0;
-		}
-	}
+  .pt-bg {
+    background-color: var(--pt-bg);
+    color: var(--pt-text);
+  }
 
-	/* Keyframes for fill animation (0% to target width) */
-	@keyframes progress-fill {
-		0% {
-			width: 0%;
-		}
-		100% {
-			width: var(--progress-width, 100%);
-		}
-	}
+  .pt-border {
+    border-color: var(--pt-border);
+  }
 
-	/* Stripe animation class - infinite moving stripes */
-	.animate-striped-move {
-		animation: stripedMove 1s linear infinite;
-	}
+  .pt-muted {
+    color: var(--pt-muted);
+  }
 
-	/* Fill animation class - one-time width animation */
-	.animate-progress-fill {
-		animation: progress-fill 1.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-	}
+  .pt-text {
+    color: var(--pt-text);
+  }
 
-	/* Combined animation class - both fill and stripes */
-	.animate-progress-combined {
-		animation:
-			progress-fill 1.2s cubic-bezier(0.4, 0, 0.2, 1) forwards,
-			stripedMove 1s linear infinite;
-	}
+  .pt-accent {
+    color: var(--pt-accent);
+  }
 
-	/* Progress bar container styles */
-	.progress-bar-container {
-		position: relative;
-		overflow: hidden;
-	}
+  /* Progress bar */
+  @keyframes stripedMove {
+    0% {
+      background-position: 0 0;
+    }
+    100% {
+      background-position: 20px 0;
+    }
+  }
 
-	.progress-bar-fill {
-		height: 100%;
-		border-radius: 9999px;
-		transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
-	}
+  @keyframes progress-fill {
+    0% {
+      width: 0%;
+    }
+    100% {
+      width: var(--progress-width, 100%);
+    }
+  }
 
-	/* ============ LEGACY STRIPES ANIMATION (keeping for backward compatibility) ============ */
-	@keyframes move-stripes {
-		from {
-			background-position: 0 0;
-		}
-		to {
-			background-position: 32px 0;
-		}
-	}
+  .animate-striped-move {
+    animation: stripedMove 1s linear infinite;
+  }
 
-	.animate-stripes {
-		animation: move-stripes 2s linear infinite;
-	}
+  .animate-progress-fill {
+    animation: progress-fill 1.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  }
+
+  .animate-progress-combined {
+    animation:
+      progress-fill 1.2s cubic-bezier(0.4, 0, 0.2, 1) forwards,
+      stripedMove 1s linear infinite;
+  }
+
+  .progress-bar-container {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 9999px;
+    transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  @keyframes move-stripes {
+    from {
+      background-position: 0 0;
+    }
+    to {
+      background-position: 32px 0;
+    }
+  }
+
+  .animate-stripes {
+    animation: move-stripes 2s linear infinite;
+  }
 }
 
-/* Responsive animations */
 @media (max-width: 768px) {
-	@keyframes stripedMove {
-		0% {
-			background-position: 0 0;
-		}
-		100% {
-			background-position: 15px 0;
-		}
-	}
+  @keyframes stripedMove {
+    0% {
+      background-position: 0 0;
+    }
+    100% {
+      background-position: 15px 0;
+    }
+  }
 }
 
-/* ============ HYDRATION FIX ============ */
-/* Prevent fdprocessedid attributes from causing hydration errors */
 [fdprocessedid] {
-	/* This attribute exists but we ignore it */
-	animation-name: none !important;
-	transition: none !important;
+  animation-name: none !important;
+  transition: none !important;
 }
 
-/* ============ CUSTOM SCROLLBAR ============ */
-/* Optional: Add a nice custom scrollbar for better UX */
+/* Theme-aware scrollbar */
 ::-webkit-scrollbar {
-	width: 8px;
-	height: 8px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-	background: #f1f1f1;
-	border-radius: 10px;
+  background: var(--pt-scrollbar-track);
+  border-radius: 10px;
 }
 
 ::-webkit-scrollbar-thumb {
-	background: #c1c1c1;
-	border-radius: 10px;
+  background: var(--pt-scrollbar-thumb);
+  border-radius: 10px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-	background: #a1a1a1;
+  background: var(--pt-scrollbar-thumb-hover);
 }
-

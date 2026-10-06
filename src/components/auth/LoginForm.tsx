@@ -20,13 +20,11 @@ export default function LoginForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Password validation states
   const hasMinLength = password.length >= 8;
   const hasUpperCase = /[A-Z]/.test(password);
   const hasLowerCase = /[a-z]/.test(password);
   const hasNumber = /[0-9]/.test(password);
 
-  // Button should only be enabled when both email and password are valid
   const isFormValid = useMemo(() => {
     const emailValid = email.trim().length > 0 && email.includes("@");
     const passwordValid =
@@ -45,9 +43,14 @@ export default function LoginForm() {
       showToast("Account created! Please verify your email first.", "info");
     }
 
-    const tempEmail = localStorage.getItem("tempEmail");
+    const tempEmail =
+      typeof window !== "undefined"
+        ? sessionStorage.getItem("tempEmail") ||
+          localStorage.getItem("tempEmail")
+        : null;
     if (tempEmail) {
       setEmail(tempEmail);
+      sessionStorage.removeItem("tempEmail");
       localStorage.removeItem("tempEmail");
     }
 
@@ -89,12 +92,14 @@ export default function LoginForm() {
     }
   };
 
+  const inputClass =
+    "w-full rounded-2xl border border-transparent bg-[var(--pt-surface-hover)] p-4 font-medium text-[var(--pt-text)] outline-none transition-all focus:border-[var(--pt-border)] focus:bg-[var(--pt-surface)] focus:ring-4 focus:ring-[var(--pt-accent-soft)]";
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white p-6 animate-in fade-in duration-700">
-      <div className="w-full max-w-110 flex flex-col items-center">
-        {/* Logo */}
-        <div className="mb-8 p-3 bg-gray-900 rounded-xl shadow-lg shadow-gray-200">
-          <div className="w-10 h-10 flex items-center justify-center">
+    <div className="flex min-h-screen items-center justify-center bg-[var(--pt-bg)] p-6 animate-in fade-in duration-700">
+      <div className="flex w-full max-w-110 flex-col items-center">
+        <div className="mb-8 rounded-xl bg-[var(--pt-text)] p-3 shadow-lg">
+          <div className="flex h-10 w-10 items-center justify-center">
             <Image
               src="/Protrack.svg"
               alt="ProTrack Logo"
@@ -105,26 +110,25 @@ export default function LoginForm() {
           </div>
         </div>
 
-        <div className="text-center w-full mb-10">
-          <h1 className="text-[32px] font-black text-gray-900 tracking-tight leading-tight mb-3">
+        <div className="mb-10 w-full text-center">
+          <h1 className="mb-3 text-[32px] font-black leading-tight tracking-tight text-[var(--pt-text)]">
             Welcome Back to ProTrack!
           </h1>
-          <p className="text-gray-500 font-medium tracking-tight">
+          <p className="font-medium tracking-tight text-[var(--pt-muted)]">
             Please enter your details to sign in.
           </p>
         </div>
 
         {error && (
-          <div className="w-full mb-4 p-4 bg-red-50 border border-red-100 rounded-xl flex items-start gap-2 text-red-600 text-sm">
+          <div className="mb-4 flex w-full items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600 dark:border-red-900/50 dark:bg-red-950/30">
             <AlertCircle size={16} className="mt-0.5 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
         <form onSubmit={handleLogin} className="w-full space-y-6">
-          {/* Email Field */}
           <div className="space-y-2">
-            <label className="text-sm font-bold text-gray-900 ml-1">
+            <label className="ml-1 text-sm font-bold text-[var(--pt-text)]">
               Email
             </label>
             <input
@@ -132,20 +136,19 @@ export default function LoginForm() {
               placeholder="Enter your email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full p-4 bg-gray-50 border border-transparent rounded-2xl outline-none focus:bg-white focus:border-gray-200 focus:ring-4 focus:ring-gray-50 transition-all text-gray-800 font-medium"
+              className={inputClass}
               required
             />
           </div>
 
-          {/* Password Field */}
           <div className="space-y-2">
-            <div className="flex justify-between items-center ml-1">
-              <label className="text-sm font-bold text-gray-900">
+            <div className="ml-1 flex items-center justify-between">
+              <label className="text-sm font-bold text-[var(--pt-text)]">
                 Password
               </label>
               <Link
                 href="/forgot-password"
-                className="text-xs font-bold text-blue-600 hover:text-blue-700"
+                className="text-xs font-bold text-[var(--pt-accent)] hover:opacity-90"
               >
                 Forgot password?
               </Link>
@@ -157,62 +160,48 @@ export default function LoginForm() {
                 placeholder="Enter your password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full p-4 bg-gray-50 border border-transparent rounded-2xl outline-none focus:bg-white focus:border-gray-200 focus:ring-4 focus:ring-gray-50 transition-all text-gray-800 font-medium pr-12"
+                className={`${inputClass} pr-12`}
                 required
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--pt-muted)] transition-colors hover:text-[var(--pt-text)]"
               >
                 {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
               </button>
             </div>
 
-            {/* Password Requirements */}
             {password.length > 0 && (
-              <div className="text-xs space-y-1 mt-3 ml-1">
-                <p
-                  className={`flex items-center gap-1 ${hasMinLength ? "text-green-600" : "text-gray-400"}`}
-                >
-                  <span
-                    className={`inline-block w-1.5 h-1.5 rounded-full ${hasMinLength ? "bg-green-600" : "bg-gray-400"}`}
-                  ></span>
-                  At least 8 characters
-                </p>
-                <p
-                  className={`flex items-center gap-1 ${hasUpperCase ? "text-green-600" : "text-gray-400"}`}
-                >
-                  <span
-                    className={`inline-block w-1.5 h-1.5 rounded-full ${hasUpperCase ? "bg-green-600" : "bg-gray-400"}`}
-                  ></span>
-                  One uppercase letter
-                </p>
-                <p
-                  className={`flex items-center gap-1 ${hasLowerCase ? "text-green-600" : "text-gray-400"}`}
-                >
-                  <span
-                    className={`inline-block w-1.5 h-1.5 rounded-full ${hasLowerCase ? "bg-green-600" : "bg-gray-400"}`}
-                  ></span>
-                  One lowercase letter
-                </p>
-                <p
-                  className={`flex items-center gap-1 ${hasNumber ? "text-green-600" : "text-gray-400"}`}
-                >
-                  <span
-                    className={`inline-block w-1.5 h-1.5 rounded-full ${hasNumber ? "bg-green-600" : "bg-gray-400"}`}
-                  ></span>
-                  One number
-                </p>
+              <div className="ml-1 mt-3 space-y-1 text-xs">
+                {[
+                  { ok: hasMinLength, label: "At least 8 characters" },
+                  { ok: hasUpperCase, label: "One uppercase letter" },
+                  { ok: hasLowerCase, label: "One lowercase letter" },
+                  { ok: hasNumber, label: "One number" },
+                ].map((r) => (
+                  <p
+                    key={r.label}
+                    className={`flex items-center gap-1 ${
+                      r.ok ? "text-green-600" : "text-[var(--pt-muted)]"
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-1.5 w-1.5 rounded-full ${
+                        r.ok ? "bg-green-600" : "bg-[var(--pt-muted)]"
+                      }`}
+                    />
+                    {r.label}
+                  </p>
+                ))}
               </div>
             )}
           </div>
 
-          {/* Sign In Button */}
           <button
             type="submit"
             disabled={!isFormValid || isLoading}
-            className="w-full bg-[#1e1e1e] text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-black transition-all shadow-xl shadow-gray-200 mt-4 disabled:opacity-70 disabled:cursor-not-allowed"
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--pt-text)] py-4 font-bold text-[var(--pt-bg)] shadow-xl transition-all hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-70"
           >
             {isLoading ? (
               <>

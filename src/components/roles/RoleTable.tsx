@@ -53,13 +53,13 @@ export const RoleTable: React.FC<RoleTableProps> = ({
       {
         key: "name",
         header: "Role Name",
-        cellClassName: "font-semibold text-gray-900 text-sm",
+        cellClassName: "text-sm font-semibold text-[var(--pt-text)]",
         render: (_v, row) => row.name || "—",
       },
       {
         key: "createdAt",
         header: "Created At",
-        cellClassName: "text-xs sm:text-sm text-gray-500",
+        cellClassName: "text-xs text-[var(--pt-muted)] sm:text-sm",
         render: (_v, row) =>
           row.createdAt
             ? new Date(row.createdAt).toLocaleDateString("en-US", {
@@ -78,10 +78,10 @@ export const RoleTable: React.FC<RoleTableProps> = ({
             status.toLowerCase() === "active" || status === "SUCCESSFUL";
           return (
             <span
-              className={`text-[10px] font-bold px-2 py-1 rounded uppercase tracking-wider ${
+              className={`rounded px-2 py-1 text-[10px] font-bold uppercase tracking-wider ${
                 isActive
-                  ? "bg-green-50 text-green-600"
-                  : "bg-gray-100 text-gray-500"
+                  ? "bg-green-50 text-green-600 dark:bg-green-950/40 dark:text-green-400"
+                  : "bg-[var(--pt-surface-hover)] text-[var(--pt-muted)]"
               }`}
             >
               {status}
@@ -102,7 +102,7 @@ export const RoleTable: React.FC<RoleTableProps> = ({
             <button
               type="button"
               onClick={() => onEdit(row)}
-              className="p-2 text-gray-400 hover:text-black hover:bg-gray-100 rounded-lg transition-all"
+              className="rounded-lg p-2 text-[var(--pt-muted)] transition-all hover:bg-[var(--pt-surface-hover)] hover:text-[var(--pt-text)]"
               aria-label="Edit role"
             >
               <Edit3 size={16} />
@@ -111,7 +111,7 @@ export const RoleTable: React.FC<RoleTableProps> = ({
               type="button"
               onClick={(e) => onDelete(e, row.id, row.name)}
               disabled={deletingRoleId === row.id}
-              className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all disabled:opacity-50"
+              className="rounded-lg p-2 text-[var(--pt-muted)] transition-all hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:hover:bg-red-950/40"
               aria-label="Delete role"
             >
               {deletingRoleId === row.id ? (
@@ -133,13 +133,12 @@ export const RoleTable: React.FC<RoleTableProps> = ({
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6">
-      {/* Header */}
       <div className="mb-6 flex flex-col items-start justify-between gap-4 sm:mb-8 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">
+          <h1 className="text-2xl font-extrabold tracking-tight text-[var(--pt-text)] sm:text-3xl">
             Roles
           </h1>
-          <p className="mt-1 text-xs font-medium text-gray-500 sm:text-sm">
+          <p className="mt-1 text-xs font-medium text-[var(--pt-muted)] sm:text-sm">
             Overview of created organizational roles.
           </p>
         </div>
@@ -151,21 +150,21 @@ export const RoleTable: React.FC<RoleTableProps> = ({
                 <div className="relative">
                   <Search
                     size={18}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--pt-muted)]"
                   />
                   <input
                     type="text"
                     placeholder="Search roles..."
                     value={searchQuery}
                     onChange={(e) => onSearchChange(e.target.value)}
-                    className="w-full rounded-lg border border-gray-200 py-2 pl-10 pr-8 text-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500 sm:w-56"
+                    className="w-full rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] py-2 pl-10 pr-8 text-sm text-[var(--pt-text)] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[var(--pt-accent)] sm:w-56"
                     autoFocus
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={onClearSearch}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--pt-muted)] hover:text-[var(--pt-text)]"
                     >
                       <X size={14} />
                     </button>
@@ -174,7 +173,7 @@ export const RoleTable: React.FC<RoleTableProps> = ({
                 <button
                   type="button"
                   onClick={onCloseSearch}
-                  className="text-sm text-gray-500 hover:text-gray-700"
+                  className="text-sm text-[var(--pt-muted)] hover:text-[var(--pt-text)]"
                 >
                   Cancel
                 </button>
@@ -183,7 +182,7 @@ export const RoleTable: React.FC<RoleTableProps> = ({
               <button
                 type="button"
                 onClick={onOpenSearch}
-                className="flex items-center gap-2 rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50"
+                className="flex items-center gap-2 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] px-4 py-2 text-sm font-medium text-[var(--pt-text)] transition-colors hover:bg-[var(--pt-surface-hover)]"
               >
                 <Search size={16} /> Filter
               </button>
@@ -193,7 +192,7 @@ export const RoleTable: React.FC<RoleTableProps> = ({
           <button
             type="button"
             onClick={onCreateNew}
-            className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:bg-zinc-800 active:scale-95 sm:px-5"
+            className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-[var(--pt-text)] px-4 py-2 text-sm font-semibold text-[var(--pt-bg)] shadow-sm transition-all hover:opacity-90 active:scale-95 sm:px-5"
           >
             <Plus size={16} /> Create New Role
           </button>
@@ -201,7 +200,7 @@ export const RoleTable: React.FC<RoleTableProps> = ({
       </div>
 
       {searchQuery && (
-        <div className="mb-4 text-sm text-gray-500">
+        <div className="mb-4 text-sm text-[var(--pt-muted)]">
           Found {filteredRoles.length} role
           {filteredRoles.length !== 1 ? "s" : ""} matching “{searchQuery}”
         </div>
@@ -221,7 +220,7 @@ export const RoleTable: React.FC<RoleTableProps> = ({
         paginationLoading={loading}
       />
 
-      <div className="mt-4 px-2 text-xs text-gray-400">
+      <div className="mt-4 px-2 text-xs text-[var(--pt-muted)]">
         Total roles: {totalItems}
         {searchQuery && filteredRoles.length !== totalItems && (
           <span> (filtered from {totalItems} total)</span>

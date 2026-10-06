@@ -1,4 +1,3 @@
-// src/components/changeRequest/CustomTable.tsx
 "use client";
 
 import React, { ReactNode } from "react";
@@ -49,21 +48,22 @@ export default function CustomTable<T>({
   onPageChange,
   paginationLoading = false,
 }: CustomTableProps<T>) {
-  // Safety check: ensure data is always an array
   const safeData = Array.isArray(data) ? data : [];
 
   return (
-    <div className="w-full rounded-xl border border-gray-200 bg-white shadow-sm">
-      {toolbar && <div className="border-b border-gray-200 p-4">{toolbar}</div>}
+    <div className="w-full rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] shadow-sm">
+      {toolbar && (
+        <div className="border-b border-[var(--pt-border)] p-4">{toolbar}</div>
+      )}
 
       <div className="overflow-x-auto overflow-y-visible">
         <table className="w-full border-collapse text-left whitespace-nowrap">
-          <thead className="sticky top-0 z-10 bg-gray-200">
+          <thead className="sticky top-0 z-10 bg-[var(--pt-surface-hover)]">
             <tr>
               {columns.map((column) => (
                 <th
                   key={String(column.key)}
-                  className={`border-b border-gray-200 px-4 py-3 text-[11px] font-semibold uppercase tracking-wide text-gray-500 sm:px-6 sm:py-4 ${column.headerClassName ?? ""}`}
+                  className={`border-b border-[var(--pt-border)] px-4 py-3 text-[11px] font-semibold tracking-wide text-[var(--pt-muted)] uppercase sm:px-6 sm:py-4 ${column.headerClassName ?? ""}`}
                 >
                   {column.header}
                 </th>
@@ -76,7 +76,7 @@ export default function CustomTable<T>({
               <tr>
                 <td
                   colSpan={columns.length}
-                  className="py-16 text-center text-sm text-gray-500"
+                  className="py-16 text-center text-sm text-[var(--pt-muted)]"
                 >
                   Loading...
                 </td>
@@ -87,11 +87,13 @@ export default function CustomTable<T>({
               <tr>
                 <td
                   colSpan={columns.length}
-                  className="px-4 py-16 text-center text-sm text-gray-500"
+                  className="px-4 py-16 text-center text-sm text-[var(--pt-muted)]"
                 >
-                  <p className="font-medium text-gray-600">{emptyMessage}</p>
+                  <p className="font-medium text-[var(--pt-text)]">
+                    {emptyMessage}
+                  </p>
                   {emptySubtitle && (
-                    <p className="mt-1 text-xs text-gray-400">
+                    <p className="mt-1 text-xs text-[var(--pt-muted)]">
                       {emptySubtitle}
                     </p>
                   )}
@@ -99,7 +101,7 @@ export default function CustomTable<T>({
                     <button
                       type="button"
                       onClick={onClearFilters}
-                      className="mt-3 text-xs font-semibold text-blue-600 hover:text-blue-800"
+                      className="mt-3 text-xs font-semibold text-[var(--pt-accent)] hover:opacity-80"
                     >
                       Clear all filters
                     </button>
@@ -115,14 +117,14 @@ export default function CustomTable<T>({
                   <tr
                     key={id}
                     onClick={() => onRowClick?.(row)}
-                    className={`border-b border-gray-100 transition-colors even:bg-slate-50 hover:bg-gray-50 ${
+                    className={`border-b border-[var(--pt-border)] transition-colors even:bg-[var(--pt-surface-hover)] hover:bg-[var(--pt-accent-soft)] ${
                       onRowClick ? "cursor-pointer" : ""
                     }`}
                   >
                     {columns.map((column) => (
                       <td
                         key={String(column.key)}
-                        className={`px-4 py-3.5 text-sm text-gray-700 sm:px-6 sm:py-4 ${
+                        className={`px-4 py-3.5 text-sm text-[var(--pt-text)] sm:px-6 sm:py-4 ${
                           column.key === "actions" ? "overflow-visible" : ""
                         } ${column.cellClassName ?? ""}`}
                       >
