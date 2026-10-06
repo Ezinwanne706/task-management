@@ -1,28 +1,28 @@
-'use client';
+"use client";
 
-import React, { useState } from 'react';
-import { Formik, Form, Field } from 'formik';
-import * as Yup from 'yup';
-import { Loader2, X, CheckCircle2, XCircle, AlertCircle } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useToast } from '@/components/ui/toast';
-import { useUser } from '@/context/UserContext';
+import React, { useState } from "react";
+import { Formik, Form, Field } from "formik";
+import * as Yup from "yup";
+import { Loader2, X, CheckCircle2, XCircle, AlertCircle } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useToast } from "@/components/ui/toast";
+import { useUser } from "@/context/UserContext";
 import {
   approveAction,
   declineAction,
-} from '@/actions/approvalController/approvalController';
+} from "@/actions/approvalController/approvalController";
 
 // Validation schema for modal reason
 const approvalValidationSchema = Yup.object().shape({
   reason: Yup.string()
-    .required('Please provide a reason for your decision')
-    .min(5, 'Reason must be at least 5 characters')
-    .max(500, 'Reason must not exceed 500 characters'),
+    .required("Please provide a reason for your decision")
+    .min(5, "Reason must be at least 5 characters")
+    .max(500, "Reason must not exceed 500 characters"),
 });
 
 interface ApprovalModalProps {
   isOpen: boolean;
-  type: 'APPROVE' | 'DECLINE' | null;
+  type: "APPROVE" | "DECLINE" | null;
   targetItemId: string | null;
   entityId: string | null;
   onClose: () => void;
@@ -60,7 +60,7 @@ export function ApprovalRowActions({
           onClick={() => setOpen((prev) => !prev)}
           disabled={isLoading || isDisabled}
           title={isDisabled ? disabledReason : undefined}
-          className="p-2 hover:bg-gray-100 rounded-xl text-gray-400 hover:text-gray-600 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+          className="p-2 rounded-xl text-[var(--pt-muted)] transition-all hover:bg-[var(--pt-surface-hover)] hover:text-[var(--pt-text)] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -81,7 +81,7 @@ export function ApprovalRowActions({
 
         {/* Tooltip for disabled state */}
         {showTooltip && isDisabled && disabledReason && (
-          <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-800 text-white text-xs rounded whitespace-nowrap z-50">
+          <div className="absolute bottom-full left-1/2 z-50 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-[var(--pt-text)] px-2 py-1 text-xs text-[var(--pt-surface)] shadow-lg">
             {disabledReason}
           </div>
         )}
@@ -100,7 +100,7 @@ export function ApprovalRowActions({
               initial={{ opacity: 0, scale: 0.95, y: -10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: -10 }}
-              className="absolute right-0 top-10 w-40 bg-white border border-gray-100 rounded-2xl shadow-xl z-20 p-1.5 overflow-hidden"
+              className="absolute right-0 top-10 z-20 w-40 overflow-hidden rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-1.5 shadow-xl"
             >
               <button
                 onClick={() => {
@@ -108,7 +108,7 @@ export function ApprovalRowActions({
                   onApprove();
                 }}
                 disabled={isLoading}
-                className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-green-600 hover:bg-green-50 rounded-xl transition-colors disabled:opacity-50"
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-green-600 transition-colors hover:bg-green-50 disabled:opacity-50 dark:hover:bg-green-950/40"
               >
                 <CheckCircle2 size={14} /> Approve
               </button>
@@ -118,7 +118,7 @@ export function ApprovalRowActions({
                   onDecline();
                 }}
                 disabled={isLoading}
-                className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-red-500 hover:bg-red-50 rounded-xl transition-colors border-t border-gray-50 disabled:opacity-50"
+                className="flex w-full items-center gap-2.5 rounded-xl border-t border-[var(--pt-border)] px-3 py-2 text-xs font-bold text-red-500 transition-colors hover:bg-red-50 disabled:opacity-50 dark:hover:bg-red-950/40"
               >
                 <XCircle size={14} /> Decline
               </button>
@@ -146,12 +146,12 @@ export default function ApprovalModal({
   const { showToast } = useToast();
 
   const initialValues = {
-    reason: '',
+    reason: "",
   };
 
   const handleFormSubmit = async (
     values: { reason: string },
-    { setSubmitting }: any
+    { setSubmitting }: any,
   ) => {
     if (!targetItemId || !type) {
       setSubmitting(false);
@@ -161,7 +161,7 @@ export default function ApprovalModal({
     try {
       let response: any;
 
-      if (type === 'APPROVE') {
+      if (type === "APPROVE") {
         response = await approveAction(targetItemId, {
           reasonNote: values.reason,
         });
@@ -183,10 +183,10 @@ export default function ApprovalModal({
       if (isSuccess) {
         showToast(
           response?.message ||
-            (type === 'APPROVE'
-              ? 'Approved successfully.'
-              : 'Declined successfully.'),
-          'success'
+            (type === "APPROVE"
+              ? "Approved successfully."
+              : "Declined successfully."),
+          "success",
         );
 
         // Close modal and trigger success callback
@@ -194,12 +194,12 @@ export default function ApprovalModal({
         onSuccess();
       } else {
         showToast(
-          response?.message || 'Failed to update approval status.',
-          'error'
+          response?.message || "Failed to update approval status.",
+          "error",
         );
       }
     } catch (error: any) {
-      showToast(error?.message || 'An unexpected error occurred.', 'error');
+      showToast(error?.message || "An unexpected error occurred.", "error");
     } finally {
       setSubmitting(false);
     }
@@ -214,7 +214,7 @@ export default function ApprovalModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[150]"
+            className="fixed inset-0 z-[150] bg-black/50 backdrop-blur-sm"
             onClick={onClose}
           />
           {/* Modal Content */}
@@ -222,7 +222,7 @@ export default function ApprovalModal({
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="fixed inset-0 m-auto w-[90%] max-w-md h-fit bg-white rounded-2xl shadow-2xl z-[160] p-6"
+            className="fixed inset-0 z-[160] m-auto h-fit w-[90%] max-w-md rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <Formik
@@ -233,17 +233,17 @@ export default function ApprovalModal({
               {({ values, errors, touched, isSubmitting }) => (
                 <Form noValidate>
                   {/* Modal Header */}
-                  <div className="flex justify-between items-center mb-4">
-                    <h3 className="text-lg font-bold text-gray-900">
-                      {type === 'APPROVE'
-                        ? 'Approve Request'
-                        : 'Decline Request'}
+                  <div className="mb-4 flex items-center justify-between">
+                    <h3 className="text-lg font-bold text-[var(--pt-text)]">
+                      {type === "APPROVE"
+                        ? "Approve Request"
+                        : "Decline Request"}
                     </h3>
                     <button
                       type="button"
                       onClick={onClose}
                       disabled={isSubmitting}
-                      className="p-1 hover:bg-gray-100 rounded-xl text-gray-400 disabled:opacity-50 transition-colors"
+                      className="rounded-xl p-1 text-[var(--pt-muted)] transition-colors hover:bg-[var(--pt-surface-hover)] hover:text-[var(--pt-text)] disabled:opacity-50"
                     >
                       <X size={18} />
                     </button>
@@ -253,15 +253,17 @@ export default function ApprovalModal({
                   <div className="space-y-4">
                     {/* Error Alert */}
                     {touched.reason && errors.reason && (
-                      <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg">
-                        <AlertCircle className="h-4 w-4 text-red-600 flex-shrink-0 mt-0.5" />
-                        <p className="text-xs text-red-700">{errors.reason}</p>
+                      <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-900/60 dark:bg-red-950/30">
+                        <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-red-600 dark:text-red-400" />
+                        <p className="text-xs text-red-700 dark:text-red-300">
+                          {errors.reason}
+                        </p>
                       </div>
                     )}
 
                     {/* Reason Textarea */}
                     <div>
-                      <label className="block text-sm font-bold text-gray-900 mb-2">
+                      <label className="mb-2 block text-sm font-bold text-[var(--pt-text)]">
                         Reason <span className="text-red-500">*</span>
                       </label>
                       <Field
@@ -270,16 +272,16 @@ export default function ApprovalModal({
                         rows={4}
                         disabled={isSubmitting}
                         placeholder="Enter reason for approval or decline..."
-                        className={`w-full p-3 border-2 rounded-xl text-sm outline-none resize-none transition-all disabled:opacity-60 disabled:cursor-not-allowed ${
+                        className={`w-full resize-none rounded-xl border-2 p-3 text-sm outline-none transition-all disabled:cursor-not-allowed disabled:opacity-60 ${
                           touched.reason && errors.reason
-                            ? 'border-red-500 bg-red-50 focus:border-red-500'
-                            : 'border-gray-200 bg-gray-50 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-50'
+                            ? "border-red-500 bg-red-50 text-[var(--pt-text)] focus:border-red-500 dark:bg-red-950/30"
+                            : "border-[var(--pt-border)] bg-[var(--pt-surface-hover)] text-[var(--pt-text)] focus:border-[var(--pt-accent)] focus:bg-[var(--pt-surface)] focus:ring-2 focus:ring-[var(--pt-accent-soft)]"
                         }`}
                       />
                     </div>
 
                     {/* Character Count */}
-                    <div className="text-xs text-gray-500 text-right">
+                    <div className="text-right text-xs text-[var(--pt-muted)]">
                       {values.reason.length} / 500
                     </div>
 
@@ -289,23 +291,23 @@ export default function ApprovalModal({
                         type="button"
                         onClick={onClose}
                         disabled={isSubmitting}
-                        className="flex-1 py-2.5 border border-gray-200 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-50 transition-colors disabled:opacity-50"
+                        className="flex-1 rounded-xl border border-[var(--pt-border)] py-2.5 text-xs font-bold text-[var(--pt-muted)] transition-colors hover:bg-[var(--pt-surface-hover)] hover:text-[var(--pt-text)] disabled:opacity-50"
                       >
                         Cancel
                       </button>
                       <button
                         type="submit"
                         disabled={isSubmitting || !values.reason.trim()}
-                        className={`flex-1 py-2.5 text-white rounded-xl text-xs font-bold transition-colors flex justify-center items-center gap-2 ${
-                          type === 'APPROVE'
-                            ? 'bg-green-600 hover:bg-green-700'
-                            : 'bg-red-500 hover:bg-red-600'
-                        } disabled:opacity-70 disabled:cursor-not-allowed`}
+                        className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-70 ${
+                          type === "APPROVE"
+                            ? "bg-green-600 hover:bg-green-700"
+                            : "bg-red-500 hover:bg-red-600"
+                        }`}
                       >
                         {isSubmitting && (
                           <Loader2 size={14} className="animate-spin" />
                         )}
-                        {isSubmitting ? 'Processing...' : 'Confirm Decision'}
+                        {isSubmitting ? "Processing..." : "Confirm Decision"}
                       </button>
                     </div>
                   </div>

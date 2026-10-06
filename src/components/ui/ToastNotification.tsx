@@ -1,9 +1,9 @@
 // components/ui/ToastNotification.tsx
-'use client';
+"use client";
 
-import { useEffect } from 'react';
-import { CheckCircle, XCircle, X } from 'lucide-react';
-import { ToastType } from './toast';
+import { useEffect } from "react";
+import { CheckCircle, XCircle, X } from "lucide-react";
+import { ToastType } from "./toast";
 
 interface ToastNotificationProps {
   message: string;
@@ -12,25 +12,36 @@ interface ToastNotificationProps {
   duration?: number;
 }
 
-export function ToastNotification({ message, type, onClose, duration = 3000 }: ToastNotificationProps) {
+export function ToastNotification({
+  message,
+  type,
+  onClose,
+  duration = 3000,
+}: ToastNotificationProps) {
   useEffect(() => {
     const timer = setTimeout(onClose, duration);
     return () => clearTimeout(timer);
   }, [duration, onClose]);
 
+  /**
+   * Toast chrome uses semantic colours for the tone (green/red/blue)
+   * so users instantly recognise success/error/info, while the surface,
+   * border tint, and hover states respect light/dark themes.
+   */
   const bgColor = {
-    success: 'bg-green-50 border-green-200',
-    error: 'bg-red-50 border-red-200',
-    info: 'bg-blue-50 border-blue-200'
+    success:
+      "bg-green-50 border-green-200 dark:bg-green-950/40 dark:border-green-900/60",
+    error: "bg-red-50 border-red-200 dark:bg-red-950/40 dark:border-red-900/60",
+    info: "bg-blue-50 border-blue-200 dark:bg-blue-950/40 dark:border-blue-900/60",
   }[type];
 
   const textColor = {
-    success: 'text-green-800',
-    error: 'text-red-800',
-    info: 'text-blue-800'
+    success: "text-green-800 dark:text-green-200",
+    error: "text-red-800 dark:text-red-200",
+    info: "text-blue-800 dark:text-blue-200",
   }[type];
 
-  const Icon = type === 'success' ? CheckCircle : XCircle;
+  const Icon = type === "success" ? CheckCircle : XCircle;
 
   return (
     

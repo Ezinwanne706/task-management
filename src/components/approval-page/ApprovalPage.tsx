@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { ChevronDown, Search } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { getUsersAction, User } from "@/actions/users/getAllUsers";
@@ -90,7 +90,7 @@ function FilterSelect({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-label={ariaLabel}
-        className="w-full cursor-pointer appearance-none rounded-xl border border-gray-200 bg-white px-4 py-2.5 pr-9 text-sm font-medium text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-50"
+        className="w-full cursor-pointer appearance-none rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] px-4 py-2.5 pr-9 text-sm font-medium text-[var(--pt-text)] focus:border-[var(--pt-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--pt-accent-soft)]"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -100,7 +100,7 @@ function FilterSelect({
       </select>
       <ChevronDown
         size={16}
-        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"
+        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--pt-muted)]"
       />
     </div>
   );
@@ -428,13 +428,13 @@ const ApprovalPage = () => {
       onClick={() => setApprovalType(type)}
       className={`relative flex items-center gap-2 border-b-2 px-4 pb-3 text-sm font-bold transition-colors ${
         approvalType === type
-          ? "border-blue-600 text-blue-600"
-          : "border-transparent text-gray-600 hover:text-gray-800"
+          ? "border-[var(--pt-accent)] text-[var(--pt-accent)]"
+          : "border-transparent text-[var(--pt-muted)] hover:text-[var(--pt-text)]"
       }`}
     >
       <span>{label}</span>
       {approvalType === type && (
-        <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-700">
+        <span className="rounded-full bg-[var(--pt-accent-soft)] px-2 py-0.5 text-xs text-[var(--pt-accent)]">
           {count}
         </span>
       )}
@@ -442,11 +442,11 @@ const ApprovalPage = () => {
   );
 
   return (
-    <div className="flex min-h-screen w-full flex-col items-stretch overflow-x-hidden bg-[#F9FAFB]">
+    <div className="flex min-h-screen w-full flex-col items-stretch overflow-x-hidden bg-[var(--pt-bg)] text-[var(--pt-text)]">
       <header className="w-full px-4 pb-4 pt-6 sm:px-6 md:px-8 xl:px-12 2xl:px-16">
         <div className="w-full space-y-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <h1 className="shrink-0 text-2xl font-bold tracking-tight text-gray-800 md:text-[28px]">
+            <h1 className="shrink-0 text-2xl font-bold tracking-tight text-[var(--pt-text)] md:text-[28px]">
               Approvals
             </h1>
 
@@ -454,14 +454,14 @@ const ApprovalPage = () => {
               <div className="relative w-full sm:w-64 lg:w-72">
                 <Search
                   size={16}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--pt-muted)]"
                 />
                 <input
                   type="text"
                   placeholder="Search by entity name..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full rounded-xl border border-gray-200 py-2.5 pl-9 pr-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-50"
+                  className="w-full rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] py-2.5 pl-9 pr-3 text-sm text-[var(--pt-text)] placeholder:text-[var(--pt-muted)] focus:border-[var(--pt-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--pt-accent-soft)]"
                 />
               </div>
 
@@ -480,7 +480,7 @@ const ApprovalPage = () => {
             </div>
           </div>
 
-          <div className="flex gap-2 overflow-x-auto border-b border-gray-100 sm:gap-6">
+          <div className="flex gap-2 overflow-x-auto border-b border-[var(--pt-border)] sm:gap-6">
             <TypeFilterButton
               label="All Approvals"
               type="ALL"

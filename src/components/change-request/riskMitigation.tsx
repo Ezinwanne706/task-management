@@ -36,7 +36,10 @@ export default function RiskMitigationSection({
   errors = {},
 }: StepProps) {
   const dropdownBase =
-    "w-full p-2.5 pl-8 pr-8 border rounded-xl text-xs font-bold outline-none flex items-center justify-between appearance-none cursor-pointer transition-colors focus:ring-2 focus:ring-gray-100";
+    "w-full cursor-pointer appearance-none rounded-xl border p-2.5 pl-8 pr-8 text-xs font-bold outline-none transition-colors focus:ring-2 focus:ring-[var(--pt-accent-soft)]";
+
+  const inputBase =
+    "w-full rounded-xl border bg-[var(--pt-surface)] p-3 text-sm text-[var(--pt-text)] outline-none transition-all placeholder:text-[var(--pt-muted)] focus:border-[var(--pt-accent)]";
 
   const [riskEntries, setRiskEntries] = useState<any[]>(
     data?.riskEntries || [],
@@ -165,7 +168,6 @@ export default function RiskMitigationSection({
   };
 
   const switchToMultiple = () => {
-    // Seed list from single form if we have filled fields and no entries yet
     if (
       !isMultipleMode &&
       riskEntries.length === 0 &&
@@ -215,7 +217,9 @@ export default function RiskMitigationSection({
     const current = value || "LOW";
     return (
       <div className="space-y-1.5">
-        <label className="text-xs font-bold text-gray-700">{label}</label>
+        <label className="text-xs font-bold text-[var(--pt-text)]">
+          {label}
+        </label>
         <div className="relative flex items-center">
           <span className="pointer-events-none absolute left-2.5 z-10">
             <Flag
@@ -234,7 +238,7 @@ export default function RiskMitigationSection({
             <option value="MEDIUM">Medium</option>
             <option value="HIGH">High</option>
           </select>
-          <span className="pointer-events-none absolute right-2.5 z-10 text-gray-400">
+          <span className="pointer-events-none absolute right-2.5 z-10 text-[var(--pt-muted)]">
             <ChevronDown size={14} strokeWidth={2} />
           </span>
         </div>
@@ -245,31 +249,30 @@ export default function RiskMitigationSection({
   return (
     <div className="space-y-6 duration-200 animate-in fade-in">
       <div className="mb-2 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex items-start gap-3 rounded-2xl border border-gray-100 bg-gray-50 p-4 flex-1">
-          <div className="rounded-lg border border-gray-100 bg-white p-2 text-gray-400 shadow-sm">
+        <div className="flex flex-1 items-start gap-3 rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-4">
+          <div className="rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] p-2 text-[var(--pt-muted)] shadow-sm">
             <FileText size={20} />
           </div>
           <div>
-            <h2 className="text-base font-bold text-gray-900">
+            <h2 className="text-base font-bold text-[var(--pt-text)]">
               Risk & Mitigation
             </h2>
-            <p className="mt-0.5 text-xs text-gray-500">
+            <p className="mt-0.5 text-xs text-[var(--pt-muted)]">
               Fill in the basic details that describe the project change. You
               can always update later
             </p>
           </div>
         </div>
 
-        {/* Same segmented control UX as Staff Members / Invited Users */}
         <div className="flex w-fit shrink-0 flex-col items-end gap-1">
-          <div className="flex rounded-lg bg-gray-100 p-1">
+          <div className="flex rounded-lg bg-[var(--pt-surface-hover)] p-1">
             <button
               type="button"
               onClick={switchToSingle}
               className={`rounded-md px-4 py-2 text-sm font-bold transition-all ${
                 !isMultipleMode
-                  ? "bg-black text-white shadow-sm"
-                  : "text-gray-500 hover:text-gray-700"
+                  ? "bg-[var(--pt-text)] text-[var(--pt-bg)] shadow-sm"
+                  : "text-[var(--pt-muted)] hover:text-[var(--pt-text)]"
               }`}
             >
               Single
@@ -279,15 +282,15 @@ export default function RiskMitigationSection({
               onClick={switchToMultiple}
               className={`rounded-md px-4 py-2 text-sm font-bold transition-all ${
                 isMultipleMode
-                  ? "bg-black text-white shadow-sm"
-                  : "text-gray-500 hover:text-gray-700"
+                  ? "bg-[var(--pt-text)] text-[var(--pt-bg)] shadow-sm"
+                  : "text-[var(--pt-muted)] hover:text-[var(--pt-text)]"
               }`}
             >
               Multiple
             </button>
           </div>
           {isMultipleMode && (
-            <span className="text-[10px] font-medium text-gray-400">
+            <span className="text-[10px] font-medium text-[var(--pt-muted)]">
               {riskEntries.length} risk{riskEntries.length !== 1 ? "s" : ""}{" "}
               added
             </span>
@@ -297,33 +300,35 @@ export default function RiskMitigationSection({
 
       {isMultipleMode && riskEntries.length > 0 && (
         <div className="space-y-3">
-          <p className="text-xs font-bold text-gray-600">
+          <p className="text-xs font-bold text-[var(--pt-muted)]">
             Added Risks ({riskEntries.length})
           </p>
           {riskEntries.map((entry, index) => (
             <div
               key={entry.id}
-              className="rounded-xl border border-gray-200 bg-gray-50/50 p-4"
+              className="rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-4"
             >
               <div className="flex items-start justify-between">
                 <div className="flex-1">
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                     <div>
-                      <p className="text-xs font-bold text-gray-500">
+                      <p className="text-xs font-bold text-[var(--pt-muted)]">
                         Risk #{index + 1}
                       </p>
-                      <p className="text-sm font-medium text-gray-800">
+                      <p className="text-sm font-medium text-[var(--pt-text)]">
                         {entry.potentialRisk}
                       </p>
                     </div>
                     <div>
-                      <p className="text-xs font-bold text-gray-500">Impact</p>
-                      <p className="text-sm font-medium text-gray-800">
+                      <p className="text-xs font-bold text-[var(--pt-muted)]">
+                        Impact
+                      </p>
+                      <p className="text-sm font-medium text-[var(--pt-text)]">
                         {entry.impact}
                       </p>
                     </div>
                     <div>
-                      <p className="mb-1 text-xs font-bold text-gray-500">
+                      <p className="mb-1 text-xs font-bold text-[var(--pt-muted)]">
                         Risk Value
                       </p>
                       <PriorityBadge priority={toPriority(entry.riskValue)} />
@@ -332,28 +337,28 @@ export default function RiskMitigationSection({
                       <PriorityBadge
                         priority={toPriority(entry.likelihoodOfRisk)}
                       />
-                      <span className="self-center text-[10px] font-medium text-gray-400">
+                      <span className="self-center text-[10px] font-medium text-[var(--pt-muted)]">
                         Likelihood
                       </span>
-                      <PriorityBadge
-                        priority={toPriority(entry.impactValue)}
-                      />
-                      <span className="self-center text-[10px] font-medium text-gray-400">
+                      <PriorityBadge priority={toPriority(entry.impactValue)} />
+                      <span className="self-center text-[10px] font-medium text-[var(--pt-muted)]">
                         Impact value
                       </span>
                     </div>
                     <div className="md:col-span-3">
-                      <p className="text-xs font-bold text-gray-500">
+                      <p className="text-xs font-bold text-[var(--pt-muted)]">
                         Mitigation
                       </p>
-                      <p className="text-sm text-gray-700">{entry.mitigation}</p>
+                      <p className="text-sm text-[var(--pt-text)]">
+                        {entry.mitigation}
+                      </p>
                     </div>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => removeRiskEntry(entry.id)}
-                  className="p-1 text-gray-400 transition-colors hover:text-red-500"
+                  className="p-1 text-[var(--pt-muted)] transition-colors hover:text-red-500"
                 >
                   <X size={16} />
                 </button>
@@ -366,14 +371,16 @@ export default function RiskMitigationSection({
       {!isMultipleMode ? (
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-gray-700">
+            <label className="text-xs font-bold text-[var(--pt-text)]">
               Potential Risk <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
               placeholder="e.g. Marketing Website Version 2"
-              className={`w-full rounded-xl border bg-white p-3 text-sm outline-none focus:border-blue-500 ${
-                errors.potentialRisk ? "border-red-500" : "border-gray-200"
+              className={`${inputBase} ${
+                errors.potentialRisk
+                  ? "border-red-500"
+                  : "border-[var(--pt-border)]"
               }`}
               value={data.potentialRisk || ""}
               onChange={(e) =>
@@ -386,14 +393,14 @@ export default function RiskMitigationSection({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-gray-700">
+            <label className="text-xs font-bold text-[var(--pt-text)]">
               Impact <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
               placeholder="e.g. Marketing Website Version 2"
-              className={`w-full rounded-xl border bg-white p-3 text-sm outline-none focus:border-blue-500 ${
-                errors.impact ? "border-red-500" : "border-gray-200"
+              className={`${inputBase} ${
+                errors.impact ? "border-red-500" : "border-[var(--pt-border)]"
               }`}
               value={data.impact || ""}
               onChange={(e) => updateSingleRisk("impact", e.target.value)}
@@ -422,22 +429,24 @@ export default function RiskMitigationSection({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-gray-700">
+            <label className="text-xs font-bold text-[var(--pt-text)]">
               Mitigation <span className="text-red-500">*</span>
             </label>
             <textarea
               placeholder="Add a note..."
               maxLength={400}
               rows={3}
-              className={`w-full resize-none rounded-xl border bg-white p-3 text-sm outline-none focus:border-blue-500 ${
-                errors.mitigation ? "border-red-500" : "border-gray-200"
+              className={`${inputBase} resize-none ${
+                errors.mitigation
+                  ? "border-red-500"
+                  : "border-[var(--pt-border)]"
               }`}
               value={data.mitigation || ""}
               onChange={(e) => updateSingleRisk("mitigation", e.target.value)}
             />
             <div className="flex justify-between text-[10px]">
               <span className="text-red-500">{errors.mitigation}</span>
-              <span className="font-medium text-gray-400">
+              <span className="font-medium text-[var(--pt-muted)]">
                 {data.mitigation?.length || 0}/400
               </span>
             </div>
@@ -478,25 +487,29 @@ export default function RiskMitigationSection({
                   updateFields({ riskErrors: newErrors });
                 }
               }}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#1D2939] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-black"
+              className="inline-flex items-center gap-2 rounded-xl bg-[var(--pt-text)] px-4 py-2 text-xs font-bold text-[var(--pt-bg)] transition-opacity hover:opacity-90"
             >
               <Plus size={14} /> Add Another Risk
             </button>
           </div>
         </div>
       ) : (
-        <div className="rounded-xl border border-gray-200 bg-gray-50/30 p-4">
-          <p className="mb-3 text-xs font-bold text-gray-600">Add New Risk</p>
+        <div className="rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-4">
+          <p className="mb-3 text-xs font-bold text-[var(--pt-muted)]">
+            Add New Risk
+          </p>
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-gray-700">
+              <label className="text-xs font-bold text-[var(--pt-text)]">
                 Potential Risk <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
                 placeholder="e.g. Marketing Website Version 2"
-                className={`w-full rounded-xl border bg-white p-3 text-sm outline-none focus:border-blue-500 ${
-                  errors.potentialRisk ? "border-red-500" : "border-gray-200"
+                className={`${inputBase} ${
+                  errors.potentialRisk
+                    ? "border-red-500"
+                    : "border-[var(--pt-border)]"
                 }`}
                 value={currentRisk.potentialRisk}
                 onChange={(e) =>
@@ -509,14 +522,14 @@ export default function RiskMitigationSection({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-gray-700">
+              <label className="text-xs font-bold text-[var(--pt-text)]">
                 Impact <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
                 placeholder="e.g. Marketing Website Version 2"
-                className={`w-full rounded-xl border bg-white p-3 text-sm outline-none focus:border-blue-500 ${
-                  errors.impact ? "border-red-500" : "border-gray-200"
+                className={`${inputBase} ${
+                  errors.impact ? "border-red-500" : "border-[var(--pt-border)]"
                 }`}
                 value={currentRisk.impact}
                 onChange={(e) => updateCurrentRisk("impact", e.target.value)}
@@ -545,15 +558,17 @@ export default function RiskMitigationSection({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-gray-700">
+              <label className="text-xs font-bold text-[var(--pt-text)]">
                 Mitigation <span className="text-red-500">*</span>
               </label>
               <textarea
                 placeholder="Add a note..."
                 maxLength={400}
                 rows={3}
-                className={`w-full resize-none rounded-xl border bg-white p-3 text-sm outline-none focus:border-blue-500 ${
-                  errors.mitigation ? "border-red-500" : "border-gray-200"
+                className={`${inputBase} resize-none ${
+                  errors.mitigation
+                    ? "border-red-500"
+                    : "border-[var(--pt-border)]"
                 }`}
                 value={currentRisk.mitigation}
                 onChange={(e) =>
@@ -562,7 +577,7 @@ export default function RiskMitigationSection({
               />
               <div className="flex justify-between text-[10px]">
                 <span className="text-red-500">{errors.mitigation}</span>
-                <span className="font-medium text-gray-400">
+                <span className="font-medium text-[var(--pt-muted)]">
                   {currentRisk.mitigation?.length || 0}/400
                 </span>
               </div>
@@ -572,7 +587,7 @@ export default function RiskMitigationSection({
               <button
                 type="button"
                 onClick={addRiskEntry}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#1D2939] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-black"
+                className="inline-flex items-center gap-2 rounded-xl bg-[var(--pt-text)] px-4 py-2 text-xs font-bold text-[var(--pt-bg)] transition-opacity hover:opacity-90"
               >
                 <Plus size={14} /> Add Risk to List
               </button>
@@ -582,7 +597,7 @@ export default function RiskMitigationSection({
       )}
 
       <div className="space-y-1.5">
-        <label className="text-xs font-bold text-gray-700">
+        <label className="text-xs font-bold text-[var(--pt-text)]">
           Change Category <span className="text-red-500">*</span>
         </label>
         <div className="relative flex items-center">
@@ -595,7 +610,7 @@ export default function RiskMitigationSection({
             />
           </span>
           <select
-            className={`w-full appearance-none rounded-xl border p-3 pl-8 pr-8 text-sm font-bold outline-none transition-colors focus:ring-2 focus:ring-gray-100 ${prioritySelectClass(
+            className={`w-full appearance-none rounded-xl border p-3 pl-8 pr-8 text-sm font-bold outline-none transition-colors focus:ring-2 focus:ring-[var(--pt-accent-soft)] ${prioritySelectClass(
               data.changeCategory || "LOW",
             )} ${errors.changeCategory ? "border-red-500" : ""}`}
             value={data.changeCategory || "LOW"}
@@ -605,7 +620,7 @@ export default function RiskMitigationSection({
             <option value="MEDIUM">Medium</option>
             <option value="HIGH">High</option>
           </select>
-          <span className="pointer-events-none absolute right-3 z-10 text-gray-400">
+          <span className="pointer-events-none absolute right-3 z-10 text-[var(--pt-muted)]">
             <ChevronDown size={14} strokeWidth={2} />
           </span>
         </div>
@@ -615,13 +630,13 @@ export default function RiskMitigationSection({
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-xs font-bold text-gray-700">
+        <label className="text-xs font-bold text-[var(--pt-text)]">
           Benefits of Change
         </label>
         <textarea
           placeholder="Add a note..."
           rows={3}
-          className="w-full resize-none rounded-xl border border-gray-200 bg-white p-3 text-sm outline-none focus:border-blue-500"
+          className={`${inputBase} resize-none border-[var(--pt-border)]`}
           value={data.riskBenefitsNotes || ""}
           onChange={(e) => updateFields({ riskBenefitsNotes: e.target.value })}
         />

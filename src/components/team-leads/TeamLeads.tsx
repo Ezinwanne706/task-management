@@ -24,19 +24,19 @@ const TeamLeadsContent: React.FC = () => {
 
   if (!mounted) {
     return (
-      <div className="min-h-screen bg-gray-50 p-4 md:p-8">
+      <div className="min-h-screen bg-[var(--pt-bg)] p-4 text-[var(--pt-text)] md:p-8">
         <div className="flex flex-col gap-6">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
             <div id="teamleads" className="space-y-1">
-              <h1 className="font-bold text-2xl md:text-3xl text-black">
+              <h1 className="text-2xl font-bold text-[var(--pt-text)] md:text-3xl">
                 Team Leads
               </h1>
-              <p className="text-gray-400 text-sm md:text-base">
+              <p className="text-sm text-[var(--pt-muted)] md:text-base">
                 Organisation-wide overview and team performance metrics
               </p>
             </div>
             <div id="teamleads-invite">
-              <div className="w-full md:w-auto bg-black hover:bg-gray-800 text-white font-bold py-2.5 px-5 rounded-lg transition-colors inline-block">
+              <div className="inline-block w-full rounded-lg bg-[var(--pt-accent)] px-5 py-2.5 font-bold text-white transition-colors md:w-auto">
                 + Invite Team Leads
               </div>
             </div>
@@ -47,14 +47,14 @@ const TeamLeadsContent: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 md:p-8">
+    <div className="min-h-screen bg-[var(--pt-bg)] p-4 text-[var(--pt-text)] md:p-8">
       <div className="flex flex-col gap-6">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
           <div id="teamleads" className="space-y-1">
-            <h1 className="font-bold text-2xl md:text-3xl text-black">
+            <h1 className="text-2xl font-bold text-[var(--pt-text)] md:text-3xl">
               Team Leads
             </h1>
-            <p className="text-gray-400 text-sm md:text-base">
+            <p className="text-sm text-[var(--pt-muted)] md:text-base">
               Organisation-wide overview and team performance metrics
             </p>
           </div>
@@ -62,7 +62,7 @@ const TeamLeadsContent: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsModalOpen(true)}
-              className="w-full md:w-auto bg-black hover:bg-gray-800 text-white font-bold py-2.5 px-5 rounded-lg transition-colors flex items-center justify-center whitespace-nowrap"
+              className="flex w-full items-center justify-center rounded-lg bg-[var(--pt-btn-primary)] px-5 py-2.5 font-bold whitespace-nowrap text-[var(--pt-btn-primary-text)] transition-colors hover:bg-[var(--pt-btn-primary-hover)] md:w-auto"
             >
               + Invite Users
             </button>
@@ -84,7 +84,13 @@ const TeamLeadsContent: React.FC = () => {
 };
 
 const TeamLeads: React.FC = () => (
-  <Suspense fallback={<div>Loading...</div>}>
+  <Suspense
+    fallback={
+      <div className="flex min-h-screen items-center justify-center bg-[var(--pt-bg)] text-[var(--pt-muted)]">
+        Loading...
+      </div>
+    }
+  >
     <TeamLeadsContent />
   </Suspense>
 );

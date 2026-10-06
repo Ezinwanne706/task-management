@@ -1,4 +1,4 @@
-// src/components/changeRequest/ChangeRequestFeedbackModal.tsx
+// src/components/change-request/ChangeRequestFeedbackModal.tsx
 "use client";
 
 import React, { useEffect, useState } from "react";
@@ -124,7 +124,6 @@ export default function ChangeRequestFeedbackModal({
 
     setSaving(true);
     try {
-      // Send both naming styles so PUT matches whatever the API accepts
       const result = await submitChangeRequestCompletion(requestId, {
         workAllocationAndTrainingRequired: fields.workAllocation,
         controlsRequiredDuringExecution: fields.controlsRequired,
@@ -149,19 +148,19 @@ export default function ChangeRequestFeedbackModal({
   };
 
   const fieldClass =
-    "w-full min-h-[80px] px-3.5 py-2.5 border border-gray-200 rounded-xl text-xs font-medium text-gray-800";
-  const readOnlyClass = `${fieldClass} bg-gray-50 cursor-default`;
+    "w-full min-h-[80px] rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] px-3.5 py-2.5 text-xs font-medium text-[var(--pt-text)] outline-none transition-all focus:border-[var(--pt-accent)] focus:ring-2 focus:ring-[var(--pt-accent-soft)]";
+  const readOnlyClass = `${fieldClass} cursor-default bg-[var(--pt-surface-hover)] focus:ring-0`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
       <div className="fixed inset-0" onClick={onClose} />
-      <div className="relative z-10 flex flex-col w-full max-w-2xl max-h-[92vh] overflow-hidden bg-white border border-gray-100 shadow-xl rounded-2xl">
-        <div className="flex items-start gap-3 p-6 pr-14 border-b border-gray-100 bg-gray-50/70">
+      <div className="relative z-10 flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] shadow-xl">
+        <div className="flex items-start gap-3 border-b border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-6 pr-14">
           <div>
-            <h2 className="text-base font-bold text-gray-900">
+            <h2 className="text-base font-bold text-[var(--pt-text)]">
               {isView ? "View Request Feedback" : "Edit Request Feedback"}
             </h2>
-            <p className="mt-0.5 text-xs font-medium text-gray-500">
+            <p className="mt-0.5 text-xs font-medium text-[var(--pt-muted)]">
               {meta?.id || requestId}
               {meta?.projectName ? ` · ${meta.projectName}` : ""}
             </p>
@@ -169,7 +168,7 @@ export default function ChangeRequestFeedbackModal({
           <button
             type="button"
             onClick={onClose}
-            className="absolute p-1.5 text-gray-400 bg-white border border-gray-200 rounded-lg top-5 right-5 hover:bg-gray-100"
+            className="absolute right-5 top-5 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] p-1.5 text-[var(--pt-muted)] transition-colors hover:bg-[var(--pt-accent-soft)] hover:text-[var(--pt-text)]"
           >
             <X size={16} />
           </button>
@@ -177,15 +176,15 @@ export default function ChangeRequestFeedbackModal({
 
         {loading ? (
           <div className="flex items-center justify-center py-20">
-            <Loader2 className="w-8 h-8 text-gray-400 animate-spin" />
+            <Loader2 className="h-8 w-8 animate-spin text-[var(--pt-muted)]" />
           </div>
         ) : (
           <form
             onSubmit={handleSave}
-            className="p-6 space-y-4 overflow-y-auto text-xs font-medium text-gray-700"
+            className="space-y-4 overflow-y-auto p-6 text-xs font-medium text-[var(--pt-text)]"
           >
             {!hasAnyFeedback && isView && (
-              <div className="px-3 py-2 text-amber-700 border border-amber-200 rounded-xl bg-amber-50">
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-amber-700 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-400">
                 No feedback has been submitted for this change request yet.
               </div>
             )}
@@ -200,7 +199,9 @@ export default function ChangeRequestFeedbackModal({
               ] as const
             ).map(([key, label]) => (
               <div key={key} className="space-y-1.5">
-                <label className="block font-bold text-gray-800">{label}</label>
+                <label className="block font-bold text-[var(--pt-text)]">
+                  {label}
+                </label>
                 <textarea
                   value={fields[key]}
                   onChange={(e) =>
@@ -214,7 +215,7 @@ export default function ChangeRequestFeedbackModal({
             ))}
 
             <div className="space-y-1.5">
-              <label className="block font-bold text-gray-800">
+              <label className="block font-bold text-[var(--pt-text)]">
                 Date Completed
               </label>
               <div className="relative">
@@ -226,21 +227,23 @@ export default function ChangeRequestFeedbackModal({
                   }
                   readOnly={isView}
                   required={!isView}
-                  className={`w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-xs font-medium ${
-                    isView ? "bg-gray-50" : "bg-white"
+                  className={`w-full rounded-xl border border-[var(--pt-border)] px-3.5 py-2.5 text-xs font-medium text-[var(--pt-text)] outline-none transition-all focus:border-[var(--pt-accent)] focus:ring-2 focus:ring-[var(--pt-accent-soft)] ${
+                    isView
+                      ? "cursor-default bg-[var(--pt-surface-hover)]"
+                      : "bg-[var(--pt-surface)]"
                   }`}
                 />
-                <div className="absolute inset-y-0 flex items-center pointer-events-none right-4 text-gray-400">
+                <div className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-[var(--pt-muted)]">
                   <Calendar size={16} />
                 </div>
               </div>
             </div>
 
-            <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
+            <div className="flex justify-end gap-3 border-t border-[var(--pt-border)] pt-4">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-5 py-2.5 text-xs font-bold text-gray-600 bg-white border border-gray-200 rounded-xl hover:bg-gray-50"
+                className="rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] px-5 py-2.5 text-xs font-bold text-[var(--pt-muted)] transition-colors hover:bg-[var(--pt-surface-hover)] hover:text-[var(--pt-text)]"
               >
                 {isView ? "Close" : "Cancel"}
               </button>
@@ -248,7 +251,7 @@ export default function ChangeRequestFeedbackModal({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-bold text-white bg-[#1C1F26] rounded-xl hover:bg-gray-800 disabled:bg-gray-400"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--pt-text)] px-5 py-2.5 text-xs font-bold text-[var(--pt-bg)] transition-all hover:opacity-90 disabled:opacity-50"
                 >
                   {saving && <Loader2 size={14} className="animate-spin" />}
                   Save Feedback

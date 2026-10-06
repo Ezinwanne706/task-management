@@ -1,9 +1,15 @@
-'use client';
+"use client";
 
-import React, { useState } from 'react';
-import { Copy, MapPin, Mail, Phone, Check } from 'lucide-react';
+import React, { useState } from "react";
+import { Copy, MapPin, Mail, Phone, Check } from "lucide-react";
 
-type ViewType = 'details' | 'profile' | 'team' | 'performance' | 'workspaces' | 'tasks';
+type ViewType =
+  | "details"
+  | "profile"
+  | "team"
+  | "performance"
+  | "workspaces"
+  | "tasks";
 type SetCurrentView = React.Dispatch<React.SetStateAction<ViewType>>;
 
 // Updated to match your API user object
@@ -12,9 +18,9 @@ interface Lead {
   firstName: string;
   lastName: string;
   roleId?: string;
-  phoneNumber?: string; 
+  phoneNumber?: string;
   userPoints?: number;
-  email?: string;     
+  email?: string;
   // state: string;     // Commented out as requested
   // country: string;   // Commented out as requested
 }
@@ -25,7 +31,11 @@ interface ProfileOverviewProps {
   setCurrentView: SetCurrentView;
 }
 
-const ProfileOverview: React.FC<ProfileOverviewProps> = ({ lead, onClose, setCurrentView }) => {
+const ProfileOverview: React.FC<ProfileOverviewProps> = ({
+  lead,
+  onClose,
+  setCurrentView,
+}) => {
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
   const copyToClipboard = async (text: string, field: string) => {
@@ -35,7 +45,7 @@ const ProfileOverview: React.FC<ProfileOverviewProps> = ({ lead, onClose, setCur
       setCopiedField(field);
       setTimeout(() => setCopiedField(null), 2000);
     } catch (err) {
-      console.error('Failed to copy: ', err);
+      console.error("Failed to copy: ", err);
     }
   };
 
@@ -45,72 +55,83 @@ const ProfileOverview: React.FC<ProfileOverviewProps> = ({ lead, onClose, setCur
    */
   const formatPhoneNumber = (phone?: string) => {
     if (!phone) return "No phone number provided";
-    
-    const cleaned = phone.replace(/\D/g, '');
+
+    const cleaned = phone.replace(/\D/g, "");
     if (cleaned.length === 10) {
       return `${cleaned.slice(0, 3)} ${cleaned.slice(3, 6)} ${cleaned.slice(6)}`;
     }
-    return phone; 
+    return phone;
   };
 
   return (
     <div className="w-full">
-      <h2 className="text-xl font-semibold mb-4 text-gray-800">Contact Information</h2>
-      <div className="border border-gray-300 rounded-lg p-5 bg-white shadow-sm">
+      <h2 className="mb-4 text-xl font-semibold text-[var(--pt-text)]">
+        Contact Information
+      </h2>
+      <div className="rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] p-5 shadow-sm">
         <div className="space-y-5">
-          
-          {/* Email Section  */}
-          <div className="group flex items-center justify-between max-w-fit">
-            <div 
-              className="flex items-center cursor-pointer hover:text-blue-600 transition-colors"
-              onClick={() => lead.email && copyToClipboard(lead.email, 'email')}
+          {/* Email Section */}
+          <div className="group flex max-w-fit items-center justify-between">
+            <div
+              className="flex cursor-pointer items-center transition-colors hover:text-[var(--pt-accent)]"
+              onClick={() => lead.email && copyToClipboard(lead.email, "email")}
             >
-              <Mail className="h-4 w-4 mr-2 text-gray-600 shrink-0" />
-              <span className="text-sm md:text-base text-gray-700">{lead.email}</span>
-              
+              <Mail className="mr-2 h-4 w-4 shrink-0 text-[var(--pt-muted)]" />
+              <span className="text-sm text-[var(--pt-text)] md:text-base">
+                {lead.email}
+              </span>
+
               <div className="ml-3 flex items-center">
-                {copiedField === 'email' ? (
+                {copiedField === "email" ? (
                   <Check className="h-4 w-4 text-green-600" />
                 ) : (
-                  <Copy className="h-4 w-4 text-gray-400 md:opacity-0 md:group-hover:opacity-100 transition-opacity" />
+                  <Copy className="h-4 w-4 text-[var(--pt-muted)] transition-opacity md:opacity-0 md:group-hover:opacity-100" />
                 )}
               </div>
             </div>
-            {copiedField === 'email' && <span className="ml-2 text-green-600 text-xs font-bold animate-pulse">Copied!</span>}
-          </div> 
-         
-          
+            {copiedField === "email" && (
+              <span className="ml-2 animate-pulse text-xs font-bold text-green-600">
+                Copied!
+              </span>
+            )}
+          </div>
+
           {/* Phone Section - Live Data */}
-          <div className="group flex items-center justify-between max-w-fit">
-            <div 
-              className="flex items-center cursor-pointer hover:text-blue-600 transition-colors"
-              onClick={() => lead.phoneNumber && copyToClipboard(lead.phoneNumber, 'phone')}
+          <div className="group flex max-w-fit items-center justify-between">
+            <div
+              className="flex cursor-pointer items-center transition-colors hover:text-[var(--pt-accent)]"
+              onClick={() =>
+                lead.phoneNumber && copyToClipboard(lead.phoneNumber, "phone")
+              }
             >
-              <Phone className="h-4 w-4 mr-2 text-gray-600 shrink-0" />
-              <span className="text-sm md:text-base text-gray-700">
+              <Phone className="mr-2 h-4 w-4 shrink-0 text-[var(--pt-muted)]" />
+              <span className="text-sm text-[var(--pt-text)] md:text-base">
                 {formatPhoneNumber(lead.phoneNumber)}
               </span>
-              
+
               {lead.phoneNumber && (
                 <div className="ml-3 flex items-center">
-                  {copiedField === 'phone' ? (
+                  {copiedField === "phone" ? (
                     <Check className="h-4 w-4 text-green-600" />
                   ) : (
-                    <Copy className="h-4 w-4 text-gray-400 md:opacity-0 md:group-hover:opacity-100 transition-opacity" />
+                    <Copy className="h-4 w-4 text-[var(--pt-muted)] transition-opacity md:opacity-0 md:group-hover:opacity-100" />
                   )}
                 </div>
               )}
             </div>
-            {copiedField === 'phone' && <span className="ml-2 text-green-600 text-xs font-bold animate-pulse">Copied!</span>}
+            {copiedField === "phone" && (
+              <span className="ml-2 animate-pulse text-xs font-bold text-green-600">
+                Copied!
+              </span>
+            )}
           </div>
-          
+
           {/* Location Section - Commented out as backend lacks data */}
           {/* <div className="flex items-center">
-            <MapPin className="h-4 w-4 mr-2 text-gray-600 shrink-0" />
-            <span className="text-sm md:text-base text-gray-700">{lead.state}, {lead.country}</span>
-          </div> 
+            <MapPin className="h-4 w-4 mr-2 text-[var(--pt-muted)] shrink-0" />
+            <span className="text-sm md:text-base text-[var(--pt-text)]">{lead.state}, {lead.country}</span>
+          </div>
           */}
-
         </div>
       </div>
     </div>

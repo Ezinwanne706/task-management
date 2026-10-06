@@ -162,17 +162,20 @@ export default function RequestInfoSection({
     },
   ] as const;
 
+  const inputBase =
+    "w-full rounded-xl border bg-[var(--pt-surface)] p-3 text-sm text-[var(--pt-text)] outline-none transition-all placeholder:text-[var(--pt-muted)] focus:border-[var(--pt-accent)] focus:ring-1 focus:ring-[var(--pt-accent-soft)]";
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
-      <div className="mb-6 flex items-start gap-3 rounded-2xl border border-gray-100 bg-gray-50 p-4">
-        <div className="rounded-lg border border-gray-100 bg-white p-2 text-gray-400 shadow-sm">
+    <div className="space-y-6 duration-200 animate-in fade-in">
+      <div className="mb-6 flex items-start gap-3 rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-4">
+        <div className="rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] p-2 text-[var(--pt-muted)] shadow-sm">
           <FileText size={20} />
         </div>
         <div>
-          <h2 className="text-base font-bold text-gray-900">
+          <h2 className="text-base font-bold text-[var(--pt-text)]">
             Request Information
           </h2>
-          <p className="mt-0.5 text-xs text-gray-500">
+          <p className="mt-0.5 text-xs text-[var(--pt-muted)]">
             Fill in the basic details that describe the project change. You can
             always update later
           </p>
@@ -181,12 +184,12 @@ export default function RequestInfoSection({
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="space-y-1.5" ref={dropdownRef}>
-          <label className="text-xs font-bold text-gray-700">
+          <label className="text-xs font-bold text-[var(--pt-text)]">
             Project Name <span className="text-red-500">*</span>
           </label>
           <div className="relative">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--pt-muted)]" />
               <input
                 ref={inputRef}
                 type="text"
@@ -203,8 +206,8 @@ export default function RequestInfoSection({
                 onBlur={() => {
                   setTimeout(() => setIsDropdownOpen(false), 200);
                 }}
-                className={`w-full rounded-xl border bg-white p-3 pl-9 pr-10 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-50 ${
-                  errors.projectName ? "border-red-500" : "border-gray-200"
+                className={`${inputBase} pl-9 pr-10 ${
+                  errors.projectName ? "border-red-500" : "border-[var(--pt-border)]"
                 }`}
                 disabled={loadingProjects}
               />
@@ -212,7 +215,7 @@ export default function RequestInfoSection({
                 <button
                   type="button"
                   onClick={clearSelection}
-                  className="absolute right-9 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  className="absolute right-9 top-1/2 -translate-y-1/2 text-[var(--pt-muted)] hover:text-[var(--pt-text)]"
                 >
                   <X size={16} />
                 </button>
@@ -220,7 +223,7 @@ export default function RequestInfoSection({
               <button
                 type="button"
                 onClick={() => setIsDropdownOpen((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--pt-muted)] hover:text-[var(--pt-text)]"
               >
                 <ChevronDown
                   size={16}
@@ -230,16 +233,16 @@ export default function RequestInfoSection({
             </div>
 
             {isDropdownOpen && (
-              <div className="absolute z-50 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-lg">
+              <div className="absolute z-50 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] shadow-lg">
                 {loadingProjects ? (
                   <div className="flex items-center justify-center py-4">
-                    <Loader2 className="h-5 w-5 animate-spin text-gray-400" />
-                    <span className="ml-2 text-sm text-gray-400">
+                    <Loader2 className="h-5 w-5 animate-spin text-[var(--pt-muted)]" />
+                    <span className="ml-2 text-sm text-[var(--pt-muted)]">
                       Loading projects...
                     </span>
                   </div>
                 ) : filteredProjects.length === 0 ? (
-                  <div className="py-4 text-center text-sm text-gray-400">
+                  <div className="py-4 text-center text-sm text-[var(--pt-muted)]">
                     {searchTerm
                       ? "No projects found matching your search."
                       : "No projects available."}
@@ -252,20 +255,26 @@ export default function RequestInfoSection({
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => handleProjectSelect(project.id)}
                       onMouseEnter={() => setHighlightedIndex(index)}
-                      className={`flex w-full items-center justify-between px-4 py-2.5 text-left text-sm transition-colors hover:bg-gray-50 ${
-                        highlightedIndex === index ? "bg-gray-50" : ""
-                      } ${data.projectId === project.id ? "bg-blue-50" : ""}`}
+                      className={`flex w-full items-center justify-between px-4 py-2.5 text-left text-sm transition-colors hover:bg-[var(--pt-surface-hover)] ${
+                        highlightedIndex === index
+                          ? "bg-[var(--pt-surface-hover)]"
+                          : ""
+                      } ${
+                        data.projectId === project.id
+                          ? "bg-[var(--pt-accent-soft)]"
+                          : ""
+                      }`}
                     >
                       <div className="flex flex-col items-start">
-                        <span className="font-medium text-gray-800">
+                        <span className="font-medium text-[var(--pt-text)]">
                           {project.name}
                         </span>
-                        <span className="text-[10px] text-gray-400">
+                        <span className="text-[10px] text-[var(--pt-muted)]">
                           Status: {project.status}
                         </span>
                       </div>
                       {data.projectId === project.id && (
-                        <span className="ml-2 text-xs font-medium text-blue-600">
+                        <span className="ml-2 text-xs font-medium text-[var(--pt-accent)]">
                           ✓
                         </span>
                       )}
@@ -286,14 +295,14 @@ export default function RequestInfoSection({
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-gray-700">
+          <label className="text-xs font-bold text-[var(--pt-text)]">
             Type of Change <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
             placeholder="e.g. Process, Infrastructure, Supplier, etc"
-            className={`w-full rounded-xl border bg-white p-3 text-sm outline-none focus:border-blue-500 ${
-              errors.typeOfChange ? "border-red-500" : "border-gray-200"
+            className={`${inputBase} ${
+              errors.typeOfChange ? "border-red-500" : "border-[var(--pt-border)]"
             }`}
             value={data.typeOfChange || ""}
             onChange={(e) => updateFields({ typeOfChange: e.target.value })}
@@ -306,22 +315,22 @@ export default function RequestInfoSection({
 
       {textAreas.map((field) => (
         <div key={field.key} className="space-y-1.5">
-          <label className="text-xs font-bold text-gray-700">
+          <label className="text-xs font-bold text-[var(--pt-text)]">
             {field.label} <span className="text-red-500">*</span>
           </label>
           <textarea
             placeholder="Add a note..."
             maxLength={field.max}
             rows={3}
-            className={`w-full resize-none rounded-xl border bg-white p-3 text-sm outline-none focus:border-blue-500 ${
-              errors[field.key] ? "border-red-500" : "border-gray-200"
+            className={`${inputBase} resize-none ${
+              errors[field.key] ? "border-red-500" : "border-[var(--pt-border)]"
             }`}
             value={(data[field.key] as string) || ""}
             onChange={(e) => updateFields({ [field.key]: e.target.value })}
           />
           <div className="flex justify-between text-[10px]">
             <span className="text-red-500">{errors[field.key]}</span>
-            <span className="font-medium text-gray-400">
+            <span className="font-medium text-[var(--pt-muted)]">
               {((data[field.key] as string) || "").length}/{field.max}
             </span>
           </div>
@@ -329,15 +338,17 @@ export default function RequestInfoSection({
       ))}
 
       <div className="space-y-1.5">
-        <label className="text-xs font-bold text-gray-700">
+        <label className="text-xs font-bold text-[var(--pt-text)]">
           System or Information Asset to Change{" "}
           <span className="text-red-500">*</span>
         </label>
         <input
           type="text"
           placeholder="Identify all software, hardware, information, process, database, etc that may require change."
-          className={`w-full rounded-xl border bg-white p-3 text-sm outline-none focus:border-blue-500 ${
-            errors.informationAsset ? "border-red-500" : "border-gray-200"
+          className={`${inputBase} ${
+            errors.informationAsset
+              ? "border-red-500"
+              : "border-[var(--pt-border)]"
           }`}
           value={data.informationAsset || ""}
           onChange={(e) => updateFields({ informationAsset: e.target.value })}
@@ -349,22 +360,22 @@ export default function RequestInfoSection({
 
       {moreTextAreas.map((field) => (
         <div key={field.key} className="space-y-1.5">
-          <label className="text-xs font-bold text-gray-700">
+          <label className="text-xs font-bold text-[var(--pt-text)]">
             {field.label} <span className="text-red-500">*</span>
           </label>
           <textarea
             placeholder="Add a note..."
             maxLength={field.max}
             rows={3}
-            className={`w-full resize-none rounded-xl border bg-white p-3 text-sm outline-none focus:border-blue-500 ${
-              errors[field.key] ? "border-red-500" : "border-gray-200"
+            className={`${inputBase} resize-none ${
+              errors[field.key] ? "border-red-500" : "border-[var(--pt-border)]"
             }`}
             value={(data[field.key] as string) || ""}
             onChange={(e) => updateFields({ [field.key]: e.target.value })}
           />
           <div className="flex justify-between text-[10px]">
             <span className="text-red-500">{errors[field.key]}</span>
-            <span className="font-medium text-gray-400">
+            <span className="font-medium text-[var(--pt-muted)]">
               {((data[field.key] as string) || "").length}/{field.max}
             </span>
           </div>
