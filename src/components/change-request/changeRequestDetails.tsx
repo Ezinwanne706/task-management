@@ -156,6 +156,11 @@ async function resolveApprovalLevelFromList(
   return null;
 }
 
+const sectionHead =
+  "border border-[var(--pt-text)] bg-[var(--pt-text)] px-3 py-1.5 font-bold text-[var(--pt-bg)]";
+const sectionBody =
+  "border border-t-0 border-[var(--pt-border)] bg-[var(--pt-surface)] p-3 font-medium text-[var(--pt-text)]";
+
 export default function ChangeRequestDetailsModal({
   isOpen,
   onClose,
@@ -305,10 +310,10 @@ export default function ChangeRequestDetailsModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 duration-200 backdrop-blur-xs animate-in fade-in">
       <div className="fixed inset-0" onClick={onClose} />
 
-      <div className="relative z-10 flex max-h-[95vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-gray-200 bg-gray-100 shadow-2xl duration-200 animate-in zoom-in-95">
-        <div className="relative flex shrink-0 items-center justify-between border-b border-gray-200 bg-white p-4 pr-14">
-          <div className="flex items-center gap-2.5 text-gray-900">
-            <Clipboard size={18} className="text-gray-600" />
+      <div className="relative z-10 flex max-h-[95vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] shadow-2xl duration-200 animate-in zoom-in-95">
+        <div className="relative flex shrink-0 items-center justify-between border-b border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 pr-14">
+          <div className="flex items-center gap-2.5 text-[var(--pt-text)]">
+            <Clipboard size={18} className="text-[var(--pt-muted)]" />
             <h2 className="text-sm font-bold tracking-tight">
               Change Request Document —{" "}
               {requestData?.projectName ||
@@ -319,28 +324,28 @@ export default function ChangeRequestDetailsModal({
           <button
             type="button"
             onClick={onClose}
-            className="absolute right-4 top-3 rounded-lg border border-gray-200 bg-gray-50 p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700"
+            className="absolute right-4 top-3 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-1.5 text-[var(--pt-muted)] transition-colors hover:bg-[var(--pt-accent-soft)] hover:text-[var(--pt-text)]"
           >
             <X size={14} />
           </button>
         </div>
 
         {loading && (
-          <div className="flex items-center justify-center bg-white py-20">
-            <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
-            <span className="ml-2 text-sm text-gray-400">
+          <div className="flex items-center justify-center bg-[var(--pt-surface)] py-20">
+            <Loader2 className="h-8 w-8 animate-spin text-[var(--pt-muted)]" />
+            <span className="ml-2 text-sm text-[var(--pt-muted)]">
               Loading request details...
             </span>
           </div>
         )}
 
         {!loading && error && (
-          <div className="flex flex-col items-center justify-center bg-white py-12">
+          <div className="flex flex-col items-center justify-center bg-[var(--pt-surface)] py-12">
             <p className="text-red-500">{error}</p>
             <button
               type="button"
               onClick={fetchRequestDetails}
-              className="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+              className="mt-4 rounded-lg bg-[var(--pt-accent)] px-4 py-2 text-sm font-medium text-white hover:opacity-90"
             >
               Try Again
             </button>
@@ -348,12 +353,12 @@ export default function ChangeRequestDetailsModal({
         )}
 
         {!loading && !error && requestData && (
-          <div className="space-y-5 overflow-y-auto bg-white p-6 text-xs font-medium text-gray-800">
+          <div className="space-y-5 overflow-y-auto bg-[var(--pt-surface)] p-6 text-xs font-medium text-[var(--pt-text)]">
             <div className="space-y-0">
-              <div className="border border-gray-600 bg-gray-600 px-3 py-1.5 font-bold text-white">
+              <div className={sectionHead}>
                 Name of person originating request:
               </div>
-              <div className="min-h-[38px] border border-t-0 border-gray-300 bg-white p-3 font-semibold text-gray-900">
+              <div className={`${sectionBody} min-h-[38px] font-semibold`}>
                 {originatorName} —{" "}
                 {requestData.createdAt
                   ? new Date(requestData.createdAt).toLocaleDateString("en-GB")
@@ -362,98 +367,94 @@ export default function ChangeRequestDetailsModal({
             </div>
 
             <div className="space-y-0">
-              <div className="border border-gray-600 bg-gray-600 px-3 py-1.5 font-bold text-white">
-                Type of Change
-              </div>
-              <div className="border border-t-0 border-gray-300 bg-white p-3 font-medium text-gray-700">
+              <div className={sectionHead}>Type of Change</div>
+              <div className={sectionBody}>
                 {getDisplayValue(requestData.typeOfChange)}
               </div>
             </div>
 
             <div className="space-y-0">
-              <div className="border border-gray-600 bg-gray-600 px-3 py-1.5 font-bold text-white">
+              <div className={sectionHead}>
                 Description of the present situation that require change.
               </div>
-              <div className="whitespace-pre-wrap border border-t-0 border-gray-300 bg-white p-3 font-medium text-gray-700">
+              <div className={`${sectionBody} whitespace-pre-wrap`}>
                 {getDisplayValue(requestData.descOfPresent)}
               </div>
             </div>
 
             <div className="space-y-0">
-              <div className="border border-gray-600 bg-gray-600 px-3 py-1.5 font-bold text-white">
-                Justification of the change
-              </div>
-              <div className="whitespace-pre-wrap border border-t-0 border-gray-300 bg-white p-3 font-medium text-gray-700">
+              <div className={sectionHead}>Justification of the change</div>
+              <div className={`${sectionBody} whitespace-pre-wrap`}>
                 {getDisplayValue(requestData.justificationOfChange)}
               </div>
             </div>
 
             <div className="space-y-0">
-              <div className="border border-gray-600 bg-gray-600 px-3 py-1.5 font-bold text-white">
+              <div className={sectionHead}>
                 System or information asset to be changed
               </div>
-              <div className="border border-t-0 border-gray-300 bg-white p-3 font-medium text-gray-700">
+              <div className={sectionBody}>
                 {getDisplayValue(requestData.assetToChange)}
               </div>
             </div>
 
             <div className="space-y-0">
-              <div className="border border-gray-600 bg-gray-600 px-3 py-1.5 font-bold text-white">
+              <div className={sectionHead}>
                 Details of New Change(s) Required
               </div>
-              <div className="whitespace-pre-wrap border border-t-0 border-gray-300 bg-white p-3 font-medium text-gray-700">
+              <div className={`${sectionBody} whitespace-pre-wrap`}>
                 {getDisplayValue(requestData.newChangesRequired)}
               </div>
             </div>
 
             <div className="space-y-0">
-              <div className="border border-gray-600 bg-gray-600 px-3 py-1.5 font-bold text-white">
+              <div className={sectionHead}>
                 Business Case / Benefits of change
               </div>
-              <div className="whitespace-pre-wrap border border-t-0 border-gray-300 bg-white p-3 font-medium text-gray-700">
+              <div className={`${sectionBody} whitespace-pre-wrap`}>
                 {getDisplayValue(requestData.benefitsOfChange, "Not specified")}
               </div>
             </div>
 
             <div className="space-y-2 pt-2">
-              <h3 className="text-center text-sm font-bold text-gray-900">
+              <h3 className="text-center text-sm font-bold text-[var(--pt-text)]">
                 Risk Information
               </h3>
-              <div className="overflow-x-auto border border-gray-300 bg-white">
+              <div className="overflow-x-auto border border-[var(--pt-border)] bg-[var(--pt-surface)]">
                 <table className="w-full min-w-[600px] border-collapse text-left">
                   <thead>
-                    <tr className="border border-gray-600 bg-gray-600 text-[10px] font-bold uppercase text-white">
-                      <th className="w-[8%] border border-gray-300 px-3 py-2">
+                    <tr className="border border-[var(--pt-text)] bg-[var(--pt-text)] text-[10px] font-bold uppercase text-[var(--pt-bg)]">
+                      <th className="w-[8%] border border-[var(--pt-border)] px-3 py-2">
                         #
                       </th>
-                      <th className="w-[28%] border border-gray-300 px-3 py-2">
+                      <th className="w-[28%] border border-[var(--pt-border)] px-3 py-2">
                         Potential Risk
                       </th>
-                      <th className="w-[14%] border border-gray-300 px-2 py-2 text-center">
+                      <th className="w-[14%] border border-[var(--pt-border)] px-2 py-2 text-center">
                         Likelihood
                       </th>
-                      <th className="w-[28%] border border-gray-300 px-3 py-2">
+                      <th className="w-[28%] border border-[var(--pt-border)] px-3 py-2">
                         Impact
                       </th>
-                      <th className="w-[12%] border border-gray-300 px-2 py-2 text-center">
+                      <th className="w-[12%] border border-[var(--pt-border)] px-2 py-2 text-center">
                         Risk Value
                       </th>
-                      <th className="w-[10%] border border-gray-300 px-2 py-2 text-center">
+                      <th className="w-[10%] border border-[var(--pt-border)] px-2 py-2 text-center">
                         Category
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-300 text-[11px] font-medium text-gray-800">
+                  <tbody className="divide-y divide-[var(--pt-border)] text-[11px] font-medium text-[var(--pt-text)]">
                     {risks.length > 0 ? (
                       risks.map((risk, index) => (
                         <tr
                           key={risk.id || index}
-                          className="transition-colors hover:bg-gray-50/50"
+                          className="transition-colors hover:bg-[var(--pt-surface-hover)]"
                         >
-                          <td className="border border-gray-300 p-2.5 text-center">
+                          <td className="border border-[var(--pt-border)] p-2.5 text-center">
                             {index + 1}
                           </td>
-                          <td className="border border-gray-300 p-2.5 leading-tight">
+                          <td className="border border-[var(--pt-border)] p-2.5 leading-tight">
                             {getDisplayValue(
                               risk.potentialRisk ||
                                 risk.description ||
@@ -461,7 +462,7 @@ export default function ChangeRequestDetailsModal({
                                 requestData.potentialRisk,
                             )}
                           </td>
-                          <td className="border border-gray-300 p-2 text-center">
+                          <td className="border border-[var(--pt-border)] p-2 text-center">
                             <div className="flex justify-center">
                               <PriorityBadge
                                 priority={toPriority(
@@ -471,10 +472,10 @@ export default function ChangeRequestDetailsModal({
                               />
                             </div>
                           </td>
-                          <td className="border border-gray-300 p-2.5 leading-tight text-gray-600">
+                          <td className="border border-[var(--pt-border)] p-2.5 leading-tight text-[var(--pt-muted)]">
                             {getDisplayValue(risk.impact || requestData.impact)}
                           </td>
-                          <td className="border border-gray-300 p-2 text-center">
+                          <td className="border border-[var(--pt-border)] p-2 text-center">
                             <div className="flex justify-center">
                               <PriorityBadge
                                 priority={toPriority(
@@ -485,7 +486,7 @@ export default function ChangeRequestDetailsModal({
                               />
                             </div>
                           </td>
-                          <td className="border border-gray-300 p-2 text-center">
+                          <td className="border border-[var(--pt-border)] p-2 text-center">
                             <div className="flex justify-center">
                               <PriorityBadge
                                 priority={toPriority(
@@ -498,13 +499,13 @@ export default function ChangeRequestDetailsModal({
                       ))
                     ) : (
                       <tr>
-                        <td className="border border-gray-300 p-2.5 text-center">
+                        <td className="border border-[var(--pt-border)] p-2.5 text-center">
                           1
                         </td>
-                        <td className="border border-gray-300 p-2.5">
+                        <td className="border border-[var(--pt-border)] p-2.5">
                           {getDisplayValue(requestData.potentialRisk)}
                         </td>
-                        <td className="border border-gray-300 p-2 text-center">
+                        <td className="border border-[var(--pt-border)] p-2 text-center">
                           <div className="flex justify-center">
                             <PriorityBadge
                               priority={toPriority(
@@ -513,17 +514,17 @@ export default function ChangeRequestDetailsModal({
                             />
                           </div>
                         </td>
-                        <td className="border border-gray-300 p-2.5 text-gray-600">
+                        <td className="border border-[var(--pt-border)] p-2.5 text-[var(--pt-muted)]">
                           {getDisplayValue(requestData.impact)}
                         </td>
-                        <td className="border border-gray-300 p-2 text-center">
+                        <td className="border border-[var(--pt-border)] p-2 text-center">
                           <div className="flex justify-center">
                             <PriorityBadge
                               priority={toPriority(requestData.riskValue)}
                             />
                           </div>
                         </td>
-                        <td className="border border-gray-300 p-2 text-center">
+                        <td className="border border-[var(--pt-border)] p-2 text-center">
                           <div className="flex justify-center">
                             <PriorityBadge
                               priority={toPriority(requestData.riskValue)}
@@ -538,41 +539,41 @@ export default function ChangeRequestDetailsModal({
             </div>
 
             <div className="space-y-0">
-              <div className="border border-gray-600 bg-gray-600 px-3 py-1.5 font-bold text-white">
+              <div className={sectionHead}>
                 Category of the change (Low, Medium, High)
               </div>
-              <div className="border border-t-0 border-gray-300 bg-white p-3">
+              <div className={sectionBody}>
                 <PriorityBadge priority={toPriority(requestData.riskValue)} />
               </div>
             </div>
 
             <div className="space-y-0">
-              <div className="border border-gray-600 bg-gray-600 px-3 py-1.5 font-bold text-white">
+              <div className={sectionHead}>
                 Mitigation / Fallback procedures
               </div>
-              <div className="whitespace-pre-wrap border border-t-0 border-gray-300 bg-white p-3 font-medium text-gray-600">
+              <div
+                className={`${sectionBody} whitespace-pre-wrap text-[var(--pt-muted)]`}
+              >
                 {getDisplayValue(requestData.mitigation, "Not specified")}
               </div>
             </div>
 
             <div className="space-y-0">
-              <div className="border border-gray-600 bg-gray-600 px-3 py-1.5 font-bold text-white">
-                Approval Level
-              </div>
-              <div className="border border-t-0 border-gray-300 bg-white p-3 font-medium text-gray-800">
+              <div className={sectionHead}>Approval Level</div>
+              <div className={sectionBody}>
                 {loadingLevel ? (
-                  <span className="inline-flex items-center gap-2 text-gray-400">
+                  <span className="inline-flex items-center gap-2 text-[var(--pt-muted)]">
                     <Loader2 size={14} className="animate-spin" /> Loading
                     level...
                   </span>
                 ) : (
                   <div className="flex flex-col gap-1">
-                    <span className="font-semibold text-gray-900">
+                    <span className="font-semibold text-[var(--pt-text)]">
                       {approvalLevelLabel}
                     </span>
                     {resolvedLevel?.id &&
                       resolvedLevel.label !== resolvedLevel.id && (
-                        <span className="text-[10px] font-medium text-gray-400">
+                        <span className="text-[10px] font-medium text-[var(--pt-muted)]">
                           {resolvedLevel.id}
                         </span>
                       )}
@@ -582,18 +583,18 @@ export default function ChangeRequestDetailsModal({
             </div>
 
             <div className="space-y-0">
-              <div className="border border-gray-600 bg-gray-600 px-3 py-1.5 font-bold text-white">
-                Approval Groups
-              </div>
-              <div className="border border-t-0 border-gray-300 bg-white p-3 font-medium text-gray-800">
+              <div className={sectionHead}>Approval Groups</div>
+              <div className={sectionBody}>
                 {loadingLevel ? (
-                  <span className="text-gray-400">Loading groups...</span>
+                  <span className="text-[var(--pt-muted)]">
+                    Loading groups...
+                  </span>
                 ) : approvalGroups.length > 0 ? (
                   <div className="flex flex-wrap gap-1.5">
                     {approvalGroups.map((g, i) => (
                       <span
                         key={g.id || i}
-                        className="inline-flex rounded-md border border-gray-200 bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-700"
+                        className="inline-flex rounded-md border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] px-2 py-0.5 text-[11px] font-semibold text-[var(--pt-text)]"
                       >
                         {g.name}
                       </span>
@@ -606,10 +607,8 @@ export default function ChangeRequestDetailsModal({
             </div>
 
             <div className="space-y-0">
-              <div className="border border-gray-600 bg-gray-600 px-3 py-1.5 font-bold text-white">
-                Approval Status
-              </div>
-              <div className="border border-t-0 border-gray-300 bg-white p-3">
+              <div className={sectionHead}>Approval Status</div>
+              <div className={sectionBody}>
                 <ApprovalStatusBadge
                   status={toApprovalStatus(requestData.approvalStatus)}
                 />
@@ -618,11 +617,11 @@ export default function ChangeRequestDetailsModal({
           </div>
         )}
 
-        <div className="flex shrink-0 justify-end border-t border-gray-200 bg-gray-50 p-3">
+        <div className="flex shrink-0 justify-end border-t border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-3">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-xs font-bold text-gray-600 shadow-xs transition-colors hover:bg-gray-50"
+            className="rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] px-4 py-2 text-xs font-bold text-[var(--pt-muted)] shadow-xs transition-colors hover:bg-[var(--pt-accent-soft)] hover:text-[var(--pt-text)]"
           >
             Close Document View
           </button>
