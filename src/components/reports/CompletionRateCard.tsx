@@ -93,22 +93,22 @@ export const CompletionRateCard = ({
 
   if (isLoading) {
     return (
-      <div className="bg-white p-6 rounded-xl shadow h-[250px] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
+      <div className="flex h-[250px] items-center justify-center rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-6 shadow-sm">
+        <Loader2 className="h-8 w-8 animate-spin text-[var(--pt-accent)]" />
       </div>
     );
   }
 
   if (total === 0) {
     return (
-      <div className="bg-white p-6 rounded-xl shadow h-[250px] flex flex-col items-center justify-center text-center">
-        <div className="bg-gray-50 p-4 rounded-full mb-3">
-          <ClipboardList className="text-gray-300 w-8 h-8" />
+      <div className="flex h-[250px] flex-col items-center justify-center rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-6 text-center shadow-sm">
+        <div className="mb-3 rounded-full bg-[var(--pt-surface-hover)] p-4">
+          <ClipboardList className="h-8 w-8 text-[var(--pt-muted)]" />
         </div>
-        <h3 className="text-[16px] font-medium text-[#3D3D3D]">
+        <h3 className="text-[16px] font-medium text-[var(--pt-text)]">
           No completed tasks yet
         </h3>
-        <p className="text-[13px] text-[#667085] mt-1 max-w-[220px]">
+        <p className="mt-1 max-w-[220px] text-[13px] text-[var(--pt-muted)]">
           Once tasks are completed, the completion rate will appear here.
         </p>
       </div>
@@ -116,16 +116,16 @@ export const CompletionRateCard = ({
   }
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow min-h-[250px]">
-      <h3 className="text-[18px] font-medium text-[#3D3D3D]">
+    <div className="min-h-[250px] rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-6 shadow-sm">
+      <h3 className="text-[18px] font-medium text-[var(--pt-text)]">
         Completion Rate
       </h3>
-      <p className="text-[16px] font-semibold mt-1 text-[#6366F1]">
+      <p className="mt-1 text-[16px] font-semibold text-[var(--pt-accent)]">
         {breakdown.percentage}%
       </p>
 
-      <div className="mt-2 flex items-center w-full">
-        <div className="w-32 h-32 min-w-[128px] min-h-[128px] shrink-0 mb-2">
+      <div className="mt-2 flex w-full items-center">
+        <div className="mb-2 h-32 w-32 min-h-[128px] min-w-[128px] shrink-0">
           {mounted && (
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -145,30 +145,30 @@ export const CompletionRateCard = ({
           )}
         </div>
 
-        <div className="flex flex-1 items-start ml-6">
+        <div className="ml-6 flex flex-1 items-start">
           <div className="space-y-2">
             {completionData.map((item) => (
               <div key={item.name} className="flex items-center gap-2 text-sm">
                 <span
-                  className="w-4 h-1 rounded-md"
+                  className="h-1 w-4 rounded-md"
                   style={{ backgroundColor: item.color }}
                 />
-                <span className="text-[#5D5D5D] text-[12px] whitespace-nowrap">
+                <span className="whitespace-nowrap text-[12px] text-[var(--pt-muted)]">
                   {item.name}
                 </span>
               </div>
             ))}
           </div>
 
-          <div className="ml-auto relative">
-            <p className="absolute -top-5 right-0 text-[12px] font-medium text-[#6366F1]">
+          <div className="relative ml-auto">
+            <p className="absolute -top-5 right-0 text-[12px] font-medium text-[var(--pt-accent)]">
               Tasks
             </p>
             <div className="space-y-2">
               {completionData.map((item) => (
                 <div
                   key={item.name}
-                  className="text-[13px] font-medium text-right text-[#5D5D5D]"
+                  className="text-right text-[13px] font-medium text-[var(--pt-muted)]"
                 >
                   {item.value}
                 </div>

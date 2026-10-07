@@ -274,29 +274,16 @@ export default function TasksSection({ projectId }: { projectId: string }) {
     }
   };
 
-  const getStatusStyle = (status: string) => {
-    switch (status?.toUpperCase()) {
-      case "COMPLETED":
-        return "bg-[#ECFDF3] text-[#027A48] border-[#ABEFC6]";
-      case "IN_PROGRESS":
-        return "bg-[#EFF8FF] text-[#175CD3] border-[#B2DDFF]";
-      case "OVERDUE":
-        return "bg-[#FFF1F0] text-[#D92D20] border-[#FEE4E2]";
-      default:
-        return "bg-[#F2F4F7] text-[#344054] border-[#EAECF0]";
-    }
-  };
-
   const getPriorityStyle = (priority: string) => {
     const p = (priority || "LOW").toUpperCase();
     switch (p) {
       case "HIGH":
-        return "text-[#D92D20] bg-[#FFF1F0] border-[#FEE2E2]";
+        return "text-[#D92D20] bg-[#FFF1F0] border-[#FEE2E2] dark:text-red-400 dark:bg-red-950/40 dark:border-red-900/60";
       case "MEDIUM":
       case "MID":
-        return "text-[#B54708] bg-[#FFFAEB] border-[#FEF0C7]";
+        return "text-[#B54708] bg-[#FFFAEB] border-[#FEF0C7] dark:text-amber-400 dark:bg-amber-950/40 dark:border-amber-900/60";
       default:
-        return "text-[#027A48] bg-[#ECFDF3] border-[#D1FADF]";
+        return "text-[#027A48] bg-[#ECFDF3] border-[#D1FADF] dark:text-green-400 dark:bg-green-950/40 dark:border-green-900/60";
     }
   };
 
@@ -312,7 +299,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
       key: "title",
       header: "Task Title",
       render: (_value: unknown, task: any): JSX.Element => (
-        <span className="text-sm font-semibold text-[#101828]">
+        <span className="text-sm font-semibold text-[var(--pt-text)]">
           {task.title}
         </span>
       ),
@@ -321,9 +308,9 @@ export default function TasksSection({ projectId }: { projectId: string }) {
       key: "createdBy",
       header: "Created By",
       render: (_value: unknown, task: any): JSX.Element => (
-        <div className="flex items-center gap-1.5 text-xs text-gray-500">
-          <UserIcon size={12} className="text-gray-300 shrink-0" />
-          <span className="truncate max-w-[100px] font-medium">
+        <div className="flex items-center gap-1.5 text-xs text-[var(--pt-muted)]">
+          <UserIcon size={12} className="shrink-0 text-[var(--pt-muted)]" />
+          <span className="max-w-[100px] truncate font-medium">
             {getCreatorName(task.createdBy, systemUsers)}
           </span>
         </div>
@@ -335,7 +322,11 @@ export default function TasksSection({ projectId }: { projectId: string }) {
       render: (_value: unknown, task: any): JSX.Element => (
         <div className="flex items-center gap-2">
           <div
-            className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold border border-white overflow-hidden ${task.owner.name === "Unassigned" ? "bg-gray-100 text-gray-400" : "bg-gray-100 text-gray-600"}`}
+            className={`flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border border-[var(--pt-surface)] text-[10px] font-bold ${
+              task.owner.name === "Unassigned"
+                ? "bg-[var(--pt-surface-hover)] text-[var(--pt-muted)]"
+                : "bg-[var(--pt-surface-hover)] text-[var(--pt-text)]"
+            }`}
           >
             {task.owner.avatar ? (
               <img src={task.owner.avatar} alt="" />
@@ -344,7 +335,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
             )}
           </div>
           <span
-            className={`text-xs font-medium ${task.owner.name === "Unassigned" ? "text-gray-400 italic" : "text-gray-700"}`}
+            className={`text-xs font-medium ${task.owner.name === "Unassigned" ? "italic text-[var(--pt-muted)]" : "text-[var(--pt-text)]"}`}
           >
             {task.owner.name}
           </span>
@@ -363,7 +354,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
       header: "Priority",
       render: (_value: unknown, task: any): JSX.Element => (
         <span
-          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold border uppercase ${getPriorityStyle(task.taskPriority)}`}
+          className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase ${getPriorityStyle(task.taskPriority)}`}
         >
           <Flag size={10} fill="currentColor" />{" "}
           {mapPriority(task.taskPriority)}
@@ -374,36 +365,36 @@ export default function TasksSection({ projectId }: { projectId: string }) {
       key: "deadline",
       header: "Deadline",
       render: (_value: unknown, task: any): JSX.Element => (
-        <span className="text-xs font-medium text-gray-600">
+        <span className="text-xs font-medium text-[var(--pt-muted)]">
           {task.deadline
             ? new Date(task.deadline).toLocaleDateString("en-GB")
             : "--/--/----"}
         </span>
       ),
     },
-    
+
     {
       key: "actions",
       header: "Actions",
       render: (_value: unknown, task: any): JSX.Element => (
-        <div className="text-right relative">
+        <div className="relative text-right">
           <button
             onClick={() =>
               setOpenOptionsId(openOptionsId === task.id ? null : task.id)
             }
-            className="p-1.5 text-gray-400 border border-gray-200 rounded-lg hover:bg-white hover:shadow-sm"
+            className="rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] p-1.5 text-[var(--pt-muted)] hover:bg-[var(--pt-surface-hover)] hover:text-[var(--pt-text)] hover:shadow-sm"
           >
             <MoreVertical size={16} />
           </button>
           {openOptionsId === task.id && (
-            <div className="absolute right-0 mt-1 w-36 bg-white border border-gray-100 rounded-lg shadow-xl z-50 py-1">
+            <div className="absolute right-0 z-50 mt-1 w-36 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] py-1 shadow-xl">
               <button
                 onClick={() => {
                   setEditingTask({ ...task, task: task.title });
                   setIsModalOpen(true);
                   setOpenOptionsId(null);
                 }}
-                className="w-full px-4 py-2 text-xs font-bold text-left text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                className="flex w-full items-center gap-2 px-4 py-2 text-left text-xs font-bold text-[var(--pt-text)] hover:bg-[var(--pt-surface-hover)]"
               >
                 <Edit2 size={12} /> Edit
               </button>
@@ -413,7 +404,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
                   setIsDeleteModalOpen(true);
                   setOpenOptionsId(null);
                 }}
-                className="w-full px-4 py-2 text-xs font-bold text-left text-red-600 hover:bg-red-50 flex items-center gap-2 border-t border-gray-50"
+                className="flex w-full items-center gap-2 border-t border-[var(--pt-border)] px-4 py-2 text-left text-xs font-bold text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
               >
                 <Trash2 size={12} /> Delete
               </button>
@@ -425,7 +416,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
   ];
 
   return (
-    <div className="bg-white border border-gray-100 overflow-hidden rounded-xl">
+    <div className="overflow-hidden rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)]">
       {/* ✅ Using DeleteModal component */}
       <DeleteModal
         isOpen={isDeleteModalOpen}
@@ -441,43 +432,48 @@ export default function TasksSection({ projectId }: { projectId: string }) {
       />
 
       <div className="p-6">
-        <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
+        <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-[#3B82F6] rounded-lg text-white">
+            <div className="rounded-lg bg-[var(--pt-accent)] p-2 text-white">
               <ListTodo size={20} />
             </div>
-            <h2 className="text-xl font-bold text-[#101828]">Project Tasks</h2>
+            <h2 className="text-xl font-bold text-[var(--pt-text)]">
+              Project Tasks
+            </h2>
           </div>
-          <div className="flex items-center gap-3 w-full sm:w-auto">
+          <div className="flex w-full items-center gap-3 sm:w-auto">
             <div className="relative flex items-center">
-              <Search className="absolute left-3 text-gray-400" size={16} />
+              <Search
+                className="absolute left-3 text-[var(--pt-muted)]"
+                size={16}
+              />
               <input
                 type="text"
                 placeholder="Search..."
-                className="pl-9 pr-4 py-2 border border-gray-200 rounded-lg text-sm outline-none w-48 focus:border-blue-500 transition-all"
+                className="w-48 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] py-2 pr-4 pl-9 text-sm text-[var(--pt-text)] outline-none transition-all placeholder:text-[var(--pt-muted)] focus:border-[var(--pt-accent)]"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
             <button
               onClick={() => setIsModalOpen(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-[#1D2939] text-white rounded-lg text-sm font-semibold hover:bg-black transition-colors"
+              className="flex items-center gap-2 rounded-lg bg-[var(--pt-btn-primary)] px-4 py-2 text-sm font-semibold text-[var(--pt-btn-primary-text)] transition-colors hover:bg-[var(--pt-btn-primary-hover)]"
             >
               <Plus size={18} /> New Task
             </button>
           </div>
         </div>
 
-        <div className="flex items-center gap-6 mt-6 border-b border-gray-100">
+        <div className="mt-6 flex items-center gap-6 border-b border-[var(--pt-border)]">
           <button
             onClick={() => setShowOnlyMyTasks(false)}
-            className={`pb-3 text-sm font-bold transition-all ${!showOnlyMyTasks ? "text-blue-600 border-b-2 border-blue-600" : "text-gray-500 hover:text-gray-900"}`}
+            className={`pb-3 text-sm font-bold transition-all ${!showOnlyMyTasks ? "border-b-2 border-[var(--pt-accent)] text-[var(--pt-accent)]" : "text-[var(--pt-muted)] hover:text-[var(--pt-text)]"}`}
           >
             All
           </button>
           <button
             onClick={() => setShowOnlyMyTasks(true)}
-            className={`pb-3 text-sm font-bold transition-all ${showOnlyMyTasks ? "text-blue-600 border-b-2 border-blue-600" : "text-gray-500 hover:text-gray-900"}`}
+            className={`pb-3 text-sm font-bold transition-all ${showOnlyMyTasks ? "border-b-2 border-[var(--pt-accent)] text-[var(--pt-accent)]" : "text-[var(--pt-muted)] hover:text-[var(--pt-text)]"}`}
           >
             My Tasks
           </button>
@@ -485,10 +481,10 @@ export default function TasksSection({ projectId }: { projectId: string }) {
       </div>
 
       {/* ✅ Using CustomTable2 instead of manual table */}
-      <div className="overflow-x-auto min-h-[200px]">
+      <div className="min-h-[200px] overflow-x-auto">
         {isLoading ? (
-          <div className="py-10 text-center text-gray-400">
-            <Loader2 className="animate-spin inline mr-2" /> Loading...
+          <div className="py-10 text-center text-[var(--pt-muted)]">
+            <Loader2 className="mr-2 inline animate-spin" /> Loading...
           </div>
         ) : filteredTasks.length > 0 ? (
           <CustomTable<any>
@@ -501,7 +497,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
         ) : (
           <div className="py-20 text-center">
             <div className="flex flex-col items-center justify-center space-y-2">
-              <p className="text-m font-bold text-gray-900">
+              <p className="text-m font-bold text-[var(--pt-text)]">
                 {showOnlyMyTasks
                   ? "You have not been assigned any tasks on this project yet"
                   : "No Tasks On This Project Yet"}
@@ -509,7 +505,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
               {!showOnlyMyTasks && (
                 <button
                   onClick={() => setIsModalOpen(true)}
-                  className="text-white font-bold text-s border rounded-lg bg-gray-800 hover:bg-black p-2"
+                  className="rounded-lg border border-[var(--pt-btn-primary)] bg-[var(--pt-btn-primary)] p-2 text-s font-bold text-[var(--pt-btn-primary-text)] hover:bg-[var(--pt-btn-primary-hover)]"
                 >
                   + Create a new task
                 </button>

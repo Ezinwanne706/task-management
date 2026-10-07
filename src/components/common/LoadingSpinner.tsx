@@ -26,18 +26,18 @@ export default function LoadingSpinner({
     <div className="flex flex-col items-center justify-center gap-3">
       <Loader2
         size={iconSize}
-        className="text-blue-600 animate-spin"
+        className="animate-spin text-[var(--pt-accent)]"
         strokeWidth={2.5}
       />
       {message && (
-        <p className="text-sm font-medium text-gray-600">{message}</p>
+        <p className="text-sm font-medium text-[var(--pt-muted)]">{message}</p>
       )}
     </div>
   );
 
   if (fullscreen) {
     return (
-      <div className="fixed inset-0 flex items-center justify-center bg-white/80 backdrop-blur-sm z-50">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--pt-bg)]/80 backdrop-blur-sm">
         {spinner}
       </div>
     );

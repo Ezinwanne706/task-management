@@ -1,7 +1,15 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Copy, Check, Plus, Search, Edit2, Trash2, MoreVertical } from "lucide-react";
+import {
+  Copy,
+  Check,
+  Plus,
+  Search,
+  Edit2,
+  Trash2,
+  MoreVertical,
+} from "lucide-react";
 import { useQuery, useQueries } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 
@@ -49,15 +57,15 @@ export default function ApprovalWorkflowBody() {
   const organizationId = realUser?.organizationId;
 
   const [activeCreateModal, setActiveCreateModal] = useState(false);
-  const [activeUpdateRow, setActiveUpdateRow] = useState<ApprovalGroupItem | null>(null);
-  const [activeDeleteRow, setActiveDeleteRow] = useState<ApprovalGroupItem | null>(null);
+  const [activeUpdateRow, setActiveUpdateRow] =
+    useState<ApprovalGroupItem | null>(null);
+  const [activeDeleteRow, setActiveDeleteRow] =
+    useState<ApprovalGroupItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  // Action Menu Dropdown State
   const [openMenuRowId, setOpenMenuRowId] = useState<string | null>(null);
 
-  // Pagination + search state
   const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -68,7 +76,6 @@ export default function ApprovalWorkflowBody() {
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  // Dismiss dropdown menu on click outside
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
@@ -77,16 +84,22 @@ export default function ApprovalWorkflowBody() {
       }
     };
     document.addEventListener("mousedown", handleOutsideClick);
-    return () => document.removeEventListener("mousedown", handleOutsideClick);
+    return () =>
+      document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
 
-  // 1. Fetch approval groups (paginated, searchable)
   const {
     data: groupsPage,
     isLoading: isGroupsQueryLoading,
-    refetch: refetchGroups
+    refetch: refetchGroups,
   } = useQuery({
-    queryKey: ["approval-groups", organizationId, currentPage, pageSize, debouncedSearch],
+    queryKey: [
+      "approval-groups",
+      organizationId,
+      currentPage,
+      pageSize,
+      debouncedSearch,
+    ],
     queryFn: async () => {
       if (!organizationId) return { items: [], total: 0 };
       const res = await getApprovalGroupsAction({
@@ -113,14 +126,15 @@ export default function ApprovalWorkflowBody() {
   const totalItems = groupsPage?.total || 0;
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
 
-  // 2. Fetch members for each group on the current page
   const groupMembersQueries = useQueries({
     queries: rawGroupsData.map((group: any) => ({
       queryKey: ["approval-group-members", group.id],
       queryFn: async () => {
         const res = await getApprovalGroupsUsersAction({ id: group.id });
         if (res.success && res.data) {
-          const rawUsers = res.data?.approvalGroupUsers || (Array.isArray(res.data) ? res.data : []);
+          const rawUsers =
+            res.data?.approvalGroupUsers ||
+            (Array.isArray(res.data) ? res.data : []);
 
           return Array.isArray(rawUsers)
             ? rawUsers.filter((u: any) => u.isDeleted !== true)
@@ -132,43 +146,55 @@ export default function ApprovalWorkflowBody() {
     })),
   });
 
-  const groups: ApprovalGroupItem[] = rawGroupsData.map((item: any, index: number) => {
-    const defaultApproverId = item.defaultApprovalUserId || "";
-    const rawMembers = groupMembersQueries[index]?.data || [];
+  const groups: ApprovalGroupItem[] = rawGroupsData.map(
+    (item: any, index: number) => {
+      const defaultApproverId = item.defaultApprovalUserId || "";
+      const rawMembers = groupMembersQueries[index]?.data || [];
 
-    // Map members list
-    const members: Member[] = (Array.isArray(rawMembers) ? rawMembers : [])
-      .filter((m: any) => m.isDeleted !== true)
-      .map((m: any) => {
-        const memberId = m.userId || m.id || "";
-        const userObj = m.user;
+      const members: Member[] = (Array.isArray(rawMembers) ? rawMembers : [])
+        .filter((m: any) => m.isDeleted !== true)
+        .map((m: any) => {
+          const memberId = m.userId || m.id || "";
+          const userObj = m.user;
 
-        const fullName = userObj
-          ? `${userObj.firstName || ""} ${userObj.lastName || ""}`.trim()
-          : "Unknown Member";
+          const fullName = userObj
+            ? `${userObj.firstName || ""} ${userObj.lastName || ""}`.trim()
+            : "Unknown Member";
 
-        return {
-          id: memberId,
-          email: userObj?.email || m.email || "N/A",
-          fullName: fullName || "Unknown Member"
-        };
-      });
+          return {
+            id: memberId,
+            email: userObj?.email || m.email || "N/A",
+            fullName: fullName || "Unknown Member",
+          };
+        });
 
-    const defaultApproverMember = members.find((m) => m.id === defaultApproverId);
+      const defaultApproverMember = members.find(
+        (m) => m.id === defaultApproverId,
+      );
 
-    return {
-      id: item.id || "",
-      name: item.name || "Unnamed Group",
-      defaultApproverId,
-      defaultApproverFullName: defaultApproverMember?.fullName || (defaultApproverId ? "Not in Group Members" : "Unassigned"),
-      defaultApproverEmail: defaultApproverMember?.email || "N/A",
-      organizationId: item.organizationId || item.organisationId || organizationId || "",
-      members,
-    };
-  });
+      return {
+        id: item.id || "",
+        name: item.name || "Unnamed Group",
+        defaultApproverId,
+        defaultApproverFullName:
+          defaultApproverMember?.fullName ||
+          (defaultApproverId ? "Not in Group Members" : "Unassigned"),
+        defaultApproverEmail: defaultApproverMember?.email || "N/A",
+        organizationId:
+          item.organizationId ||
+          item.organisationId ||
+          organizationId ||
+          "",
+        members,
+      };
+    },
+  );
 
-  const isMembersLoading = groupMembersQueries.some(q => q.isLoading);
-  const isGlobalLoading = isUserLoading || (isGroupsQueryLoading && activeTab === "approvalGroup") || isMembersLoading;
+  const isMembersLoading = groupMembersQueries.some((q) => q.isLoading);
+  const isGlobalLoading =
+    isUserLoading ||
+    (isGroupsQueryLoading && activeTab === "approvalGroup") ||
+    isMembersLoading;
 
   const handleCopy = (email: string, id: string) => {
     if (!email || email === "N/A") return;
@@ -188,7 +214,9 @@ export default function ApprovalWorkflowBody() {
       });
 
       if (res.success) {
-        toast.success(res.message || "Approval group deleted successfully.");
+        toast.success(
+          res.message || "Approval group deleted successfully.",
+        );
         setActiveDeleteRow(null);
         refetchGroups();
       } else {
@@ -207,7 +235,10 @@ export default function ApprovalWorkflowBody() {
       key: "id" as const,
       header: "ID",
       render: (_value: any, row: ApprovalGroupItem) => (
-        <span className="select-all max-w-[100px] truncate block font-bold text-gray-900" title={row.id}>
+        <span
+          className="block max-w-[100px] truncate font-bold text-[var(--pt-text)] select-all"
+          title={row.id}
+        >
           {row.id}
         </span>
       ),
@@ -216,14 +247,18 @@ export default function ApprovalWorkflowBody() {
       key: "name" as const,
       header: "Group Name",
       render: (_value: any, row: ApprovalGroupItem) => (
-        <span className="font-semibold text-gray-800">{row.name}</span>
+        <span className="font-semibold text-[var(--pt-text)]">
+          {row.name}
+        </span>
       ),
     },
     {
       key: "defaultApproverFullName" as const,
       header: "Default Approver",
       render: (_value: any, row: ApprovalGroupItem) => (
-        <span className="font-semibold text-gray-600 select-all">{row.defaultApproverFullName}</span>
+        <span className="font-semibold text-[var(--pt-muted)] select-all">
+          {row.defaultApproverFullName}
+        </span>
       ),
     },
     {
@@ -231,7 +266,9 @@ export default function ApprovalWorkflowBody() {
       header: "Default Approver Email",
       render: (_value: any, row: ApprovalGroupItem) => (
         <div className="flex items-center gap-2">
-          <span className="truncate" title={row.defaultApproverEmail}>{row.defaultApproverEmail}</span>
+          <span className="truncate" title={row.defaultApproverEmail}>
+            {row.defaultApproverEmail}
+          </span>
           {row.defaultApproverEmail !== "N/A" && (
             <button
               type="button"
@@ -239,13 +276,17 @@ export default function ApprovalWorkflowBody() {
                 e.stopPropagation();
                 handleCopy(row.defaultApproverEmail, row.id);
               }}
-              className={`p-1.5 rounded-lg border transition-all shrink-0 cursor-pointer ${
+              className={`shrink-0 cursor-pointer rounded-lg border p-1.5 transition-all ${
                 copiedId === row.id
-                  ? "bg-black border-black text-white"
-                  : "bg-white border-gray-200 text-gray-400 hover:text-black hover:border-gray-300"
+                  ? "border-[var(--pt-btn-primary)] bg-[var(--pt-btn-primary)] text-[var(--pt-btn-primary-text)]"
+                  : "border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-muted)] hover:border-[var(--pt-accent)] hover:text-[var(--pt-text)]"
               }`}
             >
-              {copiedId === row.id ? <Check size={12} /> : <Copy size={12} />}
+              {copiedId === row.id ? (
+                <Check size={12} />
+              ) : (
+                <Copy size={12} />
+              )}
             </button>
           )}
         </div>
@@ -260,14 +301,16 @@ export default function ApprovalWorkflowBody() {
               <div
                 key={m.id}
                 title={`${m.fullName}${m.email && m.email !== "N/A" ? ` (${m.email})` : ""}`}
-                className="w-7 h-7 rounded-full bg-gray-100 border border-gray-200 flex items-center justify-center text-[10px] font-bold text-gray-600 shrink-0 cursor-default"
+                className="flex h-7 w-7 shrink-0 cursor-default items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] text-[10px] font-bold text-[var(--pt-muted)]"
               >
                 {getInitials(m.fullName)}
               </div>
             ))}
           </div>
         ) : (
-          <span className="text-gray-400 italic text-[11px]">No registered members</span>
+          <span className="text-[11px] text-[var(--pt-muted)] italic">
+            No registered members
+          </span>
         ),
     },
     {
@@ -276,26 +319,26 @@ export default function ApprovalWorkflowBody() {
         const isOpen = openMenuRowId === row.id;
 
         return (
-          <div className="relative inline-block text-left action-menu-container">
+          <div className="action-menu-container relative inline-block text-left">
             <button
               type="button"
               onClick={() => setOpenMenuRowId(isOpen ? null : row.id)}
-              className="p-1.5 rounded-lg border border-gray-200 hover:border-gray-300 text-gray-500 hover:text-black bg-white transition-all cursor-pointer"
+              className="cursor-pointer rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] p-1.5 text-[var(--pt-muted)] transition-all hover:border-[var(--pt-accent)] hover:text-[var(--pt-text)]"
             >
               <MoreVertical size={15} />
             </button>
 
             {isOpen && (
-              <div className="absolute right-0 top-full mt-1 w-32 bg-white rounded-xl shadow-xl border border-gray-200 z-[999] py-1 text-left">
+              <div className="absolute top-full right-0 z-[999] mt-1 w-32 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] py-1 text-left shadow-xl">
                 <button
                   type="button"
                   onClick={() => {
                     setOpenMenuRowId(null);
                     setActiveUpdateRow(row);
                   }}
-                  className="w-full px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-100 flex items-center gap-2 transition-colors cursor-pointer"
+                  className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-xs font-semibold text-[var(--pt-text)] transition-colors hover:bg-[var(--pt-surface-hover)]"
                 >
-                  <Edit2 size={13} className="text-gray-500" />
+                  <Edit2 size={13} className="text-[var(--pt-muted)]" />
                   Edit
                 </button>
                 <button
@@ -304,7 +347,7 @@ export default function ApprovalWorkflowBody() {
                     setOpenMenuRowId(null);
                     setActiveDeleteRow(row);
                   }}
-                  className="w-full px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 flex items-center gap-2 transition-colors cursor-pointer"
+                  className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
                 >
                   <Trash2 size={13} className="text-red-500" />
                   Delete
@@ -318,40 +361,45 @@ export default function ApprovalWorkflowBody() {
   ];
 
   return (
-    <div className="w-full max-w-6xl mx-auto p-6 space-y-6">
-      {/* HEADER SECTION: Dynamic Title on the Left, Tab Switcher on the Right */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="mx-auto w-full max-w-6xl space-y-6 p-6">
+      {/* HEADER */}
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-xl font-bold text-gray-900 tracking-tight">
-            {activeTab === "approvalGroup" ? "Approval Groups" : "Approval Levels"}
+          <h1 className="text-xl font-bold tracking-tight text-[var(--pt-text)]">
+            {activeTab === "approvalGroup"
+              ? "Approval Groups"
+              : "Approval Levels"}
           </h1>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <p className="mt-0.5 text-xs text-[var(--pt-muted)]">
             {activeTab === "approvalGroup"
               ? "Manage workflow member configurations and fallback approvers."
               : "Configure hierarchy approval levels and sequence parameters."}
           </p>
         </div>
 
-        {/* Tab Switcher aligned to the right */}
-        <div className="flex border border-gray-200 w-fit p-1 bg-gray-50 rounded-xl shrink-0 self-start sm:self-auto">
+        <div className="flex w-fit shrink-0 self-start rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-1 sm:self-auto">
           {(["approvalGroup", "approvalLevel"] as const).map((tab) => (
             <button
               key={tab}
               type="button"
               onClick={() => setActiveTab(tab)}
-              className={`px-4 py-2 text-xs font-bold rounded-lg transition-all capitalize cursor-pointer ${
-                activeTab === tab ? "bg-black text-white shadow-sm" : "text-gray-500 hover:text-gray-900"
+              className={`cursor-pointer rounded-lg px-4 py-2 text-xs font-bold capitalize transition-all ${
+                activeTab === tab
+                  ? "bg-[var(--pt-btn-primary)] text-[var(--pt-btn-primary-text)] shadow-sm"
+                  : "text-[var(--pt-muted)] hover:text-[var(--pt-text)]"
               }`}
             >
-              {tab === "approvalGroup" ? "Approval Groups" : "Approval Levels"}
+              {tab === "approvalGroup"
+                ? "Approval Groups"
+                : "Approval Levels"}
             </button>
           ))}
         </div>
       </div>
 
-      {activeTab === "approvalGroup" && (
-        !organizationId && !isUserLoading ? (
-          <div className="py-16 text-center border border-dashed rounded-xl border-gray-200 text-gray-500 text-xs font-medium">
+      {activeTab === "approvalGroup" &&
+        (!organizationId && !isUserLoading ? (
+          <div className="rounded-xl border border-dashed border-[var(--pt-border)] py-16 text-center text-xs font-medium text-[var(--pt-muted)]">
             No active organization context found.
           </div>
         ) : (
@@ -365,10 +413,12 @@ export default function ApprovalWorkflowBody() {
             totalPages={totalPages}
             onPageChange={setCurrentPage}
             toolbar={
-              <div className="flex items-center justify-between w-full gap-4">
-                {/* Search Bar on the Left */}
-                <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 w-full max-w-xs">
-                  <Search size={14} className="text-gray-400 shrink-0" />
+              <div className="flex w-full items-center justify-between gap-4">
+                <div className="flex w-full max-w-xs items-center gap-2 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] px-3 py-2">
+                  <Search
+                    size={14}
+                    className="shrink-0 text-[var(--pt-muted)]"
+                  />
                   <input
                     type="text"
                     value={searchTerm}
@@ -377,15 +427,14 @@ export default function ApprovalWorkflowBody() {
                       setCurrentPage(1);
                     }}
                     placeholder="Search groups..."
-                    className="bg-transparent text-xs outline-none w-full text-gray-800 placeholder-gray-400"
+                    className="w-full bg-transparent text-xs text-[var(--pt-text)] outline-none placeholder:text-[var(--pt-muted)]"
                   />
                 </div>
 
-                {/* Create Action Button on the Right (Within Toolbar) */}
                 <button
                   type="button"
                   onClick={() => setActiveCreateModal(true)}
-                  className="px-4 py-2 bg-black hover:bg-gray-900 text-white text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 shadow-sm shrink-0 cursor-pointer"
+                  className="flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--pt-btn-primary)] px-4 py-2 text-xs font-bold text-[var(--pt-btn-primary-text)] shadow-sm transition-all hover:bg-[var(--pt-btn-primary-hover)]"
                 >
                   <Plus size={14} />
                   Create Group
@@ -393,16 +442,26 @@ export default function ApprovalWorkflowBody() {
               </div>
             }
           />
-        )
-      )}
+        ))}
 
       {activeTab === "approvalLevel" && <ApprovalLevel />}
 
-      <Modal isOpen={activeCreateModal} onClose={() => setActiveCreateModal(false)}>
-        <CreateGroup onSuccessClose={() => { setActiveCreateModal(false); refetchGroups(); }} />
+      <Modal
+        isOpen={activeCreateModal}
+        onClose={() => setActiveCreateModal(false)}
+      >
+        <CreateGroup
+          onSuccessClose={() => {
+            setActiveCreateModal(false);
+            refetchGroups();
+          }}
+        />
       </Modal>
 
-      <Modal isOpen={!!activeUpdateRow} onClose={() => setActiveUpdateRow(null)}>
+      <Modal
+        isOpen={!!activeUpdateRow}
+        onClose={() => setActiveUpdateRow(null)}
+      >
         {activeUpdateRow && (
           <UpdateGroup
             groupData={activeUpdateRow}
@@ -431,7 +490,7 @@ export default function ApprovalWorkflowBody() {
 function Modal({
   isOpen,
   onClose,
-  children
+  children,
 }: {
   isOpen: boolean;
   onClose: () => void;
@@ -439,12 +498,12 @@ function Modal({
 }) {
   if (!isOpen) return null;
   return (
-    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-2xl w-full max-w-md shadow-xl border overflow-hidden relative">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+      <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] shadow-xl">
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-lg font-bold z-10 cursor-pointer"
+          className="absolute top-4 right-4 z-10 cursor-pointer text-lg font-bold text-[var(--pt-muted)] transition-colors hover:text-[var(--pt-text)]"
         >
           &times;
         </button>

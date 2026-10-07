@@ -37,15 +37,31 @@ interface TasksModalProps {
   category: TaskOverviewCategory | null;
 }
 
-const CATEGORY_META: Record<TaskOverviewCategory, { title: string; description: string }> = {
-  dueToday: { title: "Tasks Due Today", description: "Project tasks with a deadline today." },
-  overdue: { title: "Overdue Tasks", description: "Project tasks past their deadline." },
-  inProgress: { title: "Tasks In Progress", description: "Project tasks currently being worked on." },
+const CATEGORY_META: Record<
+  TaskOverviewCategory,
+  { title: string; description: string }
+> = {
+  dueToday: {
+    title: "Tasks Due Today",
+    description: "Project tasks with a deadline today.",
+  },
+  overdue: {
+    title: "Overdue Tasks",
+    description: "Project tasks past their deadline.",
+  },
+  inProgress: {
+    title: "Tasks In Progress",
+    description: "Project tasks currently being worked on.",
+  },
 };
 
 const PAGE_SIZE = 10;
 
-export default function TasksModal({ isOpen, onClose, category }: TasksModalProps) {
+export default function TasksModal({
+  isOpen,
+  onClose,
+  category,
+}: TasksModalProps) {
   const { realUser } = useUser();
   const organizationId = realUser?.organizationId;
 
@@ -54,7 +70,9 @@ export default function TasksModal({ isOpen, onClose, category }: TasksModalProp
   const [currentPage, setCurrentPage] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
   const [userLookup, setUserLookup] = useState<Record<string, string>>({});
-  const [projectLookup, setProjectLookup] = useState<Record<string, string>>({});
+  const [projectLookup, setProjectLookup] = useState<Record<string, string>>(
+    {},
+  );
 
   useEffect(() => {
     if (isOpen) setCurrentPage(1);
@@ -79,8 +97,19 @@ export default function TasksModal({ isOpen, onClose, category }: TasksModalProp
           params.taskStatus = "IN_PROGRESS";
         } else if (category === "dueToday") {
           const now = new Date();
-          const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
-          const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59).toISOString();
+          const startOfDay = new Date(
+            now.getFullYear(),
+            now.getMonth(),
+            now.getDate(),
+          ).toISOString();
+          const endOfDay = new Date(
+            now.getFullYear(),
+            now.getMonth(),
+            now.getDate(),
+            23,
+            59,
+            59,
+          ).toISOString();
           params.deadlineFrom = startOfDay;
           params.deadlineTo = endOfDay;
         }
@@ -117,30 +146,29 @@ export default function TasksModal({ isOpen, onClose, category }: TasksModalProp
         setTasks(mappedTasks);
         setTotalItems(taskRes.total || list.length);
 
-        // Fetch project names for unique project IDs
         const uniqueProjectIds = Array.from(
-          new Set(mappedTasks.map((t) => t.projectId).filter(Boolean))
+          new Set(mappedTasks.map((t) => t.projectId).filter(Boolean)),
         );
 
         if (uniqueProjectIds.length > 0) {
           const projectLookupData: Record<string, string> = {};
-          
           try {
             await Promise.all(
               uniqueProjectIds.map(async (projectId) => {
                 const projectRes = await getProjectById({ id: projectId });
                 if (projectRes.success && projectRes.data) {
-                  // Use 'title' field first (from API response), fallback to 'name'
-                  projectLookupData[projectId] = projectRes.data.title || projectRes.data.name || projectId;
+                  projectLookupData[projectId] =
+                    projectRes.data.title ||
+                    projectRes.data.name ||
+                    projectId;
                 } else {
                   projectLookupData[projectId] = projectId;
                 }
-              })
+              }),
             );
             setProjectLookup(projectLookupData);
           } catch (err) {
             console.error("Failed to load project names:", err);
-            // Fallback to project IDs if fetching fails
             uniqueProjectIds.forEach((id) => {
               projectLookupData[id] = id;
             });
@@ -177,13 +205,15 @@ export default function TasksModal({ isOpen, onClose, category }: TasksModalProp
     {
       key: "title",
       header: "Task Name",
-      cellClassName: "font-bold text-gray-900",
+      render: (_value, task) => (
+        <span className="font-bold text-[var(--pt-text)]">{task.title}</span>
+      ),
     },
     {
       key: "projectId",
       header: "Project Name",
       render: (_value, task) => (
-        <span className="text-gray-600 text-xs font-medium">
+        <span className="text-xs font-medium text-[var(--pt-muted)]">
           {projectLookup[task.projectId] || task.projectId || "—"}
         </span>
       ),
@@ -192,7 +222,7 @@ export default function TasksModal({ isOpen, onClose, category }: TasksModalProp
       key: "createdBy",
       header: "Created By",
       render: (_value, task) => (
-        <span className="text-gray-600 text-xs">
+        <span className="text-xs text-[var(--pt-muted)]">
           {task.createdBy ? userLookup[task.createdBy] || task.createdBy : "—"}
         </span>
       ),
@@ -202,19 +232,23 @@ export default function TasksModal({ isOpen, onClose, category }: TasksModalProp
       header: "Owner",
       render: (_value, task) =>
         task.assignees.length > 0 ? (
-          <span className="inline-flex items-center px-2 py-0.5 bg-gray-50 text-gray-600 border border-gray-200 rounded-md text-[11px] font-medium">
+          <span className="inline-flex items-center rounded-md border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] px-2 py-0.5 text-[11px] font-medium text-[var(--pt-text)]">
             {userLookup[task.assignees[0].userId] || task.assignees[0].userId}
           </span>
         ) : (
-          <span className="text-gray-400 italic text-[11px]">Unassigned</span>
+          <span className="text-[11px] italic text-[var(--pt-muted)]">
+            Unassigned
+          </span>
         ),
     },
     {
       key: "createdAt",
       header: "Date Created",
       render: (_value, task) => (
-        <span className="text-gray-600 text-xs">
-          {task.createdAt ? new Date(task.createdAt).toLocaleDateString() : "—"}
+        <span className="text-xs text-[var(--pt-muted)]">
+          {task.createdAt
+            ? new Date(task.createdAt).toLocaleDateString()
+            : "—"}
         </span>
       ),
     },
@@ -222,8 +256,10 @@ export default function TasksModal({ isOpen, onClose, category }: TasksModalProp
       key: "deadline",
       header: "Deadline",
       render: (_value, task) => (
-        <span className="text-gray-600 text-xs">
-          {task.deadline ? new Date(task.deadline).toLocaleDateString() : "No deadline"}
+        <span className="text-xs text-[var(--pt-muted)]">
+          {task.deadline
+            ? new Date(task.deadline).toLocaleDateString()
+            : "No deadline"}
         </span>
       ),
     },
@@ -235,21 +271,26 @@ export default function TasksModal({ isOpen, onClose, category }: TasksModalProp
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs duration-200 animate-in fade-in">
       <div className="fixed inset-0" onClick={onClose} />
-      <div className="bg-white rounded-2xl w-full max-w-6xl shadow-2xl border border-gray-200 overflow-hidden relative z-10 max-h-[90vh] flex flex-col animate-in zoom-in-95 duration-200">
+
+      <div className="relative z-10 flex max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] shadow-2xl duration-200 animate-in zoom-in-95">
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 z-20 p-1.5 text-gray-400 hover:text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-lg border border-gray-200 transition-colors"
+          className="absolute top-4 right-4 z-20 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-1.5 text-[var(--pt-muted)] transition-colors hover:text-[var(--pt-text)]"
         >
           <X size={16} />
         </button>
 
-        <div className="p-6 overflow-y-auto flex-1">
+        <div className="flex-1 overflow-y-auto p-6">
           <div className="mb-6">
-            <h2 className="text-2xl font-bold text-gray-900">{meta.title}</h2>
-            <p className="text-sm text-gray-600 mt-1">{meta.description}</p>
+            <h2 className="text-2xl font-bold text-[var(--pt-text)]">
+              {meta.title}
+            </h2>
+            <p className="mt-1 text-sm text-[var(--pt-muted)]">
+              {meta.description}
+            </p>
           </div>
 
           {isLoading ? (

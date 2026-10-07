@@ -26,9 +26,21 @@ export interface ApprovalLevelItem {
 }
 
 const LEVEL_TYPE_WORDS = [
-  "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN",
+  "ONE",
+  "TWO",
+  "THREE",
+  "FOUR",
+  "FIVE",
+  "SIX",
+  "SEVEN",
+  "EIGHT",
+  "NINE",
+  "TEN",
 ];
-const LEVEL_TYPE_OPTIONS = [...LEVEL_TYPE_WORDS.map((w) => `${w}_LEVEL`), "CUSTOM"];
+const LEVEL_TYPE_OPTIONS = [
+  ...LEVEL_TYPE_WORDS.map((w) => `${w}_LEVEL`),
+  "CUSTOM",
+];
 
 export default function ApprovalLevel() {
   const { realUser, isLoading: isUserLoading } = useUser();
@@ -36,8 +48,10 @@ export default function ApprovalLevel() {
 
   // Modal states
   const [activeCreateModal, setActiveCreateModal] = useState(false);
-  const [activeUpdateRow, setActiveUpdateRow] = useState<ApprovalLevelItem | null>(null);
-  const [activeDeleteRow, setActiveDeleteRow] = useState<ApprovalLevelItem | null>(null);
+  const [activeUpdateRow, setActiveUpdateRow] =
+    useState<ApprovalLevelItem | null>(null);
+  const [activeDeleteRow, setActiveDeleteRow] =
+    useState<ApprovalLevelItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
   // Row Action Menu State
@@ -72,7 +86,14 @@ export default function ApprovalLevel() {
     isLoading: isLevelsLoading,
     refetch: refetchLevels,
   } = useQuery({
-    queryKey: ["approval-levels", organizationId, currentPage, pageSize, debouncedSearch, levelTypeFilter],
+    queryKey: [
+      "approval-levels",
+      organizationId,
+      currentPage,
+      pageSize,
+      debouncedSearch,
+      levelTypeFilter,
+    ],
     queryFn: async () => {
       if (!organizationId) return { items: [], total: 0 };
       const res = await getApprovalLevelsAction({
@@ -89,7 +110,7 @@ export default function ApprovalLevel() {
       const list = Array.isArray(res.data) ? res.data : [];
 
       return {
-        items: list.filter((level: any) => !level.isDeleted), // ✅ Filter deleted levels
+        items: list.filter((level: any) => !level.isDeleted),
         total: res.total || 0,
       };
     },
@@ -102,13 +123,15 @@ export default function ApprovalLevel() {
   const isLoading = isUserLoading || isLevelsLoading;
 
   const items: ApprovalLevelItem[] = rawLevelsData.map((level: any) => {
-    const groups: GroupItem[] = (Array.isArray(level.approvalGroups) ? level.approvalGroups : [])
-      .filter((g: any) => !g.isDeleted) // ✅ Filter out deleted groups
-      .reverse() // Reverse to display in order added (oldest/first added = Level 1)
+    const groups: GroupItem[] = (
+      Array.isArray(level.approvalGroups) ? level.approvalGroups : []
+    )
+      .filter((g: any) => !g.isDeleted)
+      .reverse()
       .map((g: any, index: number) => ({
         id: g.id,
         name: g.name || g.groupName || "Unnamed Group",
-        level: index + 1, // Level from 1 to N based on position
+        level: index + 1,
       }));
 
     return {
@@ -137,7 +160,9 @@ export default function ApprovalLevel() {
       }
     } catch (err: any) {
       console.error("Failed to delete approval level:", err);
-      toast.error(err?.message || "An unexpected error occurred while deleting.");
+      toast.error(
+        err?.message || "An unexpected error occurred while deleting.",
+      );
     } finally {
       setIsDeleting(false);
     }
@@ -148,7 +173,10 @@ export default function ApprovalLevel() {
       key: "id" as const,
       header: "ID",
       render: (_value: any, row: ApprovalLevelItem) => (
-        <span className="select-all max-w-25 truncate block font-bold text-gray-900" title={row.id}>
+        <span
+          className="block max-w-25 truncate font-bold text-[var(--pt-text)] select-all"
+          title={row.id}
+        >
           {row.id}
         </span>
       ),
@@ -157,7 +185,9 @@ export default function ApprovalLevel() {
       key: "approvalLevelType" as const,
       header: "Level Type",
       render: (_value: any, row: ApprovalLevelItem) => (
-        <span className="font-semibold text-gray-700">{row.approvalLevelType}</span>
+        <span className="font-semibold text-[var(--pt-text)]">
+          {row.approvalLevelType}
+        </span>
       ),
     },
     {
@@ -169,14 +199,16 @@ export default function ApprovalLevel() {
             {row.groups.map((g) => (
               <div
                 key={g.id}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-gray-50 text-gray-700 border border-gray-200 rounded-lg font-medium text-xs"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] px-2.5 py-1 text-xs font-medium text-[var(--pt-text)]"
               >
                 <span>{g.name}</span>
               </div>
             ))}
           </div>
         ) : (
-          <span className="text-gray-400 italic text-[11px]">No groups linked</span>
+          <span className="text-[11px] text-[var(--pt-muted)] italic">
+            No groups linked
+          </span>
         ),
     },
     {
@@ -185,26 +217,26 @@ export default function ApprovalLevel() {
         const isOpen = openMenuRowId === row.id;
 
         return (
-          <div className="relative inline-block text-left action-menu-container">
+          <div className="action-menu-container relative inline-block text-left">
             <button
               type="button"
               onClick={() => setOpenMenuRowId(isOpen ? null : row.id)}
-              className="p-1.5 rounded-lg border border-gray-200 hover:border-gray-300 text-gray-500 hover:text-black bg-white transition-all cursor-pointer"
+              className="cursor-pointer rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] p-1.5 text-[var(--pt-muted)] transition-all hover:border-[var(--pt-accent)] hover:text-[var(--pt-text)]"
             >
               <MoreVertical size={15} />
             </button>
 
             {isOpen && (
-              <div className="absolute right-0 top-full mt-1 w-32 bg-white rounded-xl shadow-xl border border-gray-200 z-[999] py-1 text-left">
+              <div className="absolute top-full right-0 z-[999] mt-1 w-32 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] py-1 text-left shadow-xl">
                 <button
                   type="button"
                   onClick={() => {
                     setOpenMenuRowId(null);
                     setActiveUpdateRow(row);
                   }}
-                  className="w-full px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-100 flex items-center gap-2 transition-colors cursor-pointer"
+                  className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-xs font-semibold text-[var(--pt-text)] transition-colors hover:bg-[var(--pt-surface-hover)]"
                 >
-                  <Edit2 size={13} className="text-gray-500" />
+                  <Edit2 size={13} className="text-[var(--pt-muted)]" />
                   Edit
                 </button>
                 <button
@@ -213,7 +245,7 @@ export default function ApprovalLevel() {
                     setOpenMenuRowId(null);
                     setActiveDeleteRow(row);
                   }}
-                  className="w-full px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 flex items-center gap-2 transition-colors cursor-pointer"
+                  className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
                 >
                   <Trash2 size={13} className="text-red-500" />
                   Delete
@@ -227,10 +259,11 @@ export default function ApprovalLevel() {
   ];
 
   return (
-    <div className="w-full max-w-6xl mx-auto space-y-4">
+    <div className="mx-auto w-full max-w-6xl space-y-4">
       {!organizationId && !isUserLoading ? (
-        <div className="py-16 text-center border border-dashed rounded-xl border-gray-200 text-gray-500 text-xs font-medium">
-          No active organization context found. Please confirm environment setup.
+        <div className="rounded-xl border border-dashed border-[var(--pt-border)] py-16 text-center text-xs font-medium text-[var(--pt-muted)]">
+          No active organization context found. Please confirm environment
+          setup.
         </div>
       ) : (
         <CustomTable2<ApprovalLevelItem>
@@ -243,11 +276,14 @@ export default function ApprovalLevel() {
           totalPages={totalPages}
           onPageChange={setCurrentPage}
           toolbar={
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 w-full">
+            <div className="flex w-full flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-center">
               {/* Search & Filters on the Left */}
-              <div className="flex flex-wrap items-center gap-2 w-full max-w-lg">
-                <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 w-full max-w-xs">
-                  <Search size={14} className="text-gray-400 shrink-0" />
+              <div className="flex w-full max-w-lg flex-wrap items-center gap-2">
+                <div className="flex w-full max-w-xs items-center gap-2 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] px-3 py-2">
+                  <Search
+                    size={14}
+                    className="shrink-0 text-[var(--pt-muted)]"
+                  />
                   <input
                     type="text"
                     value={searchTerm}
@@ -256,7 +292,7 @@ export default function ApprovalLevel() {
                       setCurrentPage(1);
                     }}
                     placeholder="Search levels or groups..."
-                    className="bg-transparent text-xs outline-none w-full text-gray-800 placeholder-gray-400"
+                    className="w-full bg-transparent text-xs text-[var(--pt-text)] outline-none placeholder:text-[var(--pt-muted)]"
                   />
                 </div>
                 <select
@@ -265,7 +301,7 @@ export default function ApprovalLevel() {
                     setLevelTypeFilter(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="px-3 py-2 rounded-xl border border-gray-200 bg-gray-50 text-xs text-gray-800 focus:outline-none focus:ring-1 focus:ring-gray-300"
+                  className="rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] px-3 py-2 text-xs text-[var(--pt-text)] focus:ring-1 focus:ring-[var(--pt-accent)] focus:outline-none"
                 >
                   <option value="">All Level Types</option>
                   {LEVEL_TYPE_OPTIONS.map((option) => (
@@ -280,7 +316,7 @@ export default function ApprovalLevel() {
               <button
                 type="button"
                 onClick={() => setActiveCreateModal(true)}
-                className="px-4 py-2 bg-black hover:bg-gray-900 text-white text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 shadow-sm shrink-0 cursor-pointer"
+                className="flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--pt-btn-primary)] px-4 py-2 text-xs font-bold text-[var(--pt-btn-primary-text)] shadow-sm transition-all hover:bg-[var(--pt-btn-primary-hover)]"
               >
                 <Plus size={14} />
                 Create Approval Level
@@ -291,7 +327,10 @@ export default function ApprovalLevel() {
       )}
 
       {/* Modals */}
-      <Modal isOpen={activeCreateModal} onClose={() => setActiveCreateModal(false)}>
+      <Modal
+        isOpen={activeCreateModal}
+        onClose={() => setActiveCreateModal(false)}
+      >
         <AddApprovalLevel
           onSuccessClose={(message?: string) => {
             setActiveCreateModal(false);
@@ -301,7 +340,10 @@ export default function ApprovalLevel() {
         />
       </Modal>
 
-      <Modal isOpen={!!activeUpdateRow} onClose={() => setActiveUpdateRow(null)}>
+      <Modal
+        isOpen={!!activeUpdateRow}
+        onClose={() => setActiveUpdateRow(null)}
+      >
         {activeUpdateRow && (
           <UpdateApprovalLevel
             levelData={activeUpdateRow}
@@ -339,12 +381,12 @@ function Modal({
 }>) {
   if (!isOpen) return null;
   return (
-    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-2xl w-full max-w-md shadow-xl border overflow-hidden relative">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+      <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] shadow-xl">
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-lg font-bold z-10 cursor-pointer"
+          className="absolute top-4 right-4 z-10 cursor-pointer text-lg font-bold text-[var(--pt-muted)] transition-colors hover:text-[var(--pt-text)]"
         >
           &times;
         </button>

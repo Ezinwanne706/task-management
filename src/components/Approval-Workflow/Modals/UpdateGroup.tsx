@@ -6,7 +6,10 @@ import * as Yup from "yup";
 import { Search, X, Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useQuery } from "@tanstack/react-query";
-import { editApprovalGroup, editApprovalGroupPayload } from "@/actions/approvalWorkflow/putApprovalWorkflow";
+import {
+  editApprovalGroup,
+  editApprovalGroupPayload,
+} from "@/actions/approvalWorkflow/putApprovalWorkflow";
 import { getApprovalGroupsUsersAction } from "@/actions/approvalWorkflow/getApprovalWorkflow";
 import { getUsersAction } from "@/actions/users/getAllUsers";
 
@@ -21,7 +24,6 @@ const FormSchema = Yup.object().shape({
   defaultApproverUserId: Yup.string().required("Default Approver is required"),
 });
 
-// Matches the exact shape built by ApprovalWorkflowBody.tsx
 interface Member {
   id: string;
   email: string;
@@ -57,17 +59,25 @@ interface UserOption {
   email: string;
 }
 
-export default function UpdateGroup({ groupData, onSuccessClose }: UpdateGroupProps) {
+export default function UpdateGroup({
+  groupData,
+  onSuccessClose,
+}: UpdateGroupProps) {
   const [isPending, setIsPending] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const { data: currentMembers = groupData.members, isLoading: isMembersLoading } = useQuery({
+  const {
+    data: currentMembers = groupData.members,
+    isLoading: isMembersLoading,
+  } = useQuery({
     queryKey: ["approval-group-users", groupData.id],
     queryFn: async () => {
       const res = await getApprovalGroupsUsersAction({ id: groupData.id });
       if (!res.success || !res.data) return groupData.members;
 
-      const rawUsers = res.data?.approvalGroupUsers || (Array.isArray(res.data) ? res.data : []);
+      const rawUsers =
+        res.data?.approvalGroupUsers ||
+        (Array.isArray(res.data) ? res.data : []);
       const list = Array.isArray(rawUsers) ? rawUsers : [];
 
       return list
@@ -92,8 +102,11 @@ export default function UpdateGroup({ groupData, onSuccessClose }: UpdateGroupPr
     queryKey: ["organization-users", groupData.organizationId],
     queryFn: async () => {
       if (!groupData.organizationId) return [];
-      const res = await getUsersAction({ organizationId: groupData.organizationId, pageSize: 100 });
-      return res.success ? (res.data || []) : [];
+      const res = await getUsersAction({
+        organizationId: groupData.organizationId,
+        pageSize: 100,
+      });
+      return res.success ? res.data || [] : [];
     },
     enabled: !!groupData.organizationId,
   });
@@ -101,12 +114,18 @@ export default function UpdateGroup({ groupData, onSuccessClose }: UpdateGroupPr
   const userOptions: UserOption[] = useMemo(() => {
     return orgUsers.map((u: any) => ({
       id: u.id || u.userId,
-      name: `${u.firstName || ""} ${u.lastName || ""}`.trim() || u.email || "Unnamed User",
+      name:
+        `${u.firstName || ""} ${u.lastName || ""}`.trim() ||
+        u.email ||
+        "Unnamed User",
       email: u.email || "",
     }));
   }, [orgUsers]);
 
-  const initialMemberIds = useMemo(() => currentMembers.map((m) => m.id), [currentMembers]);
+  const initialMemberIds = useMemo(
+    () => currentMembers.map((m) => m.id),
+    [currentMembers],
+  );
   const isLoadingContext = isMembersLoading || isUsersLoading;
 
   const handleSubmit = async (values: FormValues, resetForm: () => void) => {
@@ -123,7 +142,9 @@ export default function UpdateGroup({ groupData, onSuccessClose }: UpdateGroupPr
       const res = await editApprovalGroup(payload);
 
       if (res.success) {
-        toast.success(res.message || "Approval workflow group updated successfully!");
+        toast.success(
+          res.message || "Approval workflow group updated successfully!",
+        );
         resetForm();
         onSuccessClose?.(res.message);
       } else {
@@ -138,10 +159,15 @@ export default function UpdateGroup({ groupData, onSuccessClose }: UpdateGroupPr
   };
 
   return (
-    <div className="w-full max-w-md mx-auto p-6 bg-white rounded-2xl">
+    <div className="mx-auto w-full max-w-md rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-6">
       <div className="mb-6">
-        <h2 className="text-lg font-bold text-gray-900 tracking-tight">Update Approval Group</h2>
-        <p className="text-xs text-gray-500 mt-0.5">Modify group names, change member rosters, or reassign fallback approvers.</p>
+        <h2 className="text-lg font-bold tracking-tight text-[var(--pt-text)]">
+          Update Approval Group
+        </h2>
+        <p className="mt-0.5 text-xs text-[var(--pt-muted)]">
+          Modify group names, change member rosters, or reassign fallback
+          approvers.
+        </p>
       </div>
 
       <Formik<FormValues>
@@ -167,7 +193,9 @@ export default function UpdateGroup({ groupData, onSuccessClose }: UpdateGroupPr
           dirty,
         }) => {
           const filteredUsers = userOptions.filter((user) =>
-            `${user.name} ${user.email}`.toLowerCase().includes(searchQuery.toLowerCase())
+            `${user.name} ${user.email}`
+              .toLowerCase()
+              .includes(searchQuery.toLowerCase()),
           );
 
           const toggleMember = (id: string) => {
@@ -181,7 +209,10 @@ export default function UpdateGroup({ groupData, onSuccessClose }: UpdateGroupPr
             <Form className="space-y-5">
               {/* 1. Group Name */}
               <div className="space-y-1.5">
-                <label htmlFor="name" className="text-xs font-bold text-gray-700 block">
+                <label
+                  htmlFor="name"
+                  className="block text-xs font-bold text-[var(--pt-text)]"
+                >
                   Group Name
                 </label>
                 <input
@@ -192,31 +223,33 @@ export default function UpdateGroup({ groupData, onSuccessClose }: UpdateGroupPr
                   value={values.name}
                   onChange={handleChange}
                   onBlur={handleBlur}
-                  className={`w-full p-3 text-sm bg-gray-50 border rounded-xl outline-none transition-all focus:bg-white focus:ring-2 focus:ring-blue-50 ${
+                  className={`w-full rounded-xl border bg-[var(--pt-surface-hover)] p-3 text-sm text-[var(--pt-text)] outline-none transition-all focus:bg-[var(--pt-surface)] focus:ring-2 focus:ring-[var(--pt-accent-soft)] ${
                     touched.name && errors.name
                       ? "border-red-500 focus:border-red-500"
-                      : "border-gray-200 focus:border-blue-500"
+                      : "border-[var(--pt-border)] focus:border-[var(--pt-accent)]"
                   }`}
                 />
                 {touched.name && errors.name && (
-                  <p className="text-xs font-semibold text-red-500 mt-1">{errors.name}</p>
+                  <p className="mt-1 text-xs font-semibold text-red-500">
+                    {errors.name}
+                  </p>
                 )}
               </div>
 
-              {/* 2. Group Members Picker — searchable checkbox list, no ctrl/cmd needed */}
+              {/* 2. Group Members Picker */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-700 block">
+                <label className="block text-xs font-bold text-[var(--pt-text)]">
                   Group Members
                 </label>
 
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
+                  <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--pt-muted)]" />
                   <input
                     type="text"
                     placeholder="Find a member by name or email"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full rounded-xl border border-gray-200 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-blue-500 bg-gray-50 focus:bg-white transition-all"
+                    className="w-full rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] py-2.5 pr-3 pl-9 text-sm text-[var(--pt-text)] outline-none transition-all placeholder:text-[var(--pt-muted)] focus:border-[var(--pt-accent)] focus:bg-[var(--pt-surface)]"
                   />
                 </div>
 
@@ -228,13 +261,15 @@ export default function UpdateGroup({ groupData, onSuccessClose }: UpdateGroupPr
                       return (
                         <div
                           key={id}
-                          className="inline-flex items-center rounded-full bg-blue-50 border border-blue-100 px-3 py-1 text-sm"
+                          className="inline-flex items-center rounded-full border border-[var(--pt-accent-soft)] bg-[var(--pt-accent-soft)] px-3 py-1 text-sm"
                         >
-                          <span className="text-gray-950 font-normal">{user.name}</span>
+                          <span className="font-normal text-[var(--pt-text)]">
+                            {user.name}
+                          </span>
                           <button
                             type="button"
                             onClick={() => toggleMember(id)}
-                            className="ml-1.5 text-gray-500"
+                            className="ml-1.5 text-[var(--pt-muted)] transition-colors hover:text-[var(--pt-text)]"
                           >
                             <X size={14} />
                           </button>
@@ -245,41 +280,51 @@ export default function UpdateGroup({ groupData, onSuccessClose }: UpdateGroupPr
                 )}
 
                 <div
-                  className={`border rounded-xl overflow-hidden ${
+                  className={`overflow-hidden rounded-xl border ${
                     touched.groupMembersUserIds && errors.groupMembersUserIds
                       ? "border-red-500"
-                      : "border-gray-200"
+                      : "border-[var(--pt-border)]"
                   }`}
                 >
                   {isLoadingContext ? (
-                    <div className="py-8 flex items-center justify-center text-gray-400">
+                    <div className="flex items-center justify-center py-8 text-[var(--pt-muted)]">
                       <Loader2 className="animate-spin" size={18} />
                     </div>
                   ) : (
-                    <div className="max-h-[220px] overflow-y-auto divide-y divide-gray-50">
+                    <div className="max-h-[220px] divide-y divide-[var(--pt-border)] overflow-y-auto">
                       {filteredUsers.length === 0 ? (
-                        <p className="text-xs text-gray-400 text-center py-6">No users found.</p>
+                        <p className="py-6 text-center text-xs text-[var(--pt-muted)]">
+                          No users found.
+                        </p>
                       ) : (
                         filteredUsers.map((user) => {
-                          const isChecked = values.groupMembersUserIds.includes(user.id);
+                          const isChecked = values.groupMembersUserIds.includes(
+                            user.id,
+                          );
                           return (
                             <div
                               key={user.id}
                               onClick={() => toggleMember(user.id)}
-                              className={`flex items-center gap-3 px-3 py-2.5 cursor-pointer transition-colors ${
-                                isChecked ? "bg-blue-50" : "hover:bg-gray-50"
+                              className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 transition-colors ${
+                                isChecked
+                                  ? "bg-[var(--pt-accent-soft)]"
+                                  : "hover:bg-[var(--pt-surface-hover)]"
                               }`}
                             >
                               <input
                                 type="checkbox"
                                 checked={isChecked}
                                 readOnly
-                                className="h-4 w-4 rounded border-gray-300 text-blue-600 shrink-0"
+                                className="h-4 w-4 shrink-0 rounded border-[var(--pt-border)] text-[var(--pt-accent)]"
                               />
                               <div className="min-w-0">
-                                <p className="text-xs font-bold text-gray-900 truncate">{user.name}</p>
+                                <p className="truncate text-xs font-bold text-[var(--pt-text)]">
+                                  {user.name}
+                                </p>
                                 {user.email && (
-                                  <p className="text-[11px] text-gray-400 truncate">{user.email}</p>
+                                  <p className="truncate text-[11px] text-[var(--pt-muted)]">
+                                    {user.email}
+                                  </p>
                                 )}
                               </div>
                             </div>
@@ -290,15 +335,20 @@ export default function UpdateGroup({ groupData, onSuccessClose }: UpdateGroupPr
                   )}
                 </div>
                 {touched.groupMembersUserIds && errors.groupMembersUserIds && (
-                  <p className="text-xs font-semibold text-red-500 mt-1">
-                    {typeof errors.groupMembersUserIds === "string" ? errors.groupMembersUserIds : ""}
+                  <p className="mt-1 text-xs font-semibold text-red-500">
+                    {typeof errors.groupMembersUserIds === "string"
+                      ? errors.groupMembersUserIds
+                      : ""}
                   </p>
                 )}
               </div>
 
-              {/* 3. Default Fallback Approver — now populated + pre-selected correctly */}
+              {/* 3. Default Fallback Approver */}
               <div className="space-y-1.5">
-                <label htmlFor="defaultApproverUserId" className="text-xs font-bold text-gray-700 block">
+                <label
+                  htmlFor="defaultApproverUserId"
+                  className="block text-xs font-bold text-[var(--pt-text)]"
+                >
                   Default Approver
                 </label>
                 <select
@@ -308,33 +358,39 @@ export default function UpdateGroup({ groupData, onSuccessClose }: UpdateGroupPr
                   onChange={handleChange}
                   onBlur={handleBlur}
                   disabled={isLoadingContext}
-                  className={`w-full p-3 text-sm bg-gray-50 border rounded-xl outline-none transition-all focus:bg-white focus:ring-2 focus:ring-blue-50 ${
-                    touched.defaultApproverUserId && errors.defaultApproverUserId
+                  className={`w-full rounded-xl border bg-[var(--pt-surface-hover)] p-3 text-sm text-[var(--pt-text)] outline-none transition-all focus:bg-[var(--pt-surface)] focus:ring-2 focus:ring-[var(--pt-accent-soft)] ${
+                    touched.defaultApproverUserId &&
+                    errors.defaultApproverUserId
                       ? "border-red-500 focus:border-red-500"
-                      : "border-gray-200 focus:border-blue-500"
+                      : "border-[var(--pt-border)] focus:border-[var(--pt-accent)]"
                   }`}
                 >
-                  <option value="" disabled>Select default approver</option>
+                  <option value="" disabled>
+                    Select default approver
+                  </option>
                   {userOptions.map((user) => (
                     <option key={user.id} value={user.id}>
                       {user.name}
                     </option>
                   ))}
                 </select>
-                {touched.defaultApproverUserId && errors.defaultApproverUserId && (
-                  <p className="text-xs font-semibold text-red-500 mt-1">{errors.defaultApproverUserId}</p>
-                )}
+                {touched.defaultApproverUserId &&
+                  errors.defaultApproverUserId && (
+                    <p className="mt-1 text-xs font-semibold text-red-500">
+                      {errors.defaultApproverUserId}
+                    </p>
+                  )}
               </div>
 
               {/* 4. Action Trigger Button */}
               <button
                 type="submit"
                 disabled={!isValid || !dirty || isPending}
-                className="w-full mt-4 py-3 px-4 bg-black text-white font-bold text-sm rounded-xl shadow-sm hover:bg-gray-800 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--pt-btn-primary)] px-4 py-3 text-sm font-bold text-[var(--pt-btn-primary-text)] shadow-sm transition-all hover:bg-[var(--pt-btn-primary-hover)] disabled:opacity-50"
               >
                 {isPending ? (
                   <>
-                    <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--pt-btn-primary-text)] border-t-transparent" />
                     Updating Group...
                   </>
                 ) : (
@@ -348,205 +404,3 @@ export default function UpdateGroup({ groupData, onSuccessClose }: UpdateGroupPr
     </div>
   );
 }
-
-// import React, { useMemo, useState } from "react";
-// import { Formik, Form } from "formik";
-// import * as Yup from "yup";
-// import { useMutation, useQuery } from "@tanstack/react-query";
-// import { closeModal, showToast } from "@/utils";
-// import FormInput from "@/components/Inputs/FormInput";
-// import CustomSelect from "@/components/Inputs/CustomSelect";
-// import CustomButton from "@/components/CustomButton";
-// import Loader from "@/components/Loader";
-// import MultiSelectDatalist from "@/components/Inputs/MultiSelectDatalist";
-// import { useSelector } from "react-redux";
-// import { RootState } from "@/redux/store";
-// import { getSpecificOrgUsers } from "@/actions/users/getSpecificOrgUsers";
-// import { Users } from "@/components/Users/UsersBody";
-// import { ApprovalGroup } from "../ApprovalWorkflowBody";
-// import { updateApprovalWorkflowGroup } from "@/actions/approval-workflow/approvalGroup/updateApprovalWorkflowGroup";
-
-// const FormSchema = Yup.object().shape({
-//   name: Yup.string()
-//     .required("Group Name is required")
-//     .max(50, "Group Name must be at most 50 characters"),
-//   groupMembersUserIds: Yup.array().min(
-//     1,
-//     "At least one group member is required",
-//   ),
-//   defaultApproverUserId: Yup.string().required("Default Approver is required"),
-// });
-
-// interface FormValues {
-//   id: string;
-//   name: string;
-//   groupMembersUserIds: string[];
-//   defaultApproverUserId: string;
-//   organizationId: string;
-// }
-
-// interface CreateGroupProps {
-//   modalId: string;
-//   refetch: () => void;
-//   groupData: ApprovalGroup;
-// }
-
-// const PageSize = 20;
-
-// const UpdateGroup = ({ modalId, refetch, groupData }: CreateGroupProps) => {
-//   const { loggedInUser } = useSelector((state: RootState) => state.auth);
-//   const [currentPage] = useState<number>(1);
-//   const [filters] = useState<{ [key: string]: string }>({});
-
-//   const { data, refetch: refetchData } = useQuery({
-//     queryKey: ["getAllUsers", currentPage, filters],
-//     queryFn: () =>
-//       getSpecificOrgUsers({
-//         organizationId: loggedInUser?.organizationId || "",
-//         pagenumber: currentPage,
-//         pagesize: PageSize,
-//         filters,
-//       }),
-//     staleTime: 5 * 60 * 1000,
-//     gcTime: 10 * 60 * 1000,
-//   });
-
-//   const { mutate: updateGroupMutation, isPending } = useMutation({
-//     mutationFn: updateApprovalWorkflowGroup,
-//     onSuccess: (data) => {
-//       refetchData();
-//       refetch();
-//       showToast("success", data.message);
-//       closeModal(modalId);
-//     },
-//     onError: (error: Error) => {
-//       closeModal(modalId);
-//       showToast("error", error.message);
-//     },
-//   });
-
-//   const userOptions = useMemo(() => {
-//     if (!data?.items) return [];
-//     return data.items.map((user: Users, index: number) => ({
-//       label: `${user.firstName} ${user.lastName}`,
-//       value: user.id,
-//       position: index,
-//     }));
-//   }, [data?.items]);
-
-//   const handleSubmit = (values: FormValues, resetForm: () => void) => {
-//     updateGroupMutation(values, {
-//       onSuccess: () => {
-//         resetForm();
-//       },
-//     });
-//   };
-
-//   return (
-//     <Formik
-//       initialValues={{
-//         id: groupData.id,
-//         name: groupData.name,
-//         groupMembersUserIds: groupData.members.map((member) => member.id) || [],
-//         defaultApproverUserId: groupData.defaultApproverId || "",
-//         organizationId: loggedInUser?.organizationId || "",
-//       }}
-//       validationSchema={FormSchema}
-//       enableReinitialize
-//       onSubmit={(values, { resetForm }) => handleSubmit(values, resetForm)}
-//     >
-//       {({
-//         values,
-//         errors,
-//         touched,
-//         setFieldValue,
-//         handleChange,
-//         handleBlur,
-//         isValid,
-//         dirty,
-//       }) => (
-//         <Form className="w-full flex flex-col gap-3">
-//           <FormInput
-//             prefixIcon="lucide:text"
-//             labelText="Group Name"
-//             inputPlaceholder="Enter a name"
-//             inputType="text"
-//             name="name"
-//             inputLabelStyle={`rounded-lg ${
-//               touched.name && errors.name
-//                 ? "border-2 border-primary-700 dark:border-primary-700"
-//                 : ""
-//             }`}
-//             prefixIconStyle={`${
-//               touched.name && errors.name
-//                 ? "text-primary-700 h-5 w-5"
-//                 : "h-5 w-5"
-//             }`}
-//             value={values.name}
-//             onChange={handleChange("name")}
-//             onBlur={handleBlur("name")}
-//             errors={touched.name && errors.name}
-//           />
-
-//           <MultiSelectDatalist
-//             labelText="Add Group Members"
-//             name="groupMembersUserIds"
-//             values={values.groupMembersUserIds}
-//             onChange={(selectedValues: string[]) => {
-//               setFieldValue("groupMembersUserIds", selectedValues);
-//             }}
-//             onBlur={handleBlur("groupMembersUserIds")}
-//             optionText="Search Users"
-//             options={userOptions}
-//             errors={
-//               touched.groupMembersUserIds &&
-//               typeof errors.groupMembersUserIds === "string"
-//                 ? errors.groupMembersUserIds
-//                 : undefined
-//             }
-//             prefixIcon="mdi:account"
-//             prefixIconStyle={
-//               touched.groupMembersUserIds && errors.groupMembersUserIds
-//                 ? "text-primary-700 h-5 w-5"
-//                 : "h-5 w-5"
-//             }
-//           />
-
-//           <CustomSelect
-//             labelText="Default Approver"
-//             name="defaultApproverUserId"
-//             prefixIcon="radix-icons:avatar"
-//             prefixIconStyle={
-//               touched.defaultApproverUserId && errors.defaultApproverUserId
-//                 ? "text-primary-700 h-5 w-5"
-//                 : "h-5 w-5"
-//             }
-//             optionText="Select default approver"
-//             options={userOptions}
-//             value={values.defaultApproverUserId}
-//             onChange={handleChange("defaultApproverUserId")}
-//             onBlur={handleBlur("defaultApproverUserId")}
-//             errors={
-//               touched.defaultApproverUserId && errors.defaultApproverUserId
-//             }
-//           />
-
-//           <CustomButton
-//             buttonType="submit"
-//             buttonTitle={
-//               isPending ? (
-//                 <Loader width={20} height={20} bodyStyle="bg-transparent" />
-//               ) : (
-//                 "Update Group"
-//               )
-//             }
-//             disabled={!isValid || !dirty || isPending}
-//             style="w-full bg-red-600 text-white hover:bg-red-700 mt-4"
-//           />
-//         </Form>
-//       )}
-//     </Formik>
-//   );
-// };
-
-// export default UpdateGroup;
