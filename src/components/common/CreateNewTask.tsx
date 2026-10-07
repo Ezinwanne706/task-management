@@ -23,7 +23,7 @@ interface CreateNewTaskProps {
   taskType: 'PERSONAL' | 'PROJECT';
   currentUserId?: string;
   projectId?: string;
-  projectMembers?: any[]; // ✅ Added - pass members from parent
+  projectMembers?: any[]; 
 }
 // Validation schema for CREATE mode
 const createValidationSchema = Yup.object().shape({
@@ -33,7 +33,7 @@ const createValidationSchema = Yup.object().shape({
   deadline: Yup.string().required('Deadline is required'),
 });
 
-// Validation schema for UPDATE mode (no required fields)
+// Validation schema for UPDATE mode 
 const updateValidationSchema = Yup.object().shape({});
 
 const mapPriorityToBadge = (priority: string): 'LOW' | 'MID' | 'HIGH' => {
@@ -62,7 +62,7 @@ export default function CreateNewTask({
   taskType,
   currentUserId,
   projectId,
-  projectMembers, // ✅ Added
+  projectMembers,
 }: CreateNewTaskProps) {
   const { realUser } = useUser();
   const [isLoading, setIsLoading] = useState(true);
@@ -75,7 +75,6 @@ export default function CreateNewTask({
   
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Click outside implementation for assignee dropdown dismissal
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
@@ -99,7 +98,6 @@ export default function CreateNewTask({
         if (usersRes?.success) setSystemUsers(usersRes.data);
         if (deptsRes?.success) setDepartments(deptsRes.data || []);
 
-        // ✅ Use provided projectMembers if available, otherwise fetch
         if (projectMembers && Array.isArray(projectMembers) && projectMembers.length > 0) {
           setRawProjectMembers(projectMembers);
         } else if (taskType === 'PROJECT' && projectId) {
@@ -113,16 +111,14 @@ export default function CreateNewTask({
       }
     };
     loadData();
-  }, [isOpen, taskType, projectId]); // ✅ Removed projectMembers to prevent dependency array errors
+  }, [isOpen, taskType, projectId]);
 
-  // Gather user metadata profiles dynamically (Name, UserType, and Department Name lookup)
   const finalMembers = useMemo(() => {
     if (!rawProjectMembers || rawProjectMembers.length === 0) return [];
     
     return rawProjectMembers.map((m) => {
-      // Handle different member data structures
       const userId = m.userId || m.id || m.user?.id;
-      const userObj = m.user || {}; // Fallback to empty object
+      const userObj = m.user || {}; 
       
       const userMatch = systemUsers.find((u) => 
         u.id === userId || u.userId === userId
@@ -173,12 +169,17 @@ export default function CreateNewTask({
         taskType: values.taskType,
         taskPriority: values.taskPriority,
         deadline: submissionDate?.toISOString() || '',
-        projectId: taskType === 'PERSONAL' ? null : projectId, // ✅ Fixed - use actual projectId
+        projectId: taskType === 'PERSONAL' ? null : projectId,
         assigneeIds: taskType === 'PROJECT' && values.selectedAssigneeId ? [values.selectedAssigneeId] : [],
       };
+      
+      // ✅ Call parent's onSubmit - if it throws, error will be caught below
       await onSubmit(payload);
-    } finally {
+      
+    } catch (error: any) {
+      // ✅ CRITICAL: Re-throw the error so parent component can catch it
       setSubmitting(false);
+      throw error;
     }
   };
 
@@ -209,7 +210,6 @@ export default function CreateNewTask({
               enableReinitialize
             >
               {({ values, errors, setFieldValue, isSubmitting }) => {
-                // ✅ Compute selectedMember from current form values
                 const currentSelectedMember = finalMembers.find(m => m.userId === values.selectedAssigneeId);
                 
                 return (

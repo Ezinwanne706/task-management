@@ -43,20 +43,21 @@ export default function CreateGroup({ onSuccessClose }: CreateGroupProps) {
   const { realUser, isLoading: isUserLoading } = useUser();
   const organizationId = realUser?.organizationId;
 
-  // 1. Fetch live database users using TanStack Query
+  // 1. Fetch organisation users using TanStack Query
   const { data: dbUsers = [], isLoading: isUsersQueryLoading } = useQuery({
     queryKey: ["organization-users", organizationId],
     queryFn: async () => {
-      const response = await getUsersAction({ pageSize: 100 });
+      const response = await getUsersAction({ pageSize: 100, organizationId });
       if (response.success && Array.isArray(response.data)) {
         return response.data;
       }
       return [];
     },
+    // Only fire request if organizationId context exists
     enabled: !!organizationId,
   });
 
-  // 2. Filter list to match ONLY users within the same organization
+  // 2. Keep ONLY users within the same organisation (safety net on top of the server filter)
   const organizationUsers = useMemo(() => {
     if (!organizationId) return [];
     return dbUsers.filter(
@@ -70,7 +71,7 @@ export default function CreateGroup({ onSuccessClose }: CreateGroupProps) {
       name: string;
       defaultApproverUserId: string;
       organizationId: string;
-      groupMembersUserIds: [string];
+      groupMembersUserIds: string[];
     }) => {
       const response = await CreateApprovalGroupAction(payload);
       if (!response.success) {
@@ -97,8 +98,8 @@ export default function CreateGroup({ onSuccessClose }: CreateGroupProps) {
     const payload = {
       name: values.name,
       defaultApproverUserId: values.defaultApproverUserId,
-      organizationId: organizationId,
-      groupMembersUserIds: values.groupMembersUserIds as [string],
+      organizationId,
+      groupMembersUserIds: values.groupMembersUserIds,
     };
 
     mutate(payload, {
@@ -176,10 +177,20 @@ export default function CreateGroup({ onSuccessClose }: CreateGroupProps) {
               "groupMembersUserIds",
               values.groupMembersUserIds.filter((id) => id !== userId),
             );
+            // If the removed member was the default approver, clear that choice
+            if (values.defaultApproverUserId === userId) {
+              setFieldValue("defaultApproverUserId", "");
+            }
           };
 
+          // Users not yet added: options for the "Add Group Members" dropdown
           const availableDropdownUsers = organizationUsers.filter(
             (user) => !values.groupMembersUserIds.includes(String(user.id)),
+          );
+
+          // Users already added: the only options for "Default Approver"
+          const selectedMembers = organizationUsers.filter((user) =>
+            values.groupMembersUserIds.includes(String(user.id)),
           );
 
           return (
@@ -242,6 +253,7 @@ export default function CreateGroup({ onSuccessClose }: CreateGroupProps) {
                   ))}
                 </select>
 
+                {/* Selected member badges */}
                 {values.groupMembersUserIds.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 pt-2">
                     {values.groupMembersUserIds.map((userId) => {
@@ -279,7 +291,7 @@ export default function CreateGroup({ onSuccessClose }: CreateGroupProps) {
                 )}
               </div>
 
-              {/* 3. Default Approver Single Select */}
+              {/* 3. Default Approver: only members already added to the group */}
               <div className="space-y-1.5">
                 <label
                   htmlFor="defaultApproverUserId"
@@ -293,7 +305,7 @@ export default function CreateGroup({ onSuccessClose }: CreateGroupProps) {
                   value={values.defaultApproverUserId}
                   onChange={handleChange}
                   onBlur={handleBlur}
-                  disabled={isPending}
+                  disabled={isPending || selectedMembers.length === 0}
                   className={`w-full rounded-xl border bg-[var(--pt-surface-hover)] p-3 text-sm text-[var(--pt-text)] outline-none transition-all focus:bg-[var(--pt-surface)] focus:ring-2 focus:ring-[var(--pt-accent-soft)] disabled:cursor-not-allowed disabled:opacity-60 ${
                     touched.defaultApproverUserId &&
                     errors.defaultApproverUserId
@@ -302,9 +314,11 @@ export default function CreateGroup({ onSuccessClose }: CreateGroupProps) {
                   }`}
                 >
                   <option value="" disabled>
-                    Select default approver
+                    {selectedMembers.length === 0
+                      ? "Add group members first"
+                      : "Select default approver"}
                   </option>
-                  {organizationUsers.map((user) => (
+                  {selectedMembers.map((user) => (
                     <option key={user.id} value={user.id}>
                       {`${user.firstName ?? ""} ${user.lastName ?? ""}`.trim()}
                     </option>

@@ -33,9 +33,6 @@ import { getUsersAction, User } from "@/actions/users/getAllUsers";
 import { getTasksByUserAction } from "@/actions/tasks/getUserTasks";
 import { useUser } from "@/context/UserContext";
 
-// ✅ Note: Using DeleteModal from @/components/common/DeleteModal instead
-
-// ✅ Helper to get creator name from user ID
 function getCreatorName(
   createdById: string | undefined,
   systemUsers: User[],
@@ -48,7 +45,6 @@ function getCreatorName(
   return "Unknown";
 }
 
-// ✅ Map different status formats to standard ones
 function mapStatus(
   status: string,
 ): "TO_DO" | "IN_PROGRESS" | "COMPLETED" | "OVERDUE" {
@@ -80,14 +76,13 @@ function mapStatus(
   );
 }
 
-// ✅ Map priority formats to standard ones (MEDIUM -> MID)
 function mapPriority(priority: string): "LOW" | "MID" | "HIGH" {
   const priorityMap: Record<string, "LOW" | "MID" | "HIGH"> = {
     low: "LOW",
     LOW: "LOW",
     mid: "MID",
     MID: "MID",
-    medium: "MID", // ✅ MEDIUM maps to MID
+    medium: "MID",
     MEDIUM: "MID",
     high: "HIGH",
     HIGH: "HIGH",
@@ -243,16 +238,42 @@ export default function TasksSection({ projectId }: { projectId: string }) {
       if (res?.success || res?.status) {
         const finalId = res.data?.id || editingTask?.id;
         if (finalId && data.assigneeIds?.length > 0) {
-          await assignTaskAction(finalId, { userIds: data.assigneeIds });
+          const assignRes: any = await assignTaskAction(finalId, {
+            userIds: data.assigneeIds,
+          });
+
+          // Show assignment message if available
+          if (assignRes?.message) {
+            showToast(
+              assignRes.message,
+              assignRes.success ? "success" : "error",
+            );
+          }
         }
 
-        showToast(editingTask ? "Task updated" : "Task created", "success");
+        // Show backend message or default message
+        const successMessage =
+          res?.message ||
+          (editingTask
+            ? "Task updated successfully"
+            : "Task created successfully");
+        showToast(successMessage, "success");
+
         setIsModalOpen(false);
         setEditingTask(null);
         loadData(true);
+      } else {
+        // Show backend error message if available
+        const errorMessage =
+          res?.message || "Failed to save task. Please try again.";
+        showToast(errorMessage, "error");
       }
-    } catch (e) {
-      showToast("Error saving task", "error");
+    } catch (e: any) {
+      // Show error message from exception
+      const errorMessage =
+        e?.message ||
+        "An unexpected error occurred while saving the task";
+      showToast(errorMessage, "error");
     }
   };
 
@@ -260,13 +281,25 @@ export default function TasksSection({ projectId }: { projectId: string }) {
     if (!taskToDelete) return;
     setIsDeleting(true);
     try {
-      const res = await deleteTaskAction(taskToDelete);
+      const res: any = await deleteTaskAction(taskToDelete);
       if (res?.message || res?.status) {
-        showToast("Task deleted", "success");
+        // Show backend message or default message
+        const successMessage =
+          res?.message || "Task deleted successfully";
+        showToast(successMessage, "success");
         loadData(true);
+      } else {
+        // Show backend error message
+        const errorMessage =
+          res?.message || "Failed to delete task";
+        showToast(errorMessage, "error");
       }
-    } catch (error) {
-      showToast("Error deleting", "error");
+    } catch (error: any) {
+      // Show error message from exception
+      const errorMessage =
+        error?.message ||
+        "An error occurred while deleting the task";
+      showToast(errorMessage, "error");
     } finally {
       setIsDeleting(false);
       setIsDeleteModalOpen(false);
@@ -275,13 +308,13 @@ export default function TasksSection({ projectId }: { projectId: string }) {
   };
 
   const getPriorityStyle = (priority: string) => {
-    const p = (priority || "LOW").toUpperCase();
+    const p = mapPriority(priority);
     switch (p) {
       case "HIGH":
         return "text-[#D92D20] bg-[#FFF1F0] border-[#FEE2E2] dark:text-red-400 dark:bg-red-950/40 dark:border-red-900/60";
-      case "MEDIUM":
       case "MID":
         return "text-[#B54708] bg-[#FFFAEB] border-[#FEF0C7] dark:text-amber-400 dark:bg-amber-950/40 dark:border-amber-900/60";
+      case "LOW":
       default:
         return "text-[#027A48] bg-[#ECFDF3] border-[#D1FADF] dark:text-green-400 dark:bg-green-950/40 dark:border-green-900/60";
     }
@@ -309,7 +342,10 @@ export default function TasksSection({ projectId }: { projectId: string }) {
       header: "Created By",
       render: (_value: unknown, task: any): JSX.Element => (
         <div className="flex items-center gap-1.5 text-xs text-[var(--pt-muted)]">
-          <UserIcon size={12} className="shrink-0 text-[var(--pt-muted)]" />
+          <UserIcon
+            size={12}
+            className="shrink-0 text-[var(--pt-muted)]"
+          />
           <span className="max-w-[100px] truncate font-medium">
             {getCreatorName(task.createdBy, systemUsers)}
           </span>
@@ -335,7 +371,11 @@ export default function TasksSection({ projectId }: { projectId: string }) {
             )}
           </div>
           <span
-            className={`text-xs font-medium ${task.owner.name === "Unassigned" ? "italic text-[var(--pt-muted)]" : "text-[var(--pt-text)]"}`}
+            className={`text-xs font-medium ${
+              task.owner.name === "Unassigned"
+                ? "italic text-[var(--pt-muted)]"
+                : "text-[var(--pt-text)]"
+            }`}
           >
             {task.owner.name}
           </span>
@@ -380,7 +420,9 @@ export default function TasksSection({ projectId }: { projectId: string }) {
         <div className="relative text-right">
           <button
             onClick={() =>
-              setOpenOptionsId(openOptionsId === task.id ? null : task.id)
+              setOpenOptionsId(
+                openOptionsId === task.id ? null : task.id,
+              )
             }
             className="rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] p-1.5 text-[var(--pt-muted)] hover:bg-[var(--pt-surface-hover)] hover:text-[var(--pt-text)] hover:shadow-sm"
           >
@@ -467,13 +509,21 @@ export default function TasksSection({ projectId }: { projectId: string }) {
         <div className="mt-6 flex items-center gap-6 border-b border-[var(--pt-border)]">
           <button
             onClick={() => setShowOnlyMyTasks(false)}
-            className={`pb-3 text-sm font-bold transition-all ${!showOnlyMyTasks ? "border-b-2 border-[var(--pt-accent)] text-[var(--pt-accent)]" : "text-[var(--pt-muted)] hover:text-[var(--pt-text)]"}`}
+            className={`pb-3 text-sm font-bold transition-all ${
+              !showOnlyMyTasks
+                ? "border-b-2 border-[var(--pt-accent)] text-[var(--pt-accent)]"
+                : "text-[var(--pt-muted)] hover:text-[var(--pt-text)]"
+            }`}
           >
             All
           </button>
           <button
             onClick={() => setShowOnlyMyTasks(true)}
-            className={`pb-3 text-sm font-bold transition-all ${showOnlyMyTasks ? "border-b-2 border-[var(--pt-accent)] text-[var(--pt-accent)]" : "text-[var(--pt-muted)] hover:text-[var(--pt-text)]"}`}
+            className={`pb-3 text-sm font-bold transition-all ${
+              showOnlyMyTasks
+                ? "border-b-2 border-[var(--pt-accent)] text-[var(--pt-accent)]"
+                : "text-[var(--pt-muted)] hover:text-[var(--pt-text)]"
+            }`}
           >
             My Tasks
           </button>
