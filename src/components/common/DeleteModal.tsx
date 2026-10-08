@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import React, { JSX } from 'react';
-import { Loader2, AlertCircle } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { JSX } from "react";
+import { Loader2, AlertCircle } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 
 interface DeleteModalProps {
   isOpen: boolean;
@@ -25,8 +25,8 @@ const DeleteModal: React.FC<DeleteModalProps> = ({
   isDeleting,
   onCancel,
   onConfirm,
-  confirmText = 'Delete',
-  cancelText = 'Cancel',
+  confirmText = "Delete",
+  cancelText = "Cancel",
   isDangerous = true,
 }): JSX.Element | null => {
   if (!isOpen) return null;
@@ -40,7 +40,7 @@ const DeleteModal: React.FC<DeleteModalProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[100]"
+            className="fixed inset-0 z-[100] bg-black/40 backdrop-blur-sm"
             onClick={onCancel}
           />
 
@@ -49,27 +49,31 @@ const DeleteModal: React.FC<DeleteModalProps> = ({
             initial={{ opacity: 0, scale: 0.9, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 20 }}
-            className="fixed inset-0 m-auto w-[90%] max-w-md h-fit bg-white rounded-2xl shadow-2xl z-[110] p-6 text-center"
+            className="fixed inset-0 z-[110] m-auto h-fit w-[90%] max-w-md rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-6 text-center shadow-2xl"
           >
             {/* Icon */}
-            <div className={`w-16 h-16 ${isDangerous ? 'bg-red-50 text-red-500' : 'bg-yellow-50 text-yellow-500'} rounded-full flex items-center justify-center mx-auto mb-4`}>
+            <div
+              className={`mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full ${
+                isDangerous
+                  ? "bg-red-50 text-red-500 dark:bg-red-950/40 dark:text-red-400"
+                  : "bg-yellow-50 text-yellow-500 dark:bg-yellow-950/40 dark:text-yellow-400"
+              }`}
+            >
               <AlertCircle size={32} />
             </div>
 
             {/* Title */}
-            <h3 className="text-xl font-bold text-gray-900 mb-2">
+            <h3 className="mb-2 text-xl font-bold text-[var(--pt-text)]">
               {title}
             </h3>
 
             {/* Description */}
-            <p className="text-gray-500 text-sm mb-2">
-              {description}
-            </p>
+            <p className="mb-2 text-sm text-[var(--pt-muted)]">{description}</p>
 
             {/* Item Name (if provided) */}
             {itemName && (
-              <p className="text-gray-700 text-sm font-semibold mb-6">
-                <span className="text-gray-500">Name: </span>
+              <p className="mb-6 text-sm font-semibold text-[var(--pt-text)]">
+                <span className="text-[var(--pt-muted)]">Name: </span>
                 <span className="font-bold">{itemName}</span>
               </p>
             )}
@@ -79,14 +83,18 @@ const DeleteModal: React.FC<DeleteModalProps> = ({
               <button
                 disabled={isDeleting}
                 onClick={onCancel}
-                className="flex-1 py-3 px-4 border border-gray-200 rounded-xl text-sm font-bold text-gray-600 hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 rounded-xl border border-[var(--pt-border)] px-4 py-3 text-sm font-bold text-[var(--pt-muted)] transition-colors hover:bg-[var(--pt-surface-hover)] hover:text-[var(--pt-text)] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {cancelText}
               </button>
               <button
                 disabled={isDeleting}
                 onClick={onConfirm}
-                className={`flex-1 py-3 px-4 ${isDangerous ? 'bg-red-500 hover:bg-red-600' : 'bg-orange-500 hover:bg-orange-600'} text-white rounded-xl text-sm font-bold transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed`}
+                className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                  isDangerous
+                    ? "bg-red-500 hover:bg-red-600"
+                    : "bg-orange-500 hover:bg-orange-600"
+                }`}
               >
                 {isDeleting ? (
                   <>

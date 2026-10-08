@@ -2,13 +2,10 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import Image from "next/image";
-import { useSearchParams, useRouter } from "next/navigation";
 import {
   Plus,
-  X,
   ListFilter,
   Loader2,
-  AlertCircle,
   Search,
   ChevronLeft,
   ChevronRight,
@@ -141,7 +138,10 @@ export default function MyTasksPage() {
   const hydratedTasks = useMemo(() => {
     return tasks.map((task) => {
       if (task.taskType === "PERSONAL") {
-        return { ...task, resolvedName: realUser?.fullName || "My Task" };
+        return {
+          ...task,
+          resolvedName: realUser?.fullName || "My Task",
+        };
       }
       const assigneeId = task.assigneeIds?.[0];
       const match = systemUsers.find((u) => u.id === assigneeId);
@@ -285,14 +285,14 @@ export default function MyTasksPage() {
 
   if (authLoading || (isLoading && !verifiedUserId)) {
     return (
-      <div className="flex-1 flex items-center justify-center h-screen bg-[#F9FAFB]">
-        <Loader2 className="w-10 h-10 animate-spin text-blue-600" />
+      <div className="flex h-screen flex-1 items-center justify-center bg-[var(--pt-bg)]">
+        <Loader2 className="h-10 w-10 animate-spin text-[var(--pt-accent)]" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col lg:flex-row items-stretch w-full overflow-x-hidden">
+    <div className="flex min-h-screen w-full flex-col items-stretch overflow-x-hidden bg-[var(--pt-bg)] text-[var(--pt-text)] lg:flex-row">
       <CreateNewTask
         isOpen={isModalOpen}
         taskType={
@@ -319,18 +319,18 @@ export default function MyTasksPage() {
         isDangerous
       />
 
-      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto items-stretch">
-        <header className="w-full px-4 pt-6 sm:px-6 md:px-8 xl:px-12 2xl:px-16 pb-4">
+      <div className="flex h-screen min-w-0 flex-1 flex-col items-stretch overflow-y-auto">
+        <header className="w-full px-4 pt-6 pb-4 sm:px-6 md:px-8 xl:px-12 2xl:px-16">
           <div className="w-full space-y-6">
             <div className="flex items-center gap-3">
               <Image src="/Group.svg" alt="Logo" width={32} height={32} />
-              <h1 className="text-2xl md:text-[28px] font-bold text-gray-800 tracking-tight">
+              <h1 className="text-2xl font-bold tracking-tight text-[var(--pt-text)] md:text-[28px]">
                 My Tasks
               </h1>
             </div>
 
-            <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4">
-              <nav className="flex gap-6 border-b border-gray-100 sm:border-none">
+            <div className="flex flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-center">
+              <nav className="flex gap-6 border-b border-[var(--pt-border)] sm:border-none">
                 {["all", "personal", "project"].map((type) => (
                   <button
                     key={type}
@@ -338,10 +338,10 @@ export default function MyTasksPage() {
                       setTaskType(type as any);
                       setCurrentPage(1);
                     }}
-                    className={`pb-2 capitalize text-sm font-bold border-b-2 transition-all ${
+                    className={`border-b-2 pb-2 text-sm font-bold capitalize transition-all ${
                       taskType === type
-                        ? "text-blue-600 border-blue-600"
-                        : "text-gray-400 border-transparent"
+                        ? "border-[var(--pt-accent)] text-[var(--pt-accent)]"
+                        : "border-transparent text-[var(--pt-muted)] hover:text-[var(--pt-text)]"
                     }`}
                   >
                     {type}
@@ -349,26 +349,30 @@ export default function MyTasksPage() {
                 ))}
               </nav>
 
-              <div className="flex items-center justify-end gap-3 relative">
+              <div className="relative flex items-center justify-end gap-3">
                 <button
                   onClick={() => setIsFilterDropdownOpen(!isFilterDropdownOpen)}
-                  className={`inline-flex items-center gap-2 bg-white px-4 py-2 rounded-xl text-sm font-bold border shadow-sm transition-all ${isFilterDropdownOpen ? "border-blue-500 ring-2 ring-blue-50" : "border-gray-100"}`}
+                  className={`inline-flex items-center gap-2 rounded-xl border bg-[var(--pt-surface)] px-4 py-2 text-sm font-bold shadow-sm transition-all ${
+                    isFilterDropdownOpen
+                      ? "border-[var(--pt-accent)] ring-2 ring-[var(--pt-accent-soft)]"
+                      : "border-[var(--pt-border)]"
+                  } text-[var(--pt-text)]`}
                 >
-                  <ListFilter size={20} className="text-gray-500" />
+                  <ListFilter size={20} className="text-[var(--pt-muted)]" />
                   <span>Filter</span>
                 </button>
 
                 {isFilterDropdownOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-72 bg-white border border-gray-100 rounded-2xl shadow-xl z-[120] p-4 space-y-4 animate-in fade-in zoom-in duration-150">
+                  <div className="absolute top-full right-0 z-[120] mt-2 w-72 space-y-4 rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-xl duration-150 animate-in fade-in zoom-in">
                     <div className="relative">
                       <Search
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                        className="absolute top-1/2 left-3 -translate-y-1/2 text-[var(--pt-muted)]"
                         size={16}
                       />
                       <input
                         type="text"
                         placeholder="Search by name..."
-                        className="w-full pl-10 pr-4 py-2 bg-gray-50 border-none rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-100"
+                        className="w-full rounded-xl border-none bg-[var(--pt-surface-hover)] py-2 pr-4 pl-10 text-sm text-[var(--pt-text)] outline-none placeholder:text-[var(--pt-muted)] focus:ring-2 focus:ring-[var(--pt-accent-soft)]"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         autoFocus
@@ -376,11 +380,11 @@ export default function MyTasksPage() {
                     </div>
                     <div className="space-y-3">
                       <div className="flex flex-col gap-1">
-                        <span className="text-[10px] font-bold text-gray-400 uppercase ml-1">
+                        <span className="ml-1 text-[10px] font-bold text-[var(--pt-muted)] uppercase">
                           Status
                         </span>
                         <select
-                          className="w-full p-2 bg-gray-50 border-none rounded-xl text-xs font-bold outline-none"
+                          className="w-full rounded-xl border-none bg-[var(--pt-surface-hover)] p-2 text-xs font-bold text-[var(--pt-text)] outline-none"
                           value={taskStatus}
                           onChange={(e) => setTaskStatus(e.target.value)}
                         >
@@ -391,11 +395,11 @@ export default function MyTasksPage() {
                         </select>
                       </div>
                       <div className="flex flex-col gap-1">
-                        <span className="text-[10px] font-bold text-gray-400 uppercase ml-1">
+                        <span className="ml-1 text-[10px] font-bold text-[var(--pt-muted)] uppercase">
                           Priority
                         </span>
                         <select
-                          className="w-full p-2 bg-gray-50 border-none rounded-xl text-xs font-bold outline-none"
+                          className="w-full rounded-xl border-none bg-[var(--pt-surface-hover)] p-2 text-xs font-bold text-[var(--pt-text)] outline-none"
                           value={taskPriority}
                           onChange={(e) => setTaskPriority(e.target.value)}
                         >
@@ -412,7 +416,7 @@ export default function MyTasksPage() {
                         setTaskStatus("");
                         setTaskPriority("");
                       }}
-                      className="w-full py-2 text-xs font-bold text-red-500 hover:bg-red-50 rounded-xl transition-colors"
+                      className="w-full rounded-xl py-2 text-xs font-bold text-red-500 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
                     >
                       Reset All
                     </button>
@@ -424,7 +428,7 @@ export default function MyTasksPage() {
                     setEditingTask(null);
                     setIsModalOpen(true);
                   }}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold bg-black text-white hover:bg-gray-800 transition-colors"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[var(--pt-btn-primary)] px-4 py-2 text-sm font-bold text-[var(--pt-btn-primary-text)] transition-colors hover:bg-[var(--pt-btn-primary-hover)]"
                 >
                   <Plus size={16} /> New Task
                 </button>
@@ -433,14 +437,16 @@ export default function MyTasksPage() {
           </div>
         </header>
 
-        <main className="w-full px-4 py-6 sm:px-6 md:px-8 xl:px-12 2xl:px-16 flex-1">
+        <main className="w-full flex-1 px-4 py-6 sm:px-6 md:px-8 xl:px-12 2xl:px-16">
           {isLoading && tasks.length === 0 ? (
-            <div className="w-full flex flex-col items-center justify-center py-20 bg-white border border-gray-100 rounded-2xl shadow-sm">
-              <Loader2 className="w-10 h-10 animate-spin text-blue-600 mb-4" />
-              <p className="text-gray-500 font-medium">Loading tasks...</p>
+            <div className="flex w-full flex-col items-center justify-center rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] py-20 shadow-sm">
+              <Loader2 className="mb-4 h-10 w-10 animate-spin text-[var(--pt-accent)]" />
+              <p className="font-medium text-[var(--pt-muted)]">
+                Loading tasks...
+              </p>
             </div>
           ) : hydratedTasks.length > 0 ? (
-            <div className="space-y-6 w-full">
+            <div className="w-full space-y-6">
               <TaskTable
                 title="This Week's To-Do"
                 count={totalThisWeekCount}
@@ -481,20 +487,20 @@ export default function MyTasksPage() {
               />
 
               {totalPages > 1 && (
-                <div className="flex items-center justify-center gap-6 mt-10 py-4 border-t border-gray-100 w-full">
+                <div className="mt-10 flex w-full items-center justify-center gap-6 border-t border-[var(--pt-border)] py-4">
                   <button
                     onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                     disabled={currentPage === 1}
-                    className="p-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                    className="rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-2 transition-colors hover:bg-[var(--pt-surface-hover)] disabled:cursor-not-allowed disabled:opacity-30"
                   >
                     <ChevronLeft size={20} />
                   </button>
 
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-gray-900">
+                    <span className="text-sm font-bold text-[var(--pt-text)]">
                       Page {currentPage}
                     </span>
-                    <span className="text-sm text-gray-400">
+                    <span className="text-sm text-[var(--pt-muted)]">
                       of {totalPages}
                     </span>
                   </div>
@@ -504,7 +510,7 @@ export default function MyTasksPage() {
                       setCurrentPage((p) => Math.min(totalPages, p + 1))
                     }
                     disabled={currentPage === totalPages}
-                    className="p-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                    className="rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-2 transition-colors hover:bg-[var(--pt-surface-hover)] disabled:cursor-not-allowed disabled:opacity-30"
                   >
                     <ChevronRight size={20} />
                   </button>
@@ -512,17 +518,17 @@ export default function MyTasksPage() {
               )}
             </div>
           ) : (
-            <div className="w-full flex flex-col items-center justify-center py-20 bg-white border border-gray-100 rounded-2xl shadow-sm">
+            <div className="flex w-full flex-col items-center justify-center rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] py-20 shadow-sm">
               <Image
                 src="/not-found.svg"
                 alt="No tasks"
                 width={280}
                 height={280}
               />
-              <h3 className="text-xl font-bold text-gray-800 mt-4">
+              <h3 className="mt-4 text-xl font-bold text-[var(--pt-text)]">
                 You don't have any tasks yet
               </h3>
-              <p className="text-gray-500 text-sm mt-1">
+              <p className="mt-1 text-sm text-[var(--pt-muted)]">
                 Your tasks will appear here once you create them
               </p>
               <button
@@ -530,7 +536,7 @@ export default function MyTasksPage() {
                   setEditingTask(null);
                   setIsModalOpen(true);
                 }}
-                className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold bg-black text-white shadow-lg hover:bg-gray-800 transition-all active:scale-95 text-sm"
+                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[var(--pt-btn-primary)] px-6 py-3 text-sm font-bold text-[var(--pt-btn-primary-text)] shadow-lg transition-all hover:bg-[var(--pt-btn-primary-hover)] active:scale-95"
               >
                 <Plus size={18} /> Create Task
               </button>
@@ -539,7 +545,7 @@ export default function MyTasksPage() {
         </main>
       </div>
 
-      <div className="hidden md:block w-80 xl:w-92 2xl:w-96 shrink-0 bg-white border-l border-gray-100 h-screen">
+      <div className="hidden h-screen w-80 shrink-0 border-l border-[var(--pt-border)] bg-[var(--pt-surface)] md:block xl:w-92 2xl:w-96">
         <TaskSidebar
           tasksCreated={tasksCreated}
           overdueTasks={overdueCount}

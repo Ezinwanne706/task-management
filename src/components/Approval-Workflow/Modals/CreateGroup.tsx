@@ -113,9 +113,9 @@ export default function CreateGroup({ onSuccessClose }: CreateGroupProps) {
 
   if (showLoadingState) {
     return (
-      <div className="w-full max-w-md mx-auto p-6 flex items-center justify-center gap-2 bg-white rounded-2xl border border-gray-100 shadow-xs">
-        <Loader2 size={16} className="animate-spin text-gray-500" />
-        <span className="text-xs text-gray-500 font-medium">
+      <div className="mx-auto flex w-full max-w-md items-center justify-center gap-2 rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-6 shadow-sm">
+        <Loader2 size={16} className="animate-spin text-[var(--pt-muted)]" />
+        <span className="text-xs font-medium text-[var(--pt-muted)]">
           Synchronizing organization profiles...
         </span>
       </div>
@@ -125,7 +125,7 @@ export default function CreateGroup({ onSuccessClose }: CreateGroupProps) {
   // Fallback state if session missing
   if (!organizationId) {
     return (
-      <div className="w-full max-w-md mx-auto p-6 text-center text-xs text-gray-500 bg-white rounded-2xl border border-gray-100 shadow-xs">
+      <div className="mx-auto w-full max-w-md rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-6 text-center text-xs text-[var(--pt-muted)] shadow-sm">
         No active organization profile found. Please re-authenticate your
         account session.
       </div>
@@ -133,12 +133,12 @@ export default function CreateGroup({ onSuccessClose }: CreateGroupProps) {
   }
 
   return (
-    <div className="w-full max-w-md mx-auto p-6 bg-white rounded-2xl border border-gray-100 shadow-xs">
+    <div className="mx-auto w-full max-w-md rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-6 shadow-sm">
       <div className="mb-6">
-        <h2 className="text-lg font-bold text-gray-900 tracking-tight">
+        <h2 className="text-lg font-bold tracking-tight text-[var(--pt-text)]">
           Create Approval Group
         </h2>
-        <p className="text-xs text-gray-500 mt-0.5">
+        <p className="mt-0.5 text-xs text-[var(--pt-muted)]">
           Configure team workflows and assign default item approvers.
         </p>
       </div>
@@ -199,7 +199,7 @@ export default function CreateGroup({ onSuccessClose }: CreateGroupProps) {
               <div className="space-y-1.5">
                 <label
                   htmlFor="name"
-                  className="text-xs font-bold text-gray-700 block"
+                  className="block text-xs font-bold text-[var(--pt-text)]"
                 >
                   Group Name
                 </label>
@@ -212,14 +212,14 @@ export default function CreateGroup({ onSuccessClose }: CreateGroupProps) {
                   onChange={handleChange}
                   onBlur={handleBlur}
                   disabled={isPending}
-                  className={`w-full p-3 text-sm bg-gray-50 border rounded-xl outline-none transition-all focus:bg-white focus:ring-2 focus:ring-black/5 ${
+                  className={`w-full rounded-xl border bg-[var(--pt-surface-hover)] p-3 text-sm text-[var(--pt-text)] outline-none transition-all focus:bg-[var(--pt-surface)] focus:ring-2 focus:ring-[var(--pt-accent-soft)] disabled:cursor-not-allowed disabled:opacity-60 ${
                     touched.name && errors.name
                       ? "border-red-500 focus:border-red-500"
-                      : "border-gray-200 focus:border-black"
-                  } disabled:opacity-60 disabled:cursor-not-allowed`}
+                      : "border-[var(--pt-border)] focus:border-[var(--pt-accent)]"
+                  }`}
                 />
                 {touched.name && errors.name && (
-                  <p className="text-xs font-semibold text-red-500 mt-1">
+                  <p className="mt-1 text-xs font-semibold text-red-500">
                     {errors.name}
                   </p>
                 )}
@@ -229,7 +229,7 @@ export default function CreateGroup({ onSuccessClose }: CreateGroupProps) {
               <div className="space-y-1.5">
                 <label
                   htmlFor="memberAdderSelect"
-                  className="text-xs font-bold text-gray-700 block"
+                  className="block text-xs font-bold text-[var(--pt-text)]"
                 >
                   Add Group Members
                 </label>
@@ -241,7 +241,7 @@ export default function CreateGroup({ onSuccessClose }: CreateGroupProps) {
                     handleAddMember(e.target.value);
                     e.target.value = "";
                   }}
-                  className="w-full p-3 text-sm bg-gray-50 border border-gray-200 rounded-xl outline-none transition-all focus:bg-white focus:ring-2 focus:ring-black/5 disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-full rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-3 text-sm text-[var(--pt-text)] outline-none transition-all focus:border-[var(--pt-accent)] focus:bg-[var(--pt-surface)] focus:ring-2 focus:ring-[var(--pt-accent-soft)] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <option value="" disabled>
                     Choose a member to add...
@@ -263,7 +263,7 @@ export default function CreateGroup({ onSuccessClose }: CreateGroupProps) {
                       return (
                         <span
                           key={userId}
-                          className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 bg-black text-white rounded-lg text-xs font-bold transition-all animate-in fade-in zoom-in-95 duration-100"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--pt-btn-primary)] py-1 pr-1.5 pl-2.5 text-xs font-bold text-[var(--pt-btn-primary-text)] transition-all duration-100 animate-in fade-in zoom-in-95"
                         >
                           {matchedUser
                             ? `${matchedUser.firstName ?? ""} ${matchedUser.lastName ?? ""}`.trim()
@@ -272,7 +272,7 @@ export default function CreateGroup({ onSuccessClose }: CreateGroupProps) {
                             type="button"
                             disabled={isPending}
                             onClick={() => handleRemoveMember(userId)}
-                            className="p-0.5 rounded-md hover:bg-white/20 transition-colors text-white/80 hover:text-white disabled:cursor-not-allowed"
+                            className="rounded-md p-0.5 text-[var(--pt-btn-primary-text)] opacity-80 transition-colors hover:bg-white/20 hover:opacity-100 disabled:cursor-not-allowed"
                           >
                             <X size={12} strokeWidth={2.5} />
                           </button>
@@ -283,7 +283,7 @@ export default function CreateGroup({ onSuccessClose }: CreateGroupProps) {
                 )}
 
                 {touched.groupMembersUserIds && errors.groupMembersUserIds && (
-                  <p className="text-xs font-semibold text-red-500 mt-1">
+                  <p className="mt-1 text-xs font-semibold text-red-500">
                     {typeof errors.groupMembersUserIds === "string"
                       ? errors.groupMembersUserIds
                       : ""}
@@ -295,7 +295,7 @@ export default function CreateGroup({ onSuccessClose }: CreateGroupProps) {
               <div className="space-y-1.5">
                 <label
                   htmlFor="defaultApproverUserId"
-                  className="text-xs font-bold text-gray-700 block"
+                  className="block text-xs font-bold text-[var(--pt-text)]"
                 >
                   Default Approver
                 </label>
@@ -306,12 +306,12 @@ export default function CreateGroup({ onSuccessClose }: CreateGroupProps) {
                   onChange={handleChange}
                   onBlur={handleBlur}
                   disabled={isPending || selectedMembers.length === 0}
-                  className={`w-full p-3 text-sm bg-gray-50 border rounded-xl outline-none transition-all focus:bg-white focus:ring-2 focus:ring-black/5 ${
+                  className={`w-full rounded-xl border bg-[var(--pt-surface-hover)] p-3 text-sm text-[var(--pt-text)] outline-none transition-all focus:bg-[var(--pt-surface)] focus:ring-2 focus:ring-[var(--pt-accent-soft)] disabled:cursor-not-allowed disabled:opacity-60 ${
                     touched.defaultApproverUserId &&
                     errors.defaultApproverUserId
                       ? "border-red-500 focus:border-red-500"
-                      : "border-gray-200 focus:border-black"
-                  } disabled:opacity-60 disabled:cursor-not-allowed`}
+                      : "border-[var(--pt-border)] focus:border-[var(--pt-accent)]"
+                  }`}
                 >
                   <option value="" disabled>
                     {selectedMembers.length === 0
@@ -326,7 +326,7 @@ export default function CreateGroup({ onSuccessClose }: CreateGroupProps) {
                 </select>
                 {touched.defaultApproverUserId &&
                   errors.defaultApproverUserId && (
-                    <p className="text-xs font-semibold text-red-500 mt-1">
+                    <p className="mt-1 text-xs font-semibold text-red-500">
                       {errors.defaultApproverUserId}
                     </p>
                   )}
@@ -336,7 +336,7 @@ export default function CreateGroup({ onSuccessClose }: CreateGroupProps) {
               <button
                 type="submit"
                 disabled={!isValid || !dirty || isPending}
-                className="w-full mt-4 py-3 px-4 bg-black hover:bg-gray-800 text-white font-bold text-sm rounded-xl shadow-xs active:scale-[0.99] disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed disabled:active:scale-100 transition-all flex items-center justify-center gap-2"
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--pt-btn-primary)] px-4 py-3 text-sm font-bold text-[var(--pt-btn-primary-text)] shadow-sm transition-all hover:bg-[var(--pt-btn-primary-hover)] active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-[var(--pt-surface-hover)] disabled:text-[var(--pt-muted)] disabled:active:scale-100"
               >
                 {isPending ? (
                   <>

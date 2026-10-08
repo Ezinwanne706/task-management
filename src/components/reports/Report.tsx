@@ -52,8 +52,8 @@ const ReportsPage = () => {
 
   if (userLoading) {
     return (
-      <div className="h-screen w-full flex items-center justify-center bg-gray-50">
-        <Loader2 className="animate-spin text-indigo-600" size={40} />
+      <div className="flex h-screen w-full items-center justify-center bg-[var(--pt-bg)]">
+        <Loader2 className="animate-spin text-[var(--pt-accent)]" size={40} />
       </div>
     );
   }
@@ -62,12 +62,14 @@ const ReportsPage = () => {
   const userId = realUser?.userId || undefined;
 
   return (
-    <div className="p-4 md:p-8 space-y-6 max-w-full overflow-hidden mx-auto bg-gray-50/50">
+    <div className="mx-auto max-w-full space-y-6 overflow-hidden bg-[var(--pt-bg)] p-4 text-[var(--pt-text)] md:p-8">
       <div id="report" className="mb-2 px-1">
-        <h1 className="text-xl md:text-2xl font-bold text-gray-900">Reports</h1>
+        <h1 className="text-xl font-bold text-[var(--pt-text)] md:text-2xl">
+          Reports
+        </h1>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 items-stretch">
+      <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 md:gap-6">
         <div id="completion-rate">
           <CompletionRateCard
             userId={userId}
@@ -88,14 +90,14 @@ const ReportsPage = () => {
       <div className="space-y-6">
         <div
           id="tasks-graph"
-          className="bg-white rounded-2xl p-4 md:p-6 shadow-sm border border-gray-100"
+          className="rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-sm md:p-6"
         >
           <TaskTrendsChart userId={userId} organizationId={organizationId} />
         </div>
 
         <div
           id="projects-graph"
-          className="bg-white rounded-2xl p-4 md:p-6 shadow-sm border border-gray-100"
+          className="rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-sm md:p-6"
         >
           <ProjectTrends
             organizationId={organizationId}

@@ -8,6 +8,11 @@ import { getChangeRequestById } from "@/actions/change-request/getChangeRequestB
 import { updateChangeRequest } from "@/actions/change-request/updateChangeRequest";
 import { toast } from "react-hot-toast";
 
+const inputClass =
+  "w-full rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] px-3 py-2 text-sm text-[var(--pt-text)] outline-none transition-all placeholder:text-[var(--pt-muted)] focus:border-[var(--pt-accent)] focus:ring-2 focus:ring-[var(--pt-accent-soft)]";
+
+const labelClass = "mb-1 block text-sm font-medium text-[var(--pt-text)]";
+
 export default function EditChangeRequestPage() {
   const params = useParams();
   const router = useRouter();
@@ -16,6 +21,7 @@ export default function EditChangeRequestPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
   const [formData, setFormData] = useState({
     projectId: "",
     typeOfChange: "",
@@ -52,7 +58,6 @@ export default function EditChangeRequestPage() {
         setFormData({
           projectId: data.projectId || "",
           typeOfChange: data.typeOfChange || "",
-          // GET uses short names — map into form fields
           descOfPresentSituation:
             data.descOfPresent || data.descOfPresentSituation || "",
           justOfChange: data.justificationOfChange || data.justOfChange || "",
@@ -85,9 +90,7 @@ export default function EditChangeRequestPage() {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
-
     try {
-      // updateChangeRequest maps these to API field names
       const result = await updateChangeRequest(id, {
         projectId: formData.projectId,
         typeOfChange: formData.typeOfChange,
@@ -126,9 +129,9 @@ export default function EditChangeRequestPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-8 h-8 text-gray-400 animate-spin" />
-        <span className="ml-2 text-sm text-gray-400">
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-[var(--pt-muted)]" />
+        <span className="ml-2 text-sm text-[var(--pt-muted)]">
           Loading request details...
         </span>
       </div>
@@ -136,42 +139,42 @@ export default function EditChangeRequestPage() {
   }
 
   return (
-    <div className="max-w-4xl p-6 mx-auto">
-      <div className="flex items-center justify-between mb-6">
+    <div className="mx-auto max-w-4xl p-6">
+      <div className="mb-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => router.back()}
-            className="p-2 text-gray-500 transition-colors rounded-lg hover:text-gray-700 hover:bg-gray-100"
+            className="rounded-lg p-2 text-[var(--pt-muted)] transition-colors hover:bg-[var(--pt-surface-hover)] hover:text-[var(--pt-text)]"
           >
             <ArrowLeft size={20} />
           </button>
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h1 className="text-2xl font-bold text-[var(--pt-text)]">
             Edit Change Request
           </h1>
         </div>
-        <span className="text-sm text-gray-500">ID: {id}</span>
+        <span className="text-sm text-[var(--pt-muted)]">ID: {id}</span>
       </div>
 
       <form
         onSubmit={handleSubmit}
-        className="p-6 space-y-6 bg-white border border-gray-100 shadow-sm rounded-xl"
+        className="space-y-6 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-6 shadow-sm"
       >
         <div>
-          <label className="block mb-1 text-sm font-medium text-gray-700">
+          <label className={labelClass}>
             Type of Change <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
             value={formData.typeOfChange}
             onChange={(e) => handleChange("typeOfChange", e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className={inputClass}
             required
           />
         </div>
 
         <div>
-          <label className="block mb-1 text-sm font-medium text-gray-700">
+          <label className={labelClass}>
             Description of Present Situation{" "}
             <span className="text-red-500">*</span>
           </label>
@@ -181,26 +184,26 @@ export default function EditChangeRequestPage() {
               handleChange("descOfPresentSituation", e.target.value)
             }
             rows={3}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className={inputClass}
             required
           />
         </div>
 
         <div>
-          <label className="block mb-1 text-sm font-medium text-gray-700">
+          <label className={labelClass}>
             Justification of Change <span className="text-red-500">*</span>
           </label>
           <textarea
             value={formData.justOfChange}
             onChange={(e) => handleChange("justOfChange", e.target.value)}
             rows={3}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className={inputClass}
             required
           />
         </div>
 
         <div>
-          <label className="block mb-1 text-sm font-medium text-gray-700">
+          <label className={labelClass}>
             System or Information Asset <span className="text-red-500">*</span>
           </label>
           <input
@@ -209,13 +212,13 @@ export default function EditChangeRequestPage() {
             onChange={(e) =>
               handleChange("systemOrAssetToChange", e.target.value)
             }
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className={inputClass}
             required
           />
         </div>
 
         <div>
-          <label className="block mb-1 text-sm font-medium text-gray-700">
+          <label className={labelClass}>
             Details of New Changes Required{" "}
             <span className="text-red-500">*</span>
           </label>
@@ -225,57 +228,55 @@ export default function EditChangeRequestPage() {
               handleChange("detailsOfNewChangesRequired", e.target.value)
             }
             rows={3}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className={inputClass}
             required
           />
         </div>
 
         <div>
-          <label className="block mb-1 text-sm font-medium text-gray-700">
-            Benefits of Change
-          </label>
+          <label className={labelClass}>Benefits of Change</label>
           <textarea
             value={formData.benefitOfChange}
             onChange={(e) => handleChange("benefitOfChange", e.target.value)}
             rows={2}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className={inputClass}
           />
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div>
-            <label className="block mb-1 text-sm font-medium text-gray-700">
+            <label className={labelClass}>
               Potential Risk <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
               value={formData.potentialRisk}
               onChange={(e) => handleChange("potentialRisk", e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className={inputClass}
               required
             />
           </div>
           <div>
-            <label className="block mb-1 text-sm font-medium text-gray-700">
+            <label className={labelClass}>
               Impact <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
               value={formData.impact}
               onChange={(e) => handleChange("impact", e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className={inputClass}
               required
             />
           </div>
           <div>
-            <label className="block mb-1 text-sm font-medium text-gray-700">
+            <label className={labelClass}>
               Mitigation <span className="text-red-500">*</span>
             </label>
             <textarea
               value={formData.mitigation}
               onChange={(e) => handleChange("mitigation", e.target.value)}
               rows={2}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className={inputClass}
               required
             />
           </div>
@@ -283,13 +284,11 @@ export default function EditChangeRequestPage() {
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div>
-            <label className="block mb-1 text-sm font-medium text-gray-700">
-              Likelihood of Risk
-            </label>
+            <label className={labelClass}>Likelihood of Risk</label>
             <select
               value={formData.likelihoodOfRisk}
               onChange={(e) => handleChange("likelihoodOfRisk", e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className={inputClass}
             >
               <option value="LOW">Low</option>
               <option value="MEDIUM">Medium</option>
@@ -298,13 +297,11 @@ export default function EditChangeRequestPage() {
             </select>
           </div>
           <div>
-            <label className="block mb-1 text-sm font-medium text-gray-700">
-              Impact Value
-            </label>
+            <label className={labelClass}>Impact Value</label>
             <select
               value={formData.impactValue}
               onChange={(e) => handleChange("impactValue", e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className={inputClass}
             >
               <option value="LOW">Low</option>
               <option value="MEDIUM">Medium</option>
@@ -313,13 +310,11 @@ export default function EditChangeRequestPage() {
             </select>
           </div>
           <div>
-            <label className="block mb-1 text-sm font-medium text-gray-700">
-              Risk Value
-            </label>
+            <label className={labelClass}>Risk Value</label>
             <select
               value={formData.riskValue}
               onChange={(e) => handleChange("riskValue", e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className={inputClass}
             >
               <option value="LOW">Low</option>
               <option value="MEDIUM">Medium</option>
@@ -330,23 +325,23 @@ export default function EditChangeRequestPage() {
         </div>
 
         {error && (
-          <div className="p-3 text-sm text-red-600 border border-red-200 rounded-lg bg-red-50">
+          <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400">
             {error}
           </div>
         )}
 
-        <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
+        <div className="flex items-center justify-end gap-3 border-t border-[var(--pt-border)] pt-4">
           <button
             type="button"
             onClick={() => router.back()}
-            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+            className="rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] px-4 py-2 text-sm font-medium text-[var(--pt-text)] transition-colors hover:bg-[var(--pt-surface-hover)]"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex items-center gap-2 rounded-lg bg-[var(--pt-btn-primary)] px-4 py-2 text-sm font-medium text-[var(--pt-btn-primary-text)] transition-colors hover:bg-[var(--pt-btn-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {submitting && <Loader2 size={16} className="animate-spin" />}
             {submitting ? "Saving..." : "Save Changes"}

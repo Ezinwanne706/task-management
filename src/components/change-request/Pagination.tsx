@@ -29,8 +29,8 @@ export default function Pagination({
     : 0;
 
   return (
-    <div className="flex flex-col gap-3 border-t border-gray-200 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-      <p className="text-sm text-gray-500">
+    <div className="flex flex-col gap-3 border-t border-[var(--pt-border)] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <p className="text-sm text-[var(--pt-muted)]">
         {showsRange
           ? `Showing ${start}–${end} of ${totalItems}`
           : `Page ${currentPage} of ${totalPages}`}
@@ -42,14 +42,14 @@ export default function Pagination({
           disabled={currentPage === 1 || loading}
           onClick={() => onPageChange(currentPage - 1)}
           aria-label="Previous page"
-          className="flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex h-9 w-9 items-center justify-center rounded-md border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-text)] transition-colors hover:bg-[var(--pt-surface-hover)] disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
 
-        <span className="min-w-[1.5rem] text-center text-sm font-medium">
+        <span className="min-w-[1.5rem] text-center text-sm font-medium text-[var(--pt-text)]">
           {loading ? (
-            <Loader2 className="mx-auto h-4 w-4 animate-spin" />
+            <Loader2 className="mx-auto h-4 w-4 animate-spin text-[var(--pt-muted)]" />
           ) : (
             currentPage
           )}
@@ -60,7 +60,7 @@ export default function Pagination({
           disabled={currentPage >= totalPages || loading}
           onClick={() => onPageChange(currentPage + 1)}
           aria-label="Next page"
-          className="flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex h-9 w-9 items-center justify-center rounded-md border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-text)] transition-colors hover:bg-[var(--pt-surface-hover)] disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ChevronRight className="h-4 w-4" />
         </button>

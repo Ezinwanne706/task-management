@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Formik, Form, Field } from 'formik';
@@ -25,7 +25,6 @@ interface CreateNewTaskProps {
   projectId?: string;
   projectMembers?: any[]; 
 }
-
 // Validation schema for CREATE mode
 const createValidationSchema = Yup.object().shape({
   title: Yup.string().required('Task title is required'),
@@ -195,14 +194,14 @@ export default function CreateNewTask({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[100]"
+            className="fixed inset-0 z-[100] bg-black/40 backdrop-blur-sm"
           />
 
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="fixed inset-0 m-auto w-[90%] max-w-lg max-h-[90vh] bg-white rounded-3xl shadow-2xl z-[110] overflow-y-auto"
+            className="fixed inset-0 z-[110] m-auto max-h-[90vh] w-[90%] max-w-lg overflow-y-auto rounded-3xl border border-[var(--pt-border)] bg-[var(--pt-surface)] shadow-2xl"
           >
             <Formik
               initialValues={initialValues}
@@ -216,15 +215,15 @@ export default function CreateNewTask({
                 return (
                   <Form noValidate>
                   {/* Header */}
-                  <div className="px-6 py-4 flex items-center justify-between border-b border-gray-200">
+                  <div className="flex items-center justify-between border-b border-[var(--pt-border)] px-6 py-4">
                     <div>
-                      <p className="text-sm text-gray-400 mb-1">Home / {isEditing ? 'Edit Task' : 'New Task'}</p>
+                      <p className="mb-1 text-sm text-[var(--pt-muted)]">Home / {isEditing ? 'Edit Task' : 'New Task'}</p>
                       <div className="flex items-center gap-3">
-                        <h1 className="text-4xl font-bold text-gray-900">
+                        <h1 className="text-4xl font-bold text-[var(--pt-text)]">
                           {isEditing ? 'Edit Task' : 'New Task'}
                         </h1>
                         {!isEditing && (
-                          <span className="px-3 py-1 bg-blue-100 text-blue-600 text-xs font-bold rounded-full">
+                          <span className="rounded-full bg-[var(--pt-accent-soft)] px-3 py-1 text-xs font-bold text-[var(--pt-accent)]">
                             {taskType}
                           </span>
                         )}
@@ -234,68 +233,68 @@ export default function CreateNewTask({
                       type="button"
                       onClick={onClose}
                       disabled={isSubmitting}
-                      className="text-gray-400 hover:text-gray-600 disabled:opacity-50"
+                      className="text-[var(--pt-muted)] transition-colors hover:text-[var(--pt-text)] disabled:opacity-50"
                     >
                       <X size={24} />
                     </button>
                   </div>
 
                   {/* Content */}
-                  <div className="px-6 py-6 space-y-6">
+                  <div className="space-y-6 px-6 py-6">
                     {isLoading ? (
-                      <div className="py-20 flex justify-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div></div>
+                      <div className="flex justify-center py-20"><div className="h-8 w-8 animate-spin rounded-full border-b-2 border-[var(--pt-accent)]"></div></div>
                     ) : (
                       <>
                         {/* Assignee - TOP (PROJECT ONLY) */}
                         {taskType === 'PROJECT' && (
                           <div className="relative" ref={dropdownRef}>
-                            <label className="block text-sm font-bold text-gray-900 mb-3">Assignee</label>
+                            <label className="mb-3 block text-sm font-bold text-[var(--pt-text)]">Assignee</label>
                             <div 
-                              className="flex items-center gap-3 px-4 py-3 border border-gray-200 rounded-xl cursor-pointer hover:border-gray-300 transition-all bg-white"
+                              className="flex cursor-pointer items-center gap-3 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] px-4 py-3 transition-all hover:border-[var(--pt-accent-soft)]"
                               onClick={() => setShowUserDropdown(!showUserDropdown)}
                             >
-                              <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold text-white uppercase ${currentSelectedMember ? 'bg-blue-600' : 'bg-gray-200'}`}>
-                                {currentSelectedMember ? currentSelectedMember.firstName[0] : <UserMinus size={14} className="text-gray-500" />}
+                              <div className={`flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-bold text-white uppercase ${currentSelectedMember ? 'bg-[var(--pt-accent)]' : 'bg-[var(--pt-surface-hover)]'}`}>
+                                {currentSelectedMember ? currentSelectedMember.firstName[0] : <UserMinus size={14} className="text-[var(--pt-muted)]" />}
                               </div>
-                              <div className="flex flex-col min-w-0">
-                                <span className={`text-sm font-bold truncate ${currentSelectedMember ? 'text-gray-900' : 'text-gray-400'}`}>
+                              <div className="flex min-w-0 flex-col">
+                                <span className={`truncate text-sm font-bold ${currentSelectedMember ? 'text-[var(--pt-text)]' : 'text-[var(--pt-muted)]'}`}>
                                   {currentSelectedMember ? `${currentSelectedMember.firstName} ${currentSelectedMember.lastName}` : 'Unassigned'}
                                 </span>
                                 {currentSelectedMember ? (
-                                  <span className="text-[10px] text-gray-500 font-medium uppercase tracking-wider truncate">{currentSelectedMember.subtitle}</span>
+                                  <span className="truncate text-[10px] font-medium tracking-wider text-[var(--pt-muted)] uppercase">{currentSelectedMember.subtitle}</span>
                                 ) : (
-                                  <span className="text-[10px] text-gray-400">Click to assign team member</span>
+                                  <span className="text-[10px] text-[var(--pt-muted)]">Click to assign team member</span>
                                 )}
                               </div>
-                              <ChevronDown className={`ml-auto w-4 h-4 text-gray-400 transition-transform flex-shrink-0 ${showUserDropdown ? 'rotate-180' : ''}`} />
+                              <ChevronDown className={`ml-auto h-4 w-4 flex-shrink-0 text-[var(--pt-muted)] transition-transform ${showUserDropdown ? 'rotate-180' : ''}`} />
                             </div>
 
                             {showUserDropdown && (
-                              <div className="absolute left-0 top-[calc(100%+5px)] w-full bg-white border border-gray-200 rounded-xl shadow-2xl z-[200] overflow-hidden">
-                                <div className="p-2 bg-gray-50 border-b flex items-center gap-2">
-                                  <Search size={14} className="text-gray-400" />
-                                  <input className="bg-transparent text-xs outline-none w-full" placeholder="Search team..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} onClick={(e) => e.stopPropagation()} />
+                              <div className="absolute top-[calc(100%+5px)] left-0 z-[200] w-full overflow-hidden rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] shadow-2xl">
+                                <div className="flex items-center gap-2 border-b border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-2">
+                                  <Search size={14} className="text-[var(--pt-muted)]" />
+                                  <input className="w-full bg-transparent text-xs text-[var(--pt-text)] outline-none placeholder:text-[var(--pt-muted)]" placeholder="Search team..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} onClick={(e) => e.stopPropagation()} />
                                 </div>
                                 <div className="max-h-56 overflow-y-auto">
                                   <div 
                                     onClick={() => { setFieldValue('selectedAssigneeId', ''); setShowUserDropdown(false); }} 
-                                    className="px-4 py-3 hover:bg-red-50 cursor-pointer flex items-center gap-3 text-sm border-b border-gray-50 group"
+                                    className="group flex cursor-pointer items-center gap-3 border-b border-[var(--pt-border)] px-4 py-3 text-sm hover:bg-red-50 dark:hover:bg-red-950/40"
                                   >
-                                    <div className="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center group-hover:bg-red-100">
-                                      <UserMinus size={14} className="text-gray-400 group-hover:text-red-500" />
+                                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--pt-surface-hover)] group-hover:bg-red-100 dark:group-hover:bg-red-950/60">
+                                      <UserMinus size={14} className="text-[var(--pt-muted)] group-hover:text-red-500" />
                                     </div>
-                                    <span className="font-bold text-gray-500 group-hover:text-red-600 italic">None (Unassigned)</span>
+                                    <span className="font-bold text-[var(--pt-muted)] italic group-hover:text-red-600 dark:group-hover:text-red-400">None (Unassigned)</span>
                                   </div>
 
                                   {finalMembers.filter(m => `${m.firstName} ${m.lastName}`.toLowerCase().includes(searchTerm.toLowerCase())).map((m, index) => (
-                                    <div key={m.userId || `member-${index}`} onClick={() => { setFieldValue('selectedAssigneeId', m.userId); setShowUserDropdown(false); }} className="px-4 py-2.5 hover:bg-blue-50 cursor-pointer flex items-center gap-3">
-                                      <div className="w-7 h-7 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-[10px] font-bold flex-shrink-0">{m.firstName[0]}</div>
-                                      <div className="flex flex-col min-w-0">
+                                    <div key={m.userId || `member-${index}`} onClick={() => { setFieldValue('selectedAssigneeId', m.userId); setShowUserDropdown(false); }} className="flex cursor-pointer items-center gap-3 px-4 py-2.5 hover:bg-[var(--pt-accent-soft)]">
+                                      <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-[var(--pt-accent-soft)] text-[10px] font-bold text-[var(--pt-accent)]">{m.firstName[0]}</div>
+                                      <div className="flex min-w-0 flex-col">
                                         <div className="flex items-center gap-2">
-                                          <span className="text-sm font-bold text-gray-900 truncate">{m.firstName} {m.lastName}</span>
-                                          {m.userId === currentUserId && <span className="text-[9px] bg-blue-600 text-white px-1.5 py-0.5 rounded flex-shrink-0">You</span>}
+                                          <span className="truncate text-sm font-bold text-[var(--pt-text)]">{m.firstName} {m.lastName}</span>
+                                          {m.userId === currentUserId && <span className="flex-shrink-0 rounded bg-[var(--pt-accent)] px-1.5 py-0.5 text-[9px] text-white">You</span>}
                                         </div>
-                                        <span className="text-[11px] text-gray-500 uppercase tracking-wider font-bold truncate">{m.subtitle}</span>
+                                        <span className="truncate text-[11px] font-bold tracking-wider text-[var(--pt-muted)] uppercase">{m.subtitle}</span>
                                       </div>
                                     </div>
                                   ))}
@@ -307,7 +306,7 @@ export default function CreateNewTask({
 
                         {/* Task Title */}
                         <div>
-                          <label className="block text-sm font-bold text-gray-900 mb-3">
+                          <label className="mb-3 block text-sm font-bold text-[var(--pt-text)]">
                             Task Title {!isEditing && <span className="text-red-500">*</span>}
                           </label>
                           <Field
@@ -315,14 +314,14 @@ export default function CreateNewTask({
                             type="text"
                             name="title"
                             placeholder="What needs to be done?"
-                            className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-gray-400 text-gray-900 placeholder:text-gray-400"
+                            className="w-full rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] px-4 py-3 text-[var(--pt-text)] placeholder:text-[var(--pt-muted)] focus:border-[var(--pt-accent)] focus:outline-none"
                           />
-                          {errors.title && <p className="text-red-500 text-xs mt-1">{errors.title}</p>}
+                          {errors.title && <p className="mt-1 text-xs text-red-500">{errors.title}</p>}
                         </div>
 
                         {/* Description */}
                         <div>
-                          <label className="block text-sm font-bold text-gray-900 mb-3">
+                          <label className="mb-3 block text-sm font-bold text-[var(--pt-text)]">
                             Description
                           </label>
                           <Field
@@ -330,7 +329,7 @@ export default function CreateNewTask({
                             name="description"
                             rows={4}
                             placeholder="Add a note..."
-                            className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-gray-400 text-gray-900 placeholder:text-gray-400 resize-none"
+                            className="w-full resize-none rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] px-4 py-3 text-[var(--pt-text)] placeholder:text-[var(--pt-muted)] focus:border-[var(--pt-accent)] focus:outline-none"
                           />
                         </div>
 
@@ -338,63 +337,63 @@ export default function CreateNewTask({
                         <div className="grid grid-cols-2 gap-6">
                           {/* Status */}
                           <div>
-                            <label className="block text-sm font-bold text-gray-900 mb-3">
+                            <label className="mb-3 block text-sm font-bold text-[var(--pt-text)]">
                               Status {!isEditing && <span className="text-red-500">*</span>}
                             </label>
                             <div className="relative">
                               <Field
                                 as="select"
                                 name="taskStatus"
-                                className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-gray-400 appearance-none bg-white text-gray-700"
+                                className="w-full appearance-none rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] px-4 py-3 text-[var(--pt-text)] focus:border-[var(--pt-accent)] focus:outline-none"
                               >
                                 <option value="TO_DO">To-do</option>
                                 <option value="IN_PROGRESS">In Progress</option>
                                 <option value="COMPLETED">Completed</option>
                               </Field>
-                              <div className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none">
+                              <div className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2">
                                 <StatusBadge status={mapStatusToBadge(values.taskStatus)} />
                               </div>
-                              <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" size={20} />
+                              <ChevronDown className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[var(--pt-muted)]" size={20} />
                             </div>
-                            {errors.taskStatus && <p className="text-red-500 text-xs mt-1">{errors.taskStatus}</p>}
+                            {errors.taskStatus && <p className="mt-1 text-xs text-red-500">{errors.taskStatus}</p>}
                           </div>
 
                           {/* Priority */}
                           <div>
-                            <label className="block text-sm font-bold text-gray-900 mb-3">
+                            <label className="mb-3 block text-sm font-bold text-[var(--pt-text)]">
                               Priority {!isEditing && <span className="text-red-500">*</span>}
                             </label>
                             <div className="relative">
                               <Field
                                 as="select"
                                 name="taskPriority"
-                                className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-gray-400 appearance-none bg-white text-gray-700"
+                                className="w-full appearance-none rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] px-4 py-3 text-[var(--pt-text)] focus:border-[var(--pt-accent)] focus:outline-none"
                               >
                                 <option value="LOW">Low</option>
                                 <option value="MEDIUM">Medium</option>
                                 <option value="HIGH">High</option>
                               </Field>
-                              <div className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none">
+                              <div className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2">
                                 <PriorityBadge priority={mapPriorityToBadge(values.taskPriority)} />
                               </div>
-                              <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" size={20} />
+                              <ChevronDown className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[var(--pt-muted)]" size={20} />
                             </div>
-                            {errors.taskPriority && <p className="text-red-500 text-xs mt-1">{errors.taskPriority}</p>}
+                            {errors.taskPriority && <p className="mt-1 text-xs text-red-500">{errors.taskPriority}</p>}
                           </div>
                         </div>
 
                         {/* Deadline with Calendar Picker */}
                         <div className="relative pb-4">
-                          <label className="block text-sm font-bold text-gray-900 mb-3">
+                          <label className="mb-3 block text-sm font-bold text-[var(--pt-text)]">
                             Deadline {!isEditing && <span className="text-red-500">*</span>}
                           </label>
-                          <div onClick={() => setShowCalendar(!showCalendar)} className="w-full px-4 py-3 border border-gray-200 rounded-xl flex justify-between items-center text-sm cursor-pointer text-gray-500">
-                            <span className={values.deadline ? 'text-gray-900' : ''}>{values.deadline || 'Select due date'}</span>
-                            <Calendar className="w-5 h-5 text-gray-400" />
+                          <div onClick={() => setShowCalendar(!showCalendar)} className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] px-4 py-3 text-sm text-[var(--pt-muted)]">
+                            <span className={values.deadline ? 'text-[var(--pt-text)]' : ''}>{values.deadline || 'Select due date'}</span>
+                            <Calendar className="h-5 w-5 text-[var(--pt-muted)]" />
                           </div>
 
                           {showCalendar && (
-                            <div className="absolute bottom-full left-0 mb-2 bg-white shadow-2xl rounded-2xl p-2 z-[210] border">
+                            <div className="absolute bottom-full left-0 z-[210] mb-2 rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-2 shadow-2xl">
                               <DayPicker 
                                 mode="single" 
                                 selected={values.deadline ? new Date(values.deadline) : undefined}
@@ -405,26 +404,26 @@ export default function CreateNewTask({
                               />
                             </div>
                           )}
-                          {errors.deadline && <p className="text-red-500 text-xs mt-1">{errors.deadline}</p>}
+                          {errors.deadline && <p className="mt-1 text-xs text-red-500">{errors.deadline}</p>}
                         </div>
                       </>
                     )}
                   </div>
 
                   {/* Footer */}
-                  <div className="px-6 py-6 border-t border-gray-200 flex items-center justify-end gap-4">
+                  <div className="flex items-center justify-end gap-4 border-t border-[var(--pt-border)] px-6 py-6">
                     <button
                       type="button"
                       onClick={onClose}
                       disabled={isSubmitting}
-                      className="px-8 py-3 border border-gray-200 rounded-xl text-gray-600 font-bold hover:bg-gray-50 disabled:opacity-50 transition"
+                      className="rounded-xl border border-[var(--pt-border)] px-8 py-3 font-bold text-[var(--pt-muted)] transition hover:bg-[var(--pt-surface-hover)] hover:text-[var(--pt-text)] disabled:opacity-50"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="px-8 py-3 bg-gray-900 hover:bg-gray-950 text-white font-bold rounded-xl flex items-center gap-2 disabled:opacity-50 transition"
+                      className="flex items-center gap-2 rounded-xl bg-[var(--pt-btn-primary)] px-8 py-3 font-bold text-[var(--pt-btn-primary-text)] transition hover:bg-[var(--pt-btn-primary-hover)] disabled:opacity-50"
                     >
                       {isSubmitting && <Loader2 size={16} className="animate-spin" />}
                       + {isEditing ? 'Update' : 'Create Task'}

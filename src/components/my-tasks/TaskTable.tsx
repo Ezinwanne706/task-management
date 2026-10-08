@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { ChevronDown, ChevronRight, Pencil, Trash2, MoreVertical, Loader2 } from 'lucide-react';
 import { Task } from '@/utils/types';
 import { isAfter, startOfDay } from 'date-fns';
-import CustomTable,{ Column } from '@/components/common/CustomTable2';
+import CustomTable, { Column } from '@/components/common/CustomTable2';
 import { StatusBadge, PriorityBadge } from '@/components/common/StatusBadge';
 
 interface TableProps {
@@ -86,7 +86,7 @@ export default function Table({
   if (tasks.length === 0) return null;
 
   const renderDueDate = (task: ProcessedTask, isOverdue: boolean) => {
-    if (!task.deadline) return <span className="text-gray-400">No date</span>;
+    if (!task.deadline) return <span className="text-[var(--pt-muted)]">No date</span>;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const due = new Date(task.deadline);
@@ -96,14 +96,14 @@ export default function Table({
     if (task.taskStatus !== 'COMPLETED' && isToday) {
       return (
         <div className="flex items-center gap-1">
-          <span className="text-red-500 font-bold whitespace-nowrap">Today</span>
+          <span className="font-bold whitespace-nowrap text-red-500">Today</span>
           <Image src="/Clock Circle.svg" alt="clock" width={16} height={16} />
         </div>
       );
     }
 
     return (
-      <span className={`${isOverdue ? 'text-red-600 font-bold' : 'text-gray-500 font-medium'} whitespace-nowrap`}>
+      <span className={`${isOverdue ? 'font-bold text-red-600' : 'font-medium text-[var(--pt-muted)]'} whitespace-nowrap`}>
         {due.toLocaleDateString('en-GB')}
       </span>
     );
@@ -135,15 +135,15 @@ export default function Table({
         const isCompleted = row.taskStatus === 'COMPLETED';
         const isProcessing = isProcessingId === row.id;
         return (
-          <div className="flex items-center justify-center min-h-5">
+          <div className="flex min-h-5 items-center justify-center">
             {isProcessing ? (
-              <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
+              <Loader2 className="h-4 w-4 animate-spin text-[var(--pt-accent)]" />
             ) : (
               <input
                 type="checkbox"
                 checked={isCompleted}
                 onChange={() => row.id && onToggleCompleted(row.id)}
-                className="h-5 w-5 rounded border-gray-300 text-blue-600 cursor-pointer disabled:opacity-50"
+                className="h-5 w-5 cursor-pointer rounded border-[var(--pt-border)] text-[var(--pt-accent)] disabled:opacity-50"
               />
             )}
           </div>
@@ -156,7 +156,7 @@ export default function Table({
       render: (value, row) => {
         const isCompleted = row.taskStatus === 'COMPLETED';
         return (
-          <span className={`text-sm font-semibold ${isCompleted ? 'text-gray-400 line-through' : 'text-gray-900'}`}>
+          <span className={`text-sm font-semibold ${isCompleted ? 'text-[var(--pt-muted)] line-through' : 'text-[var(--pt-text)]'}`}>
             {row.title}
           </span>
         );
@@ -175,7 +175,7 @@ export default function Table({
       header: 'Type',
       cellClassName: 'hidden md:table-cell w-32',
       render: (value, row) => (
-        <span className="text-sm text-gray-500">{formatEnum(row.taskType)}</span>
+        <span className="text-sm text-[var(--pt-muted)]">{formatEnum(row.taskType)}</span>
       ),
     },
     {
@@ -205,23 +205,23 @@ export default function Table({
             setDropPos({ top: r.bottom + window.scrollY, left: r.left - 100 });
             onToggleMenu(openMenuId === row.id ? null : (row.id ?? null));
           }}
-          className="p-2 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
+          className="rounded-lg p-2 transition-colors hover:bg-[var(--pt-surface-hover)] disabled:opacity-50"
         >
-          <MoreVertical className="w-4 h-4 border border-gray-500 rounded-sm" />
+          <MoreVertical className="h-4 w-4 rounded-sm border border-[var(--pt-border)]" />
         </button>
       ),
     },
   ];
 
   return (
-    <div className="space-y-0 bg-white rounded-xl shadow-sm overflow-hidden mb-8 border border-gray-300">
-      <div className="px-6 py-3 bg-gray-100 border-b border-gray-300 flex items-center justify-between">
-        <button onClick={onToggleExpansion} className="flex items-center gap-2 text-sm font-bold text-gray-700">
+    <div className="mb-8 space-y-0 overflow-hidden rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] shadow-sm">
+      <div className="flex items-center justify-between border-b border-[var(--pt-border)] bg-[var(--pt-surface-hover)] px-6 py-3">
+        <button onClick={onToggleExpansion} className="flex items-center gap-2 text-sm font-bold text-[var(--pt-text)]">
           {isExpanded ? <ChevronDown size={18}/> : <ChevronRight size={18}/>}
           {icon && <Image src={icon} alt="section-icon" width={iconSize} height={iconSize} />}
           <span className="flex items-center gap-2">
             {title}
-            <span className="bg-blue-50 text-blue-600 border border-blue-200 px-2 py-0.5 rounded-full text-xs font-bold">
+            <span className="rounded-full border border-[var(--pt-accent-soft)] bg-[var(--pt-accent-soft)] px-2 py-0.5 text-xs font-bold text-[var(--pt-accent)]">
               {count ?? tasks.length}
             </span>
           </span>
@@ -241,7 +241,7 @@ export default function Table({
         <div 
           ref={menuRef}
           style={{ position: 'absolute', top: dropPos.top + 5, left: dropPos.left, zIndex: 1000 }}
-          className="w-32 bg-white border border-gray-200 rounded-xl shadow-xl py-2 flex flex-col"
+          className="flex w-32 flex-col rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] py-2 shadow-xl"
         >
           <button 
             onClick={() => { 
@@ -249,9 +249,9 @@ export default function Table({
               if(t) onEditTask(t); 
               onToggleMenu(null); 
             }} 
-            className="flex items-center gap-2 w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors border-b-gray-100 border-b"
+            className="flex w-full items-center gap-2 border-b border-[var(--pt-border)] px-4 py-2.5 text-left text-sm text-[var(--pt-text)] transition-colors hover:bg-[var(--pt-surface-hover)]"
           >
-            <Pencil className="w-3.5 h-3.5" />
+            <Pencil className="h-3.5 w-3.5" />
             Edit
           </button>
           <button 
@@ -259,9 +259,9 @@ export default function Table({
               onDeleteTask(openMenuId); 
               onToggleMenu(null); 
             }} 
-            className="flex items-center gap-2 w-full text-left px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors"
+            className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
           >
-            <Trash2 className="w-3.5 h-3.5" />
+            <Trash2 className="h-3.5 w-3.5" />
             Delete
           </button>
         </div>,

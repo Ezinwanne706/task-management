@@ -10,7 +10,6 @@ import { UserProvider } from "@/context/UserContext";
 import { OrgIdSync } from "@/components/OrgIdSync";
 import { Toaster } from "react-hot-toast";
 import TokenRefreshProvider from "@/components/auth/TokenRefreshProvider";
-import { ThemeProvider } from "@/providers/theme-provider";
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const { collapsed } = useSidebar();
@@ -18,7 +17,6 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-[var(--pt-bg)] text-[var(--pt-text)]">
       <Sidebar />
-
       <div
         className={`transition-all duration-300 ease-in-out ${
           collapsed ? "lg:ml-22" : "lg:ml-68"
@@ -39,39 +37,36 @@ export default function DashboardLayout({
   return (
     <SidebarProvider>
       <ToastProvider>
-        <ThemeProvider>
-          <UserProvider>
-            <TokenRefreshProvider />
-            <OrgIdSync />
-            <VideoPortal />
-            <DashboardLayoutContent>{children}</DashboardLayoutContent>
-
-            <Toaster
-              position="top-right"
-              toastOptions={{
-                duration: 4000,
-                style: {
-                  background: "var(--pt-surface)",
-                  color: "var(--pt-text)",
-                  fontSize: "13px",
-                  border: "1px solid var(--pt-border)",
+        <UserProvider>
+          <TokenRefreshProvider />
+          <OrgIdSync />
+          <VideoPortal />
+          <DashboardLayoutContent>{children}</DashboardLayoutContent>
+          <Toaster
+            position="top-right"
+            toastOptions={{
+              duration: 4000,
+              style: {
+                background: "var(--pt-surface)",
+                color: "var(--pt-text)",
+                fontSize: "13px",
+                border: "1px solid var(--pt-border)",
+              },
+              success: {
+                iconTheme: {
+                  primary: "#10b981",
+                  secondary: "#fff",
                 },
-                success: {
-                  iconTheme: {
-                    primary: "#10b981",
-                    secondary: "#fff",
-                  },
+              },
+              error: {
+                iconTheme: {
+                  primary: "#ef4444",
+                  secondary: "#fff",
                 },
-                error: {
-                  iconTheme: {
-                    primary: "#ef4444",
-                    secondary: "#fff",
-                  },
-                },
-              }}
-            />
-          </UserProvider>
-        </ThemeProvider>
+              },
+            }}
+          />
+        </UserProvider>
       </ToastProvider>
     </SidebarProvider>
   );

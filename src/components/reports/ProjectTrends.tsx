@@ -38,7 +38,6 @@ export const ProjectTrends = ({
   const [mounted, setMounted] = useState(false);
   const [loading, setLoading] = useState(true);
   const [chartData, setChartData] = useState<ChartPoint[]>([]);
-  // Top project names, mapped from IDs
   const [topProjectNames, setTopProjectNames] = useState<string[]>([]);
 
   useEffect(() => {
@@ -61,12 +60,13 @@ export const ProjectTrends = ({
       if (cancelled) return;
 
       if (res.success && res.data) {
-        // Trend line
         if (res.data.trend?.length) {
           const points = res.data.trend.map((t) => {
             const d = t.period ? parseISO(t.period) : new Date();
             const label =
-              view === "weekly" ? `W${format(d, "w")}` : format(d, "MMM");
+              view === "weekly"
+                ? `W${format(d, "w")}`
+                : format(d, "MMM");
             return {
               name: label,
               projects:
@@ -80,7 +80,6 @@ export const ProjectTrends = ({
           setChartData([]);
         }
 
-        // Top project names (for context)
         if (res.data.byProject?.length) {
           const names = res.data.byProject
             .slice(0, 5)
@@ -111,40 +110,42 @@ export const ProjectTrends = ({
   };
 
   return (
-    <div className="bg-white p-4 sm:p-6 rounded-3xl border border-slate-100 shadow-sm w-full">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+    <div className="w-full rounded-3xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-sm sm:p-6">
+      <div className="mb-8 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h3 className="text-xl sm:text-[22px] font-medium text-[#1E1E1E]">
+          <h3 className="text-xl font-medium text-[var(--pt-text)] sm:text-[22px]">
             Projects Trends
           </h3>
-          <div className="flex items-center gap-1 text-sm sm:text-[18px] text-[#888888] mt-1 lowercase font-medium">
+          <div className="mt-1 flex items-center gap-1 text-sm font-medium text-[var(--pt-muted)] lowercase sm:text-[18px]">
             showing:
-            <div className="relative inline-block ml-1">
+            <div className="relative ml-1 inline-block">
               <select
                 value={filter}
-                onChange={(e) => setFilter(e.target.value as ProjectFilter)}
-                className="appearance-none bg-blue-50 text-blue-600 text-[10px] sm:text-[12px] font-bold px-3 py-1 pr-8 rounded cursor-pointer outline-none border-none uppercase"
+                onChange={(e) =>
+                  setFilter(e.target.value as ProjectFilter)
+                }
+                className="cursor-pointer appearance-none rounded border-none bg-[var(--pt-accent-soft)] px-3 py-1 pr-8 text-[10px] font-bold text-[var(--pt-accent)] uppercase outline-none sm:text-[12px]"
               >
                 <option value="COMPLETED">Projects Completed</option>
                 <option value="ON_GOING">Ongoing Projects</option>
               </select>
               <ChevronDown
                 size={12}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-blue-600 pointer-events-none"
+                className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-[var(--pt-accent)]"
               />
             </div>
           </div>
         </div>
 
-        <div className="flex bg-slate-100 p-1 rounded-xl w-full sm:w-auto">
+        <div className="flex w-full rounded-xl bg-[var(--pt-surface-hover)] p-1 sm:w-auto">
           {(["weekly", "monthly"] as const).map((v) => (
             <button
               key={v}
               onClick={() => setView(v)}
-              className={`flex-1 sm:px-5 py-2 rounded-lg text-xs sm:text-[14px] font-bold transition-all ${
+              className={`flex-1 rounded-lg px-5 py-2 text-xs font-bold transition-all sm:text-[14px] ${
                 view === v
-                  ? "bg-white text-slate-900 shadow-sm"
-                  : "text-slate-500"
+                  ? "bg-[var(--pt-surface)] text-[var(--pt-text)] shadow-sm"
+                  : "text-[var(--pt-muted)]"
               }`}
             >
               {v.charAt(0).toUpperCase() + v.slice(1)}
@@ -153,10 +154,10 @@ export const ProjectTrends = ({
         </div>
       </div>
 
-      <div className="relative w-full h-64 sm:h-80">
+      <div className="relative h-64 w-full sm:h-80">
         {loading ? (
-          <div className="flex items-center justify-center h-full">
-            <Loader2 className="w-8 h-8 animate-spin text-slate-400" />
+          <div className="flex h-full items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin text-[var(--pt-muted)]" />
           </div>
         ) : mounted ? (
           <ResponsiveContainer width="100%" height="100%">
@@ -164,18 +165,21 @@ export const ProjectTrends = ({
               data={chartData}
               margin={{ top: 5, right: 20, left: -20, bottom: 25 }}
             >
-              <CartesianGrid vertical={false} stroke="#E5E6E8" />
+              <CartesianGrid
+                vertical={false}
+                stroke="var(--pt-border)"
+              />
               <XAxis
                 dataKey="name"
                 axisLine={false}
                 tickLine={false}
-                tick={{ fontSize: 10, fill: "#94a3b8" }}
+                tick={{ fontSize: 10, fill: "var(--pt-muted)" }}
                 dy={15}
               />
               <YAxis
                 axisLine={false}
                 tickLine={false}
-                tick={{ fontSize: 10, fill: "#94a3b8" }}
+                tick={{ fontSize: 10, fill: "var(--pt-muted)" }}
                 ticks={generateYAxisTicks(chartData)}
               />
               <Tooltip content={<CustomTooltip />} />
@@ -192,14 +196,16 @@ export const ProjectTrends = ({
         ) : null}
       </div>
 
-      {/* Top project names footer — replaces raw IDs with real names */}
+      {/* Top project names footer */}
       {!loading && topProjectNames.length > 0 && (
-        <div className="mt-4 flex flex-wrap gap-2 text-[11px] text-slate-500">
-          <span className="font-semibold text-slate-600">Top projects:</span>
+        <div className="mt-4 flex flex-wrap gap-2 text-[11px] text-[var(--pt-muted)]">
+          <span className="font-semibold text-[var(--pt-text)]">
+            Top projects:
+          </span>
           {topProjectNames.map((name, i) => (
             <span
               key={`${name}-${i}`}
-              className="px-2 py-0.5 rounded-full bg-slate-50 border border-slate-100"
+              className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] px-2 py-0.5"
             >
               {name}
             </span>
@@ -213,12 +219,14 @@ export const ProjectTrends = ({
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
     return (
-      <div className="bg-[#1e293b] text-white p-3 rounded-lg shadow-xl text-[10px]">
-        <p className="font-bold border-b border-slate-600 pb-1 mb-1 uppercase">
+      <div className="rounded-lg bg-[var(--pt-text)] p-3 text-[10px] text-[var(--pt-surface)] shadow-xl">
+        <p className="mb-1 border-b border-[var(--pt-border)] pb-1 font-bold uppercase">
           {label}
         </p>
-        <p className="text-slate-300">
-          <span className="text-white font-bold">{payload[0].value}</span>{" "}
+        <p className="opacity-80">
+          <span className="font-bold text-[var(--pt-surface)]">
+            {payload[0].value}
+          </span>{" "}
           projects
         </p>
       </div>

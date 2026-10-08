@@ -6,9 +6,7 @@ import * as Yup from "yup";
 import { Loader2, X, CheckCircle2, AlertCircle } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useUser } from "@/context/UserContext";
-import { 
-  getApprovalGroupsByOrgAction
-} from "@/actions/approvalWorkflow/getApprovalWorkflow";
+import { getApprovalGroupsByOrgAction } from "@/actions/approvalWorkflow/getApprovalWorkflow";
 import { CreateApprovalLevelPayload } from "@/actions/approvalWorkflow/postApprovalWorkflow";
 
 const LEVEL_TYPE_OPTIONS = [
@@ -30,7 +28,7 @@ const FormSchema = Yup.object().shape({
   levelNumbers: Yup.array().of(
     Yup.number()
       .required("Level number is required")
-      .min(1, "Level must be at least 1")
+      .min(1, "Level must be at least 1"),
   ),
 });
 
@@ -45,7 +43,9 @@ interface CreateApprovalProps {
   onSuccessClose?: () => void;
 }
 
-export default function AddApprovalLevel({ onSuccessClose }: Readonly<CreateApprovalProps>) {
+export default function AddApprovalLevel({
+  onSuccessClose,
+}: Readonly<CreateApprovalProps>) {
   const { realUser, isLoading: isUserLoading } = useUser();
   const organizationId = realUser?.organizationId || "";
 
@@ -60,8 +60,7 @@ export default function AddApprovalLevel({ onSuccessClose }: Readonly<CreateAppr
       const res = await getApprovalGroupsByOrgAction({ organizationId });
       if (!res.success || !res.data) return [];
       const raw = Array.isArray(res.data) ? res.data : [];
-      
-      // Filter out deleted groups before mapping
+
       return raw
         .filter((g: any) => g.isDeleted !== true && g.isdeleted !== true)
         .map((g: any) => ({
@@ -77,11 +76,11 @@ export default function AddApprovalLevel({ onSuccessClose }: Readonly<CreateAppr
     mutationFn: CreateApprovalLevelPayload,
     onSuccess: (res: any) => {
       if (res?.success || res?.status || res?.statusCode === 200) {
-        const successMsg = 
-          res?.message || 
-          res?.data?.message || 
+        const successMsg =
+          res?.message ||
+          res?.data?.message ||
           "Approval level created successfully!";
-        
+
         setApiSuccess(successMsg);
         setApiError(null);
 
@@ -89,10 +88,10 @@ export default function AddApprovalLevel({ onSuccessClose }: Readonly<CreateAppr
           if (onSuccessClose) onSuccessClose();
         }, 1200);
       } else {
-        const errorMsg = 
-          res?.message || 
-          res?.error || 
-          res?.data?.message || 
+        const errorMsg =
+          res?.message ||
+          res?.error ||
+          res?.data?.message ||
           "Failed to create approval level. Please check inputs.";
 
         setApiError(errorMsg);
@@ -100,9 +99,9 @@ export default function AddApprovalLevel({ onSuccessClose }: Readonly<CreateAppr
       }
     },
     onError: (err: any) => {
-      const errorMsg = 
-        err?.response?.data?.message || 
-        err?.message || 
+      const errorMsg =
+        err?.response?.data?.message ||
+        err?.message ||
         "An unexpected network error occurred.";
 
       setApiError(errorMsg);
@@ -110,7 +109,10 @@ export default function AddApprovalLevel({ onSuccessClose }: Readonly<CreateAppr
     },
   });
 
-  const handleCreateLevels = async (values: FormValues, resetForm: () => void) => {
+  const handleCreateLevels = async (
+    values: FormValues,
+    resetForm: () => void,
+  ) => {
     setApiError(null);
     setApiSuccess(null);
 
@@ -134,24 +136,28 @@ export default function AddApprovalLevel({ onSuccessClose }: Readonly<CreateAppr
   const isPending = createMutation.isPending;
 
   return (
-    <div className="w-full max-w-md mx-auto p-6 bg-white rounded-2xl border border-gray-100 shadow-xs">
+    <div className="mx-auto w-full max-w-md rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-6 shadow-sm">
       <div className="mb-6">
-        <h2 className="text-lg font-bold text-gray-900 tracking-tight">Add Approval Level</h2>
-        <p className="text-xs text-gray-500 mt-0.5">Map configured groups to custom priority execution queues.</p>
+        <h2 className="text-lg font-bold tracking-tight text-[var(--pt-text)]">
+          Add Approval Level
+        </h2>
+        <p className="mt-0.5 text-xs text-[var(--pt-muted)]">
+          Map configured groups to custom priority execution queues.
+        </p>
       </div>
 
       {/* Dynamic API Error Banner */}
       {apiError && (
-        <div className="mb-4 p-3 bg-red-50 border border-red-100 rounded-xl flex items-start gap-2.5 text-xs font-medium text-red-600 animate-in fade-in duration-200">
-          <AlertCircle size={16} className="shrink-0 mt-0.5" />
+        <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-red-100 bg-red-50 p-3 text-xs font-medium text-red-600 duration-200 animate-in fade-in dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300">
+          <AlertCircle size={16} className="mt-0.5 shrink-0" />
           <span>{apiError}</span>
         </div>
       )}
 
       {/* Dynamic API Success Banner */}
       {apiSuccess && (
-        <div className="mb-4 p-3 bg-emerald-50 border border-emerald-100 rounded-xl flex items-start gap-2.5 text-xs font-medium text-emerald-700 animate-in fade-in duration-200">
-          <CheckCircle2 size={16} className="shrink-0 mt-0.5" />
+        <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-emerald-100 bg-emerald-50 p-3 text-xs font-medium text-emerald-700 duration-200 animate-in fade-in dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-300">
+          <CheckCircle2 size={16} className="mt-0.5 shrink-0" />
           <span>{apiSuccess}</span>
         </div>
       )}
@@ -165,7 +171,9 @@ export default function AddApprovalLevel({ onSuccessClose }: Readonly<CreateAppr
           organizationId: organizationId,
         }}
         validationSchema={FormSchema}
-        onSubmit={(values, { resetForm }) => handleCreateLevels(values, resetForm)}
+        onSubmit={(values, { resetForm }) =>
+          handleCreateLevels(values, resetForm)
+        }
       >
         {({
           values,
@@ -175,41 +183,45 @@ export default function AddApprovalLevel({ onSuccessClose }: Readonly<CreateAppr
           handleChange,
           handleBlur,
         }) => {
-          
           const handleAddGroup = (groupId: string) => {
             if (!groupId || values.approvalGroupIds.includes(groupId)) return;
-            
+
             const updatedIds = [...values.approvalGroupIds, groupId];
             const updatedLevels = [...values.levelNumbers, updatedIds.length];
-            
-            // Pass true to trigger Formik validation re-evaluation
+
             setFieldValue("approvalGroupIds", updatedIds, true);
             setFieldValue("levelNumbers", updatedLevels, true);
           };
 
           const handleRemoveGroup = (indexToRemove: number) => {
-            const updatedIds = values.approvalGroupIds.filter((_, idx) => idx !== indexToRemove);
-            const updatedLevels = values.levelNumbers.filter((_, idx) => idx !== indexToRemove);
-            
+            const updatedIds = values.approvalGroupIds.filter(
+              (_, idx) => idx !== indexToRemove,
+            );
+            const updatedLevels = values.levelNumbers.filter(
+              (_, idx) => idx !== indexToRemove,
+            );
+
             setFieldValue("approvalGroupIds", updatedIds, true);
             setFieldValue("levelNumbers", updatedLevels, true);
           };
 
           const availableGroups = groupOptions.filter(
-            (group) => !values.approvalGroupIds.includes(group.id)
+            (group) => !values.approvalGroupIds.includes(group.id),
           );
 
-          // Direct check to ensure form criteria are satisfied
-          const isFormReady = 
-            Boolean(values.approvalLevelType) && 
-            values.approvalGroupIds.length > 0 && 
+          const isFormReady =
+            Boolean(values.approvalLevelType) &&
+            values.approvalGroupIds.length > 0 &&
             Boolean(organizationId);
 
           return (
             <Form className="space-y-5">
               {/* Level Type Selector */}
               <div className="space-y-1.5">
-                <label htmlFor="approvalLevelType" className="text-xs font-bold text-gray-700 block">
+                <label
+                  htmlFor="approvalLevelType"
+                  className="block text-xs font-bold text-[var(--pt-text)]"
+                >
                   Level Type
                 </label>
                 <select
@@ -218,13 +230,15 @@ export default function AddApprovalLevel({ onSuccessClose }: Readonly<CreateAppr
                   value={values.approvalLevelType}
                   onChange={handleChange}
                   onBlur={handleBlur}
-                  className={`w-full p-3 text-sm bg-gray-50 border rounded-xl outline-none transition-all focus:bg-white focus:ring-2 focus:ring-black/5 ${
+                  className={`w-full rounded-xl border p-3 text-sm text-[var(--pt-text)] outline-none transition-all focus:bg-[var(--pt-surface)] focus:ring-2 focus:ring-[var(--pt-accent-soft)] ${
                     touched.approvalLevelType && errors.approvalLevelType
                       ? "border-red-500 focus:border-red-500"
-                      : "border-gray-200 focus:border-black"
+                      : "border-[var(--pt-border)] bg-[var(--pt-surface-hover)] focus:border-[var(--pt-accent)]"
                   }`}
                 >
-                  <option value="" disabled>Select a level type</option>
+                  <option value="" disabled>
+                    Select a level type
+                  </option>
                   {LEVEL_TYPE_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
@@ -232,13 +246,18 @@ export default function AddApprovalLevel({ onSuccessClose }: Readonly<CreateAppr
                   ))}
                 </select>
                 {touched.approvalLevelType && errors.approvalLevelType && (
-                  <p className="text-xs font-semibold text-red-500 mt-1">{errors.approvalLevelType}</p>
+                  <p className="mt-1 text-xs font-semibold text-red-500">
+                    {errors.approvalLevelType}
+                  </p>
                 )}
               </div>
 
               {/* Group Selector */}
               <div className="space-y-1.5">
-                <label htmlFor="groupAdderSelect" className="text-xs font-bold text-gray-700 block">
+                <label
+                  htmlFor="groupAdderSelect"
+                  className="block text-xs font-bold text-[var(--pt-text)]"
+                >
                   Select Active Groups
                 </label>
                 <select
@@ -247,12 +266,14 @@ export default function AddApprovalLevel({ onSuccessClose }: Readonly<CreateAppr
                   disabled={isGroupsLoading || !organizationId}
                   onChange={(e) => {
                     handleAddGroup(e.target.value);
-                    e.target.value = ""; 
+                    e.target.value = "";
                   }}
-                  className="w-full p-3 text-sm bg-gray-50 border border-gray-200 rounded-xl outline-none transition-all focus:bg-white focus:ring-2 focus:ring-black/5 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                  className="w-full rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-3 text-sm text-[var(--pt-text)] outline-none transition-all focus:border-[var(--pt-accent)] focus:bg-[var(--pt-surface)] focus:ring-2 focus:ring-[var(--pt-accent-soft)] disabled:cursor-not-allowed disabled:bg-[var(--pt-surface-hover)]"
                 >
                   <option value="" disabled>
-                    {isGroupsLoading ? "Loading approval groups..." : "Choose a group to add..."}
+                    {isGroupsLoading
+                      ? "Loading approval groups..."
+                      : "Choose a group to add..."}
                   </option>
                   {availableGroups.map((group) => (
                     <option key={group.id} value={group.id}>
@@ -264,17 +285,19 @@ export default function AddApprovalLevel({ onSuccessClose }: Readonly<CreateAppr
                 {values.approvalGroupIds.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 pt-2">
                     {values.approvalGroupIds.map((groupId, idx) => {
-                      const labelName = groupOptions.find((g) => g.id === groupId)?.name || "Group";
+                      const labelName =
+                        groupOptions.find((g) => g.id === groupId)?.name ||
+                        "Group";
                       return (
-                        <span 
-                          key={groupId} 
-                          className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 bg-black text-white rounded-lg text-xs font-bold transition-all"
+                        <span
+                          key={groupId}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--pt-btn-primary)] py-1 pr-1.5 pl-2.5 text-xs font-bold text-[var(--pt-btn-primary-text)] transition-all"
                         >
                           {labelName}
                           <button
                             type="button"
                             onClick={() => handleRemoveGroup(idx)}
-                            className="p-0.5 rounded-md hover:bg-white/20 transition-colors text-white/80 hover:text-white"
+                            className="rounded-md p-0.5 text-[var(--pt-btn-primary-text)] opacity-80 transition-colors hover:bg-white/20 hover:opacity-100"
                           >
                             <X size={12} strokeWidth={2.5} />
                           </button>
@@ -283,37 +306,49 @@ export default function AddApprovalLevel({ onSuccessClose }: Readonly<CreateAppr
                     })}
                   </div>
                 )}
-                
+
                 {touched.approvalGroupIds && errors.approvalGroupIds && (
-                  <p className="text-xs font-semibold text-red-500 mt-1">
-                    {typeof errors.approvalGroupIds === "string" ? errors.approvalGroupIds : ""}
+                  <p className="mt-1 text-xs font-semibold text-red-500">
+                    {typeof errors.approvalGroupIds === "string"
+                      ? errors.approvalGroupIds
+                      : ""}
                   </p>
                 )}
               </div>
 
               {/* Dynamic Priority Levels */}
               {values.approvalGroupIds.length > 0 && (
-                <div className="space-y-3 pt-2 border-t border-gray-100">
-                  <span className="text-xs font-bold text-gray-400 block uppercase tracking-wider">
+                <div className="space-y-3 border-t border-[var(--pt-border)] pt-2">
+                  <span className="block text-xs font-bold tracking-wider text-[var(--pt-muted)] uppercase">
                     Level Assignation Priority
                   </span>
 
                   {values.approvalGroupIds.map((groupId, index) => {
-                    const matchedGroupLabel = groupOptions.find((g) => g.id === groupId)?.name || "Selected Group";
+                    const matchedGroupLabel =
+                      groupOptions.find((g) => g.id === groupId)?.name ||
+                      "Selected Group";
                     return (
-                      <div key={groupId} className="flex gap-3 items-end bg-gray-50/50 p-3 rounded-xl border border-gray-100 animate-in fade-in zoom-in-95 duration-150">
+                      <div
+                        key={groupId}
+                        className="flex items-end gap-3 rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-3 duration-150 animate-in fade-in zoom-in-95"
+                      >
                         <div className="flex-1 space-y-1">
-                          <label className="text-[11px] font-bold text-gray-500">Group Name</label>
+                          <label className="text-[11px] font-bold text-[var(--pt-muted)]">
+                            Group Name
+                          </label>
                           <input
                             type="text"
                             disabled
                             value={matchedGroupLabel}
-                            className="w-full p-2.5 bg-gray-100 border border-gray-200 text-gray-500 rounded-lg text-xs font-medium cursor-not-allowed"
+                            className="w-full cursor-not-allowed rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-2.5 text-xs font-medium text-[var(--pt-muted)]"
                           />
                         </div>
 
                         <div className="w-28 space-y-1">
-                          <label htmlFor={`level-${index}`} className="text-[11px] font-bold text-gray-700">
+                          <label
+                            htmlFor={`level-${index}`}
+                            className="text-[11px] font-bold text-[var(--pt-text)]"
+                          >
                             Level
                           </label>
                           <input
@@ -328,9 +363,13 @@ export default function AddApprovalLevel({ onSuccessClose }: Readonly<CreateAppr
                               const val = parseInt(e.target.value) || 1;
                               const newLevelNumbers = [...values.levelNumbers];
                               newLevelNumbers[index] = val;
-                              setFieldValue("levelNumbers", newLevelNumbers, true);
+                              setFieldValue(
+                                "levelNumbers",
+                                newLevelNumbers,
+                                true,
+                              );
                             }}
-                            className="w-full p-2.5 bg-gray-100 border border-gray-200 text-gray-500 rounded-lg text-xs font-bold outline-none cursor-not-allowed [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                            className="w-full cursor-not-allowed rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-2.5 text-xs font-bold text-[var(--pt-muted)] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                           />
                         </div>
                       </div>
@@ -343,7 +382,7 @@ export default function AddApprovalLevel({ onSuccessClose }: Readonly<CreateAppr
               <button
                 type="submit"
                 disabled={!isFormReady || isPending}
-                className="w-full mt-4 py-3 px-4 bg-black hover:bg-gray-800 text-white font-bold text-sm rounded-xl shadow-xs active:scale-[0.99] disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed disabled:active:scale-100 transition-all flex items-center justify-center gap-2"
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--pt-btn-primary)] px-4 py-3 text-sm font-bold text-[var(--pt-btn-primary-text)] shadow-sm transition-all hover:bg-[var(--pt-btn-primary-hover)] active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-[var(--pt-surface-hover)] disabled:text-[var(--pt-muted)] disabled:active:scale-100"
               >
                 {isPending ? (
                   <>
