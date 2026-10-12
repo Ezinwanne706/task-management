@@ -37,7 +37,6 @@ function toApprovalStatus(value?: string | null): ApprovalStatus {
   return "PENDING";
 }
 
-/** As returned by reporting: ONE_LEVEL, TWO_LEVEL, etc. */
 function formatApprovalLevelLabel(raw?: string | number | null): string {
   if (raw == null || raw === "") return "";
   return String(raw).trim();
@@ -90,10 +89,6 @@ function parseLevelItem(level: any, fallbackId: string): ResolvedLevel | null {
   };
 }
 
-/**
- * GET /approval-levels/{id} is broken (500) on reporting.
- * Resolve via list endpoint (same as Approvers form) and match by id.
- */
 async function resolveApprovalLevelFromList(
   levelId: string,
   organizationId?: string,
@@ -147,7 +142,6 @@ async function resolveApprovalLevelFromList(
     }
 
     const match = allItems.find((item) => String(item?.id) === String(levelId));
-
     if (match) return parseLevelItem(match, levelId);
   } catch {
     return null;
@@ -156,10 +150,12 @@ async function resolveApprovalLevelFromList(
   return null;
 }
 
+/** Label row — works in light & dark without harsh white/black inversion */
 const sectionHead =
-  "border border-[var(--pt-text)] bg-[var(--pt-text)] px-3 py-1.5 font-bold text-[var(--pt-bg)]";
+  "rounded-t-md border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] px-3 py-1.5 text-[11px] font-bold text-[var(--pt-text)]";
+/** Value row */
 const sectionBody =
-  "border border-t-0 border-[var(--pt-border)] bg-[var(--pt-surface)] p-3 font-medium text-[var(--pt-text)]";
+  "rounded-b-md border border-t-0 border-[var(--pt-border)] bg-[var(--pt-surface)] p-3 text-[12px] font-medium text-[var(--pt-text)]";
 
 export default function ChangeRequestDetailsModal({
   isOpen,
@@ -307,14 +303,15 @@ export default function ChangeRequestDetailsModal({
       : [];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 duration-200 backdrop-blur-xs animate-in fade-in">
-      <div className="fixed inset-0" onClick={onClose} />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs duration-200 animate-in fade-in">
+      <div className="fixed inset-0" onClick={onClose} aria-hidden />
 
-      <div className="relative z-10 flex max-h-[95vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] shadow-2xl duration-200 animate-in zoom-in-95">
+      <div className="relative z-10 flex max-h-[95vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] shadow-2xl duration-200 animate-in zoom-in-95">
+        {/* Title bar */}
         <div className="relative flex shrink-0 items-center justify-between border-b border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 pr-14">
-          <div className="flex items-center gap-2.5 text-[var(--pt-text)]">
-            <Clipboard size={18} className="text-[var(--pt-muted)]" />
-            <h2 className="text-sm font-bold tracking-tight">
+          <div className="flex min-w-0 items-center gap-2.5 text-[var(--pt-text)]">
+            <Clipboard size={18} className="shrink-0 text-[var(--pt-muted)]" />
+            <h2 className="truncate text-sm font-bold tracking-tight">
               Change Request Document —{" "}
               {requestData?.projectName ||
                 requestData?.projectId ||
@@ -324,7 +321,7 @@ export default function ChangeRequestDetailsModal({
           <button
             type="button"
             onClick={onClose}
-            className="absolute right-4 top-3 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-1.5 text-[var(--pt-muted)] transition-colors hover:bg-[var(--pt-accent-soft)] hover:text-[var(--pt-text)]"
+            className="absolute top-3 right-4 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-1.5 text-[var(--pt-muted)] transition-colors hover:bg-[var(--pt-accent-soft)] hover:text-[var(--pt-text)]"
           >
             <X size={14} />
           </button>
@@ -332,7 +329,7 @@ export default function ChangeRequestDetailsModal({
 
         {loading && (
           <div className="flex items-center justify-center bg-[var(--pt-surface)] py-20">
-            <Loader2 className="h-8 w-8 animate-spin text-[var(--pt-muted)]" />
+            <Loader2 className="h-8 w-8 animate-spin text-[var(--pt-accent)]" />
             <span className="ml-2 text-sm text-[var(--pt-muted)]">
               Loading request details...
             </span>
@@ -341,7 +338,7 @@ export default function ChangeRequestDetailsModal({
 
         {!loading && error && (
           <div className="flex flex-col items-center justify-center bg-[var(--pt-surface)] py-12">
-            <p className="text-red-500">{error}</p>
+            <p className="text-red-500 dark:text-red-400">{error}</p>
             <button
               type="button"
               onClick={fetchRequestDetails}
@@ -353,7 +350,7 @@ export default function ChangeRequestDetailsModal({
         )}
 
         {!loading && !error && requestData && (
-          <div className="space-y-5 overflow-y-auto bg-[var(--pt-surface)] p-6 text-xs font-medium text-[var(--pt-text)]">
+          <div className="space-y-4 overflow-y-auto bg-[var(--pt-surface)] p-5 text-xs font-medium text-[var(--pt-text)] sm:p-6">
             <div className="space-y-0">
               <div className={sectionHead}>
                 Name of person originating request:
@@ -416,14 +413,15 @@ export default function ChangeRequestDetailsModal({
               </div>
             </div>
 
+            {/* Risk table */}
             <div className="space-y-2 pt-2">
               <h3 className="text-center text-sm font-bold text-[var(--pt-text)]">
                 Risk Information
               </h3>
-              <div className="overflow-x-auto border border-[var(--pt-border)] bg-[var(--pt-surface)]">
+              <div className="overflow-x-auto rounded-md border border-[var(--pt-border)] bg-[var(--pt-surface)]">
                 <table className="w-full min-w-[600px] border-collapse text-left">
                   <thead>
-                    <tr className="border border-[var(--pt-text)] bg-[var(--pt-text)] text-[10px] font-bold uppercase text-[var(--pt-bg)]">
+                    <tr className="bg-[var(--pt-surface-hover)] text-[10px] font-bold uppercase text-[var(--pt-text)]">
                       <th className="w-[8%] border border-[var(--pt-border)] px-3 py-2">
                         #
                       </th>
@@ -601,7 +599,7 @@ export default function ChangeRequestDetailsModal({
                     ))}
                   </div>
                 ) : (
-                  "Not specified"
+                  <span className="text-[var(--pt-muted)]">Not specified</span>
                 )}
               </div>
             </div>

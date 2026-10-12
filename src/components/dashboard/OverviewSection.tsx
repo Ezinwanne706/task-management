@@ -15,6 +15,8 @@ import Cookies from "js-cookie";
 
 const CHANGE_REQUEST_HREF = "/dashboard/changeRequest";
 
+type MetricTone = "amber" | "red" | "blue" | "green" | "default";
+
 interface MetricCardProps {
   title: string;
   value: string | number;
@@ -22,11 +24,43 @@ interface MetricCardProps {
   showViewAll?: boolean;
   viewAllLink?: string;
   onViewAll?: () => void;
-  borderColor?: string;
+  /** Accent tone — backgrounds come from --pt-metric-* tokens */
+  tone?: MetricTone;
   iconSrc: string;
   index?: number;
   footerContent?: React.ReactNode;
 }
+
+const TONE_STYLES: Record<
+  MetricTone,
+  { bg: string; border: string; accent: string }
+> = {
+  amber: {
+    bg: "bg-[var(--pt-metric-amber-bg)]",
+    border: "border-[var(--pt-metric-amber-border)]",
+    accent: "var(--pt-metric-amber-border)",
+  },
+  red: {
+    bg: "bg-[var(--pt-metric-red-bg)]",
+    border: "border-[var(--pt-metric-red-border)]",
+    accent: "var(--pt-metric-red-border)",
+  },
+  blue: {
+    bg: "bg-[var(--pt-metric-blue-bg)]",
+    border: "border-[var(--pt-metric-blue-border)]",
+    accent: "var(--pt-metric-blue-border)",
+  },
+  green: {
+    bg: "bg-[var(--pt-metric-green-bg)]",
+    border: "border-[var(--pt-metric-green-border)]",
+    accent: "var(--pt-metric-green-border)",
+  },
+  default: {
+    bg: "bg-[var(--pt-surface)]",
+    border: "border-[var(--pt-border)]",
+    accent: "var(--pt-accent)",
+  },
+};
 
 function MetricCard({
   title,
@@ -35,21 +69,12 @@ function MetricCard({
   showViewAll = false,
   viewAllLink = "#",
   onViewAll,
-  borderColor = "border-[var(--pt-border)]",
+  tone = "default",
   iconSrc,
   index = 0,
   footerContent,
 }: MetricCardProps) {
-  const colorMatch = borderColor.match(/#([a-fA-F0-9]{6})/);
-  const hexColor = colorMatch ? `#${colorMatch[1]}` : "#1D58D8";
-
-  const getBgColor = (border: string) => {
-    if (border.includes("#F8C117")) return "bg-[#FFFBEB]";
-    if (border.includes("#DC2626")) return "bg-[#FEF2F2]";
-    if (border.includes("#1D58D8")) return "bg-[#EFF6FF]";
-    if (border.includes("#22C556")) return "bg-[#F0FDF4]";
-    return "bg-[var(--pt-surface)]";
-  };
+  const { bg, border, accent } = TONE_STYLES[tone];
 
   const cardVariants: Variants = {
     hidden: { opacity: 0, y: 20, scale: 0.95 },
@@ -67,8 +92,7 @@ function MetricCard({
       y: -4,
       scale: 1.02,
       boxShadow:
-        "0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.02)",
-      borderColor: hexColor,
+        "0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.08)",
       transition: { duration: 0.2, ease: "easeOut" },
     },
   };
@@ -79,27 +103,31 @@ function MetricCard({
       initial="hidden"
       animate="visible"
       whileHover="hover"
-      className={`flex h-full cursor-default flex-col justify-between rounded-xl border-2 p-4 sm:p-5 ${borderColor} ${getBgColor(borderColor)}`}
+      className={`flex h-full cursor-default flex-col justify-between rounded-xl border-2 p-4 sm:p-5 ${border} ${bg}`}
     >
       <div className="space-y-2">
         <div className="flex items-center gap-2">
           <div className="relative h-5 w-5 shrink-0">
-            <Image src={iconSrc} alt={title} fill className="object-contain" />
+            <Image
+              src={iconSrc}
+              alt={title}
+              fill
+              className="object-contain opacity-90 [html[data-theme=dark]_&]:brightness-150 [html[data-theme=dark]_&]:contrast-125"
+            />
           </div>
-          {/* Fixed dark text — readable on pastel tiles in light & dark shell */}
-          <h3 className="text-xs font-semibold text-[#101828] sm:text-sm">
+          <h3 className="text-xs font-semibold text-[var(--pt-text)] sm:text-sm">
             {title}
           </h3>
         </div>
         {subtitle && (
-          <p className="text-[10px] font-medium leading-tight text-[#667085] sm:text-xs">
+          <p className="text-[10px] font-medium leading-tight text-[var(--pt-muted)] sm:text-xs">
             {subtitle}
           </p>
         )}
       </div>
 
       <div className="mt-auto space-y-1 pt-3 sm:pt-4">
-        <div className="text-2xl font-bold tracking-tight text-[#101828] sm:text-3xl">
+        <div className="text-2xl font-bold tracking-tight text-[var(--pt-text)] sm:text-3xl">
           {value}
         </div>
         <div className="flex flex-col gap-1">
@@ -110,13 +138,13 @@ function MetricCard({
                 type="button"
                 onClick={onViewAll}
                 className="inline-flex w-fit items-center gap-1 text-[11px] font-bold transition-all hover:gap-1.5 sm:text-xs"
-                style={{ color: hexColor }}
+                style={{ color: accent }}
               >
                 View all
                 <ArrowRight size={12} />
               </button>
             ) : (
-              <ViewAllButton href={viewAllLink} customColor={hexColor} />
+              <ViewAllButton href={viewAllLink} customColor={accent} />
             ))}
         </div>
       </div>
@@ -295,7 +323,7 @@ export default function OverviewSection() {
             value={pad2(metrics.dueToday)}
             subtitle={`Across ${metrics.projectCountForToday} ongoing Projects`}
             iconSrc="/Clock-Circle.svg"
-            borderColor="border-[#F8C117]"
+            tone="amber"
             showViewAll
             onViewAll={() => setActiveCategory("dueToday")}
             index={0}
@@ -305,7 +333,7 @@ export default function OverviewSection() {
             value={pad2(metrics.overdue)}
             subtitle="Immediate attention needed"
             iconSrc="/Danger Triangle.svg"
-            borderColor="border-[#DC2626]"
+            tone="red"
             showViewAll
             onViewAll={() => setActiveCategory("overdue")}
             index={1}
@@ -315,7 +343,7 @@ export default function OverviewSection() {
             value={pad2(metrics.inProgress)}
             subtitle={`Across ${metrics.projectCountForProgress} ongoing Projects`}
             iconSrc="/Calendar13.svg"
-            borderColor="border-[#1D58D8]"
+            tone="blue"
             showViewAll
             onViewAll={() => setActiveCategory("inProgress")}
             index={2}
@@ -325,10 +353,13 @@ export default function OverviewSection() {
             value={`${metrics.completionRate}%`}
             subtitle="This month across teams"
             iconSrc="/Calendar Mark-3.svg"
-            borderColor="border-[#22C556]"
+            tone="green"
             index={3}
             footerContent={
-              <p className="text-[11px] font-bold text-[#22C556] sm:text-[12px]">
+              <p
+                className="text-[11px] font-bold sm:text-[12px]"
+                style={{ color: "var(--pt-metric-green-border)" }}
+              >
                 {analyticsLoading ? (
                   <span className="inline-flex items-center gap-1">
                     <Loader2 className="h-3 w-3 animate-spin" />
@@ -351,7 +382,7 @@ export default function OverviewSection() {
             value={pad2(metrics.teamLeads)}
             subtitle="Across all departments"
             iconSrc="/Calendar13.svg"
-            borderColor="border-[#1D58D8]"
+            tone="blue"
             showViewAll
             viewAllLink="/dashboard/teamleads"
             index={4}
@@ -361,7 +392,7 @@ export default function OverviewSection() {
             value={pad2(metrics.totalWorkforce)}
             subtitle={`${metrics.staffCount} Staff, ${metrics.internCount} Interns`}
             iconSrc="/Members.svg"
-            borderColor="border-[#1D58D8]"
+            tone="blue"
             showViewAll
             viewAllLink="/dashboard/teamleads"
             index={5}
@@ -371,7 +402,7 @@ export default function OverviewSection() {
             value={pad2(metrics.activeProjects)}
             subtitle="Cross departmental"
             iconSrc="/Calendar Mark-3.svg"
-            borderColor="border-[#22C556]"
+            tone="green"
             showViewAll
             viewAllLink="/dashboard/project"
             index={6}
@@ -381,7 +412,7 @@ export default function OverviewSection() {
             value={pad2(metrics.changeRequestsTotal)}
             subtitle="Organisation change requests"
             iconSrc="/Calendar13.svg"
-            borderColor="border-[#1D58D8]"
+            tone="blue"
             showViewAll
             viewAllLink={CHANGE_REQUEST_HREF}
             index={7}
