@@ -42,6 +42,15 @@ html[data-theme="light"] {
   --pt-shell-gradient: none;
   --pt-card-gradient: none;
 
+  --pt-metric-amber-bg: #fffbeb;
+  --pt-metric-red-bg: #fef2f2;
+  --pt-metric-blue-bg: #eff6ff;
+  --pt-metric-green-bg: #f0fdf4;
+  --pt-metric-amber-border: #f8c117;
+  --pt-metric-red-border: #dc2626;
+  --pt-metric-blue-border: #1d58d8;
+  --pt-metric-green-border: #22c556;
+
   --pt-scrollbar-track: #f1f1f1;
   --pt-scrollbar-thumb: #c1c1c1;
   --pt-scrollbar-thumb-hover: #a1a1a1;
@@ -69,6 +78,15 @@ html.dark {
   --pt-accent-soft: #1e3a5f;
   --pt-shell-gradient: none;
   --pt-card-gradient: none;
+
+  --pt-metric-amber-bg: #3d2e0a;
+  --pt-metric-red-bg: #3f1212;
+  --pt-metric-blue-bg: #0f1f3d;
+  --pt-metric-green-bg: #0c2a18;
+  --pt-metric-amber-border: #eab308;
+  --pt-metric-red-border: #f87171;
+  --pt-metric-blue-border: #60a5fa;
+  --pt-metric-green-border: #4ade80;
 
   --pt-btn-primary: #2a3142;
   --pt-btn-primary-hover: #374151;

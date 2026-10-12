@@ -70,11 +70,11 @@ export const OrganizationBadge = () => {
 
   return (
     <div
-      className="hidden sm:flex items-center gap-2 min-w-0 max-w-[160px] md:max-w-[220px] px-2.5 py-1.5 rounded-lg bg-gray-50 border border-gray-100"
+      className="hidden min-w-0 max-w-[160px] items-center gap-2 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] px-2.5 py-1.5 sm:flex md:max-w-[220px]"
       title={organizationName}
     >
-      <Building2 className="h-3.5 w-3.5 text-blue-600 shrink-0" />
-      <span className="text-xs font-bold text-gray-800 truncate">
+      <Building2 className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" />
+      <span className="truncate text-xs font-bold text-[var(--pt-text)]">
         {organizationName}
       </span>
     </div>
@@ -189,8 +189,8 @@ export const SearchInput = () => {
                         <span
                           className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-black tracking-tighter uppercase ${
                             task.taskType === "PERSONAL"
-                              ? "bg-blue-100 text-blue-700"
-                              : "bg-purple-100 text-purple-700"
+                              ? "bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]"
+                              : "bg-purple-100 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300"
                           }`}
                         >
                           {task.taskType}
@@ -203,7 +203,7 @@ export const SearchInput = () => {
                         <span className="text-[10px] text-[var(--pt-muted)]">
                           •
                         </span>
-                        <p className="text-[10px] font-bold tracking-tight text-blue-500 uppercase">
+                        <p className="text-[10px] font-bold tracking-tight text-[var(--pt-accent)] uppercase">
                           {task.taskPriority}
                         </p>
                         {isAssignedToOther && (
@@ -211,7 +211,7 @@ export const SearchInput = () => {
                             <span className="text-[10px] text-[var(--pt-muted)]">
                               •
                             </span>
-                            <p className="text-[10px] font-black whitespace-nowrap text-amber-600 uppercase">
+                            <p className="text-[10px] font-black whitespace-nowrap text-amber-600 uppercase dark:text-amber-400">
                               Assigned
                             </p>
                           </>
@@ -246,10 +246,10 @@ export const SearchInput = () => {
     return (
       <div
         ref={searchRef}
-        className="flex items-center w-full max-w-xs xl:max-w-sm"
+        className="flex w-full max-w-xs items-center xl:max-w-sm"
       >
-        <div className="hidden lg:block relative w-full">
-          <div className="w-full py-2.5 pl-10 pr-10 text-sm border border-gray-200 rounded-lg bg-gray-50/50 h-10" />
+        <div className="relative hidden w-full lg:block">
+          <div className="h-10 w-full rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] py-2.5 pr-10 pl-10 text-sm" />
         </div>
       </div>
     );
@@ -427,7 +427,6 @@ export const ProfileMenu = () => {
         </AnimatePresence>
       </div>
 
-      {/* Theme toggle — sibling of profile, not nested in a broken div */}
       <ThemeToggle />
 
       {/* Profile */}
@@ -435,7 +434,7 @@ export const ProfileMenu = () => {
         <button
           type="button"
           onClick={() => setShowProfileMenu(!showProfileMenu)}
-          className="flex cursor-pointer items-center space-x-2 rounded-lg p-1.5 transition-colors group hover:bg-[var(--pt-surface-hover)] md:space-x-3"
+          className="group flex cursor-pointer items-center space-x-2 rounded-lg p-1.5 transition-colors hover:bg-[var(--pt-surface-hover)] md:space-x-3"
         >
           <div className="relative h-6 w-6 md:h-8 md:w-8">
             <Image
@@ -449,8 +448,8 @@ export const ProfileMenu = () => {
             <p className="max-w-[120px] truncate text-sm leading-none font-semibold text-[var(--pt-text)]">
               {realUser?.fullName || " "}
             </p>
-            <p className="text-[10px] text-gray-400 font-bold uppercase mt-1 truncate max-w-[120px]">
-              { roleName || " "}
+            <p className="mt-1 max-w-[120px] truncate text-[10px] font-bold text-[var(--pt-muted)] uppercase">
+              {roleName || " "}
             </p>
           </div>
           <ChevronDown
@@ -475,52 +474,58 @@ export const ProfileMenu = () => {
                 <p className="truncate text-sm font-bold text-[var(--pt-text)]">
                   {realUser?.fullName}
                 </p>
-                <p className="text-[11px] text-gray-500 truncate">
+                <p className="truncate text-[11px] text-[var(--pt-muted)]">
                   {realUser?.email}
                 </p>
-                <p className="text-[9px] text-gray-400 mt-1 truncate">
+                <p className="mt-1 truncate text-[9px] text-[var(--pt-muted)]">
                   User ID: {realUser?.userId || "—"}
                 </p>
               </div>
-              <div className="px-4 py-2 flex items-center gap-3 hover:bg-gray-50">
-                  <ShieldCheck size={16} className="text-blue-600 shrink-0" />
-                  <div className="text-left min-w-0">
-                    <p className="text-[9px] font-bold text-gray-400 uppercase leading-none mb-0.5">
+
+              <div className="py-2">
+                <div className="flex items-center gap-3 px-4 py-2 hover:bg-[var(--pt-surface-hover)]">
+                  <ShieldCheck
+                    size={16}
+                    className="shrink-0 text-[var(--pt-accent)]"
+                  />
+                  <div className="min-w-0 text-left">
+                    <p className="mb-0.5 text-[9px] font-bold leading-none text-[var(--pt-muted)] uppercase">
                       Role
                     </p>
-                    <p className="text-xs font-bold text-gray-700 capitalize truncate">
+                    <p className="truncate text-xs font-bold capitalize text-[var(--pt-text)]">
                       {roleName || "—"}
                     </p>
-                    <p className="text-[9px] text-gray-400 truncate mt-0.5">
+                    <p className="mt-0.5 truncate text-[9px] text-[var(--pt-muted)]">
                       ID: {realUser?.roleId || "—"}
                     </p>
                   </div>
                 </div>
 
-              <div className="py-2">
-                <div className="px-4 py-2 flex items-center gap-3 hover:bg-gray-50">
-                  <Building2 size={16} className="text-indigo-600 shrink-0" />
-                  <div className="text-left min-w-0">
-                    <p className="text-[9px] font-bold text-gray-400 uppercase leading-none mb-0.5">
+                <div className="flex items-center gap-3 px-4 py-2 hover:bg-[var(--pt-surface-hover)]">
+                  <Building2
+                    size={16}
+                    className="shrink-0 text-[var(--pt-accent)]"
+                  />
+                  <div className="min-w-0 text-left">
+                    <p className="mb-0.5 text-[9px] font-bold leading-none text-[var(--pt-muted)] uppercase">
                       Organisation
                     </p>
-                    <p className="text-xs font-bold text-gray-700 truncate">
+                    <p className="truncate text-xs font-bold text-[var(--pt-text)]">
                       {orgName || "—"}
                     </p>
-                    <p className="text-[9px] text-gray-400 truncate mt-0.5">
+                    <p className="mt-0.5 truncate text-[9px] text-[var(--pt-muted)]">
                       ID: {realUser?.organizationId || "—"}
                     </p>
                   </div>
                 </div>
 
-
-                <div className="px-4 py-2 flex items-center gap-3 hover:bg-gray-50">
+                <div className="flex items-center gap-3 px-4 py-2 hover:bg-[var(--pt-surface-hover)]">
                   <UserIcon size={16} className="text-emerald-600" />
                   <div className="text-left">
                     <p className="mb-0.5 text-[9px] font-bold leading-none text-[var(--pt-muted)] uppercase">
                       User Type
                     </p>
-                    <p className="text-xs font-bold text-gray-700">
+                    <p className="text-xs font-bold text-[var(--pt-text)]">
                       {userTypeLabel}
                     </p>
                   </div>

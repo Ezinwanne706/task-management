@@ -7,8 +7,10 @@ export type TaskStatus = "TO_DO" | "IN_PROGRESS" | "COMPLETED" | "OVERDUE";
 export type Priority = "LOW" | "MID" | "HIGH";
 export type ApprovalStatus = "PENDING" | "APPROVED" | "DECLINED";
 
-// Task Status Badge Styles - Using exact design colors
-const TASK_STATUS_STYLES: Record<TaskStatus, { bg: string; text: string; border: string }> = {
+const TASK_STATUS_STYLES: Record<
+  TaskStatus,
+  { bg: string; text: string; border: string }
+> = {
   TO_DO: {
     bg: "bg-[#F2F4F7]",
     text: "text-[#344054]",
@@ -31,8 +33,10 @@ const TASK_STATUS_STYLES: Record<TaskStatus, { bg: string; text: string; border:
   },
 };
 
-// Priority Badge Styles with Flag Icon - Using exact design colors
-const PRIORITY_STYLES: Record<Priority, { bg: string; text: string; border: string; icon: string }> = {
+const PRIORITY_STYLES: Record<
+  Priority,
+  { bg: string; text: string; border: string; icon: string }
+> = {
   LOW: {
     bg: "bg-[#ECFDF3]",
     text: "text-[#027A48]",
@@ -53,8 +57,10 @@ const PRIORITY_STYLES: Record<Priority, { bg: string; text: string; border: stri
   },
 };
 
-// Approval Status Badge Styles
-const APPROVAL_STATUS_STYLES: Record<ApprovalStatus, { bg: string; text: string; border: string }> = {
+const APPROVAL_STATUS_STYLES: Record<
+  ApprovalStatus,
+  { bg: string; text: string; border: string }
+> = {
   PENDING: {
     bg: "bg-[#FFFAEB]",
     text: "text-[#B54708]",
@@ -72,112 +78,184 @@ const APPROVAL_STATUS_STYLES: Record<ApprovalStatus, { bg: string; text: string;
   },
 };
 
-// ✅ Task Status Badge Component
+function normalizeTaskStatus(raw?: string | null): TaskStatus {
+  const v = String(raw || "")
+    .toUpperCase()
+    .trim()
+    .replace(/\s+/g, "_");
+
+  if (v === "IN_PROGRESS" || v === "INPROGRESS") return "IN_PROGRESS";
+  if (v === "COMPLETED" || v === "DONE") return "COMPLETED";
+  if (v === "OVERDUE") return "OVERDUE";
+  return "TO_DO";
+}
+
+function taskStatusLabel(status: TaskStatus): string {
+  switch (status) {
+    case "IN_PROGRESS":
+      return "IN PROGRESS";
+    case "TO_DO":
+      return "TO DO";
+    case "COMPLETED":
+      return "COMPLETED";
+    case "OVERDUE":
+      return "OVERDUE";
+    default:
+      return String(status).replace(/_/g, " ").toUpperCase();
+  }
+}
+
 interface StatusBadgeProps {
-  status: TaskStatus;
+  status: TaskStatus | string;
   className?: string;
 }
 
 export function StatusBadge({ status, className = "" }: StatusBadgeProps) {
-  const styles = TASK_STATUS_STYLES[status];
-  const label = status.replace(/_/g, " ");
+  const key = normalizeTaskStatus(status);
+  const styles = TASK_STATUS_STYLES[key];
 
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase border ${styles.bg} ${styles.text} ${styles.border} ${className}`}
+      className={`inline-flex max-w-full items-center justify-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide ${styles.bg} ${styles.text} ${styles.border} ${className}`}
     >
-      {label}
+      {taskStatusLabel(key)}
     </span>
   );
 }
 
-// ✅ Priority Badge Component - WITH SHADED FLAG
 interface PriorityBadgeProps {
-  priority: Priority;
+  priority: Priority | string;
   className?: string;
 }
 
-export function PriorityBadge({ priority, className = "" }: PriorityBadgeProps) {
-  const styles = PRIORITY_STYLES[priority];
-  const label = priority === "MID" ? "Mid" : priority;
+export function PriorityBadge({
+  priority,
+  className = "",
+}: PriorityBadgeProps) {
+  const v = String(priority || "")
+    .toUpperCase()
+    .trim();
+  const key: Priority =
+    v === "HIGH" || v === "CRITICAL"
+      ? "HIGH"
+      : v === "MID" || v === "MEDIUM" || v === "MED"
+        ? "MID"
+        : "LOW";
+  const styles = PRIORITY_STYLES[key];
+  const label = key === "MID" ? "MID" : key;
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold border uppercase ${styles.bg} ${styles.text} ${styles.border} ${className}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase ${styles.bg} ${styles.text} ${styles.border} ${className}`}
     >
-      {/* ✅ SHADED FLAG - fill="currentColor" ensures consistent solid appearance */}
-      <Flag size={14} className={styles.icon} fill="currentColor" strokeWidth={2} />
+      <Flag
+        size={14}
+        className={styles.icon}
+        fill="currentColor"
+        strokeWidth={2}
+      />
       {label}
     </span>
   );
 }
 
-// ✅ Approval Status Badge Component
 interface ApprovalStatusBadgeProps {
-  status: ApprovalStatus;
+  status: ApprovalStatus | string;
   className?: string;
 }
 
-export function ApprovalStatusBadge({ status, className = "" }: ApprovalStatusBadgeProps) {
-  const styles = APPROVAL_STATUS_STYLES[status];
-  const label = status.replace(/_/g, " ");
+export function ApprovalStatusBadge({
+  status,
+  className = "",
+}: ApprovalStatusBadgeProps) {
+  const v = String(status || "")
+    .toUpperCase()
+    .trim();
+  const key: ApprovalStatus =
+    v === "APPROVED"
+      ? "APPROVED"
+      : v === "DECLINED" || v === "REJECTED"
+        ? "DECLINED"
+        : "PENDING";
+  const styles = APPROVAL_STATUS_STYLES[key];
 
   return (
     <span
-      className={`inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold border ${styles.bg} ${styles.text} ${styles.border} ${className}`}
+      className={`inline-flex items-center whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold uppercase ${styles.bg} ${styles.text} ${styles.border} ${className}`}
     >
-      {label}
+      {key}
     </span>
   );
 }
 
-// ✅ Combined Badge Component (accepts any badge type)
 export type BadgeType = "status" | "priority" | "approval";
 
 interface BadgeProps {
   type: BadgeType;
-  value: TaskStatus | Priority | ApprovalStatus;
+  value: TaskStatus | Priority | ApprovalStatus | string;
   className?: string;
 }
 
 export function Badge({ type, value, className = "" }: BadgeProps) {
   if (type === "status") {
     return <StatusBadge status={value as TaskStatus} className={className} />;
-  } else if (type === "priority") {
+  }
+  if (type === "priority") {
     return <PriorityBadge priority={value as Priority} className={className} />;
-  } else if (type === "approval") {
-    return <ApprovalStatusBadge status={value as ApprovalStatus} className={className} />;
+  }
+  if (type === "approval") {
+    return (
+      <ApprovalStatusBadge
+        status={value as ApprovalStatus}
+        className={className}
+      />
+    );
   }
   return null;
 }
 
-// ✅ Utility functions for getting styles
-export function getStatusStyles(status: TaskStatus) {
-  return TASK_STATUS_STYLES[status];
+export function getStatusStyles(status: TaskStatus | string) {
+  return TASK_STATUS_STYLES[normalizeTaskStatus(status)];
 }
 
-export function getPriorityStyles(priority: Priority) {
-  return PRIORITY_STYLES[priority];
+export function getPriorityStyles(priority: Priority | string) {
+  const v = String(priority || "")
+    .toUpperCase()
+    .trim();
+  const key: Priority =
+    v === "HIGH" || v === "CRITICAL"
+      ? "HIGH"
+      : v === "MID" || v === "MEDIUM" || v === "MED"
+        ? "MID"
+        : "LOW";
+  return PRIORITY_STYLES[key];
 }
 
-export function getApprovalStatusStyles(status: ApprovalStatus) {
-  return APPROVAL_STATUS_STYLES[status];
+export function getApprovalStatusStyles(status: ApprovalStatus | string) {
+  const v = String(status || "")
+    .toUpperCase()
+    .trim();
+  const key: ApprovalStatus =
+    v === "APPROVED"
+      ? "APPROVED"
+      : v === "DECLINED" || v === "REJECTED"
+        ? "DECLINED"
+        : "PENDING";
+  return APPROVAL_STATUS_STYLES[key];
 }
 
-// ✅ Format label helpers
-export function formatStatusLabel(status: TaskStatus): string {
-  return status.replace(/_/g, " ");
+export function formatStatusLabel(status: TaskStatus | string): string {
+  return taskStatusLabel(normalizeTaskStatus(status));
 }
 
 export function formatPriorityLabel(priority: Priority): string {
-  return priority === "MID" ? "Mid" : priority;
+  return priority === "MID" ? "MID" : priority;
 }
 
 export function formatApprovalStatusLabel(status: ApprovalStatus): string {
-  return status.replace(/_/g, " ");
+  return status;
 }
 
-// ✅ Default export for convenience
 export default {
   StatusBadge,
   PriorityBadge,
