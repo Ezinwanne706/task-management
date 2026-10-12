@@ -33,7 +33,6 @@ import { updateTaskStatusAction } from "@/actions/tasks/updateTaskStatus";
 import { getTasksAction } from "@/actions/tasks/getAllTask";
 import { getUsersAction, User } from "@/actions/users/getAllUsers";
 
-/** Backend often returns taskStatus: null — use isCompleted as fallback */
 function isTaskCompleted(task: {
   taskStatus?: string | null;
   isCompleted?: boolean;
@@ -75,7 +74,6 @@ export default function MyTasksPage() {
   const { realUser, isLoading: authLoading } = useUser();
   const ITEMS_PER_PAGE = 10;
 
-  /** Keeps checkbox / progress bar stable when reporting returns stale data */
   const statusOverridesRef = useRef<Record<string, StatusOverride>>({});
 
   const [verifiedUserId, setVerifiedUserId] = useState<string | undefined>(
@@ -89,7 +87,6 @@ export default function MyTasksPage() {
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
   const [isProcessingId, setIsProcessingId] = useState<string | null>(null);
   const [taskType, setTaskType] = useState<"all" | "personal" | "project">(
     "all",
@@ -151,7 +148,6 @@ export default function MyTasksPage() {
             );
           });
 
-          // Re-apply local checkbox overrides until reporting catches up
           const merged = finalFiltered.map((t: any) => {
             const override = statusOverridesRef.current[t.id];
             if (!override) return t;
@@ -183,7 +179,6 @@ export default function MyTasksPage() {
         if (!silent) setIsLoading(false);
       }
     },
-    // showToast omitted on purpose — unstable identity was re-fetching after every toggle
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [verifiedUserId, searchQuery, taskStatus, taskPriority, taskType],
   );
@@ -259,7 +254,6 @@ export default function MyTasksPage() {
 
   const handleCreateOrUpdateTask = async (data: CreateTaskPayload) => {
     if (!verifiedUserId) return;
-    setIsSaving(true);
     try {
       const isEditing = !!editingTask;
       const isPersonal = data.taskType === "PERSONAL";
@@ -289,8 +283,6 @@ export default function MyTasksPage() {
       }
     } catch (error: any) {
       showToast(error.message || "Failed to save task", "error");
-    } finally {
-      setIsSaving(false);
     }
   };
 
@@ -352,8 +344,6 @@ export default function MyTasksPage() {
         newCompleted ? "Task marked complete" : "Task marked to do",
         "success",
       );
-      // Do not refetch immediately — reporting often lags middleware.
-      // Overrides keep progress bar + checkbox correct if something else refetches.
     } catch {
       delete statusOverridesRef.current[id];
       setTasks((prev) =>
@@ -384,14 +374,21 @@ export default function MyTasksPage() {
 
   if (authLoading || (isLoading && !verifiedUserId)) {
     return (
-      <div className="flex h-screen flex-1 items-center justify-center bg-[var(--pt-bg)]">
+      <div className="flex min-h-[50vh] flex-1 items-center justify-center bg-[var(--pt-bg)]">
         <Loader2 className="h-10 w-10 animate-spin text-[var(--pt-accent)]" />
       </div>
     );
   }
 
+  const progressProps = {
+    tasksCreated,
+    overdueTasks: overdueCount,
+    completedTasks: completedCount,
+    progressPercentage,
+  };
+
   return (
-    <div className="flex min-h-screen w-full flex-col items-stretch overflow-x-hidden bg-[var(--pt-bg)] text-[var(--pt-text)] lg:flex-row">
+    <div className="flex min-h-screen w-full flex-col overflow-x-hidden bg-[var(--pt-bg)] text-[var(--pt-text)] lg:flex-row">
       <CreateNewTask
         isOpen={isModalOpen}
         taskType={
@@ -417,111 +414,130 @@ export default function MyTasksPage() {
         isDangerous
       />
 
-      <div className="flex h-screen min-w-0 flex-1 flex-col items-stretch overflow-y-auto">
-        <header className="w-full px-4 pt-6 pb-4 sm:px-6 md:px-8 xl:px-12 2xl:px-16">
-          <div className="w-full space-y-6">
-            <div className="flex items-center gap-3">
-              <Image src="/Group.svg" alt="Logo" width={32} height={32} />
-              <h1 className="text-2xl font-bold tracking-tight text-[var(--pt-text)] md:text-[28px]">
+      {/* Main column */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:h-screen lg:overflow-y-auto">
+        <header className="w-full shrink-0 px-3 pt-4 pb-3 sm:px-6 sm:pt-6 sm:pb-4 md:px-8 xl:px-12">
+          <div className="w-full space-y-4 sm:space-y-6">
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              <Image
+                src="/Group.svg"
+                alt="Logo"
+                width={28}
+                height={28}
+                className="h-7 w-7 sm:h-8 sm:w-8"
+              />
+              <h1 className="text-xl font-bold tracking-tight text-[var(--pt-text)] sm:text-2xl md:text-[28px]">
                 My Tasks
               </h1>
             </div>
 
-            <div className="flex flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-center">
-              <nav className="flex gap-6 border-b border-[var(--pt-border)] sm:border-none">
-                {(["all", "personal", "project"] as const).map((type) => (
-                  <button
-                    key={type}
-                    type="button"
-                    onClick={() => {
-                      setTaskType(type);
-                      setCurrentPage(1);
-                    }}
-                    className={`border-b-2 pb-2 text-sm font-bold capitalize transition-all ${
-                      taskType === type
-                        ? "border-[var(--pt-accent)] text-[var(--pt-accent)]"
-                        : "border-transparent text-[var(--pt-muted)] hover:text-[var(--pt-text)]"
-                    }`}
-                  >
-                    {type}
-                  </button>
-                ))}
-              </nav>
+            {/* Tabs + actions: stack on mobile */}
+            <div className="flex flex-col gap-3 sm:gap-4">
+              <div className="flex items-center justify-between gap-2">
+                <nav className="-mx-1 flex flex-1 gap-1 overflow-x-auto border-b border-[var(--pt-border)] px-1 sm:gap-4 md:gap-6">
+                  {(["all", "personal", "project"] as const).map((type) => (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => {
+                        setTaskType(type);
+                        setCurrentPage(1);
+                      }}
+                      className={`shrink-0 border-b-2 px-2 pb-2.5 text-xs font-bold capitalize transition-all sm:px-1 sm:text-sm ${
+                        taskType === type
+                          ? "border-[var(--pt-accent)] text-[var(--pt-accent)]"
+                          : "border-transparent text-[var(--pt-muted)] hover:text-[var(--pt-text)]"
+                      }`}
+                    >
+                      {type}
+                    </button>
+                  ))}
+                </nav>
+              </div>
 
-              <div className="relative flex items-center justify-end gap-3">
+              <div className="relative flex flex-wrap items-center gap-2 sm:justify-end">
                 <button
                   type="button"
                   onClick={() => setIsFilterDropdownOpen(!isFilterDropdownOpen)}
-                  className={`inline-flex items-center gap-2 rounded-xl border bg-[var(--pt-surface)] px-4 py-2 text-sm font-bold shadow-sm transition-all ${
+                  className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl border bg-[var(--pt-surface)] px-3 py-2.5 text-xs font-bold shadow-sm transition-all sm:flex-none sm:px-4 sm:text-sm ${
                     isFilterDropdownOpen
                       ? "border-[var(--pt-accent)] ring-2 ring-[var(--pt-accent-soft)]"
                       : "border-[var(--pt-border)]"
                   } text-[var(--pt-text)]`}
                 >
-                  <ListFilter size={20} className="text-[var(--pt-muted)]" />
+                  <ListFilter size={18} className="text-[var(--pt-muted)]" />
                   <span>Filter</span>
                 </button>
 
                 {isFilterDropdownOpen && (
-                  <div className="absolute top-full right-0 z-[120] mt-2 w-72 space-y-4 rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-xl duration-150 animate-in fade-in zoom-in">
-                    <div className="relative">
-                      <Search
-                        className="absolute top-1/2 left-3 -translate-y-1/2 text-[var(--pt-muted)]"
-                        size={16}
-                      />
-                      <input
-                        type="text"
-                        placeholder="Search by name..."
-                        className="w-full rounded-xl border-none bg-[var(--pt-surface-hover)] py-2 pr-4 pl-10 text-sm text-[var(--pt-text)] outline-none placeholder:text-[var(--pt-muted)] focus:ring-2 focus:ring-[var(--pt-accent-soft)]"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        autoFocus
-                      />
-                    </div>
-                    <div className="space-y-3">
-                      <div className="flex flex-col gap-1">
-                        <span className="ml-1 text-[10px] font-bold text-[var(--pt-muted)] uppercase">
-                          Status
-                        </span>
-                        <select
-                          className="w-full rounded-xl border-none bg-[var(--pt-surface-hover)] p-2 text-xs font-bold text-[var(--pt-text)] outline-none"
-                          value={taskStatus}
-                          onChange={(e) => setTaskStatus(e.target.value)}
+                  <>
+                    <div
+                      className="fixed inset-0 z-[110] bg-black/30 sm:hidden"
+                      onClick={() => setIsFilterDropdownOpen(false)}
+                      aria-hidden
+                    />
+                    <div className="fixed inset-x-3 top-[30%] z-[120] max-h-[70vh] overflow-y-auto rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-xl sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:max-h-none sm:w-72">
+                      <div className="space-y-4">
+                        <div className="relative">
+                          <Search
+                            className="absolute top-1/2 left-3 -translate-y-1/2 text-[var(--pt-muted)]"
+                            size={16}
+                          />
+                          <input
+                            type="text"
+                            placeholder="Search by name..."
+                            className="w-full rounded-xl border-none bg-[var(--pt-surface-hover)] py-2.5 pr-4 pl-10 text-sm text-[var(--pt-text)] outline-none placeholder:text-[var(--pt-muted)] focus:ring-2 focus:ring-[var(--pt-accent-soft)]"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            autoFocus
+                          />
+                        </div>
+                        <div className="space-y-3">
+                          <div className="flex flex-col gap-1">
+                            <span className="ml-1 text-[10px] font-bold text-[var(--pt-muted)] uppercase">
+                              Status
+                            </span>
+                            <select
+                              className="w-full rounded-xl border-none bg-[var(--pt-surface-hover)] p-2.5 text-xs font-bold text-[var(--pt-text)] outline-none"
+                              value={taskStatus}
+                              onChange={(e) => setTaskStatus(e.target.value)}
+                            >
+                              <option value="">Status</option>
+                              <option value="TO_DO">To Do</option>
+                              <option value="IN_PROGRESS">In Progress</option>
+                              <option value="COMPLETED">Completed</option>
+                            </select>
+                          </div>
+                          <div className="flex flex-col gap-1">
+                            <span className="ml-1 text-[10px] font-bold text-[var(--pt-muted)] uppercase">
+                              Priority
+                            </span>
+                            <select
+                              className="w-full rounded-xl border-none bg-[var(--pt-surface-hover)] p-2.5 text-xs font-bold text-[var(--pt-text)] outline-none"
+                              value={taskPriority}
+                              onChange={(e) => setTaskPriority(e.target.value)}
+                            >
+                              <option value="">Priority</option>
+                              <option value="LOW">Low</option>
+                              <option value="MEDIUM">Medium</option>
+                              <option value="HIGH">High</option>
+                            </select>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSearchQuery("");
+                            setTaskStatus("");
+                            setTaskPriority("");
+                          }}
+                          className="w-full rounded-xl py-2 text-xs font-bold text-red-500 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
                         >
-                          <option value="">Status</option>
-                          <option value="TO_DO">To Do</option>
-                          <option value="IN_PROGRESS">In Progress</option>
-                          <option value="COMPLETED">Completed</option>
-                        </select>
-                      </div>
-                      <div className="flex flex-col gap-1">
-                        <span className="ml-1 text-[10px] font-bold text-[var(--pt-muted)] uppercase">
-                          Priority
-                        </span>
-                        <select
-                          className="w-full rounded-xl border-none bg-[var(--pt-surface-hover)] p-2 text-xs font-bold text-[var(--pt-text)] outline-none"
-                          value={taskPriority}
-                          onChange={(e) => setTaskPriority(e.target.value)}
-                        >
-                          <option value="">Priority</option>
-                          <option value="LOW">Low</option>
-                          <option value="MEDIUM">Medium</option>
-                          <option value="HIGH">High</option>
-                        </select>
+                          Reset All
+                        </button>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSearchQuery("");
-                        setTaskStatus("");
-                        setTaskPriority("");
-                      }}
-                      className="w-full rounded-xl py-2 text-xs font-bold text-red-500 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
-                    >
-                      Reset All
-                    </button>
-                  </div>
+                  </>
                 )}
 
                 <button
@@ -530,7 +546,7 @@ export default function MyTasksPage() {
                     setEditingTask(null);
                     setIsModalOpen(true);
                   }}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[var(--pt-btn-primary)] px-4 py-2 text-sm font-bold text-[var(--pt-btn-primary-text)] transition-colors hover:bg-[var(--pt-btn-primary-hover)]"
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--pt-btn-primary)] px-3 py-2.5 text-xs font-bold text-[var(--pt-btn-primary-text)] transition-colors hover:bg-[var(--pt-btn-primary-hover)] sm:flex-none sm:px-4 sm:text-sm"
                 >
                   <Plus size={16} /> New Task
                 </button>
@@ -539,56 +555,61 @@ export default function MyTasksPage() {
           </div>
         </header>
 
-        <main className="w-full flex-1 px-4 py-6 sm:px-6 md:px-8 xl:px-12 2xl:px-16">
+        <main className="w-full flex-1 px-3 py-4 sm:px-6 sm:py-6 md:px-8 xl:px-12">
           {isLoading && tasks.length === 0 ? (
-            <div className="flex w-full flex-col items-center justify-center rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] py-20 shadow-sm">
+            <div className="flex w-full flex-col items-center justify-center rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] py-16 sm:py-20">
               <Loader2 className="mb-4 h-10 w-10 animate-spin text-[var(--pt-accent)]" />
               <p className="font-medium text-[var(--pt-muted)]">
                 Loading tasks...
               </p>
             </div>
           ) : hydratedTasks.length > 0 ? (
-            <div className="w-full space-y-6">
-              <TaskTable
-                title="This Week's To-Do"
-                count={totalThisWeekCount}
-                tasks={paginatedThisWeek}
-                isExpanded={thisWeeksExpanded}
-                onToggleExpansion={() =>
-                  setThisWeeksExpanded(!thisWeeksExpanded)
-                }
-                onToggleCompleted={handleToggleStatus}
-                onEditTask={(task) => {
-                  setEditingTask(task);
-                  setIsModalOpen(true);
-                }}
-                onDeleteTask={handleDeleteTask}
-                openMenuId={openMenuId}
-                onToggleMenu={setOpenMenuId}
-                isProcessingId={isProcessingId}
-                icon="/Rectangle 1896-2.svg"
-              />
-              <TaskTable
-                title="Other Tasks"
-                count={totalOthersCount}
-                tasks={paginatedOthers}
-                isExpanded={otherTasksExpanded}
-                onToggleExpansion={() =>
-                  setOtherTasksExpanded(!otherTasksExpanded)
-                }
-                onToggleCompleted={handleToggleStatus}
-                onEditTask={(task) => {
-                  setEditingTask(task);
-                  setIsModalOpen(true);
-                }}
-                onDeleteTask={handleDeleteTask}
-                openMenuId={openMenuId}
-                onToggleMenu={setOpenMenuId}
-                isProcessingId={isProcessingId}
-                icon="/Rectangle 1896.svg"
-              />
+            <div className="w-full space-y-4 sm:space-y-6">
+              <div className="w-full overflow-x-auto">
+                <TaskTable
+                  title="This Week's To-Do"
+                  count={totalThisWeekCount}
+                  tasks={paginatedThisWeek}
+                  isExpanded={thisWeeksExpanded}
+                  onToggleExpansion={() =>
+                    setThisWeeksExpanded(!thisWeeksExpanded)
+                  }
+                  onToggleCompleted={handleToggleStatus}
+                  onEditTask={(task) => {
+                    setEditingTask(task);
+                    setIsModalOpen(true);
+                  }}
+                  onDeleteTask={handleDeleteTask}
+                  openMenuId={openMenuId}
+                  onToggleMenu={setOpenMenuId}
+                  isProcessingId={isProcessingId}
+                  icon="/Rectangle 1896-2.svg"
+                />
+              </div>
+              <div className="w-full overflow-x-auto">
+                <TaskTable
+                  title="Other Tasks"
+                  count={totalOthersCount}
+                  tasks={paginatedOthers}
+                  isExpanded={otherTasksExpanded}
+                  onToggleExpansion={() =>
+                    setOtherTasksExpanded(!otherTasksExpanded)
+                  }
+                  onToggleCompleted={handleToggleStatus}
+                  onEditTask={(task) => {
+                    setEditingTask(task);
+                    setIsModalOpen(true);
+                  }}
+                  onDeleteTask={handleDeleteTask}
+                  openMenuId={openMenuId}
+                  onToggleMenu={setOpenMenuId}
+                  isProcessingId={isProcessingId}
+                  icon="/Rectangle 1896.svg"
+                />
+              </div>
+
               {totalPages > 1 && (
-                <div className="mt-10 flex w-full items-center justify-center gap-6 border-t border-[var(--pt-border)] py-4">
+                <div className="mt-6 flex w-full flex-wrap items-center justify-center gap-3 border-t border-[var(--pt-border)] py-4 sm:mt-10 sm:gap-6">
                   <button
                     type="button"
                     onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
@@ -619,17 +640,18 @@ export default function MyTasksPage() {
               )}
             </div>
           ) : (
-            <div className="flex w-full flex-col items-center justify-center rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] py-20 shadow-sm">
+            <div className="flex w-full flex-col items-center justify-center rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] px-4 py-12 sm:py-20">
               <Image
                 src="/not-found.svg"
                 alt="No tasks"
-                width={280}
-                height={280}
+                width={200}
+                height={200}
+                className="h-auto w-40 sm:w-56 md:w-70"
               />
-              <h3 className="mt-4 text-xl font-bold text-[var(--pt-text)]">
+              <h3 className="mt-4 text-center text-lg font-bold text-[var(--pt-text)] sm:text-xl">
                 You don&apos;t have any tasks yet
               </h3>
-              <p className="mt-1 text-sm text-[var(--pt-muted)]">
+              <p className="mt-1 text-center text-sm text-[var(--pt-muted)]">
                 Your tasks will appear here once you create them
               </p>
               <button
@@ -638,23 +660,24 @@ export default function MyTasksPage() {
                   setEditingTask(null);
                   setIsModalOpen(true);
                 }}
-                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[var(--pt-btn-primary)] px-6 py-3 text-sm font-bold text-[var(--pt-btn-primary-text)] shadow-lg transition-all hover:bg-[var(--pt-btn-primary-hover)] active:scale-95"
+                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[var(--pt-btn-primary)] px-5 py-3 text-sm font-bold text-[var(--pt-btn-primary-text)] shadow-lg transition-all hover:bg-[var(--pt-btn-primary-hover)] active:scale-95"
               >
                 <Plus size={18} /> Create Task
               </button>
             </div>
           )}
+
+          {/* Progress summary on mobile / tablet (sidebar is desktop-only) */}
+          <div className="mt-6 overflow-hidden rounded-xl border border-[var(--pt-border)] lg:hidden">
+            <TaskSidebar {...progressProps} />
+          </div>
         </main>
       </div>
 
-      <div className="hidden h-screen w-80 shrink-0 border-l border-[var(--pt-border)] bg-[var(--pt-surface)] md:block xl:w-92 2xl:w-96">
-        <TaskSidebar
-          tasksCreated={tasksCreated}
-          overdueTasks={overdueCount}
-          completedTasks={completedCount}
-          progressPercentage={progressPercentage}
-        />
-      </div>
+      {/* Desktop sidebar */}
+      <aside className="hidden h-screen w-72 shrink-0 overflow-y-auto border-l border-[var(--pt-border)] bg-[var(--pt-surface)] lg:block xl:w-80 2xl:w-96">
+        <TaskSidebar {...progressProps} />
+      </aside>
     </div>
   );
 }
