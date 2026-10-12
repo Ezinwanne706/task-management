@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, {
+  useState,
+  useEffect,
+  useMemo,
+  useCallback,
+  useRef,
+} from "react";
 import Image from "next/image";
 import {
   Plus,
@@ -27,10 +33,51 @@ import { updateTaskStatusAction } from "@/actions/tasks/updateTaskStatus";
 import { getTasksAction } from "@/actions/tasks/getAllTask";
 import { getUsersAction, User } from "@/actions/users/getAllUsers";
 
+/** Backend often returns taskStatus: null — use isCompleted as fallback */
+function isTaskCompleted(task: {
+  taskStatus?: string | null;
+  isCompleted?: boolean;
+}): boolean {
+  if (task.isCompleted === true) return true;
+  return (
+    String(task.taskStatus || "")
+      .toUpperCase()
+      .trim() === "COMPLETED"
+  );
+}
+
+function normalizeTaskFromApi(t: any): Task {
+  const statusRaw = t.taskStatus;
+  const completedFlag = t.isCompleted === true;
+  let taskStatus = statusRaw;
+
+  if (completedFlag) {
+    taskStatus = "COMPLETED";
+  } else if (statusRaw == null || statusRaw === "") {
+    taskStatus = "TO_DO";
+  }
+
+  return {
+    ...t,
+    taskStatus,
+    isCompleted: completedFlag || taskStatus === "COMPLETED",
+  };
+}
+
+type StatusOverride = {
+  taskStatus: string;
+  isCompleted: boolean;
+  overdue?: boolean;
+};
+
 export default function MyTasksPage() {
   const { showToast } = useToast();
   const { realUser, isLoading: authLoading } = useUser();
   const ITEMS_PER_PAGE = 10;
+
+  /** Keeps checkbox / progress bar stable when reporting returns stale data */
+  const statusOverridesRef = useRef<Record<string, StatusOverride>>({});
+
   const [verifiedUserId, setVerifiedUserId] = useState<string | undefined>(
     undefined,
   );
@@ -41,7 +88,6 @@ export default function MyTasksPage() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isProcessingId, setIsProcessingId] = useState<string | null>(null);
@@ -52,10 +98,8 @@ export default function MyTasksPage() {
   const [taskStatus, setTaskStatus] = useState("");
   const [taskPriority, setTaskPriority] = useState("");
   const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
-
   const [thisWeeksExpanded, setThisWeeksExpanded] = useState(true);
   const [otherTasksExpanded, setOtherTasksExpanded] = useState(true);
-
   const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
@@ -68,66 +112,84 @@ export default function MyTasksPage() {
     if (!authLoading) verifyAndLoadUsers();
   }, [realUser, authLoading]);
 
-  const fetchTasks = useCallback(async () => {
-    if (!verifiedUserId) return;
-    try {
-      setIsLoading(true);
-      const params: any = { pageSize: 100 };
+  const fetchTasks = useCallback(
+    async (opts?: { silent?: boolean }) => {
+      if (!verifiedUserId) return;
+      const silent = opts?.silent ?? false;
 
-      if (searchQuery) params.search = searchQuery;
-      if (taskStatus) params.taskStatus = taskStatus;
-      if (taskPriority) params.taskPriority = taskPriority;
+      try {
+        if (!silent) setIsLoading(true);
 
-      if (taskType === "personal") {
-        params.taskType = "PERSONAL";
-      } else if (taskType === "project") {
-        params.taskType = "PROJECT";
-        params.assigneeId = verifiedUserId;
-      }
+        const params: Record<string, string | number> = { pageSize: 100 };
+        if (searchQuery) params.search = searchQuery;
+        if (taskStatus) params.taskStatus = taskStatus;
+        if (taskPriority) params.taskPriority = taskPriority;
+        if (taskType === "personal") {
+          params.taskType = "PERSONAL";
+        } else if (taskType === "project") {
+          params.taskType = "PROJECT";
+          params.assigneeId = verifiedUserId;
+        }
 
-      const result = await getTasksAction(params);
-
-      if (result.success) {
-        const rawTasks = result.data.tasks || result.data || [];
-
-        const normalizedTasks = rawTasks.map((t: any) => ({
-          ...t,
-          isCompleted: t.taskStatus === "COMPLETED",
-        }));
-
-        const finalFiltered = normalizedTasks.filter((t: any) => {
-          const isMeAssignee = t.assigneeIds?.includes(verifiedUserId);
-          const isMeCreator = t.createdBy === verifiedUserId;
-
-          if (taskType === "personal")
-            return isMeCreator && t.taskType === "PERSONAL";
-          if (taskType === "project")
-            return isMeAssignee && t.taskType === "PROJECT";
-
-          return (
-            (t.taskType === "PERSONAL" && isMeCreator) ||
-            (t.taskType === "PROJECT" && isMeAssignee)
+        const result = await getTasksAction(params);
+        if (result.success) {
+          const rawTasks = result.data?.tasks || result.data || [];
+          const normalizedTasks = (Array.isArray(rawTasks) ? rawTasks : []).map(
+            normalizeTaskFromApi,
           );
-        });
 
-        setTasks(finalFiltered);
+          const finalFiltered = normalizedTasks.filter((t: any) => {
+            const isMeAssignee = t.assigneeIds?.includes(verifiedUserId);
+            const isMeCreator = t.createdBy === verifiedUserId;
+            if (taskType === "personal")
+              return isMeCreator && t.taskType === "PERSONAL";
+            if (taskType === "project")
+              return isMeAssignee && t.taskType === "PROJECT";
+            return (
+              (t.taskType === "PERSONAL" && isMeCreator) ||
+              (t.taskType === "PROJECT" && isMeAssignee)
+            );
+          });
+
+          // Re-apply local checkbox overrides until reporting catches up
+          const merged = finalFiltered.map((t: any) => {
+            const override = statusOverridesRef.current[t.id];
+            if (!override) return t;
+
+            const apiAgrees =
+              isTaskCompleted(t) === override.isCompleted &&
+              String(t.taskStatus || "").toUpperCase() ===
+                String(override.taskStatus).toUpperCase();
+
+            if (apiAgrees) {
+              delete statusOverridesRef.current[t.id];
+              return t;
+            }
+
+            return {
+              ...t,
+              taskStatus: override.taskStatus,
+              isCompleted: override.isCompleted,
+              overdue:
+                override.overdue !== undefined ? override.overdue : t.overdue,
+            };
+          });
+
+          setTasks(merged);
+        }
+      } catch {
+        showToast("Failed to load tasks", "error");
+      } finally {
+        if (!silent) setIsLoading(false);
       }
-    } catch (error: any) {
-      showToast("Failed to load tasks", "error");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [
-    verifiedUserId,
-    searchQuery,
-    taskStatus,
-    taskPriority,
-    taskType,
-    showToast,
-  ]);
+    },
+    // showToast omitted on purpose — unstable identity was re-fetching after every toggle
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [verifiedUserId, searchQuery, taskStatus, taskPriority, taskType],
+  );
 
   useEffect(() => {
-    const handler = setTimeout(() => fetchTasks(), 400);
+    const handler = setTimeout(() => fetchTasks({ silent: false }), 400);
     return () => clearTimeout(handler);
   }, [fetchTasks]);
 
@@ -167,15 +229,14 @@ export default function MyTasksPage() {
     const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
     const endIndex = startIndex + ITEMS_PER_PAGE;
     const currentBatch = sortedResults.slice(startIndex, endIndex);
-
     const now = new Date();
     const startOfWeek = new Date(now.setDate(now.getDate() - now.getDay()));
     startOfWeek.setHours(0, 0, 0, 0);
     const endOfWeek = new Date(startOfWeek);
     endOfWeek.setDate(startOfWeek.getDate() + 6);
     endOfWeek.setHours(23, 59, 59, 999);
-
     const weeklyBatch = currentBatch.filter((t) => {
+      if (!t.deadline) return false;
       const d = new Date(t.deadline);
       return d >= startOfWeek && d <= endOfWeek;
     });
@@ -183,16 +244,16 @@ export default function MyTasksPage() {
       (t) => !weeklyBatch.some((w) => w.id === t.id),
     );
     const fullWeekly = sortedResults.filter((t) => {
+      if (!t.deadline) return false;
       const d = new Date(t.deadline);
       return d >= startOfWeek && d <= endOfWeek;
     });
-
     return {
       paginatedThisWeek: weeklyBatch,
       paginatedOthers: othersBatch,
       totalThisWeekCount: fullWeekly.length,
       totalOthersCount: sortedResults.length - fullWeekly.length,
-      totalPages: Math.ceil(sortedResults.length / ITEMS_PER_PAGE),
+      totalPages: Math.ceil(sortedResults.length / ITEMS_PER_PAGE) || 1,
     };
   }, [hydratedTasks, currentPage]);
 
@@ -202,7 +263,6 @@ export default function MyTasksPage() {
     try {
       const isEditing = !!editingTask;
       const isPersonal = data.taskType === "PERSONAL";
-
       const finalPayload: CreateTaskPayload = {
         ...data,
         taskPriority:
@@ -217,15 +277,13 @@ export default function MyTasksPage() {
         projectId: isPersonal ? null : data.projectId,
         isCompleted: data.taskStatus === "COMPLETED",
       };
-
       const response =
         isEditing && editingTask.id
           ? await updateTaskAction(editingTask.id, finalPayload)
           : await createTaskAction(finalPayload);
-
       if (response) {
         showToast(isEditing ? "Task updated" : "Task created", "success");
-        fetchTasks();
+        await fetchTasks({ silent: true });
         setIsModalOpen(false);
         setEditingTask(null);
       }
@@ -247,10 +305,11 @@ export default function MyTasksPage() {
     setIsProcessingId(taskToDelete);
     try {
       await deleteTaskAction(taskToDelete);
+      delete statusOverridesRef.current[taskToDelete];
       showToast("Task deleted", "success");
-      fetchTasks();
+      await fetchTasks({ silent: true });
       setIsDeleteModalOpen(false);
-    } catch (error: any) {
+    } catch {
       showToast("Failed to delete", "error");
     } finally {
       setIsProcessingId(null);
@@ -261,12 +320,54 @@ export default function MyTasksPage() {
   const handleToggleStatus = async (id: string) => {
     const task = tasks.find((t) => t.id === id);
     if (!task) return;
+
+    const currentlyDone = isTaskCompleted(task);
+    const newStatus = currentlyDone ? "TO_DO" : "COMPLETED";
+    const newCompleted = newStatus === "COMPLETED";
+    const nextOverdue = newCompleted ? false : Boolean(task.overdue);
+
+    statusOverridesRef.current[id] = {
+      taskStatus: newStatus,
+      isCompleted: newCompleted,
+      overdue: nextOverdue,
+    };
+
+    setTasks((prev) =>
+      prev.map((t) =>
+        t.id === id
+          ? {
+              ...t,
+              taskStatus: newStatus as Task["taskStatus"],
+              isCompleted: newCompleted,
+              overdue: nextOverdue,
+            }
+          : t,
+      ),
+    );
+
     setIsProcessingId(id);
     try {
-      const newStatus = task.taskStatus === "COMPLETED" ? "TO_DO" : "COMPLETED";
       await updateTaskStatusAction(id, newStatus);
-      fetchTasks();
-    } catch (error: any) {
+      showToast(
+        newCompleted ? "Task marked complete" : "Task marked to do",
+        "success",
+      );
+      // Do not refetch immediately — reporting often lags middleware.
+      // Overrides keep progress bar + checkbox correct if something else refetches.
+    } catch {
+      delete statusOverridesRef.current[id];
+      setTasks((prev) =>
+        prev.map((t) =>
+          t.id === id
+            ? {
+                ...t,
+                taskStatus: task.taskStatus,
+                isCompleted: task.isCompleted,
+                overdue: task.overdue,
+              }
+            : t,
+        ),
+      );
       showToast("Failed to update status", "error");
     } finally {
       setIsProcessingId(null);
@@ -274,11 +375,9 @@ export default function MyTasksPage() {
   };
 
   const tasksCreated = tasks.length;
-  const completedCount = tasks.filter(
-    (t) => t?.taskStatus === "COMPLETED",
-  ).length;
+  const completedCount = tasks.filter((t) => isTaskCompleted(t)).length;
   const overdueCount = tasks.filter(
-    (t) => t?.overdue === true && t?.taskStatus !== "COMPLETED",
+    (t) => Boolean(t?.overdue) && !isTaskCompleted(t),
   ).length;
   const progressPercentage =
     tasksCreated > 0 ? Math.round((completedCount / tasksCreated) * 100) : 0;
@@ -306,7 +405,6 @@ export default function MyTasksPage() {
         initialData={editingTask}
         currentUserId={verifiedUserId}
       />
-
       <DeleteModal
         isOpen={isDeleteModalOpen}
         title="Delete Task?"
@@ -331,11 +429,12 @@ export default function MyTasksPage() {
 
             <div className="flex flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-center">
               <nav className="flex gap-6 border-b border-[var(--pt-border)] sm:border-none">
-                {["all", "personal", "project"].map((type) => (
+                {(["all", "personal", "project"] as const).map((type) => (
                   <button
                     key={type}
+                    type="button"
                     onClick={() => {
-                      setTaskType(type as any);
+                      setTaskType(type);
                       setCurrentPage(1);
                     }}
                     className={`border-b-2 pb-2 text-sm font-bold capitalize transition-all ${
@@ -351,6 +450,7 @@ export default function MyTasksPage() {
 
               <div className="relative flex items-center justify-end gap-3">
                 <button
+                  type="button"
                   onClick={() => setIsFilterDropdownOpen(!isFilterDropdownOpen)}
                   className={`inline-flex items-center gap-2 rounded-xl border bg-[var(--pt-surface)] px-4 py-2 text-sm font-bold shadow-sm transition-all ${
                     isFilterDropdownOpen
@@ -411,6 +511,7 @@ export default function MyTasksPage() {
                       </div>
                     </div>
                     <button
+                      type="button"
                       onClick={() => {
                         setSearchQuery("");
                         setTaskStatus("");
@@ -424,6 +525,7 @@ export default function MyTasksPage() {
                 )}
 
                 <button
+                  type="button"
                   onClick={() => {
                     setEditingTask(null);
                     setIsModalOpen(true);
@@ -485,17 +587,16 @@ export default function MyTasksPage() {
                 isProcessingId={isProcessingId}
                 icon="/Rectangle 1896.svg"
               />
-
               {totalPages > 1 && (
                 <div className="mt-10 flex w-full items-center justify-center gap-6 border-t border-[var(--pt-border)] py-4">
                   <button
+                    type="button"
                     onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                     disabled={currentPage === 1}
                     className="rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-2 transition-colors hover:bg-[var(--pt-surface-hover)] disabled:cursor-not-allowed disabled:opacity-30"
                   >
                     <ChevronLeft size={20} />
                   </button>
-
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-bold text-[var(--pt-text)]">
                       Page {currentPage}
@@ -504,8 +605,8 @@ export default function MyTasksPage() {
                       of {totalPages}
                     </span>
                   </div>
-
                   <button
+                    type="button"
                     onClick={() =>
                       setCurrentPage((p) => Math.min(totalPages, p + 1))
                     }
@@ -526,12 +627,13 @@ export default function MyTasksPage() {
                 height={280}
               />
               <h3 className="mt-4 text-xl font-bold text-[var(--pt-text)]">
-                You don't have any tasks yet
+                You don&apos;t have any tasks yet
               </h3>
               <p className="mt-1 text-sm text-[var(--pt-muted)]">
                 Your tasks will appear here once you create them
               </p>
               <button
+                type="button"
                 onClick={() => {
                   setEditingTask(null);
                   setIsModalOpen(true);
