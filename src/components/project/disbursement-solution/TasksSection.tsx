@@ -110,7 +110,6 @@ export default function TasksSection({ projectId }: { projectId: string }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [showOnlyMyTasks, setShowOnlyMyTasks] = useState(false);
 
-  // --- Delete Modal State ---
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -185,7 +184,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
         task.assignees?.[0]?.userId ||
         task.assignees?.[0]?.id;
 
-      let owner = { name: "Unassigned", avatar: null };
+      let owner = { name: "Unassigned", avatar: null as string | null };
       let displayStatus = task.taskStatus || "TO_DO";
 
       if (showOnlyMyTasks) {
@@ -214,7 +213,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
 
       return { ...task, owner, displayStatus };
     });
-  }, [tasks, projectMembers, systemUsers, currentUserId, showOnlyMyTasks]);
+  }, [tasks, projectMembers, systemUsers, showOnlyMyTasks]);
 
   const handleFormSubmit = async (data: any) => {
     if (!currentUserId) return;
@@ -241,8 +240,6 @@ export default function TasksSection({ projectId }: { projectId: string }) {
           const assignRes: any = await assignTaskAction(finalId, {
             userIds: data.assigneeIds,
           });
-
-          // Show assignment message if available
           if (assignRes?.message) {
             showToast(
               assignRes.message,
@@ -251,29 +248,28 @@ export default function TasksSection({ projectId }: { projectId: string }) {
           }
         }
 
-        // Show backend message or default message
-        const successMessage =
+        showToast(
           res?.message ||
-          (editingTask
-            ? "Task updated successfully"
-            : "Task created successfully");
-        showToast(successMessage, "success");
+            (editingTask
+              ? "Task updated successfully"
+              : "Task created successfully"),
+          "success",
+        );
 
         setIsModalOpen(false);
         setEditingTask(null);
         loadData(true);
       } else {
-        // Show backend error message if available
-        const errorMessage =
-          res?.message || "Failed to save task. Please try again.";
-        showToast(errorMessage, "error");
+        showToast(
+          res?.message || "Failed to save task. Please try again.",
+          "error",
+        );
       }
     } catch (e: any) {
-      // Show error message from exception
-      const errorMessage =
-        e?.message ||
-        "An unexpected error occurred while saving the task";
-      showToast(errorMessage, "error");
+      showToast(
+        e?.message || "An unexpected error occurred while saving the task",
+        "error",
+      );
     }
   };
 
@@ -283,23 +279,16 @@ export default function TasksSection({ projectId }: { projectId: string }) {
     try {
       const res: any = await deleteTaskAction(taskToDelete);
       if (res?.message || res?.status) {
-        // Show backend message or default message
-        const successMessage =
-          res?.message || "Task deleted successfully";
-        showToast(successMessage, "success");
+        showToast(res?.message || "Task deleted successfully", "success");
         loadData(true);
       } else {
-        // Show backend error message
-        const errorMessage =
-          res?.message || "Failed to delete task";
-        showToast(errorMessage, "error");
+        showToast(res?.message || "Failed to delete task", "error");
       }
     } catch (error: any) {
-      // Show error message from exception
-      const errorMessage =
-        error?.message ||
-        "An error occurred while deleting the task";
-      showToast(errorMessage, "error");
+      showToast(
+        error?.message || "An error occurred while deleting the task",
+        "error",
+      );
     } finally {
       setIsDeleting(false);
       setIsDeleteModalOpen(false);
@@ -326,13 +315,13 @@ export default function TasksSection({ projectId }: { projectId: string }) {
     );
   }, [hydratedTasks, searchQuery]);
 
-  // ✅ Define columns for CustomTable2
   const columns: Column<any>[] = [
     {
       key: "title",
       header: "Task Title",
+      cellClassName: "min-w-[140px]",
       render: (_value: unknown, task: any): JSX.Element => (
-        <span className="text-sm font-semibold text-[var(--pt-text)]">
+        <span className="line-clamp-2 text-sm font-semibold text-[var(--pt-text)]">
           {task.title}
         </span>
       ),
@@ -340,12 +329,10 @@ export default function TasksSection({ projectId }: { projectId: string }) {
     {
       key: "createdBy",
       header: "Created By",
+      cellClassName: "hidden sm:table-cell min-w-[100px]",
       render: (_value: unknown, task: any): JSX.Element => (
         <div className="flex items-center gap-1.5 text-xs text-[var(--pt-muted)]">
-          <UserIcon
-            size={12}
-            className="shrink-0 text-[var(--pt-muted)]"
-          />
+          <UserIcon size={12} className="shrink-0 text-[var(--pt-muted)]" />
           <span className="max-w-[100px] truncate font-medium">
             {getCreatorName(task.createdBy, systemUsers)}
           </span>
@@ -355,10 +342,11 @@ export default function TasksSection({ projectId }: { projectId: string }) {
     {
       key: "owner",
       header: "Owner",
+      cellClassName: "min-w-[110px]",
       render: (_value: unknown, task: any): JSX.Element => (
         <div className="flex items-center gap-2">
           <div
-            className={`flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border border-[var(--pt-surface)] text-[10px] font-bold ${
+            className={`flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--pt-surface)] text-[10px] font-bold ${
               task.owner.name === "Unassigned"
                 ? "bg-[var(--pt-surface-hover)] text-[var(--pt-muted)]"
                 : "bg-[var(--pt-surface-hover)] text-[var(--pt-text)]"
@@ -371,7 +359,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
             )}
           </div>
           <span
-            className={`text-xs font-medium ${
+            className={`truncate text-xs font-medium ${
               task.owner.name === "Unassigned"
                 ? "italic text-[var(--pt-muted)]"
                 : "text-[var(--pt-text)]"
@@ -385,6 +373,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
     {
       key: "displayStatus",
       header: "Status",
+      cellClassName: "min-w-[110px]",
       render: (_value: unknown, task: any): JSX.Element => (
         <StatusBadge status={mapStatus(task.displayStatus)} />
       ),
@@ -392,6 +381,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
     {
       key: "taskPriority",
       header: "Priority",
+      cellClassName: "hidden md:table-cell min-w-[90px]",
       render: (_value: unknown, task: any): JSX.Element => (
         <span
           className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase ${getPriorityStyle(task.taskPriority)}`}
@@ -404,25 +394,25 @@ export default function TasksSection({ projectId }: { projectId: string }) {
     {
       key: "deadline",
       header: "Deadline",
+      cellClassName: "hidden sm:table-cell min-w-[90px]",
       render: (_value: unknown, task: any): JSX.Element => (
-        <span className="text-xs font-medium text-[var(--pt-muted)]">
+        <span className="whitespace-nowrap text-xs font-medium text-[var(--pt-muted)]">
           {task.deadline
             ? new Date(task.deadline).toLocaleDateString("en-GB")
             : "--/--/----"}
         </span>
       ),
     },
-
     {
       key: "actions",
       header: "Actions",
+      cellClassName: "w-14 text-right",
       render: (_value: unknown, task: any): JSX.Element => (
         <div className="relative text-right">
           <button
+            type="button"
             onClick={() =>
-              setOpenOptionsId(
-                openOptionsId === task.id ? null : task.id,
-              )
+              setOpenOptionsId(openOptionsId === task.id ? null : task.id)
             }
             className="rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] p-1.5 text-[var(--pt-muted)] hover:bg-[var(--pt-surface-hover)] hover:text-[var(--pt-text)] hover:shadow-sm"
           >
@@ -431,6 +421,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
           {openOptionsId === task.id && (
             <div className="absolute right-0 z-50 mt-1 w-36 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] py-1 shadow-xl">
               <button
+                type="button"
                 onClick={() => {
                   setEditingTask({ ...task, task: task.title });
                   setIsModalOpen(true);
@@ -441,6 +432,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
                 <Edit2 size={12} /> Edit
               </button>
               <button
+                type="button"
                 onClick={() => {
                   setTaskToDelete(task.id);
                   setIsDeleteModalOpen(true);
@@ -459,7 +451,6 @@ export default function TasksSection({ projectId }: { projectId: string }) {
 
   return (
     <div className="overflow-hidden rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)]">
-      {/* ✅ Using DeleteModal component */}
       <DeleteModal
         isOpen={isDeleteModalOpen}
         title="Delete Task?"
@@ -473,18 +464,19 @@ export default function TasksSection({ projectId }: { projectId: string }) {
         isDangerous={true}
       />
 
-      <div className="p-6">
-        <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-          <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-[var(--pt-accent)] p-2 text-white">
-              <ListTodo size={20} />
+      <div className="p-4 sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <div className="shrink-0 rounded-lg bg-[var(--pt-accent)] p-2 text-white">
+              <ListTodo size={18} className="sm:h-5 sm:w-5" />
             </div>
-            <h2 className="text-xl font-bold text-[var(--pt-text)]">
+            <h2 className="truncate text-lg font-bold text-[var(--pt-text)] sm:text-xl">
               Project Tasks
             </h2>
           </div>
-          <div className="flex w-full items-center gap-3 sm:w-auto">
-            <div className="relative flex items-center">
+
+          <div className="flex w-full flex-col gap-2 xs:flex-row sm:w-auto sm:items-center sm:gap-3">
+            <div className="relative flex min-w-0 flex-1 items-center sm:flex-none">
               <Search
                 className="absolute left-3 text-[var(--pt-muted)]"
                 size={16}
@@ -492,24 +484,26 @@ export default function TasksSection({ projectId }: { projectId: string }) {
               <input
                 type="text"
                 placeholder="Search..."
-                className="w-48 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] py-2 pr-4 pl-9 text-sm text-[var(--pt-text)] outline-none transition-all placeholder:text-[var(--pt-muted)] focus:border-[var(--pt-accent)]"
+                className="w-full rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] py-2.5 pr-4 pl-9 text-sm text-[var(--pt-text)] outline-none transition-all placeholder:text-[var(--pt-muted)] focus:border-[var(--pt-accent)] sm:w-44 md:w-52"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
             <button
+              type="button"
               onClick={() => setIsModalOpen(true)}
-              className="flex items-center gap-2 rounded-lg bg-[var(--pt-btn-primary)] px-4 py-2 text-sm font-semibold text-[var(--pt-btn-primary-text)] transition-colors hover:bg-[var(--pt-btn-primary-hover)]"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--pt-btn-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--pt-btn-primary-text)] transition-colors hover:bg-[var(--pt-btn-primary-hover)] sm:w-auto"
             >
               <Plus size={18} /> New Task
             </button>
           </div>
         </div>
 
-        <div className="mt-6 flex items-center gap-6 border-b border-[var(--pt-border)]">
+        <div className="mt-4 flex items-center gap-4 overflow-x-auto border-b border-[var(--pt-border)] sm:mt-6 sm:gap-6">
           <button
+            type="button"
             onClick={() => setShowOnlyMyTasks(false)}
-            className={`pb-3 text-sm font-bold transition-all ${
+            className={`shrink-0 pb-3 text-sm font-bold transition-all ${
               !showOnlyMyTasks
                 ? "border-b-2 border-[var(--pt-accent)] text-[var(--pt-accent)]"
                 : "text-[var(--pt-muted)] hover:text-[var(--pt-text)]"
@@ -518,8 +512,9 @@ export default function TasksSection({ projectId }: { projectId: string }) {
             All
           </button>
           <button
+            type="button"
             onClick={() => setShowOnlyMyTasks(true)}
-            className={`pb-3 text-sm font-bold transition-all ${
+            className={`shrink-0 pb-3 text-sm font-bold transition-all ${
               showOnlyMyTasks
                 ? "border-b-2 border-[var(--pt-accent)] text-[var(--pt-accent)]"
                 : "text-[var(--pt-muted)] hover:text-[var(--pt-text)]"
@@ -530,8 +525,7 @@ export default function TasksSection({ projectId }: { projectId: string }) {
         </div>
       </div>
 
-      {/* ✅ Using CustomTable2 instead of manual table */}
-      <div className="min-h-[200px] overflow-x-auto">
+      <div className="min-h-[200px] w-full overflow-x-auto">
         {isLoading ? (
           <div className="py-10 text-center text-[var(--pt-muted)]">
             <Loader2 className="mr-2 inline animate-spin" /> Loading...
@@ -545,17 +539,18 @@ export default function TasksSection({ projectId }: { projectId: string }) {
             emptyMessage="No tasks found"
           />
         ) : (
-          <div className="py-20 text-center">
-            <div className="flex flex-col items-center justify-center space-y-2">
-              <p className="text-m font-bold text-[var(--pt-text)]">
+          <div className="px-4 py-12 text-center sm:py-20">
+            <div className="flex flex-col items-center justify-center space-y-3">
+              <p className="text-sm font-bold text-[var(--pt-text)] sm:text-base">
                 {showOnlyMyTasks
                   ? "You have not been assigned any tasks on this project yet"
                   : "No Tasks On This Project Yet"}
               </p>
               {!showOnlyMyTasks && (
                 <button
+                  type="button"
                   onClick={() => setIsModalOpen(true)}
-                  className="rounded-lg border border-[var(--pt-btn-primary)] bg-[var(--pt-btn-primary)] p-2 text-s font-bold text-[var(--pt-btn-primary-text)] hover:bg-[var(--pt-btn-primary-hover)]"
+                  className="rounded-lg border border-[var(--pt-btn-primary)] bg-[var(--pt-btn-primary)] px-4 py-2 text-sm font-bold text-[var(--pt-btn-primary-text)] hover:bg-[var(--pt-btn-primary-hover)]"
                 >
                   + Create a new task
                 </button>
