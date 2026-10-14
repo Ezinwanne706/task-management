@@ -236,6 +236,7 @@ const StaffStatus: React.FC = () => {
 
   return (
     <div className="relative min-h-screen space-y-6 rounded-xl bg-[var(--pt-bg)]">
+      {/* Tabs */}
       <div className="flex w-fit rounded-lg bg-[var(--pt-surface-hover)] p-1">
         <button
           type="button"
@@ -267,50 +268,55 @@ const StaffStatus: React.FC = () => {
         </button>
       </div>
 
+      {/* Overview – uses theme metric tokens */}
       {viewMode === "members" && (
-        <div className="rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-sm">
-          <h2 className="mb-4 text-xl font-bold text-[var(--pt-text)] md:text-[20px]">
+        <div className="rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-5 shadow-sm">
+          <h2 className="mb-4 text-xl font-bold text-[var(--pt-text)]">
             Overview
           </h2>
+
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="rounded-lg border border-[var(--pt-accent)] bg-[var(--pt-accent-soft)] p-4">
-              <div className="mb-2 flex items-center gap-2">
+            {/* Total Staff */}
+            <div className="rounded-xl border border-[var(--pt-metric-blue-border)] bg-[var(--pt-metric-blue-bg)] p-5">
+              <div className="mb-3 flex items-center gap-2">
                 <Image
                   src="/Calendar Mark-2.svg"
-                  width={20}
-                  height={20}
+                  width={18}
+                  height={18}
                   alt="icon"
                 />
-                <h3 className="text-lg font-light text-[var(--pt-text)]">
+                <h3 className="text-sm font-medium text-[var(--pt-text)]">
                   Total Staff
                 </h3>
               </div>
-              <p className="text-2xl font-bold text-[var(--pt-text)]">
+              <p className="text-3xl font-bold tracking-tight text-[var(--pt-text)]">
                 {totalCount.toString().padStart(2, "0")}
               </p>
-              <p className="text-xs font-medium tracking-tighter text-[var(--pt-muted)]">
+              <p className="mt-1 text-xs text-[var(--pt-muted)]">
                 Across{" "}
                 {selectedUserType === "ALL"
                   ? "Management & Team Leads"
                   : selectedUserType}
               </p>
             </div>
-            <div className="rounded-lg border border-green-500 bg-green-50 p-4 dark:border-green-700 dark:bg-green-950/30">
-              <div className="mb-2 flex items-center gap-2">
+
+            {/* Average Completion */}
+            <div className="rounded-xl border border-[var(--pt-metric-green-border)] bg-[var(--pt-metric-green-bg)] p-5">
+              <div className="mb-3 flex items-center gap-2">
                 <Image
                   src="/Calendar Mark-3.svg"
-                  width={20}
-                  height={20}
+                  width={18}
+                  height={18}
                   alt="icon"
                 />
-                <h3 className="text-lg font-light text-[var(--pt-text)]">
+                <h3 className="text-sm font-medium text-[var(--pt-text)]">
                   Average Completion
                 </h3>
               </div>
-              <p className="text-2xl font-bold text-[var(--pt-text)]">
+              <p className="text-3xl font-bold tracking-tight text-[var(--pt-text)]">
                 {Math.round(avgComp)}%
               </p>
-              <p className="text-xs font-bold uppercase tracking-tight text-green-600 dark:text-green-400">
+              <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-[var(--pt-metric-green-border)]">
                 {getPerformanceLabel(avgComp)}
               </p>
             </div>
