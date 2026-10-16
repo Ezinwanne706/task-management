@@ -10,6 +10,7 @@ import TasksModal, {
   TaskOverviewCategory,
 } from "@/components/dashboard/TaskModal";
 import { useDashboardData } from "./Dashboard";
+import { useUser } from "@/context/UserContext";
 import { getCompletionRates } from "@/actions/analytics/getCompletionRates";
 import Cookies from "js-cookie";
 
@@ -156,6 +157,17 @@ function pad2(n: number) {
   return n.toString().padStart(2, "0");
 }
 
+/** Read an org id off any record, whatever the API calls it */
+const getOrgId = (item: any): string => {
+  const id =
+    item?.organizationId ??
+    item?.organisationId ??
+    item?.orgId ??
+    item?.organization?.id ??
+    "";
+  return id ? String(id) : "";
+};
+
 export default function OverviewSection() {
   const {
     users,
@@ -164,6 +176,12 @@ export default function OverviewSection() {
     changeRequests = [],
     isLoading,
   } = useDashboardData();
+  const { realUser, isLoading: userLoading } = useUser();
+
+  // The logged-in user's organisation
+  const organizationId =
+    realUser?.organizationId || Cookies.get("organizationId") || "";
+
   const [activeCategory, setActiveCategory] =
     useState<TaskOverviewCategory | null>(null);
 
@@ -175,11 +193,19 @@ export default function OverviewSection() {
   const [analyticsLoading, setAnalyticsLoading] = useState(true);
 
   useEffect(() => {
+    // Wait until we know which organisation we're loading stats for
+    if (userLoading) return;
+    if (!organizationId) {
+      setAnalyticsCompletion(null);
+      setAnalyticsLoading(false);
+      return;
+    }
+
     let cancelled = false;
 
     const load = async () => {
       setAnalyticsLoading(true);
-      const organizationId = Cookies.get("organizationId");
+      setAnalyticsCompletion(null); // never show a previous org's numbers
 
       const res = await getCompletionRates({
         organizationId,
@@ -207,12 +233,36 @@ export default function OverviewSection() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [organizationId, userLoading]);
 
   const metrics = useMemo(() => {
     const todayStr = new Date().toISOString().split("T")[0];
 
-    const projectTasks = tasks.filter(
+    // ---- Scope every dataset to the logged-in user's organisation ----
+    // Records that carry no org id are assumed to be already scoped by the API.
+    const inOrg = (item: any) => {
+      const id = getOrgId(item);
+      return !organizationId || !id || id === organizationId;
+    };
+
+    const orgUsers = users.filter(inOrg);
+    const orgProjects = projects.filter(inOrg);
+
+    // Projects that explicitly belong to a different org
+    const foreignProjectIds = new Set(
+      projects
+        .filter((p: any) => !inOrg(p))
+        .map((p: any) => String(p.id ?? p.projectId)),
+    );
+
+    const orgTasks = tasks.filter((t: any) => {
+      if (!inOrg(t)) return false;
+      if (t.projectId && foreignProjectIds.has(String(t.projectId)))
+        return false;
+      return true;
+    });
+
+    const projectTasks = orgTasks.filter(
       (t: any) => (t.taskType || "").toUpperCase() === "PROJECT",
     );
 
@@ -247,22 +297,24 @@ export default function OverviewSection() {
       );
     });
 
-    const leadsCount = users.filter((u: any) => {
+    const leadsCount = orgUsers.filter((u: any) => {
       const type = (u.userType || "").replace(/_/g, "").toUpperCase();
       return type === "TEAMLEAD";
     }).length;
 
-    const staffOnlyCount = users.filter((u: any) => {
+    const staffOnlyCount = orgUsers.filter((u: any) => {
       const type = (u.userType || "").replace(/_/g, "").toUpperCase();
       return type === "MANAGEMENTSTAFF";
     }).length;
 
-    const internCount = users.filter((u: any) => {
+    const internCount = orgUsers.filter((u: any) => {
       const type = (u.userType || "").replace(/_/g, "").toUpperCase();
       return type === "INTERN";
     }).length;
 
-    const crs = Array.isArray(changeRequests) ? changeRequests : [];
+    const crs = (Array.isArray(changeRequests) ? changeRequests : []).filter(
+      inOrg,
+    );
 
     const completionRate = analyticsCompletion
       ? analyticsCompletion.completionRate
@@ -283,8 +335,8 @@ export default function OverviewSection() {
       teamLeads: leadsCount,
       staffCount: leadsCount + staffOnlyCount,
       internCount,
-      totalWorkforce: users.length,
-      activeProjects: projects.length,
+      totalWorkforce: orgUsers.length,
+      activeProjects: orgProjects.length,
       projectCountForToday: new Set(
         todayTasks.map((t: any) => t.projectId).filter(Boolean),
       ).size,
@@ -293,9 +345,16 @@ export default function OverviewSection() {
       ).size,
       changeRequestsTotal: crs.length,
     };
-  }, [users, tasks, projects, changeRequests, analyticsCompletion]);
+  }, [
+    users,
+    tasks,
+    projects,
+    changeRequests,
+    analyticsCompletion,
+    organizationId,
+  ]);
 
-  if (isLoading) {
+  if (isLoading || userLoading) {
     return (
       <div className="flex h-64 w-full items-center justify-center rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)]">
         <Loader2 className="h-8 w-8 animate-spin text-[var(--pt-accent)]" />
