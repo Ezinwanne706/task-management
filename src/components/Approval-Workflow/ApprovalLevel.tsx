@@ -42,9 +42,29 @@ const LEVEL_TYPE_OPTIONS = [
   "CUSTOM",
 ];
 
+/** Read an org id off any record, whatever the API calls it */
+const getOrgId = (item: any): string => {
+  const id =
+    item?.organizationId ??
+    item?.organisationId ??
+    item?.orgId ??
+    item?.organization?.id ??
+    "";
+  return id ? String(id) : "";
+};
+
 export default function ApprovalLevel() {
   const { realUser, isLoading: isUserLoading } = useUser();
   const organizationId = realUser?.organizationId;
+
+  /**
+   * True when a record belongs to the logged-in user's organisation.
+   * Records that carry no org id are assumed to be already scoped by the API.
+   */
+  const belongsToOrg = (item: any) => {
+    const id = getOrgId(item);
+    return !id || id === String(organizationId);
+  };
 
   // Modal states
   const [activeCreateModal, setActiveCreateModal] = useState(false);
@@ -109,9 +129,17 @@ export default function ApprovalLevel() {
       }
       const list = Array.isArray(res.data) ? res.data : [];
 
+      // Only show levels that belong to the logged-in user's organisation
+      const scoped = list.filter(
+        (level: any) => !level.isDeleted && belongsToOrg(level),
+      );
+
+      // Don't count records we filtered out, so pagination matches what's shown
+      const removed = list.length - scoped.length;
+
       return {
-        items: list.filter((level: any) => !level.isDeleted),
-        total: res.total || 0,
+        items: scoped,
+        total: Math.max(0, (res.total || 0) - removed),
       };
     },
     enabled: !isUserLoading && !!organizationId,
@@ -126,7 +154,8 @@ export default function ApprovalLevel() {
     const groups: GroupItem[] = (
       Array.isArray(level.approvalGroups) ? level.approvalGroups : []
     )
-      .filter((g: any) => !g.isDeleted)
+      // Hide deleted groups and groups from other organisations
+      .filter((g: any) => !g.isDeleted && belongsToOrg(g))
       .reverse()
       .map((g: any, index: number) => ({
         id: g.id,
