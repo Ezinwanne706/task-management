@@ -1,33 +1,35 @@
+"use client";
+
 import { useState, useEffect } from "react";
 import { Save, Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
 import Cookies from "js-cookie";
 import { useToast } from "@/components/ui/toast";
 import { editUser } from "@/actions/users/editUser";
+import { useUser } from "@/context/UserContext"; 
+import { jwtDecode } from "jwt-decode";
 
 interface ProfileFormProps {
   onSave: () => void;
 }
 
-function readUserBlob(): Record<string, unknown> {
-  try {
-    const raw = Cookies.get("userData") || "";
-    if (raw) return JSON.parse(raw);
-  } catch {
-    /* ignore */
-  }
-  try {
-    if (typeof window !== "undefined") {
-      const raw = sessionStorage.getItem("userData") || localStorage.getItem("userData");
-      if (raw) return JSON.parse(raw);
-    }
-  } catch {
-    /* ignore */
-  }
-  return {};
+interface JWTPayload {
+  sub?: string;
+  id?: string;
+  userId?: string;
+  email?: string;
+  userEmail?: string;
+  firstName?: string;
+  lastName?: string;
+  given_name?: string;
+  family_name?: string;
+  phone?: string;
+  phoneNumber?: string;
+  [key: string]: unknown;
 }
 
 export default function ProfileForm({ onSave }: ProfileFormProps) {
   const { showToast } = useToast();
+  const { realUser, refreshUser } = useUser();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
@@ -46,50 +48,56 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
     phone: "",
   });
 
+  // Extract user details directly from the JWT access token or realUser context
   useEffect(() => {
-    const userData = readUserBlob();
-    const id =
-      Cookies.get("userId") ||
-      (typeof window !== "undefined"
-        ? sessionStorage.getItem("userId") || localStorage.getItem("userId") || ""
-        : "") ||
-      String(userData.userId || "");
+    const token = Cookies.get("accessToken");
+    let tokenData: JWTPayload = {};
 
-    setUserId(id);
+    if (token) {
+      try {
+        tokenData = jwtDecode<JWTPayload>(token);
+      } catch {
+        /* ignore decoding error */
+      }
+    }
 
+    const id = realUser?.userId || tokenData.userId || tokenData.sub || tokenData.id || "";
+    setUserId(String(id));
+
+    // Get details primarily from token / realUser, avoiding session storage completely
     const firstName = String(
-      userData.firstName ||
-        (typeof window !== "undefined"
-          ? sessionStorage.getItem("userFirstName") || localStorage.getItem("userFirstName")
-          : "") ||
-        "",
+      realUser?.fullName?.split(" ")[0] ||
+        tokenData.firstName ||
+        tokenData.given_name ||
+        ""
     );
+    
+    // Attempt to parse last name if fullName has multiple parts or from token claims
+    const nameParts = realUser?.fullName?.split(" ") || [];
+    const derivedLastName = nameParts.length > 1 ? nameParts.slice(1).join(" ") : "";
     const lastName = String(
-      userData.lastName ||
-        (typeof window !== "undefined"
-          ? sessionStorage.getItem("userLastName") || localStorage.getItem("userLastName")
-          : "") ||
-        "",
+      derivedLastName ||
+        tokenData.lastName ||
+        tokenData.family_name ||
+        ""
     );
-    const phone = String(
-      userData.phone ||
-        userData.phoneNumber ||
-        (typeof window !== "undefined"
-          ? sessionStorage.getItem("userPhone") || localStorage.getItem("userPhone")
-          : "") ||
-        "",
-    );
+
     const email = String(
-      userData.email ||
-        (typeof window !== "undefined"
-          ? sessionStorage.getItem("userEmail") || localStorage.getItem("userEmail")
-          : "") ||
-        "",
+      realUser?.email ||
+        tokenData.userEmail ||
+        tokenData.email ||
+        ""
+    );
+
+    const phone = String(
+      tokenData.phone ||
+        tokenData.phoneNumber ||
+        ""
     );
 
     setFormData({ firstName, lastName, email, phone });
     setOriginalData({ firstName, lastName, phone });
-  }, []);
+  }, [realUser]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -140,35 +148,15 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
 
       const fullName = `${formData.firstName} ${formData.lastName}`.trim();
 
-      const existing = readUserBlob();
-      const next = {
-        ...existing,
-        fullName,
-        firstName: formData.firstName,
-        lastName: formData.lastName,
-        phone: formData.phone,
-      };
-
-      Cookies.set("userData", JSON.stringify(next), {
-        expires: 7,
-        secure: true,
-        sameSite: "lax",
-        path: "/",
-      });
-
-      if (typeof window !== "undefined") {
-        sessionStorage.setItem("userData", JSON.stringify(next));
-        sessionStorage.setItem("userFirstName", formData.firstName);
-        sessionStorage.setItem("userLastName", formData.lastName);
-        sessionStorage.setItem("userName", fullName);
-        if (formData.phone) sessionStorage.setItem("userPhone", formData.phone);
-      }
-
+      // Update original data baseline
       setOriginalData({
         firstName: formData.firstName,
         lastName: formData.lastName,
         phone: formData.phone,
       });
+
+      // Refresh token-based user context if applicable
+      await refreshUser();
 
       window.dispatchEvent(
         new CustomEvent("profile-updated", {
@@ -237,7 +225,7 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
             onChange={handleChange}
             placeholder="e.g. Onyekachi"
             className={inputClass}
-            disabled={loading}
+            disabled={true}
           />
         </div>
 
@@ -252,7 +240,7 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
             onChange={handleChange}
             placeholder="e.g. Ngwobia"
             className={inputClass}
-            disabled={loading}
+            disabled={true}
           />
         </div>
       </div>
@@ -272,7 +260,22 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
         <p className="text-xs text-[var(--pt-muted)]">Email cannot be changed</p>
       </div>
 
-      <button
+      {/* <div className="space-y-2">
+        <label className="text-sm font-medium text-[var(--pt-text)]">
+          Phone Number
+        </label>
+        <input
+          type="text"
+          name="phone"
+          value={formData.phone}
+          onChange={handleChange}
+          placeholder="e.g. +234..."
+          className={inputClass}
+          disabled={loading}
+        />
+      </div> */}
+
+      {/* <button
         type="submit"
         disabled={loading || !hasChanges()}
         className="flex items-center gap-2 rounded-xl bg-[var(--pt-text)] px-8 py-2.5 text-[var(--pt-bg)] shadow-md transition-all hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
@@ -283,7 +286,7 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
           <Save size={18} />
         )}
         Save Profile
-      </button>
+      </button> */}
 
       {!hasChanges() && !loading && formData.firstName && (
         <p className="text-center text-xs text-[var(--pt-muted)]">
