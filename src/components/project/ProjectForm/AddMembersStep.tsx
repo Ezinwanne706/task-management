@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X, Loader2, Search, ChevronDown } from "lucide-react";
+import Pagination from "@/components/common/Pagination"; 
 import { User } from "@/actions/users/getAllUsers";
 import { useUser } from "@/context/UserContext";
 
@@ -16,6 +17,8 @@ interface Props {
   handleRemoveTeamLead: (id: string) => void;
 }
 
+const PAGE_SIZE = 10;
+
 export default function AddMembersStep({
   formData,
   users,
@@ -28,6 +31,7 @@ export default function AddMembersStep({
 }: Props) {
   const { realUser } = useUser();
   const [selectedDepartment, setSelectedDepartment] = useState<string>("");
+  const [currentPage, setCurrentPage] = useState(1);
 
   const filteredLeads = users.filter((lead) => {
     const matchesOrg =
@@ -42,6 +46,19 @@ export default function AddMembersStep({
 
     return matchesOrg && matchesSearch && matchesDept;
   });
+
+  // Any new search or department filter resets back to page 1.
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, selectedDepartment]);
+
+  const totalItems = filteredLeads.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedLeads = filteredLeads.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE,
+  );
 
   return (
     <div className="space-y-6">
@@ -160,7 +177,7 @@ export default function AddMembersStep({
               </div>
 
               <div className="max-h-[400px] overflow-y-auto">
-                {filteredLeads.map((lead) => {
+                {paginatedLeads.map((lead) => {
                   const isCreator =
                     String(lead.id) === String(realUser?.userId) ||
                     String(lead.userId) === String(realUser?.userId);
@@ -234,6 +251,14 @@ export default function AddMembersStep({
                   );
                 })}
               </div>
+
+              <Pagination
+                currentPage={safePage}
+                totalPages={totalPages}
+                totalItems={totalItems}
+                pageSize={PAGE_SIZE}
+                onPageChange={setCurrentPage}
+              />
             </div>
           )}
         </div>
