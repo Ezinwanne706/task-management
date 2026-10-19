@@ -1,14 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  X,
-  Loader2,
-  ShieldCheck,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+import { X, Loader2, ShieldCheck, CheckCircle2 } from "lucide-react";
+import Pagination from "@/components/common/Pagination"; 
 import { useUser } from "@/context/UserContext";
 import { getApprovalLevelsAction } from "@/actions/approvalWorkflow/getApprovalWorkflow";
 
@@ -26,6 +20,16 @@ interface Props {
 }
 
 const PAGE_SIZE = 10;
+
+const getOrgId = (item: any): string => {
+  const id =
+    item?.organizationId ??
+    item?.organisationId ??
+    item?.orgId ??
+    item?.organization?.id ??
+    "";
+  return id ? String(id) : "";
+};
 
 export default function AddApprovalLevel({
   formData,
@@ -62,6 +66,15 @@ export default function AddApprovalLevel({
       return;
     }
 
+    /**
+     * True when a record belongs to the logged-in user's organisation.
+     * Records that carry no org id are assumed to be already scoped by the API.
+     */
+    const belongsToOrg = (item: any) => {
+      const id = getOrgId(item);
+      return !id || id === String(organizationId);
+    };
+
     const loadLevels = async () => {
       setIsLoading(true);
       try {
@@ -80,23 +93,31 @@ export default function AddApprovalLevel({
 
         if (res.success) {
           const list = Array.isArray(res.data) ? res.data : [];
-          setApprovalLevels(
-            list
-              .filter((l: any) => l.isDeleted !== true)
-              .map((l: any) => ({
-                id: l.id || l._id || "",
-                approvalLevelType: l.approvalLevelType
-                  ? `${l.approvalLevelType}`
-                  : "Level 1",
-                groupNames: (Array.isArray(l.approvalGroups)
-                  ? l.approvalGroups
-                  : []
-                )
-                  .filter((g: any) => g.isDeleted !== true)
-                  .map((g: any) => g.name || g.groupName || "Unnamed Group"),
-              })),
+
+          // Only show levels that belong to the logged-in user's organisation
+          const scoped = list.filter(
+            (l: any) => l.isDeleted !== true && belongsToOrg(l),
           );
-          setTotalItems(res.total || 0);
+
+          // Don't count records we filtered out, so pagination matches what's shown
+          const removed = list.length - scoped.length;
+
+          setApprovalLevels(
+            scoped.map((l: any) => ({
+              id: l.id || l._id || "",
+              approvalLevelType: l.approvalLevelType
+                ? `${l.approvalLevelType}`
+                : "Level 1",
+              groupNames: (Array.isArray(l.approvalGroups)
+                ? l.approvalGroups
+                : []
+              )
+                // Hide deleted groups and groups from other organisations
+                .filter((g: any) => g.isDeleted !== true && belongsToOrg(g))
+                .map((g: any) => g.name || g.groupName || "Unnamed Group"),
+            })),
+          );
+          setTotalItems(Math.max(0, (res.total || 0) - removed));
         }
       } catch (err) {
         console.error("Failed to load approval levels:", err);
@@ -246,33 +267,13 @@ export default function AddApprovalLevel({
               </div>
 
               {/* Pagination footer */}
-              {totalPages > 1 && (
-                <div className="flex items-center justify-between border-t border-[var(--pt-border)] px-4 py-3">
-                  <span className="text-[12px] font-medium text-[var(--pt-muted)]">
-                    Page {currentPage} of {totalPages}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-                      disabled={currentPage === 1}
-                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--pt-border)] text-[var(--pt-muted)] transition-colors hover:bg-[var(--pt-surface-hover)] disabled:cursor-not-allowed disabled:opacity-30"
-                    >
-                      <ChevronLeft className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setCurrentPage((p) => Math.min(p + 1, totalPages))
-                      }
-                      disabled={currentPage === totalPages}
-                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--pt-border)] text-[var(--pt-muted)] transition-colors hover:bg-[var(--pt-surface-hover)] disabled:cursor-not-allowed disabled:opacity-30"
-                    >
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              )}
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                totalItems={totalItems}
+                pageSize={PAGE_SIZE}
+                onPageChange={setCurrentPage}
+              />
             </>
           )}
         </div>
