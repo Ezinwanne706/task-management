@@ -54,8 +54,6 @@ export default function AddApprovalLevel({
     const timer = setTimeout(() => setDebouncedSearch(searchQuery), 400);
     return () => clearTimeout(timer);
   }, [searchQuery]);
-
-  // Any new search resets back to page 1.
   useEffect(() => {
     setCurrentPage(1);
   }, [debouncedSearch, selectedLevelType]);
@@ -66,10 +64,6 @@ export default function AddApprovalLevel({
       return;
     }
 
-    /**
-     * True when a record belongs to the logged-in user's organisation.
-     * Records that carry no org id are assumed to be already scoped by the API.
-     */
     const belongsToOrg = (item: any) => {
       const id = getOrgId(item);
       return !id || id === String(organizationId);
@@ -98,8 +92,6 @@ export default function AddApprovalLevel({
           const scoped = list.filter(
             (l: any) => l.isDeleted !== true && belongsToOrg(l),
           );
-
-          // Don't count records we filtered out, so pagination matches what's shown
           const removed = list.length - scoped.length;
 
           setApprovalLevels(
@@ -112,7 +104,6 @@ export default function AddApprovalLevel({
                 ? l.approvalGroups
                 : []
               )
-                // Hide deleted groups and groups from other organisations
                 .filter((g: any) => g.isDeleted !== true && belongsToOrg(g))
                 .map((g: any) => g.name || g.groupName || "Unnamed Group"),
             })),
