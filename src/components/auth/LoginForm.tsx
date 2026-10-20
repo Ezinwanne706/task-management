@@ -8,6 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, Loader2, AlertCircle } from "lucide-react";
 import { loginUser } from "@/actions/auth/login";
 import { useToast } from "@/components/ui/toast";
+import ThemeToggle from "@/components/theme/ThemeToggle";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -96,7 +97,12 @@ export default function LoginForm() {
     "w-full rounded-2xl border border-transparent bg-[var(--pt-surface-hover)] p-4 font-medium text-[var(--pt-text)] outline-none transition-all focus:border-[var(--pt-border)] focus:bg-[var(--pt-surface)] focus:ring-4 focus:ring-[var(--pt-accent-soft)]";
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[var(--pt-bg)] p-6 animate-in fade-in duration-700">
+    <div className="relative flex min-h-screen items-center justify-center bg-[var(--pt-bg)] p-6 animate-in fade-in duration-700">
+      {/* Theme toggle – top right */}
+      <div className="absolute right-4 top-4 z-10 sm:right-6 sm:top-6">
+        <ThemeToggle />
+      </div>
+
       <div className="flex w-full max-w-110 flex-col items-center">
         <div className="mb-8 rounded-xl bg-[var(--pt-text)] p-3 shadow-lg">
           <div className="flex h-10 w-10 items-center justify-center">

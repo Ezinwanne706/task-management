@@ -8,6 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, Loader2, AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/components/ui/toast";
+import ThemeToggle from "@/components/theme/ThemeToggle";
 
 type SetupStep = "signup" | "verify";
 
@@ -16,17 +17,14 @@ export default function NewUser() {
   const searchParams = useSearchParams();
   const { showToast } = useToast();
 
-  // Navigation State
   const [step, setStep] = useState<SetupStep>("signup");
 
-  // Data State
   const [email, setEmail] = useState("");
   const [invitationCode, setInvitationCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
 
-  // UI States
   const [passwordError, setPasswordError] = useState(false);
   const [showPass, setShowPass] = useState(false);
   const [showConfirmPass, setShowConfirmPass] = useState(false);
@@ -76,7 +74,6 @@ export default function NewUser() {
     }
 
     setIsLoading(true);
-    // Simulate API delay for sending code
     setTimeout(() => {
       setIsLoading(false);
       setStep("verify");
@@ -128,7 +125,6 @@ export default function NewUser() {
     setIsLoading(true);
     setOtpError("");
 
-    // Simulate API registration
     setTimeout(() => {
       setIsLoading(false);
       showToast("Account verified successfully!", "success");
@@ -138,6 +134,11 @@ export default function NewUser() {
 
   return (
     <div className="relative flex min-h-screen items-center justify-center bg-[var(--pt-bg)] p-6 text-[var(--pt-text)]">
+      {/* Theme toggle – top right */}
+      <div className="absolute right-4 top-4 z-10 sm:right-6 sm:top-6">
+        <ThemeToggle />
+      </div>
+
       <div className="flex w-full max-w-110 flex-col items-center">
         <div className="mb-8">
           <Image
