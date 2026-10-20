@@ -16,6 +16,7 @@ import {
 import { signupStaff } from "@/actions/auth/signupStaff";
 import { sendEmailVerification } from "@/actions/auth/sendEmailVerification";
 import { useToast } from "@/components/ui/toast";
+import ThemeToggle from "@/components/theme/ThemeToggle";
 
 const PASSWORD_REGEX =
   /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
@@ -117,33 +118,45 @@ export default function SignupStaffForm() {
 
   if (success) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-white p-6">
+      <div className="relative flex min-h-screen items-center justify-center bg-[var(--pt-bg)] p-6">
+        <div className="absolute right-4 top-4 z-10 sm:right-6 sm:top-6">
+          <ThemeToggle />
+        </div>
+
         <div className="flex w-full max-w-[440px] animate-in fade-in zoom-in-95 flex-col items-center text-center duration-500">
-          <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-green-100 p-4">
-            <CheckCircle2 className="text-green-600" size={40} />
+          <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 p-4 dark:bg-emerald-950/40">
+            <CheckCircle2
+              className="text-emerald-600 dark:text-emerald-400"
+              size={40}
+            />
           </div>
 
-          <h1 className="mb-3 text-[32px] font-black text-gray-900">
+          <h1 className="mb-3 text-[32px] font-black text-[var(--pt-text)]">
             Account Created!
           </h1>
 
-          <p className="mb-4 font-medium text-gray-500">
+          <p className="mb-4 font-medium text-[var(--pt-muted)]">
             Please check your email for verification code.
           </p>
-          <p className="mb-8 text-sm text-gray-400">
+          <p className="mb-8 text-sm text-[var(--pt-muted)]">
             Redirecting to verification page...
           </p>
 
-          <div className="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
+          <div className="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-[var(--pt-accent)] border-t-transparent" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-white p-6">
+    <div className="relative flex min-h-screen items-center justify-center bg-[var(--pt-bg)] p-6">
+      {/* Theme toggle */}
+      <div className="absolute right-4 top-4 z-10 sm:right-6 sm:top-6">
+        <ThemeToggle />
+      </div>
+
       <div className="flex w-full max-w-[440px] animate-in fade-in slide-in-from-bottom-4 flex-col items-center duration-700">
-        <div className="mb-8 rounded-xl bg-gray-900 p-3 shadow-lg">
+        <div className="mb-8 rounded-xl bg-[var(--pt-text)] p-3 shadow-lg">
           <Image
             src="/Protrack.svg"
             alt="ProTrack Logo"
@@ -154,20 +167,20 @@ export default function SignupStaffForm() {
         </div>
 
         <div className="mb-8 text-center">
-          <h1 className="mb-3 text-[32px] font-black leading-tight tracking-tight text-gray-900">
+          <h1 className="mb-3 text-[32px] font-black leading-tight tracking-tight text-[var(--pt-text)]">
             Complete Your Signup
           </h1>
-          <p className="font-medium text-gray-500">
+          <p className="font-medium text-[var(--pt-muted)]">
             Create a password to activate your account
           </p>
         </div>
 
         {invitationCode && (
-          <div className="mb-6 w-full rounded-xl border border-green-100 bg-green-50 p-4">
+          <div className="mb-6 w-full rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-800/50 dark:bg-emerald-950/30">
             <div className="flex items-start gap-3">
-              <div className="rounded-lg bg-green-100 p-2">
+              <div className="rounded-lg bg-emerald-100 p-2 dark:bg-emerald-900/50">
                 <svg
-                  className="h-5 w-5 text-green-600"
+                  className="h-5 w-5 text-emerald-600 dark:text-emerald-400"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -181,10 +194,10 @@ export default function SignupStaffForm() {
                 </svg>
               </div>
               <div>
-                <p className="text-sm font-medium text-green-800">
+                <p className="text-sm font-medium text-emerald-800 dark:text-emerald-300">
                   Invitation Verified
                 </p>
-                <p className="mt-1 text-xs text-green-600">
+                <p className="mt-1 text-xs text-emerald-600 dark:text-emerald-400">
                   Your invitation has been verified. Please set your password to
                   continue.
                 </p>
@@ -194,7 +207,7 @@ export default function SignupStaffForm() {
         )}
 
         {error && (
-          <div className="mb-4 flex w-full items-start gap-2 rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-600">
+          <div className="mb-4 flex w-full items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
             <AlertCircle size={16} className="mt-0.5 shrink-0" />
             <span>{error}</span>
           </div>
@@ -202,7 +215,7 @@ export default function SignupStaffForm() {
 
         <form onSubmit={handleSubmit} className="w-full space-y-5">
           <div className="space-y-2">
-            <label className="ml-1 text-sm font-bold text-gray-900">
+            <label className="ml-1 text-sm font-bold text-[var(--pt-text)]">
               Password <span className="text-red-500">*</span>
             </label>
             <div className="relative">
@@ -211,26 +224,26 @@ export default function SignupStaffForm() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Create a password"
-                className="w-full rounded-2xl border border-gray-200 bg-gray-50 p-4 pr-12 outline-none transition-all focus:border-gray-400 focus:bg-white"
+                className="w-full rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-4 pr-12 text-[var(--pt-text)] outline-none transition-all placeholder:text-[var(--pt-muted)] focus:border-[var(--pt-accent)] focus:bg-[var(--pt-surface)] focus:ring-4 focus:ring-[var(--pt-accent-soft)]"
                 required
                 disabled={isLoading}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400"
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--pt-muted)] transition-colors hover:text-[var(--pt-text)]"
               >
                 {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
               </button>
             </div>
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-[var(--pt-muted)]">
               Minimum 8 characters with uppercase, lowercase, number, and
               special character
             </p>
           </div>
 
           <div className="space-y-2">
-            <label className="ml-1 text-sm font-bold text-gray-900">
+            <label className="ml-1 text-sm font-bold text-[var(--pt-text)]">
               Confirm Password <span className="text-red-500">*</span>
             </label>
             <div className="relative">
@@ -239,20 +252,16 @@ export default function SignupStaffForm() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Confirm your password"
-                className="w-full rounded-2xl border border-gray-200 bg-gray-50 p-4 pr-12 outline-none transition-all focus:border-gray-400 focus:bg-white"
+                className="w-full rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-4 pr-12 text-[var(--pt-text)] outline-none transition-all placeholder:text-[var(--pt-muted)] focus:border-[var(--pt-accent)] focus:bg-[var(--pt-surface)] focus:ring-4 focus:ring-[var(--pt-accent-soft)]"
                 required
                 disabled={isLoading}
               />
               <button
                 type="button"
                 onClick={() => setShowConfirmPassword((v) => !v)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400"
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--pt-muted)] transition-colors hover:text-[var(--pt-text)]"
               >
-                {showConfirmPassword ? (
-                  <EyeOff size={20} />
-                ) : (
-                  <Eye size={20} />
-                )}
+                {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
               </button>
             </div>
           </div>
@@ -260,7 +269,7 @@ export default function SignupStaffForm() {
           <button
             type="submit"
             disabled={isLoading || !invitationCode}
-            className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#1e1e1e] py-4 font-bold text-white transition-all hover:bg-black disabled:opacity-70"
+            className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--pt-text)] py-4 font-bold text-[var(--pt-bg)] transition-all hover:opacity-90 disabled:opacity-70"
           >
             {isLoading ? (
               <>
@@ -275,7 +284,7 @@ export default function SignupStaffForm() {
 
         <Link
           href="/login"
-          className="group mt-8 flex items-center gap-2 text-sm font-bold text-gray-500 transition-colors hover:text-gray-900"
+          className="group mt-8 flex items-center gap-2 text-sm font-bold text-[var(--pt-muted)] transition-colors hover:text-[var(--pt-text)]"
         >
           <ArrowLeft
             size={16}
