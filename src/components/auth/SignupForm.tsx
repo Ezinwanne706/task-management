@@ -9,6 +9,7 @@ import { signupStaff } from "@/actions/auth/signupStaff";
 import { verifyEmail } from "@/actions/auth/verifyEmail";
 import { sendEmailVerification } from "@/actions/auth/sendEmailVerification";
 import Image from "next/image";
+import ThemeToggle from "@/components/theme/ThemeToggle";
 
 export default function SignupForm() {
   const router = useRouter();
@@ -142,7 +143,10 @@ export default function SignupForm() {
 
   if (step === "success") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--pt-bg)] p-6 text-center">
+      <div className="relative flex min-h-screen items-center justify-center bg-[var(--pt-bg)] p-6 text-center">
+        <div className="absolute right-4 top-4 z-10 sm:right-6 sm:top-6">
+          <ThemeToggle />
+        </div>
         <div>
           <CheckCircle2 className="mx-auto mb-4 h-16 w-16 text-green-500" />
           <h1 className="mb-2 text-2xl font-black text-[var(--pt-text)]">
@@ -156,14 +160,16 @@ export default function SignupForm() {
 
   if (step === "otp") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--pt-bg)] p-6">
+      <div className="relative flex min-h-screen items-center justify-center bg-[var(--pt-bg)] p-6">
+        <div className="absolute right-4 top-4 z-10 sm:right-6 sm:top-6">
+          <ThemeToggle />
+        </div>
         <div className="w-full max-w-110 text-center">
           <h1 className="mb-4 text-2xl font-black text-[var(--pt-text)]">
             Verify Email
           </h1>
           <p className="mb-6 text-sm text-[var(--pt-muted)]">
-            Enter code sent to{" "}
-            <b className="text-[var(--pt-text)]">{email}</b>
+            Enter code sent to <b className="text-[var(--pt-text)]">{email}</b>
           </p>
           {otpError && (
             <p className="mb-4 text-xs font-bold text-red-500">{otpError}</p>
@@ -212,7 +218,9 @@ export default function SignupForm() {
             {timer > 0 ? (
               <p className="text-[var(--pt-muted)]">
                 Resend code in{" "}
-                <span className="font-bold text-[var(--pt-text)]">{timer}s</span>
+                <span className="font-bold text-[var(--pt-text)]">
+                  {timer}s
+                </span>
               </p>
             ) : (
               <button
@@ -230,7 +238,12 @@ export default function SignupForm() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--pt-bg)] p-6">
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-[var(--pt-bg)] p-6">
+      {/* Theme toggle */}
+      <div className="absolute right-4 top-4 z-10 sm:right-6 sm:top-6">
+        <ThemeToggle />
+      </div>
+
       <Image
         src="/Protrack.svg"
         alt="ProTrack Logo"
