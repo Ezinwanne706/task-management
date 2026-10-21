@@ -5,7 +5,7 @@ import { Save, Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
 import Cookies from "js-cookie";
 import { useToast } from "@/components/ui/toast";
 import { editUser } from "@/actions/users/editUser";
-import { useUser } from "@/context/UserContext"; 
+import { useUser } from "@/context/UserContext";
 import { jwtDecode } from "jwt-decode";
 
 interface ProfileFormProps {
@@ -30,10 +30,10 @@ interface JWTPayload {
 export default function ProfileForm({ onSave }: ProfileFormProps) {
   const { showToast } = useToast();
   const { realUser, refreshUser } = useUser();
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
-  const [userId, setUserId] = useState("");
 
   const [formData, setFormData] = useState({
     firstName: "",
@@ -48,7 +48,6 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
     phone: "",
   });
 
-  // Extract user details directly from the JWT access token or realUser context
   useEffect(() => {
     const token = Cookies.get("accessToken");
     let tokenData: JWTPayload = {};
@@ -57,43 +56,30 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
       try {
         tokenData = jwtDecode<JWTPayload>(token);
       } catch {
-        /* ignore decoding error */
+        /* ignore */
       }
     }
 
-    const id = realUser?.userId || tokenData.userId || tokenData.sub || tokenData.id || "";
-    setUserId(String(id));
-
-    // Get details primarily from token / realUser, avoiding session storage completely
     const firstName = String(
       realUser?.fullName?.split(" ")[0] ||
         tokenData.firstName ||
         tokenData.given_name ||
-        ""
+        "",
     );
-    
-    // Attempt to parse last name if fullName has multiple parts or from token claims
+
     const nameParts = realUser?.fullName?.split(" ") || [];
-    const derivedLastName = nameParts.length > 1 ? nameParts.slice(1).join(" ") : "";
+    const derivedLastName =
+      nameParts.length > 1 ? nameParts.slice(1).join(" ") : "";
+
     const lastName = String(
-      derivedLastName ||
-        tokenData.lastName ||
-        tokenData.family_name ||
-        ""
+      derivedLastName || tokenData.lastName || tokenData.family_name || "",
     );
 
     const email = String(
-      realUser?.email ||
-        tokenData.userEmail ||
-        tokenData.email ||
-        ""
+      realUser?.email || tokenData.userEmail || tokenData.email || "",
     );
 
-    const phone = String(
-      tokenData.phone ||
-        tokenData.phoneNumber ||
-        ""
-    );
+    const phone = String(tokenData.phone || tokenData.phoneNumber || "");
 
     setFormData({ firstName, lastName, email, phone });
     setOriginalData({ firstName, lastName, phone });
@@ -127,16 +113,12 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
       setError("No changes to save");
       return;
     }
-    if (!userId) {
-      setError("User ID not found. Please logout and login again.");
-      return;
-    }
 
     setLoading(true);
 
     try {
+      // userId is resolved on the server from the JWT
       const result = await editUser({
-        userId,
         firstName: formData.firstName.trim(),
         lastName: formData.lastName.trim(),
         phone: formData.phone,
@@ -148,14 +130,12 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
 
       const fullName = `${formData.firstName} ${formData.lastName}`.trim();
 
-      // Update original data baseline
       setOriginalData({
         firstName: formData.firstName,
         lastName: formData.lastName,
         phone: formData.phone,
       });
 
-      // Refresh token-based user context if applicable
       await refreshUser();
 
       window.dispatchEvent(
@@ -225,10 +205,9 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
             onChange={handleChange}
             placeholder="e.g. Onyekachi"
             className={inputClass}
-            disabled={true}
+            disabled={loading}
           />
         </div>
-
         <div className="space-y-2">
           <label className="text-sm font-medium text-[var(--pt-text)]">
             Last Name
@@ -240,7 +219,7 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
             onChange={handleChange}
             placeholder="e.g. Ngwobia"
             className={inputClass}
-            disabled={true}
+            disabled={loading}
           />
         </div>
       </div>
@@ -253,29 +232,15 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
           type="email"
           name="email"
           value={formData.email}
-          onChange={handleChange}
           className={`${inputClass} bg-[var(--pt-surface-hover)]`}
           disabled={true}
         />
-        <p className="text-xs text-[var(--pt-muted)]">Email cannot be changed</p>
+        <p className="text-xs text-[var(--pt-muted)]">
+          Email cannot be changed
+        </p>
       </div>
 
-      {/* <div className="space-y-2">
-        <label className="text-sm font-medium text-[var(--pt-text)]">
-          Phone Number
-        </label>
-        <input
-          type="text"
-          name="phone"
-          value={formData.phone}
-          onChange={handleChange}
-          placeholder="e.g. +234..."
-          className={inputClass}
-          disabled={loading}
-        />
-      </div> */}
-
-      {/* <button
+      <button
         type="submit"
         disabled={loading || !hasChanges()}
         className="flex items-center gap-2 rounded-xl bg-[var(--pt-text)] px-8 py-2.5 text-[var(--pt-bg)] shadow-md transition-all hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
@@ -286,7 +251,7 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
           <Save size={18} />
         )}
         Save Profile
-      </button> */}
+      </button>
 
       {!hasChanges() && !loading && formData.firstName && (
         <p className="text-center text-xs text-[var(--pt-muted)]">
