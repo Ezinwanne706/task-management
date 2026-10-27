@@ -1,379 +1,174 @@
+// src/actions/approvals/getApprovalGroups.ts
+"use client";
+
 import { fetchData } from "@/utils/fetchData";
-import Cookies from "js-cookie";
+import {
+  appendFilters,
+  authHeaders,
+  listError,
+  mapList,
+  reportingBaseUrl,
+  type ApiEnvelope,
+  type ListResult,
+} from "./helpers";
 
- const BASE_URL = process.env.NEXT_PUBLIC_REPORTING_API_BASE_URL;
-
-
-//general get Approval Groups
-export const getApprovalGroupsAction = async (values?: {
+export interface ListQueryParams {
   currentPage?: number;
   pageSize?: number;
   organizationId?: string;
   search?: string;
   isActive?: boolean;
-  sortBy?: 'createdAt' | 'name' | 'isActive';
-  sortOrder?: 'ASC' | 'DESC';
-  filters?: { [key: string]: string | boolean };
-}) => { 
-  try {
-   
-    const token = Cookies.get("accessToken"); 
-    const queryParams = new URLSearchParams();
-    
-    queryParams.append('currentPage', String(values?.currentPage || 1));
-    queryParams.append('pageSize', String(values?.pageSize || 10)); 
+  sortBy?: "createdAt" | "name" | "isActive";
+  sortOrder?: "ASC" | "DESC";
+  filters?: Record<string, string | boolean>;
+}
 
-    if (values?.organizationId) queryParams.append('organizationId', values.organizationId);
-    if (values?.search) queryParams.append('search', values.search);
-    if (values?.sortBy) queryParams.append('sortBy', values.sortBy);
-    if (values?.sortOrder) queryParams.append('sortOrder', values.sortOrder);
+export interface ByIdParams {
+  id: string;
+  filters?: Record<string, string | boolean>;
+}
 
-    if (values?.filters) {
-      Object.entries(values.filters).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && value !== '') {
-          queryParams.append(key, value.toString());
-        }
-      });
-    }
-
-    const url = `${BASE_URL}/api/v1/approval-groups?${queryParams.toString()}`; 
-
-    const response = await fetchData<any>(url, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      cache: 'no-store',
-    });
-
-    // Validated mapping safely fallback arrays matching production object trees
-    return {
-      success: response?.status || response?.success || false,
-      data: response?.data?.items || response?.data || [], 
-      total: response?.data?.total || 10, 
-      message: response?.message || "Approval Groups fetched successfully",
-    };
-  } catch (error: any) {
-    console.error("getApprovalGroupsAction Error:", error);
-    return {
-      success: false,
-      data: [],
-      total: 0,
-      error: error.message || "Failed to fetch approval groups",
-    };
-  }
-};
-
-//get approval group by organisation
-export const getApprovalGroupsByOrgAction = async (values?: {
+export interface ByOrgParams {
   organizationId: string;
-  filters?: { [key: string]: string | boolean };
-}) => { 
+  filters?: Record<string, string | boolean>;
+}
+
+async function getList(
+  path: string,
+  qs: URLSearchParams,
+  successMessage: string,
+  errorMessage: string,
+): Promise<ListResult> {
   try {
-   
-    const token = Cookies.get("accessToken"); 
-    const queryParams = new URLSearchParams();
-
-    if (values?.organizationId) queryParams.append('organizationId', values.organizationId);
-
-    if (values?.filters) {
-      Object.entries(values.filters).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && value !== '') {
-          queryParams.append(key, value.toString());
-        }
-      });
-    }
-
-const url = `${BASE_URL}/api/v1/approval-groups/organization/${values?.organizationId || ""}?${queryParams.toString()}`;
-
-    const response = await fetchData<any>(url, {
+    const query = qs.toString();
+    const url = `${reportingBaseUrl()}${path}${query ? `?${query}` : ""}`;
+    const response = await fetchData<ApiEnvelope>(url, {
       method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      cache: 'no-store',
+      headers: authHeaders(),
+      cache: "no-store",
     });
-
-    // Validated mapping safely fallback arrays matching production object trees
-    return {
-      success: response?.status || response?.success || false,
-      data: response?.data?.items || response?.data || [], 
-      total: response?.data?.total || 10, 
-      message: response?.message || "Approval Groups fetched successfully",
-    };
-  } catch (error: any) {
-    console.error("getApprovalGroupsByOrgAction Error:", error);
-    return {
-      success: false,
-      data: [],
-      total: 0,
-      error: error.message || "Failed to fetch approval groups",
-    };
+    return mapList(response, successMessage);
+  } catch (error: unknown) {
+    console.error(errorMessage, error);
+    return listError(error, errorMessage);
   }
-};
+}
 
-//get approval group by id
-export const getApprovalGroupsbyIdAction = async (values?: {
-  id: string;
-  filters?: { [key: string]: string | boolean };
-}) => { 
-  try {
-   
-    const token = Cookies.get("accessToken"); 
-    const queryParams = new URLSearchParams();
+export async function getApprovalGroupsAction(
+  values: ListQueryParams = {},
+): Promise<ListResult> {
+  const qs = new URLSearchParams();
+  qs.append("currentPage", String(values.currentPage ?? 1));
+  qs.append("pageSize", String(values.pageSize ?? 10));
+  if (values.organizationId) qs.append("organizationId", values.organizationId);
+  if (values.search) qs.append("search", values.search);
+  if (values.sortBy) qs.append("sortBy", values.sortBy);
+  if (values.sortOrder) qs.append("sortOrder", values.sortOrder);
+  if (values.isActive !== undefined)
+    qs.append("isActive", String(values.isActive));
+  appendFilters(qs, values.filters);
 
-    if (values?.id) queryParams.append('id', values.id);
+  return getList(
+    "/api/v1/approval-groups",
+    qs,
+    "Approval groups fetched successfully",
+    "Failed to fetch approval groups",
+  );
+}
 
-    if (values?.filters) {
-      Object.entries(values.filters).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && value !== '') {
-          queryParams.append(key, value.toString());
-        }
-      });
-    }
+export async function getApprovalGroupsByOrgAction(
+  values: ByOrgParams,
+): Promise<ListResult> {
+  const qs = new URLSearchParams();
+  if (values.organizationId) qs.append("organizationId", values.organizationId);
+  appendFilters(qs, values.filters);
 
-    const url = `${BASE_URL}/api/v1/approval-groups/${values?.id || ""}?${queryParams.toString()}`; 
+  return getList(
+    `/api/v1/approval-groups/organization/${encodeURIComponent(values.organizationId)}`,
+    qs,
+    "Approval groups fetched successfully",
+    "Failed to fetch approval groups by organization",
+  );
+}
 
-    const response = await fetchData<any>(url, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      cache: 'no-store',
-    });
+export async function getApprovalGroupsbyIdAction(
+  values: ByIdParams,
+): Promise<ListResult> {
+  const qs = new URLSearchParams();
+  if (values.id) qs.append("id", values.id);
+  appendFilters(qs, values.filters);
 
-    // Validated mapping safely fallback arrays matching production object trees
-    return {
-      success: response?.status || response?.success || false,
-      data: response?.data?.items || response?.data || [], 
-      total: response?.data?.total || 10, 
-      message: response?.message || "Approval Groups fetched successfully",
-    };
-  } catch (error: any) {
-    console.error("getApprovalGroupsbyIdAction Error:", error);
-    return {
-      success: false,
-      data: [],
-      total: 0,
-      error: error.message || "Failed to fetch approval groups",
-    };
-  }
-};
+  return getList(
+    `/api/v1/approval-groups/${encodeURIComponent(values.id)}`,
+    qs,
+    "Approval group fetched successfully",
+    "Failed to fetch approval group",
+  );
+}
 
-//get users in an approval group
-export const getApprovalGroupsUsersAction = async (values?: {
-  id: string;
-  filters?: { [key: string]: string | boolean };
-}) => { 
-  try {
-   
-    const token = Cookies.get("accessToken"); 
-    const queryParams = new URLSearchParams();
+export async function getApprovalGroupsUsersAction(
+  values: ByIdParams,
+): Promise<ListResult> {
+  const qs = new URLSearchParams();
+  if (values.id) qs.append("id", values.id);
+  appendFilters(qs, values.filters);
 
-    if (values?.id) queryParams.append('id', values.id);
+  return getList(
+    `/api/v1/approval-groups/${encodeURIComponent(values.id)}/users`,
+    qs,
+    "Approval group users fetched successfully",
+    "Failed to fetch approval group users",
+  );
+}
 
-    if (values?.filters) {
-      Object.entries(values.filters).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && value !== '') {
-          queryParams.append(key, value.toString());
-        }
-      });
-    }
+export async function getApprovalLevelsAction(
+  values: ListQueryParams = {},
+): Promise<ListResult> {
+  const qs = new URLSearchParams();
+  qs.append("currentPage", String(values.currentPage ?? 1));
+  qs.append("pageSize", String(values.pageSize ?? 10));
+  if (values.organizationId) qs.append("organizationId", values.organizationId);
+  if (values.search) qs.append("search", values.search);
+  if (values.sortBy) qs.append("sortBy", values.sortBy);
+  if (values.sortOrder) qs.append("sortOrder", values.sortOrder);
+  if (values.isActive !== undefined)
+    qs.append("isActive", String(values.isActive));
+  appendFilters(qs, values.filters);
 
-    const url = `${BASE_URL}/api/v1/approval-groups/${values?.id || ""}/users?${queryParams.toString()}`; 
+  return getList(
+    "/api/v1/approval-levels",
+    qs,
+    "Approval levels fetched successfully",
+    "Failed to fetch approval levels",
+  );
+}
 
-    const response = await fetchData<any>(url, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      cache: 'no-store',
-    });
+export async function getApprovalLevelByOrgAction(
+  values: ByOrgParams,
+): Promise<ListResult> {
+  const qs = new URLSearchParams();
+  if (values.organizationId) qs.append("organizationId", values.organizationId);
+  appendFilters(qs, values.filters);
 
-    // Validated mapping safely fallback arrays matching production object trees
-    return {
-      success: response?.status || response?.success || false,
-      data: response?.data?.items || response?.data || [], 
-      total: response?.data?.total || 10, 
-      message: response?.message || "Approval Groups fetched successfully",
-    };
-  } catch (error: any) {
-    console.error("getApprovalGroupsUsersAction Error:", error);
-    return {
-      success: false,
-      data: [],
-      total: 0,
-      error: error.message || "Failed to fetch approval groups",
-    };
-  }
-};
+  return getList(
+    `/api/v1/approval-levels/organization/${encodeURIComponent(values.organizationId)}`,
+    qs,
+    "Approval levels fetched successfully",
+    "Failed to fetch approval levels by organization",
+  );
+}
 
-//geeral get ApprovalLevel
-export const getApprovalLevelsAction = async (values?: {
-  currentPage?: number;
-  pageSize?: number;
-  organizationId?: string;
-  search?: string;
-  isActive?: boolean;
-  sortBy?: 'createdAt' | 'name' | 'isActive';
-  sortOrder?: 'ASC' | 'DESC';
-  filters?: { [key: string]: string | boolean };
-}) => { 
-  try {
-   
-    const token = Cookies.get("accessToken"); 
-    const queryParams = new URLSearchParams();
-    
-    queryParams.append('currentPage', String(values?.currentPage || 1));
-    queryParams.append('pageSize', String(values?.pageSize || 10)); 
+export async function getApprovalLevelsbyIdAction(
+  values: ByIdParams,
+): Promise<ListResult> {
+  const qs = new URLSearchParams();
+  if (values.id) qs.append("id", values.id);
+  appendFilters(qs, values.filters);
 
-    if (values?.organizationId) queryParams.append('organizationId', values.organizationId);
-    if (values?.search) queryParams.append('search', values.search);
-    if (values?.sortBy) queryParams.append('sortBy', values.sortBy);
-    if (values?.sortOrder) queryParams.append('sortOrder', values.sortOrder);
-
-    if (values?.filters) {
-      Object.entries(values.filters).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && value !== '') {
-          queryParams.append(key, value.toString());
-        }
-      });
-    }
-
-    const url = `${BASE_URL}/api/v1/approval-levels?${queryParams.toString()}`; 
-
-    const response = await fetchData<any>(url, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      cache: 'no-store',
-    });
-
-    // Validated mapping safely fallback arrays matching production object trees
-    return {
-      success: response?.status || response?.success || false,
-      data: response?.data?.items || response?.data || [], 
-      total: response?.data?.total || 10, 
-      message: response?.message || "Approval Levels fetched successfully",
-    };
-  } catch (error: any) {
-    console.error("getApprovalLevelsAction Error:", error);
-    return {
-      success: false,
-      data: [],
-      total: 0,
-      error: error.message || "Failed to fetch approval groups",
-    };
-  }
-};
-
-//get Approval Level by Organisation
-export const getApprovalLevelByOrgAction = async (values?: {
-  organizationId: string;
-  filters?: { [key: string]: string | boolean };
-}) => { 
-  try {
-   
-    const token = Cookies.get("accessToken"); 
-    const queryParams = new URLSearchParams();
-
-    if (values?.organizationId) queryParams.append('organizationId', values.organizationId);
-
-    if (values?.filters) {
-      Object.entries(values.filters).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && value !== '') {
-          queryParams.append(key, value.toString());
-        }
-      });
-    }
-
-const url = `${BASE_URL}/api/v1/approval-levels/organization/${values?.organizationId || ""}?${queryParams.toString()}`;
-
-    const response = await fetchData<any>(url, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      cache: 'no-store',
-    });
-
-    // Validated mapping safely fallback arrays matching production object trees
-    return {
-      success: response?.status || response?.success || false,
-      data: response?.data?.items || response?.data || [], 
-      total: response?.data?.total || 10, 
-      message: response?.message || "Approval Groups fetched successfully",
-    };
-  } catch (error: any) {
-    console.error("getApprovalGroupsByOrgAction Error:", error);
-    return {
-      success: false,
-      data: [],
-      total: 0,
-      error: error.message || "Failed to fetch approval groups",
-    };
-  }
-};
-
-//get Approval Groups in Approval level
-export const getApprovalLevelsbyIdAction = async (values?: {
-  id: string;
-  filters?: { [key: string]: string | boolean };
-}) => { 
-  try {
-   
-    const token = Cookies.get("accessToken"); 
-    const queryParams = new URLSearchParams();
-
-    if (values?.id) queryParams.append('id', values.id);
-
-    if (values?.filters) {
-      Object.entries(values.filters).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && value !== '') {
-          queryParams.append(key, value.toString());
-        }
-      });
-    }
-
-    const url = `${BASE_URL}/api/v1/approval-levels/${values?.id || ""}?${queryParams.toString()}`; 
-
-    const response = await fetchData<any>(url, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      cache: 'no-store',
-    });
-
-    // Validated mapping safely fallback arrays matching production object trees
-    return {
-      success: response?.status || response?.success || false,
-      data: response?.data?.items || response?.data || [], 
-      total: response?.data?.total || 10, 
-      message: response?.message || "Approval Groups fetched successfully",
-    };
-  } catch (error: any) {
-    console.error("getApprovalGroupsMembersAction Error:", error);
-    return {
-      success: false,
-      data: [],
-      total: 0,
-      error: error.message || "Failed to fetch approval groups",
-    };
-  }
-};
+  return getList(
+    `/api/v1/approval-levels/${encodeURIComponent(values.id)}`,
+    qs,
+    "Approval level fetched successfully",
+    "Failed to fetch approval level",
+  );
+}

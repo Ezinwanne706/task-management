@@ -1,72 +1,65 @@
-import { fetchData } from "@/utils/fetchData"; 
-
-const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
+// src/actions/approvals/createApproval.ts
+import { fetchData } from "@/utils/fetchData";
+import {
+  authBaseUrl,
+  jsonHeaders,
+  mapMutation,
+  mutationError,
+  type ApiEnvelope,
+  type MutationResult,
+} from "./helpers";
 
 export interface CreateApprovalGroupPayload {
   name: string;
   defaultApproverUserId: string;
   organizationId: string;
-  groupMembersUserIds: string[]; 
+  groupMembersUserIds: string[];
 }
 
-export const CreateApprovalGroupAction = async (payload: CreateApprovalGroupPayload) => {
-  try {
-   
-    const endpoint = `${BASE_URL}/api/v1/Approvals/create-approval-group`;
-
-    const response = await fetchData<any>(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(payload), 
-    });
-
-    return {
-      success: !!response,
-      data: response,
-    };
-  } catch (error) {
-    console.error("Failed to execute approval group creation:", error);
-    return { success: false };
-  }
-};
-
-
-export const CreateApprovalLevelPayload = async (payload: {
+export interface CreateApprovalLevelPayload {
   approvalLevelType: string;
   organizationId: string;
-  approvalGroups: {
-    groupId: string;
-    level: number;
-  }[];
-}) => {
+  approvalGroups: { groupId: string; level: number }[];
+}
+
+export async function CreateApprovalGroupAction(
+  payload: CreateApprovalGroupPayload,
+): Promise<MutationResult> {
   try {
-    const endpoint = `${BASE_URL}/api/v1/Approvals/create-approval-level`;
-
-    const response = await fetchData<any>(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
+    const response = await fetchData<ApiEnvelope>(
+      `${authBaseUrl()}/api/v1/Approvals/create-approval-group`,
+      {
+        method: "POST",
+        headers: jsonHeaders(),
+        body: JSON.stringify(payload),
       },
-      body: JSON.stringify(payload),
-    });
-
-    // Check the actual status returned inside the API response body
-    const isSuccess = response?.status === true || response?.statusCode === 200 || response?.statusCode === 201;
-
-    return {
-      success: isSuccess,
-      message: response?.message || "Operation failed",
-      data: response?.data || null,
-      statusCode: response?.statusCode || (isSuccess ? 200 : 400),
-    };
-  } catch (error: any) {
-    return {
-      success: false,
-      message: error?.message || "An unexpected error occurred",
-      data: null,
-      statusCode: 500,
-    };
+    );
+    return mapMutation(response, "Approval group created");
+  } catch (error: unknown) {
+    console.error("CreateApprovalGroupAction error:", error);
+    return mutationError(error);
   }
-};
+}
+
+/** Was incorrectly named CreateApprovalLevelPayload before */
+export async function CreateApprovalLevelAction(
+  payload: CreateApprovalLevelPayload,
+): Promise<MutationResult> {
+  try {
+    const response = await fetchData<ApiEnvelope>(
+      `${authBaseUrl()}/api/v1/Approvals/create-approval-level`,
+      {
+        method: "POST",
+        headers: jsonHeaders(),
+        body: JSON.stringify(payload),
+      },
+    );
+    return mapMutation(response, "Approval level created");
+  } catch (error: unknown) {
+    console.error("CreateApprovalLevelAction error:", error);
+    return mutationError(error);
+  }
+}
+
+/** @deprecated Use CreateApprovalLevelAction */
+export const CreateApprovalLevelPayload = CreateApprovalLevelAction;
