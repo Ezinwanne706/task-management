@@ -59,6 +59,36 @@ interface UserOption {
   email: string;
 }
 
+interface ApprovalGroupUserApi {
+  userId?: string;
+  id?: string;
+  email?: string;
+  isDeleted?: boolean;
+  user?: {
+    firstName?: string;
+    lastName?: string;
+    email?: string;
+  };
+}
+
+interface OrgUserApi {
+  id?: string;
+  userId?: string;
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+}
+
+function extractGroupUsers(data: unknown): ApprovalGroupUserApi[] {
+  if (!data) return [];
+  if (Array.isArray(data)) return data as ApprovalGroupUserApi[];
+  const payload = data as { approvalGroupUsers?: ApprovalGroupUserApi[] };
+  if (Array.isArray(payload.approvalGroupUsers)) {
+    return payload.approvalGroupUsers;
+  }
+  return [];
+}
+
 export default function UpdateGroup({
   groupData,
   onSuccessClose,
@@ -75,14 +105,11 @@ export default function UpdateGroup({
       const res = await getApprovalGroupsUsersAction({ id: groupData.id });
       if (!res.success || !res.data) return groupData.members;
 
-      const rawUsers =
-        res.data?.approvalGroupUsers ||
-        (Array.isArray(res.data) ? res.data : []);
-      const list = Array.isArray(rawUsers) ? rawUsers : [];
+      const list = extractGroupUsers(res.data);
 
       return list
-        .filter((u: any) => u.isDeleted !== true)
-        .map((u: any) => {
+        .filter((u) => u.isDeleted !== true)
+        .map((u) => {
           const userObj = u.user;
           const fullName = userObj
             ? `${userObj.firstName || ""} ${userObj.lastName || ""}`.trim()
@@ -101,19 +128,19 @@ export default function UpdateGroup({
   const { data: orgUsers = [], isLoading: isUsersLoading } = useQuery({
     queryKey: ["organization-users", groupData.organizationId],
     queryFn: async () => {
-      if (!groupData.organizationId) return [];
+      if (!groupData.organizationId) return [] as OrgUserApi[];
       const res = await getUsersAction({
         organizationId: groupData.organizationId,
         pageSize: 100,
       });
-      return res.success ? res.data || [] : [];
+      return res.success ? ((res.data || []) as OrgUserApi[]) : [];
     },
     enabled: !!groupData.organizationId,
   });
 
   const userOptions: UserOption[] = useMemo(() => {
-    return orgUsers.map((u: any) => ({
-      id: u.id || u.userId,
+    return orgUsers.map((u) => ({
+      id: u.id || u.userId || "",
       name:
         `${u.firstName || ""} ${u.lastName || ""}`.trim() ||
         u.email ||
@@ -150,9 +177,13 @@ export default function UpdateGroup({
       } else {
         toast.error(res.message || "Failed to save updates to the server.");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Submission error:", err);
-      toast.error(err?.message || "An unexpected error occurred while saving.");
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "An unexpected error occurred while saving.",
+      );
     } finally {
       setIsPending(false);
     }
@@ -207,7 +238,6 @@ export default function UpdateGroup({
 
           return (
             <Form className="space-y-5">
-              {/* 1. Group Name */}
               <div className="space-y-1.5">
                 <label
                   htmlFor="name"
@@ -236,7 +266,6 @@ export default function UpdateGroup({
                 )}
               </div>
 
-              {/* 2. Group Members Picker */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-[var(--pt-text)]">
                   Group Members
@@ -343,7 +372,6 @@ export default function UpdateGroup({
                 )}
               </div>
 
-              {/* 3. Default Fallback Approver */}
               <div className="space-y-1.5">
                 <label
                   htmlFor="defaultApproverUserId"
@@ -382,7 +410,6 @@ export default function UpdateGroup({
                   )}
               </div>
 
-              {/* 4. Action Trigger Button */}
               <button
                 type="submit"
                 disabled={!isValid || !dirty || isPending}

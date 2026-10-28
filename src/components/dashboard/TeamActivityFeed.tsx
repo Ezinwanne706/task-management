@@ -10,9 +10,44 @@ import { useUser } from "@/context/UserContext";
 import { getRecentActivity } from "@/actions/analytics/getRecentActivity";
 import { getUsersAction } from "@/actions/users/getAllUsers";
 
+interface RecentTask {
+  createdBy?: string;
+  taskStatus?: string;
+  title?: string;
+  createdAt?: string;
+}
+
+interface RecentProject {
+  createdBy?: string;
+  projectName?: string;
+  title?: string;
+  createdAt?: string;
+}
+
+interface RecentActivityData {
+  recentTasks?: RecentTask[];
+  recentProjects?: RecentProject[];
+}
+
+interface OrgUser {
+  id?: string;
+  userId?: string;
+  firstName?: string;
+  lastName?: string;
+}
+
+interface ActivityItemData {
+  name: string;
+  action: string;
+  target: string;
+  time: string;
+  type: string;
+  initials: string;
+}
+
 export default function TeamActivityFeed() {
   const { realUser } = useUser();
-  const [activities, setActivities] = useState<any[]>([]);
+  const [activities, setActivities] = useState<ActivityItemData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const formatTimeAgo = (date: Date) => {
@@ -40,11 +75,15 @@ export default function TeamActivityFeed() {
       ]);
 
       if (activityRes?.success && activityRes.data) {
-        const { recentTasks = [], recentProjects = [] } = activityRes.data;
-        const userList = Array.isArray(usersRes.data) ? usersRes.data : [];
+        const data = activityRes.data as RecentActivityData;
+        const recentTasks = data.recentTasks || [];
+        const recentProjects = data.recentProjects || [];
+        const userList = Array.isArray(usersRes.data)
+          ? (usersRes.data as OrgUser[])
+          : [];
 
         const userMap = new Map(
-          userList.map((u: any) => [String(u.id || u.userId), u]),
+          userList.map((u) => [String(u.id || u.userId), u]),
         );
 
         const getMemberInfo = (userId: string) => {
@@ -58,25 +97,25 @@ export default function TeamActivityFeed() {
           };
         };
 
-        const taskItems = recentTasks.map((task: any) => {
-          const member = getMemberInfo(task.createdBy);
+        const taskItems = recentTasks.map((task) => {
+          const member = getMemberInfo(task.createdBy || "");
           return {
             ...member,
             action:
               task.taskStatus === "DONE" ? "completed task" : "created task",
             target: task.title || "Untitled Task",
-            time: task.createdAt,
+            time: task.createdAt || "",
             type: "TASK",
           };
         });
 
-        const projectItems = recentProjects.map((proj: any) => {
-          const member = getMemberInfo(proj.createdBy);
+        const projectItems = recentProjects.map((proj) => {
+          const member = getMemberInfo(proj.createdBy || "");
           return {
             ...member,
             action: "created project",
             target: proj.projectName || proj.title || "New Project",
-            time: proj.createdAt,
+            time: proj.createdAt || "",
             type: "PROJECT",
           };
         });
@@ -143,7 +182,19 @@ export default function TeamActivityFeed() {
   );
 }
 
-function ActivityItem({ name, action, target, time, initials }: any) {
+function ActivityItem({
+  name,
+  action,
+  target,
+  time,
+  initials,
+}: {
+  name: string;
+  action: string;
+  target: string;
+  time: string;
+  initials: string;
+}) {
   return (
     <div className="group flex items-start gap-4 py-4">
       <Avatar className="h-10 w-10 shrink-0 border border-[var(--pt-border)]">
