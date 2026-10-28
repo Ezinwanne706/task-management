@@ -32,6 +32,14 @@ interface ApprovalGroupData {
   members?: unknown[];
 }
 
+/** Shape returned by getApprovalGroupsbyIdAction */
+interface ApprovalGroupApiItem {
+  approvalGroupName?: string;
+  name?: string;
+  defaultApproverId?: string;
+  members?: unknown[];
+}
+
 interface ApprovalTableProps {
   data: ProjectApproval[];
   isLoading: boolean;
@@ -44,9 +52,6 @@ interface ApprovalTableProps {
   onPageChange: (page: number) => void;
 }
 
-/**
- * Map priority to PriorityBadge priority format
- */
 const mapPriorityToBadge = (priority: string): "LOW" | "MID" | "HIGH" => {
   switch (priority) {
     case "HIGH":
@@ -60,10 +65,6 @@ const mapPriorityToBadge = (priority: string): "LOW" | "MID" | "HIGH" => {
   }
 };
 
-/**
- * ApprovalTable Component
- * Displays approval records in a CustomTable2 with actions
- */
 export default function ApprovalTable({
   data,
   isLoading,
@@ -80,7 +81,6 @@ export default function ApprovalTable({
   >({});
   const [loadingGroups, setLoadingGroups] = useState(false);
 
-  // Fetch approval group details for all unique approvalGroupIds in parallel
   useEffect(() => {
     const fetchApprovalGroups = async () => {
       const uniqueGroupIds = Array.from(
@@ -89,7 +89,6 @@ export default function ApprovalTable({
         ),
       );
 
-      // Only fetch groups we haven't cached yet
       const idsToFetch = uniqueGroupIds.filter((id) => !approvalGroups[id]);
       if (idsToFetch.length === 0) return;
 
@@ -101,9 +100,15 @@ export default function ApprovalTable({
               id: groupId,
             });
             if (response.success && response.data) {
-              const groupData = Array.isArray(response.data)
-                ? response.data[0]
-                : response.data;
+              const raw = response.data as
+                | ApprovalGroupApiItem
+                | ApprovalGroupApiItem[];
+              const groupData: ApprovalGroupApiItem | undefined = Array.isArray(
+                raw,
+              )
+                ? raw[0]
+                : raw;
+
               return {
                 id: groupId,
                 name:
@@ -115,7 +120,7 @@ export default function ApprovalTable({
               };
             }
           } catch {
-            // Silently fail individual fetches to avoid blocking the whole table
+            // Silently fail individual fetches
           }
           return { id: groupId, name: "Unknown Group" };
         });

@@ -42,6 +42,33 @@ export interface ApprovalGroupItem {
   isDeleted?: boolean;
 }
 
+/** Raw group from list API */
+interface ApprovalGroupApiRow {
+  id?: string;
+  name?: string;
+  defaultApprovalUserId?: string;
+  organizationId?: string;
+  organisationId?: string;
+  isDeleted?: boolean;
+}
+
+/** Users endpoint may return object with approvalGroupUsers or a plain array */
+interface ApprovalGroupUsersPayload {
+  approvalGroupUsers?: ApprovalGroupUserApi[];
+}
+
+interface ApprovalGroupUserApi {
+  userId?: string;
+  id?: string;
+  email?: string;
+  isDeleted?: boolean;
+  user?: {
+    firstName?: string;
+    lastName?: string;
+    email?: string;
+  };
+}
+
 type TabType = "approvalGroup" | "approvalLevel";
 
 const getInitials = (fullName: string) => {
@@ -50,6 +77,16 @@ const getInitials = (fullName: string) => {
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 };
+
+function extractGroupUsers(data: unknown): ApprovalGroupUserApi[] {
+  if (!data) return [];
+  if (Array.isArray(data)) return data as ApprovalGroupUserApi[];
+  const payload = data as ApprovalGroupUsersPayload;
+  if (Array.isArray(payload.approvalGroupUsers)) {
+    return payload.approvalGroupUsers;
+  }
+  return [];
+}
 
 export default function ApprovalWorkflowBody() {
   const [activeTab, setActiveTab] = useState<TabType>("approvalGroup");
@@ -101,7 +138,7 @@ export default function ApprovalWorkflowBody() {
       debouncedSearch,
     ],
     queryFn: async () => {
-      if (!organizationId) return { items: [], total: 0 };
+      if (!organizationId) return { items: [] as ApprovalGroupApiRow[], total: 0 };
       const res = await getApprovalGroupsAction({
         organizationId,
         currentPage,
@@ -110,12 +147,12 @@ export default function ApprovalWorkflowBody() {
       });
       if (!res.success) {
         if (res.message) toast.error(res.message);
-        return { items: [], total: 0 };
+        return { items: [] as ApprovalGroupApiRow[], total: 0 };
       }
-      const list = Array.isArray(res.data) ? res.data : [];
+      const list = (Array.isArray(res.data) ? res.data : []) as ApprovalGroupApiRow[];
 
       return {
-        items: list.filter((g: any) => g.isDeleted !== true),
+        items: list.filter((g) => g.isDeleted !== true),
         total: res.total || 0,
       };
     },
@@ -127,68 +164,63 @@ export default function ApprovalWorkflowBody() {
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
 
   const groupMembersQueries = useQueries({
-    queries: rawGroupsData.map((group: any) => ({
+    queries: rawGroupsData.map((group) => ({
       queryKey: ["approval-group-members", group.id],
       queryFn: async () => {
+        if (!group.id) return [] as ApprovalGroupUserApi[];
         const res = await getApprovalGroupsUsersAction({ id: group.id });
         if (res.success && res.data) {
-          const rawUsers =
-            res.data?.approvalGroupUsers ||
-            (Array.isArray(res.data) ? res.data : []);
-
-          return Array.isArray(rawUsers)
-            ? rawUsers.filter((u: any) => u.isDeleted !== true)
-            : [];
+          return extractGroupUsers(res.data).filter(
+            (u) => u.isDeleted !== true,
+          );
         }
-        return [];
+        return [] as ApprovalGroupUserApi[];
       },
       enabled: !!group.id && activeTab === "approvalGroup",
     })),
   });
 
-  const groups: ApprovalGroupItem[] = rawGroupsData.map(
-    (item: any, index: number) => {
-      const defaultApproverId = item.defaultApprovalUserId || "";
-      const rawMembers = groupMembersQueries[index]?.data || [];
+  const groups: ApprovalGroupItem[] = rawGroupsData.map((item, index) => {
+    const defaultApproverId = item.defaultApprovalUserId || "";
+    const rawMembers = groupMembersQueries[index]?.data || [];
 
-      const members: Member[] = (Array.isArray(rawMembers) ? rawMembers : [])
-        .filter((m: any) => m.isDeleted !== true)
-        .map((m: any) => {
-          const memberId = m.userId || m.id || "";
-          const userObj = m.user;
+    const members: Member[] = (Array.isArray(rawMembers) ? rawMembers : [])
+      .filter((m) => m.isDeleted !== true)
+      .map((m) => {
+        const memberId = m.userId || m.id || "";
+        const userObj = m.user;
 
-          const fullName = userObj
-            ? `${userObj.firstName || ""} ${userObj.lastName || ""}`.trim()
-            : "Unknown Member";
+        const fullName = userObj
+          ? `${userObj.firstName || ""} ${userObj.lastName || ""}`.trim()
+          : "Unknown Member";
 
-          return {
-            id: memberId,
-            email: userObj?.email || m.email || "N/A",
-            fullName: fullName || "Unknown Member",
-          };
-        });
+        return {
+          id: memberId,
+          email: userObj?.email || m.email || "N/A",
+          fullName: fullName || "Unknown Member",
+        };
+      });
 
-      const defaultApproverMember = members.find(
-        (m) => m.id === defaultApproverId,
-      );
+    const defaultApproverMember = members.find(
+      (m) => m.id === defaultApproverId,
+    );
 
-      return {
-        id: item.id || "",
-        name: item.name || "Unnamed Group",
-        defaultApproverId,
-        defaultApproverFullName:
-          defaultApproverMember?.fullName ||
-          (defaultApproverId ? "Not in Group Members" : "Unassigned"),
-        defaultApproverEmail: defaultApproverMember?.email || "N/A",
-        organizationId:
-          item.organizationId ||
-          item.organisationId ||
-          organizationId ||
-          "",
-        members,
-      };
-    },
-  );
+    return {
+      id: item.id || "",
+      name: item.name || "Unnamed Group",
+      defaultApproverId,
+      defaultApproverFullName:
+        defaultApproverMember?.fullName ||
+        (defaultApproverId ? "Not in Group Members" : "Unassigned"),
+      defaultApproverEmail: defaultApproverMember?.email || "N/A",
+      organizationId:
+        item.organizationId ||
+        item.organisationId ||
+        organizationId ||
+        "",
+      members,
+    };
+  });
 
   const isMembersLoading = groupMembersQueries.some((q) => q.isLoading);
   const isGlobalLoading =
@@ -222,7 +254,7 @@ export default function ApprovalWorkflowBody() {
       } else {
         toast.error(res.message || "Failed to delete approval group.");
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Delete group error:", error);
       toast.error("An unexpected error occurred while deleting.");
     } finally {
@@ -234,7 +266,7 @@ export default function ApprovalWorkflowBody() {
     {
       key: "id" as const,
       header: "ID",
-      render: (_value: any, row: ApprovalGroupItem) => (
+      render: (_value: unknown, row: ApprovalGroupItem) => (
         <span
           className="block max-w-[100px] truncate font-bold text-[var(--pt-text)] select-all"
           title={row.id}
@@ -246,7 +278,7 @@ export default function ApprovalWorkflowBody() {
     {
       key: "name" as const,
       header: "Group Name",
-      render: (_value: any, row: ApprovalGroupItem) => (
+      render: (_value: unknown, row: ApprovalGroupItem) => (
         <span className="font-semibold text-[var(--pt-text)]">
           {row.name}
         </span>
@@ -255,7 +287,7 @@ export default function ApprovalWorkflowBody() {
     {
       key: "defaultApproverFullName" as const,
       header: "Default Approver",
-      render: (_value: any, row: ApprovalGroupItem) => (
+      render: (_value: unknown, row: ApprovalGroupItem) => (
         <span className="font-semibold text-[var(--pt-muted)] select-all">
           {row.defaultApproverFullName}
         </span>
@@ -264,7 +296,7 @@ export default function ApprovalWorkflowBody() {
     {
       key: "defaultApproverEmail" as const,
       header: "Default Approver Email",
-      render: (_value: any, row: ApprovalGroupItem) => (
+      render: (_value: unknown, row: ApprovalGroupItem) => (
         <div className="flex items-center gap-2">
           <span className="truncate" title={row.defaultApproverEmail}>
             {row.defaultApproverEmail}
@@ -294,7 +326,7 @@ export default function ApprovalWorkflowBody() {
     },
     {
       header: "Group Members",
-      render: (_value: any, row: ApprovalGroupItem) =>
+      render: (_value: unknown, row: ApprovalGroupItem) =>
         row.members.length > 0 ? (
           <div className="flex flex-wrap gap-1">
             {row.members.map((m) => (
@@ -315,7 +347,7 @@ export default function ApprovalWorkflowBody() {
     },
     {
       header: "Actions",
-      render: (_value: any, row: ApprovalGroupItem) => {
+      render: (_value: unknown, row: ApprovalGroupItem) => {
         const isOpen = openMenuRowId === row.id;
 
         return (
@@ -362,7 +394,6 @@ export default function ApprovalWorkflowBody() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 p-6">
-      {/* HEADER */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-[var(--pt-text)]">

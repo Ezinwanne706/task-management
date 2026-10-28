@@ -35,6 +35,22 @@ const PRIORITY_OPTIONS = [
 type StatusFilter = (typeof STATUS_OPTIONS)[number]["value"];
 type PriorityFilter = (typeof PRIORITY_OPTIONS)[number]["value"];
 
+/** Raw approval row from reporting API */
+interface ApprovalApiRow {
+  id?: string;
+  userId?: string;
+  entityName?: string;
+  createdByName?: string;
+  departmentName?: string;
+  priority?: string;
+  approvalStatus?: string;
+  comment?: string;
+  entityId?: string;
+  entityType?: "PROJECT" | "CHANGE_REQUEST" | "TASK";
+  approvalGroupId?: string;
+  level?: number;
+}
+
 function normalizePriority(
   raw: string | undefined | null,
 ): "HIGH" | "LOW" | "MEDIUM" {
@@ -66,7 +82,6 @@ function matchesPriority(
   filter: PriorityFilter,
 ): boolean {
   if (filter === "ALL") return true;
-  // The "Mid" filter option has value "MID", while normalizePriority returns "MEDIUM"
   const normalized = normalizePriority(priority);
   return filter === "MID" ? normalized === "MEDIUM" : normalized === filter;
 }
@@ -107,7 +122,7 @@ function FilterSelect({
 }
 
 function mapApproval(
-  approval: any,
+  approval: ApprovalApiRow,
   userMap: Map<string, string>,
 ): ProjectApproval {
   const reviewerName = approval.userId
@@ -115,18 +130,18 @@ function mapApproval(
     : null;
 
   return {
-    id: approval.id,
+    id: approval.id || "",
     projectName: approval.entityName || "Untitled",
     createdBy: approval.createdByName || "Unknown",
     departmentName: approval.departmentName || "General",
     priority: normalizePriority(approval.priority),
-    approvalStatus: approval.approvalStatus || "PENDING",
+    approvalStatus: (approval.approvalStatus || "PENDING") as ProjectApproval["approvalStatus"],
     approvedBy: reviewerName,
     declinedBy: reviewerName,
     reason: approval.comment || "",
-    entityId: approval.entityId,
-    entityType: approval.entityType,
-    approvalGroupId: approval.approvalGroupId,
+    entityId: approval.entityId || "",
+    entityType: (approval.entityType || "PROJECT") as ProjectApproval["entityType"],
+    approvalGroupId: approval.approvalGroupId || "",
     level: approval.level,
   };
 }
@@ -176,7 +191,6 @@ const ApprovalPage = () => {
   }, [searchTerm, approvalType, statusFilter, priorityFilter]);
 
   const fetchTypeCounts = useCallback(async () => {
-    // Never query without an org, or every organisation's approvals would be counted
     if (!organizationId) return;
 
     try {
@@ -214,7 +228,6 @@ const ApprovalPage = () => {
   }, [searchTerm, organizationId]);
 
   const fetchData = useCallback(async () => {
-    // Never query without an org, or every organisation's approvals would load
     if (!organizationId) {
       if (!userLoading) {
         setAllFiltered([]);
@@ -246,9 +259,8 @@ const ApprovalPage = () => {
         });
 
         if (approvalsRes.success && Array.isArray(approvalsRes.data)) {
-          const mapped = approvalsRes.data.map((a: any) =>
-            mapApproval(a, userMap),
-          );
+          const rows = approvalsRes.data as ApprovalApiRow[];
+          const mapped = rows.map((a) => mapApproval(a, userMap));
           setAllFiltered(mapped);
           setServerTotal(approvalsRes.total ?? mapped.length);
           setUseClientPaging(false);
@@ -258,7 +270,6 @@ const ApprovalPage = () => {
           setUseClientPaging(false);
         }
       } else {
-        // API often ignores status/priority — collect pages and filter on client
         const collected: ProjectApproval[] = [];
         let page = 1;
         let keepGoing = true;
@@ -280,7 +291,8 @@ const ApprovalPage = () => {
             break;
           }
 
-          for (const row of res.data) {
+          const rows = res.data as ApprovalApiRow[];
+          for (const row of rows) {
             const mapped = mapApproval(row, userMap);
             if (
               matchesStatus(mapped.approvalStatus, statusFilter) &&
@@ -351,16 +363,18 @@ const ApprovalPage = () => {
       const response = await getApprovalEntityId({ entityId });
 
       if (response.success && response.data) {
-        const approvalDataArray = Array.isArray(response.data)
-          ? response.data
-          : [response.data];
+        const approvalDataArray: ApprovalApiRow[] = Array.isArray(
+          response.data,
+        )
+          ? (response.data as ApprovalApiRow[])
+          : [response.data as ApprovalApiRow];
 
         const pendingApprovals = approvalDataArray.filter(
-          (a: any) => a.approvalStatus === "PENDING",
+          (a) => a.approvalStatus === "PENDING",
         );
 
         const approvalData = pendingApprovals.sort(
-          (a: any, b: any) => (a.level || 999) - (b.level || 999),
+          (a, b) => (a.level || 999) - (b.level || 999),
         )[0];
 
         const approvalId = approvalData?.id;

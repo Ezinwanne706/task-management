@@ -1,64 +1,112 @@
+// src/actions/approvals/approvalActions.ts
 import { fetchData } from "@/utils/fetchData";
 import { ApiResponse } from "@/utils/types";
 
-const BASE_URL = process.env.NEXT_PUBLIC_MIDDLEWARE_API_BASE_URL;
+const BASE_URL = process.env.NEXT_PUBLIC_MIDDLEWARE_API_BASE_URL?.replace(
+  /\/+$/,
+  "",
+);
 
-export interface DeclinePayload {
+export interface ApprovalDecisionPayload {
   reasonNote: string;
   otp?: string;
 }
 
-export const declineAction = async (
+/** @deprecated Use ApprovalDecisionPayload */
+export type DeclinePayload = ApprovalDecisionPayload;
+/** @deprecated Use ApprovalDecisionPayload */
+export type ApprovePayload = ApprovalDecisionPayload;
+
+function toErrorResponse(error: unknown, fallback: string): ApiResponse<null> {
+  const err = error as { statusCode?: number; message?: string };
+  return {
+    status: false,
+    statusCode: err?.statusCode || 500,
+    message: err?.message || fallback,
+    data: null,
+  };
+}
+
+export async function declineAction(
   approvalId: string,
-  payload: DeclinePayload
-): Promise<ApiResponse<any>> => {
+  payload: ApprovalDecisionPayload,
+): Promise<ApiResponse<unknown>> {
   try {
-    const result = await fetchData<ApiResponse<any>>(
+    if (!BASE_URL) {
+      return {
+        status: false,
+        statusCode: 500,
+        message: "Middleware API base URL is not configured",
+        data: null,
+      };
+    }
+
+    const result = await fetchData<ApiResponse<unknown>>(
       `${BASE_URL}/api/v1/approvals/${approvalId}/decline`,
       {
         method: "POST",
-        headers: { 'Content-Type': 'application/json' },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
-      }
+      },
     );
-    return result as ApiResponse<any>;
-  } catch (error: any) {
-    console.error("Decline Action Error:", error);
-    return {
-      status: false,
-      statusCode: error.statusCode || 500,
-      message: error.message || "An unexpected error occurred while declining the approval.",
-      data: null
-    };
-  }
-};
 
-export interface ApprovePayload {
-  reasonNote: string;
-  otp?: string;
+    if (!result) {
+      return {
+        status: false,
+        statusCode: 500,
+        message: "No response received from server",
+        data: null,
+      };
+    }
+
+    return result;
+  } catch (error: unknown) {
+    console.error("declineAction error:", error);
+    return toErrorResponse(
+      error,
+      "An unexpected error occurred while declining the approval.",
+    );
+  }
 }
 
-export const approveAction = async (
+export async function approveAction(
   approvalId: string,
-  payload: ApprovePayload
-): Promise<ApiResponse<any>> => {
+  payload: ApprovalDecisionPayload,
+): Promise<ApiResponse<unknown>> {
   try {
-    const result = await fetchData<ApiResponse<any>>(
+    if (!BASE_URL) {
+      return {
+        status: false,
+        statusCode: 500,
+        message: "Middleware API base URL is not configured",
+        data: null,
+      };
+    }
+
+    const result = await fetchData<ApiResponse<unknown>>(
       `${BASE_URL}/api/v1/approvals/${approvalId}/approve`,
       {
         method: "POST",
-        headers: { 'Content-Type': 'application/json' },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
-      }
+      },
     );
-    return result as ApiResponse<any>;
-  } catch (error: any) {
-    console.error("Approve Action Error:", error);
-    return {
-      status: false,
-      statusCode: error.statusCode || 500,
-      message: error.message || "An unexpected error occurred while approving the approval.",
-      data: null
-    };
+
+    if (!result) {
+      return {
+        status: false,
+        statusCode: 500,
+        message: "No response received from server",
+        data: null,
+      };
+    }
+
+    return result;
+  } catch (error: unknown) {
+    console.error("approveAction error:", error);
+    return toErrorResponse(
+      error,
+      "An unexpected error occurred while approving.",
+    );
   }
-};
+}
