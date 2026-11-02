@@ -5,6 +5,7 @@ import { User, Lock, Camera, Settings, Loader2 } from "lucide-react";
 import ProfileForm from "@/components/settings/ProfileForm";
 import PasswordForm from "@/components/settings/PasswordForm";
 import { useToast } from "@/components/ui/toast";
+import { useUser } from "@/context/UserContext";
 import Cookies from "js-cookie";
 import Image from "next/image";
 
@@ -43,7 +44,16 @@ function looksLikeEmail(value: string): boolean {
   return /@/.test(value);
 }
 
-function resolveDisplayName(userData: UserData): string {
+function resolveDisplayName(
+  userData: UserData,
+  contextFullName?: string | null,
+): string {
+  // Prefer live context (same source as header)
+  const fromContext = (contextFullName || "").trim();
+  if (fromContext && !looksLikeEmail(fromContext) && fromContext !== "User") {
+    return fromContext;
+  }
+
   const first = (userData.firstName || "").trim();
   const last = (userData.lastName || "").trim();
   const fromParts = `${first} ${last}`.trim();
@@ -73,13 +83,17 @@ function resolveDisplayName(userData: UserData): string {
   return "User";
 }
 
-function resolveRole(userData: UserData): string {
+function resolveRole(userData: UserData, contextRole?: string | null): string {
+  const fromContext = (contextRole || "").trim();
+  if (fromContext) return fromContext;
   const role = (userData.role || userData.userRole || "").trim();
   return role || "Organization";
 }
 
 export default function SettingsComponent() {
   const { showToast } = useToast();
+  const { realUser, roleName, refreshUser } = useUser();
+
   const [tab, setTab] = useState("profile");
   const [userName, setUserName] = useState("User");
   const [userRole, setUserRole] = useState("Organization");
@@ -91,16 +105,12 @@ export default function SettingsComponent() {
 
   const loadUserData = useCallback(() => {
     setLoading(true);
-
     try {
       const userData = readUserData();
-
-      setUserName(resolveDisplayName(userData));
-      setUserRole(resolveRole(userData));
-
+      setUserName(resolveDisplayName(userData, realUser?.fullName));
+      setUserRole(resolveRole(userData, roleName));
       const phone = (userData.phoneNumber || userData.phone || "").trim();
       setUserPhone(phone);
-
       const savedAvatar = Cookies.get("userAvatar");
       if (savedAvatar) setAvatar(savedAvatar);
     } catch {
@@ -108,7 +118,20 @@ export default function SettingsComponent() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [realUser?.fullName, roleName]);
+
+  // Keep sidebar in sync when context updates (e.g. after profile save)
+  useEffect(() => {
+    if (realUser?.fullName) {
+      const name = realUser.fullName.trim();
+      if (name && !looksLikeEmail(name)) {
+        setUserName(name);
+      }
+    }
+    if (roleName) {
+      setUserRole(roleName);
+    }
+  }, [realUser?.fullName, roleName]);
 
   useEffect(() => {
     loadUserData();
@@ -116,16 +139,45 @@ export default function SettingsComponent() {
     const handleUserLogin = () => loadUserData();
 
     const handleProfileUpdate = (event: Event) => {
-      const detail = (event as CustomEvent).detail;
-      if (detail?.fullName && !looksLikeEmail(String(detail.fullName))) {
-        setUserName(String(detail.fullName));
-      }
+      const detail = (event as CustomEvent).detail as {
+        fullName?: string;
+        firstName?: string;
+        lastName?: string;
+        phone?: string;
+      };
+
       if (detail?.firstName || detail?.lastName) {
         const n = `${detail.firstName || ""} ${detail.lastName || ""}`.trim();
         if (n) setUserName(n);
+      } else if (detail?.fullName && !looksLikeEmail(String(detail.fullName))) {
+        setUserName(String(detail.fullName));
       }
       if (detail?.phone) setUserPhone(String(detail.phone));
-      loadUserData();
+
+      // Persist so cookie/session match header + form
+      try {
+        const existing = readUserData();
+        const next: UserData = {
+          ...existing,
+          firstName: detail?.firstName ?? existing.firstName,
+          lastName: detail?.lastName ?? existing.lastName,
+          fullName:
+            detail?.fullName ||
+            `${detail?.firstName || existing.firstName || ""} ${detail?.lastName || existing.lastName || ""}`.trim() ||
+            existing.fullName,
+          phone: detail?.phone ?? existing.phone,
+          phoneNumber: detail?.phone ?? existing.phoneNumber,
+        };
+        const serialized = JSON.stringify(next);
+        Cookies.set("userData", serialized, {
+          expires: 7,
+          sameSite: "lax",
+          path: "/",
+        });
+        sessionStorage.setItem("userData", serialized);
+      } catch {
+        /* ignore */
+      }
     };
 
     window.addEventListener("user-login", handleUserLogin);
@@ -257,8 +309,9 @@ export default function SettingsComponent() {
 
           {tab === "profile" && (
             <ProfileForm
-              onSave={() => {
+              onSave={async () => {
                 showToast("Profile updated successfully!", "success");
+                await refreshUser?.();
                 loadUserData();
               }}
             />

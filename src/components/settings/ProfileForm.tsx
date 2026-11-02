@@ -27,6 +27,53 @@ interface JWTPayload {
   [key: string]: unknown;
 }
 
+type StoredUserData = {
+  fullName?: string;
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  phone?: string;
+  phoneNumber?: string;
+  role?: string;
+  userRole?: string;
+  [key: string]: unknown;
+};
+
+function readStoredUserData(): StoredUserData {
+  try {
+    const fromCookie = Cookies.get("userData");
+    if (fromCookie) return JSON.parse(fromCookie) as StoredUserData;
+  } catch {
+    /* ignore */
+  }
+  try {
+    if (typeof window !== "undefined") {
+      const fromSession = sessionStorage.getItem("userData");
+      if (fromSession) return JSON.parse(fromSession) as StoredUserData;
+    }
+  } catch {
+    /* ignore */
+  }
+  return {};
+}
+
+function persistUserData(patch: StoredUserData) {
+  try {
+    const next = { ...readStoredUserData(), ...patch };
+    const serialized = JSON.stringify(next);
+    Cookies.set("userData", serialized, {
+      expires: 7,
+      sameSite: "lax",
+      path: "/",
+    });
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("userData", serialized);
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 export default function ProfileForm({ onSave }: ProfileFormProps) {
   const { showToast } = useToast();
   const { realUser, refreshUser } = useUser();
@@ -60,8 +107,11 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
       }
     }
 
+    const stored = readStoredUserData();
+
     const firstName = String(
-      realUser?.fullName?.split(" ")[0] ||
+      stored.firstName ||
+        realUser?.fullName?.split(" ")[0] ||
         tokenData.firstName ||
         tokenData.given_name ||
         "",
@@ -72,14 +122,28 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
       nameParts.length > 1 ? nameParts.slice(1).join(" ") : "";
 
     const lastName = String(
-      derivedLastName || tokenData.lastName || tokenData.family_name || "",
+      stored.lastName ||
+        derivedLastName ||
+        tokenData.lastName ||
+        tokenData.family_name ||
+        "",
     );
 
     const email = String(
-      realUser?.email || tokenData.userEmail || tokenData.email || "",
+      realUser?.email ||
+        stored.email ||
+        tokenData.userEmail ||
+        tokenData.email ||
+        "",
     );
 
-    const phone = String(tokenData.phone || tokenData.phoneNumber || "");
+    const phone = String(
+      stored.phone ||
+        stored.phoneNumber ||
+        tokenData.phone ||
+        tokenData.phoneNumber ||
+        "",
+    );
 
     setFormData({ firstName, lastName, email, phone });
     setOriginalData({ firstName, lastName, phone });
@@ -117,7 +181,6 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
     setLoading(true);
 
     try {
-      // userId is resolved on the server from the JWT
       const result = await editUser({
         firstName: formData.firstName.trim(),
         lastName: formData.lastName.trim(),
@@ -128,12 +191,24 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
         throw new Error(result.message || "Failed to update profile");
       }
 
-      const fullName = `${formData.firstName} ${formData.lastName}`.trim();
+      const firstName = formData.firstName.trim();
+      const lastName = formData.lastName.trim();
+      const fullName = `${firstName} ${lastName}`.trim();
 
       setOriginalData({
-        firstName: formData.firstName,
-        lastName: formData.lastName,
+        firstName,
+        lastName,
         phone: formData.phone,
+      });
+
+      // Keep settings card + any cookie readers in sync with header
+      persistUserData({
+        firstName,
+        lastName,
+        fullName,
+        phone: formData.phone,
+        phoneNumber: formData.phone,
+        email: formData.email,
       });
 
       await refreshUser();
@@ -142,8 +217,8 @@ export default function ProfileForm({ onSave }: ProfileFormProps) {
         new CustomEvent("profile-updated", {
           detail: {
             fullName,
-            firstName: formData.firstName,
-            lastName: formData.lastName,
+            firstName,
+            lastName,
             phone: formData.phone,
           },
         }),
