@@ -1,4 +1,5 @@
 "use client";
+
 import {
   LineChart,
   Line,
@@ -9,158 +10,227 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { useEffect, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Loader2 } from "lucide-react";
+import { getCompletionRates } from "@/actions/analytics/getCompletionRates";
+import { format, parseISO } from "date-fns";
 
-const weeklyData = [
-  { name: "Week 1", projects: 2 }, { name: "Week 2", projects: 1 },
-  { name: "Week 3", projects: 3 }, { name: "Week 4", projects: 4 },
-  { name: "Week 5", projects: 2 }, { name: "Week 6", projects: 1 },
-  { name: "Week 7", projects: 3 }, { name: "Week 8", projects: 0 },
-  { name: "Week 9", projects: 5 }, { name: "Week 10", projects: 1 },
-  { name: "Week 11", projects: 0 }, { name: "Week 12", projects: 0 },
-  { name: "Week 13", projects: 1 }, { name: "Week 14", projects: 1 },
-];
+type ProjectFilter = "COMPLETED" | "ON_GOING";
 
-const monthlyData = [
-  { name: "Jan", projects: 10 }, { name: "Feb", projects: 12 },
-  { name: "Mar", projects: 8 }, { name: "Apr", projects: 15 },
-];
+interface ProjectTrendsProps {
+  organizationId?: string;
+  projectId?: string;
+  /** Map of { projectId: projectName } — used for tooltips/labels */
+  projectNames?: Record<string, string>;
+}
 
-const CustomTooltip = ({ active, payload, label }: any) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="bg-[#1e293b] text-white p-3 rounded-lg shadow-xl text-[10px]">
-        <p className="font-bold border-b border-slate-600 pb-1 mb-1 uppercase tracking-wider">
-          {label}
-        </p>
-        <p className="text-slate-300">
-          <span className="text-white font-bold">{payload[0].value}</span> projects
-          completed
-        </p>
-      </div>
-    );
-  }
-  return null;
-};
+interface ChartPoint {
+  name: string;
+  projects: number;
+}
 
-const generateYAxisTicks = (data: { projects: number }[]) => {
-  const maxProjects = Math.max(...data.map((d) => d.projects), 10);
-  const upperLimit = Math.ceil(maxProjects / 2) * 2;
-  const ticks = [];
-  for (let i = 0; i <= upperLimit; i += (upperLimit > 20 ? 10 : 2)) {
-    ticks.push(i);
-  }
-  return ticks;
-};
-
-export const ProjectTrends = () => {
+export const ProjectTrends = ({
+  organizationId,
+  projectId,
+  projectNames = {},
+}: ProjectTrendsProps) => {
   const [view, setView] = useState<"weekly" | "monthly">("weekly");
-  const data = view === "weekly" ? weeklyData : monthlyData;
-
-  const yTicks = generateYAxisTicks(data);
-  const yDomain = [0, Math.max(...yTicks)];
+  const [filter, setFilter] = useState<ProjectFilter>("COMPLETED");
   const [mounted, setMounted] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [chartData, setChartData] = useState<ChartPoint[]>([]);
+  const [topProjectNames, setTopProjectNames] = useState<string[]>([]);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    const load = async () => {
+      setLoading(true);
+
+      const res = await getCompletionRates({
+        organizationId,
+        projectId,
+        groupBy: view === "weekly" ? "week" : "month",
+        topLimit: 10,
+      });
+
+      if (cancelled) return;
+
+      if (res.success && res.data) {
+        if (res.data.trend?.length) {
+          const points = res.data.trend.map((t) => {
+            const d = t.period ? parseISO(t.period) : new Date();
+            const label =
+              view === "weekly"
+                ? `W${format(d, "w")}`
+                : format(d, "MMM");
+            return {
+              name: label,
+              projects:
+                filter === "COMPLETED"
+                  ? t.completed
+                  : t.beforeDeadline + t.onDeadline + t.afterDeadline,
+            };
+          });
+          setChartData(points);
+        } else {
+          setChartData([]);
+        }
+
+        if (res.data.byProject?.length) {
+          const names = res.data.byProject
+            .slice(0, 5)
+            .map((p) => projectNames[p.key] || p.key);
+          setTopProjectNames(names);
+        } else {
+          setTopProjectNames([]);
+        }
+      } else {
+        setChartData([]);
+        setTopProjectNames([]);
+      }
+
+      setLoading(false);
+    };
+
+    load();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, filter, organizationId, projectId]);
+
+  const generateYAxisTicks = (data: ChartPoint[]) => {
+    const maxVal = Math.max(...data.map((d) => d.projects), 10);
+    const upperLimit = Math.ceil(maxVal / 2) * 2;
+    return Array.from({ length: upperLimit / 2 + 1 }, (_, i) => i * 2);
+  };
+
   return (
-    <div className="bg-white p-4 md:p-6 rounded-3xl border border-slate-100 shadow-sm w-full overflow-hidden">
-      {/* Header stacks on mobile, row on tablet/desktop */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
-        <div className="w-full sm:w-auto">
-          <h3 className="text-[20px] md:text-[22px] font-bold text-[#1E1E1E]">
+    <div className="w-full rounded-3xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-sm sm:p-6">
+      <div className="mb-8 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h3 className="text-xl font-medium text-[var(--pt-text)] sm:text-[22px]">
             Projects Trends
           </h3>
-          <div className="flex items-center gap-1 text-[14px] md:text-[18px] text-[#888888] mt-1 lowercase font-medium">
+          <div className="mt-1 flex items-center gap-1 text-sm font-medium text-[var(--pt-muted)] lowercase sm:text-[18px]">
             showing:
-            <button className="flex items-center gap-1 font-bold text-[10px] text-blue-600 bg-blue-50 px-2 py-1 rounded ml-1 whitespace-nowrap">
-              PROJECTS COMPLETED <ChevronDown size={12} />
-            </button>
+            <div className="relative ml-1 inline-block">
+              <select
+                value={filter}
+                onChange={(e) =>
+                  setFilter(e.target.value as ProjectFilter)
+                }
+                className="cursor-pointer appearance-none rounded border-none bg-[var(--pt-accent-soft)] px-3 py-1 pr-8 text-[10px] font-bold text-[var(--pt-accent)] uppercase outline-none sm:text-[12px]"
+              >
+                <option value="COMPLETED">Projects Completed</option>
+                <option value="ON_GOING">Ongoing Projects</option>
+              </select>
+              <ChevronDown
+                size={12}
+                className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-[var(--pt-accent)]"
+              />
+            </div>
           </div>
         </div>
 
-        {/* Full width toggle on mobile */}
-        <div className="flex bg-slate-100 p-1 rounded-xl w-full sm:w-auto">
-          <button
-            onClick={() => setView("weekly")}
-            className={`flex-1 sm:px-5 py-2 rounded-lg text-[12px] md:text-[14px] font-bold transition-all ${
-              view === "weekly"
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-500 hover:text-slate-700"
-            }`}
-          >
-            Weekly
-          </button>
-          <button
-            onClick={() => setView("monthly")}
-            className={`flex-1 sm:px-5 py-2 rounded-lg text-[12px] md:text-[14px] font-bold transition-all ${
-              view === "monthly"
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-500 hover:text-slate-700"
-            }`}
-          >
-            Monthly
-          </button>
+        <div className="flex w-full rounded-xl bg-[var(--pt-surface-hover)] p-1 sm:w-auto">
+          {(["weekly", "monthly"] as const).map((v) => (
+            <button
+              key={v}
+              onClick={() => setView(v)}
+              className={`flex-1 rounded-lg px-5 py-2 text-xs font-bold transition-all sm:text-[14px] ${
+                view === v
+                  ? "bg-[var(--pt-surface)] text-[var(--pt-text)] shadow-sm"
+                  : "text-[var(--pt-muted)]"
+              }`}
+            >
+              {v.charAt(0).toUpperCase() + v.slice(1)}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Chart Area with tilted labels for long "Week X" strings */}
-      <div className="relative w-full h-[320px] md:h-80 min-w-0">
-        {mounted && (
+      <div className="relative h-64 w-full sm:h-80">
+        {loading ? (
+          <div className="flex h-full items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin text-[var(--pt-muted)]" />
+          </div>
+        ) : mounted ? (
           <ResponsiveContainer width="100%" height="100%">
             <LineChart
-              data={data}
-              margin={{ top: 5, right: 10, left: -25, bottom: 40 }}
+              data={chartData}
+              margin={{ top: 5, right: 20, left: -20, bottom: 25 }}
             >
-              <CartesianGrid vertical={false} stroke="#E5E6E8" strokeDasharray="3 3" />
-
+              <CartesianGrid
+                vertical={false}
+                stroke="var(--pt-border)"
+              />
               <XAxis
                 dataKey="name"
                 axisLine={false}
                 tickLine={false}
-                tick={{ fontSize: 9, fill: "#94a3b8", fontWeight: 500 }}
-                interval={view === "weekly" ? 1 : 0} 
-                angle={-45}
-                textAnchor="end"
-                dy={10}
+                tick={{ fontSize: 10, fill: "var(--pt-muted)" }}
+                dy={15}
               />
-
               <YAxis
                 axisLine={false}
                 tickLine={false}
-                tick={{ fontSize: 9, fill: "#94a3b8", fontWeight: 500 }}
-                ticks={yTicks}
-                domain={yDomain}
+                tick={{ fontSize: 10, fill: "var(--pt-muted)" }}
+                ticks={generateYAxisTicks(chartData)}
               />
-
-              <Tooltip
-                content={<CustomTooltip />}
-                cursor={{
-                  stroke: "#cbd5e1",
-                  strokeWidth: 1,
-                  strokeDasharray: "5 5",
-                }}
-              />
-
+              <Tooltip content={<CustomTooltip />} />
               <Line
-                type="monotone"
+                type="linear"
                 dataKey="projects"
                 stroke="#77D2A9"
                 strokeWidth={3}
-                dot={{ r: 3, fill: "#77D2A9", strokeWidth: 2, stroke: "#fff" }}
-                activeDot={{
-                  r: 5,
-                  fill: "#3b82f6",
-                  strokeWidth: 2,
-                  stroke: "#fff",
-                }}
+                dot={{ r: 4, fill: "#5eead4", stroke: "#fff" }}
+                activeDot={{ r: 6, fill: "#f97316", stroke: "#fff" }}
               />
             </LineChart>
           </ResponsiveContainer>
-        )}
+        ) : null}
       </div>
+
+      {/* Top project names footer */}
+      {!loading && topProjectNames.length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-2 text-[11px] text-[var(--pt-muted)]">
+          <span className="font-semibold text-[var(--pt-text)]">
+            Top projects:
+          </span>
+          {topProjectNames.map((name, i) => (
+            <span
+              key={`${name}-${i}`}
+              className="rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] px-2 py-0.5"
+            >
+              {name}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
+};
+
+const CustomTooltip = ({ active, payload, label }: any) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="rounded-lg bg-[var(--pt-text)] p-3 text-[10px] text-[var(--pt-surface)] shadow-xl">
+        <p className="mb-1 border-b border-[var(--pt-border)] pb-1 font-bold uppercase">
+          {label}
+        </p>
+        <p className="opacity-80">
+          <span className="font-bold text-[var(--pt-surface)]">
+            {payload[0].value}
+          </span>{" "}
+          projects
+        </p>
+      </div>
+    );
+  }
+  return null;
 };

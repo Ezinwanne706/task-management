@@ -1,9 +1,14 @@
-import React from 'react'
+// app/(auth)/login/page.tsx
 
-function page() {
+import { Suspense } from 'react';
+import LoginForm from '@/components/auth/LoginForm';
+import LoadingFallback from '@/components/ui/LoadingFalling';
+
+export default function LoginPage() {
   return (
-    <div>page</div>
-  )
+    // Wrap the component that uses useSearchParams in Suspense
+    <Suspense fallback={<LoadingFallback />}>
+      <LoginForm />
+    </Suspense>
+  );
 }
-
-export default page

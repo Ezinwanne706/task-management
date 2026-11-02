@@ -59,10 +59,20 @@ export const routeConfigs: Record<string, RouteConfig> = {
       { label: 'Staff Management' }
     ]
   },
+  '/dashboard/roles': {
+    title: 'Roles',
+    path: '/dashboard/roles',
+    showSearch: true,
+    breadcrumbs: [
+      { label: 'Home', href: '/' },
+      { label: 'Dashboard', href: '/dashboard' },
+      { label: 'roles' }
+    ]
+  },
   '/dashboard/settings': {
     title: 'Settings',
     path: '/dashboard/settings',
-    showSearch: false,
+    showSearch: true,
     breadcrumbs: [
       { label: 'Home', href: '/' },
       { label: 'Dashboard', href: '/dashboard' },

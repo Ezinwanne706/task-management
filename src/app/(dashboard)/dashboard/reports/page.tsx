@@ -1,4 +1,4 @@
-import Reports from '@/components/reports/reports';
+import Reports from "@/components/reports/Report";
 
 function page() {
     return (

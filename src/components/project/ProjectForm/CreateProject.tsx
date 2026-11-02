@@ -1,197 +1,481 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { ChevronRight, Check, CheckCircle, Loader2 } from 'lucide-react';
-import ProjectDetailsStep from './ProjectDetailsStep';
-import AddMembersStep from './AddMembersStep';
-import ReviewStep from './ReviewStep';
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { Formik, Form } from "formik";
+import * as Yup from "yup";
+import {
+  ArrowRight,
+  Check,
+  CheckCircle,
+  Loader2,
+  AlertCircle,
+} from "lucide-react";
+import toast, { Toaster } from "react-hot-toast";
+
+import ProjectDetailsStep from "@/components/project/ProjectForm/ProjectDetailsStep";
+import AddMembersStep from "@/components/project/ProjectForm/AddMembersStep";
+import AddApprovalLevel from "@/components/project/ProjectForm/AddApprovalLevel";
+import ReviewStep from "@/components/project/ProjectForm/ReviewStep";
+
+import { useProjects } from "@/context/ProjectContext";
+import { useUser } from "@/context/UserContext";
+import {
+  createProject,
+  CreateProjectPayload,
+} from "@/actions/projects/createProject";
+import { getUsersAction, User } from "@/actions/users/getAllUsers";
+import { getDepartmentsAction } from "@/actions/departments/getDepartment";
+
+type FormData = {
+  title: string;
+  description: string;
+  deadline: string;
+  priority: "low" | "mid" | "high";
+  teamLeads: string[];
+  approvalLevelId: string;
+  approvalLevelType: string;
+  approvalLevelGroupNames: string[];
+};
+
+// Full validation schema (for final submission)
+const fullValidationSchema = Yup.object().shape({
+  title: Yup.string()
+    .required("Project name is required")
+    .min(3, "Project name must be at least 3 characters")
+    .max(100, "Project name must be at most 100 characters"),
+  description: Yup.string().optional(),
+  deadline: Yup.string().required("Deadline is required"),
+  priority: Yup.string()
+    .required("Priority is required")
+    .oneOf(["low", "mid", "high"]),
+  teamLeads: Yup.array()
+    .min(1, "Please select at least one team lead")
+    .required("Team leads are required"),
+  approvalLevelId: Yup.string().required("Please select an approval level"),
+});
+
+// Step 1 validation - only project details
+const step1ValidationSchema = Yup.object().shape({
+  title: Yup.string()
+    .required("Project name is required")
+    .min(3, "Project name must be at least 3 characters")
+    .max(100, "Project name must be at most 100 characters"),
+  deadline: Yup.string().required("Deadline is required"),
+  priority: Yup.string()
+    .required("Priority is required")
+    .oneOf(["low", "mid", "high"]),
+});
+
+// Step 2 validation - only team leads
+const step2ValidationSchema = Yup.object().shape({
+  teamLeads: Yup.array()
+    .min(1, "Please select at least one team lead")
+    .required("Team leads are required"),
+});
+
+// Step 3 validation - only approval level
+const step3ValidationSchema = Yup.object().shape({
+  approvalLevelId: Yup.string().required("Please select an approval level"),
+});
+
+const getValidationSchemaForStep = (step: number) => {
+  switch (step) {
+    case 1:
+      return step1ValidationSchema;
+    case 2:
+      return step2ValidationSchema;
+    case 3:
+      return step3ValidationSchema;
+    default:
+      return fullValidationSchema;
+  }
+};
+
+const slugify = (text: string) => {
+  return text
+    .toString()
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/[^\w-]+/g, "")
+    .replace(/--+/g, "-");
+};
 
 export default function CreateProject() {
-    const router = useRouter();
-    const [currentStep, setCurrentStep] = useState(1);
-    const [searchQuery, setSearchQuery] = useState('');
-    
-    // New states for submission handling
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const [isSuccess, setIsSuccess] = useState(false);
+  const router = useRouter();
+  const { addProject } = useProjects();
+  const { realUser } = useUser();
 
-    const [formData, setFormData] = useState({
-        projectName: '',
-        description: '',
-        deadline: '',
-        priority: '',
-        teamLeads: [] as string[],
-    });
+  const [currentStep, setCurrentStep] = useState(1);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [approvalLevelSearchQuery, setApprovalLevelSearchQuery] =
+    useState("");
+  const [allUsers, setAllUsers] = useState<User[]>([]);
+  const [allDepartments, setAllDepartments] = useState<any[]>([]);
+  const [usersLoading, setUsersLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSuccess, setIsSuccess] = useState(false);
 
-    const steps = [
-        { id: 1, title: 'Project Information' },
-        { id: 2, title: 'Add Members' },
-        { id: 3, title: 'Review & Confirm' },
-    ];
+  const [initialFormData] = useState<FormData>({
+    title: "",
+    description: "",
+    deadline: "",
+    priority: "low",
+    teamLeads: [],
+    approvalLevelId: "",
+    approvalLevelType: "",
+    approvalLevelGroupNames: [],
+  });
 
-    const handleNext = () => {
-        if (currentStep === 1) {
-            if (!formData.projectName || !formData.deadline || !formData.priority) {
-                alert('Please fill in all required fields: Project Name, Deadline, and Priority.');
-                return;
-            }
-        } else if (currentStep === 2) {
-            if (formData.teamLeads.length === 0) {
-                alert('Please select at least one team lead.');
-                return;
-            }
-        }
-        if (currentStep < 3) {
-            setCurrentStep(currentStep + 1);
-        }
+  useEffect(() => {
+    const loadData = async () => {
+      setUsersLoading(true);
+      try {
+        const [userRes, deptRes] = await Promise.all([
+          getUsersAction({ pageSize: 100 }),
+          getDepartmentsAction({ pageSize: 100 }),
+        ]);
+        if (userRes.success) setAllUsers(userRes.data);
+        if (deptRes.success) setAllDepartments(deptRes.data);
+      } finally {
+        setUsersLoading(false);
+      }
     };
+    loadData();
+  }, [realUser?.organizationId]);
 
-    const handlePrev = () => {
-        if (currentStep > 1) setCurrentStep(currentStep - 1);
-    };
+  const steps = [
+    { id: 1, title: "Project Information" },
+    { id: 2, title: "Add Members" },
+    { id: 3, title: "Approval Level" },
+    { id: 4, title: "Review & Confirm" },
+  ];
 
-    const handleInputChange = (e: any) => {
-        const { name, value } = e.target;
-        setFormData((prev) => ({ ...prev, [name]: value }));
-    };
+  const handleSubmit = async (formData: FormData) => {
+    const creatorId = realUser?.userId;
+    const orgId = realUser?.organizationId;
 
-    const handleToggleTeamLead = (email: string) => {
-        setFormData((prev) => ({
-            ...prev,
-            teamLeads: prev.teamLeads.includes(email)
-                ? prev.teamLeads.filter((l) => l !== email)
-                : [...prev.teamLeads, email],
-        }));
-    };
-    const handleSubmit = async () => {
-        setIsSubmitting(true);
-        console.log('Form submitted:', formData);
-        setTimeout(() => {
-            setIsSubmitting(false);
-            setIsSuccess(true);
-            setTimeout(() => {
-                router.push('/dashboard/project/project');
-            }, 1500);
-        }, 1000);
-    };
-    if (isSuccess) {
-        return (
-            <div className='min-h-screen bg-gray-50 flex items-center justify-center'>
-                <div className='bg-white p-8 rounded-lg shadow-lg text-center max-w-md w-full'>
-                    <div className='mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-green-100 mb-4'>
-                        <CheckCircle className='h-10 w-10 text-green-600' />
-                    </div>
-                    <h2 className='text-2xl font-bold text-gray-900 mb-2'>Project Created!</h2>
-                    <p className='text-gray-500'>Your project has been successfully set up!</p>
-                </div>
-            </div>
-        );
+    if (!creatorId || !orgId) {
+      toast.error("User session data incomplete. Please log in again.");
+      return;
     }
 
+    setIsSubmitting(true);
+    try {
+      const combinedUserIds = Array.from(
+        new Set([...formData.teamLeads, creatorId]),
+      );
+      const payload: CreateProjectPayload = {
+        title: formData.title,
+        description: formData.description || " ",
+        deadline: new Date(formData.deadline).toISOString(),
+        dueDate: new Date(formData.deadline).toISOString(),
+        organizationId: orgId,
+        userIds: combinedUserIds,
+        projectPriority:
+          formData.priority === "mid"
+            ? "MEDIUM"
+            : (formData.priority.toUpperCase() as "LOW" | "HIGH"),
+        approvalLevelId: "",
+      };
+
+      (payload as any).approvalLevelId = formData.approvalLevelId;
+
+      const response = await createProject(payload);
+
+      if (response && (response.status || response.message)) {
+        const finalSlug = `${slugify(formData.title)}-${response.data.id.split("-").pop()?.toLowerCase()}`;
+
+        const finalProjectData = {
+          ...response.data,
+          id: response.data.id || "",
+          slug: finalSlug,
+          teamLeads: combinedUserIds,
+          title: formData.title,
+          projectPriority: payload.projectPriority,
+          progress: 0,
+          tasks: { completed: 0, total: 0, dueSoon: 0 },
+          members:
+            response.data.members ||
+            response.data.users ||
+            combinedUserIds.map((id) => ({ id, userId: id })),
+        };
+
+        addProject(finalProjectData);
+        toast.success("Project created successfully!");
+        setIsSuccess(true);
+        setTimeout(
+          () => router.push(`/dashboard/projects/${finalSlug}`),
+          1500,
+        );
+      } else {
+        toast.error(response?.message || "Failed to create project");
+      }
+    } catch (error: any) {
+      toast.error(error.message || "An unexpected error occurred");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  if (isSuccess) {
     return (
-        <div className='min-h-screen bg-gray-50'>
-            <div className='flex flex-col lg:flex-row h-full'>
-                {/* Sidebar Navigation */}
-                <div className='lg:w-1/4 p-6'>
-                    <nav aria-label='Progress'>
-                        <ol className='space-y-4'>
-                            {steps.map((step, stepIdx) => (
-                                <li key={step.title} className='flex items-start'>
-                                    <div className='flex-shrink-0 relative'>
-                                        {step.id < currentStep ? (
-                                            <div className='flex h-8 w-8 items-center justify-center rounded-full bg-indigo-600'>
-                                                <Check className='h-5 w-5 text-white' />
-                                            </div>
-                                        ) : step.id === currentStep ? (
-                                            <div className='flex h-8 w-8 items-center justify-center rounded-full border-2 border-indigo-600 bg-white'>
-                                                <span className='text-sm font-medium text-indigo-600'>{step.id}</span>
-                                            </div>
-                                        ) : (
-                                            <div className='flex h-8 w-8 items-center justify-center rounded-full border-2 border-gray-300 bg-white'>
-                                                <span className='text-sm font-medium text-gray-500'>{step.id}</span>
-                                            </div>
-                                        )}
-                                        {stepIdx < steps.length - 1 && (
-                                            <div className='absolute top-8 left-4 w-px h-8 border-l-2 border-dotted border-gray-300'></div>
-                                        )}
-                                    </div>
-                                    <div className='ml-4 min-w-0 flex-1'>
-                                        <p className={`text-sm font-medium ${step.id <= currentStep ? 'text-indigo-600' : 'text-gray-500'}`}>
-                                            {step.title}
-                                        </p>
-                                    </div>
-                                </li>
-                            ))}
-                        </ol>
-                    </nav>
-                </div>
-
-                {/* Form Content */}
-                <div className='flex-1 p-6'>
-                    <div className='space-y-6'>
-                        {currentStep === 1 && <ProjectDetailsStep formData={formData} handleInputChange={handleInputChange} />}
-                        {currentStep === 2 && (
-                            <AddMembersStep
-                                formData={formData}
-                                searchQuery={searchQuery}
-                                setSearchQuery={setSearchQuery}
-                                handleToggleTeamLead={handleToggleTeamLead}
-                                handleRemoveTeamLead={handleToggleTeamLead}
-                            />
-                        )}
-                        {currentStep === 3 && <ReviewStep formData={formData} />}
-
-                        {/* Navigation Buttons */}
-                        <div className='flex justify-between pt-6 border-t border-gray-200'>
-                            <button
-                                type='button'
-                                onClick={handlePrev}
-                                disabled={currentStep === 1 || isSubmitting}
-                                className='rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed'
-                            >
-                                Previous
-                            </button>
-                            <div className='flex space-x-2'>
-                                <button
-                                    type='button'
-                                    onClick={() => router.back()}
-                                    disabled={isSubmitting}
-                                    className='rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 disabled:opacity-50'
-                                >
-                                    Cancel
-                                </button>
-                                {currentStep < 3 ? (
-                                    <button
-                                        type='button'
-                                        onClick={handleNext}
-                                        className='inline-flex items-center rounded-md border border-transparent bg-black px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-gray-800'
-                                    >
-                                        Proceed
-                                        <ChevronRight className='ml-2 h-4 w-4' />
-                                    </button>
-                                ) : (
-                                    <button
-                                        type='button'
-                                        onClick={handleSubmit}
-                                        disabled={isSubmitting}
-                                        className='inline-flex items-center rounded-md border border-transparent bg-black px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-gray-800 disabled:opacity-70 disabled:cursor-not-allowed'
-                                    >
-                                        {isSubmitting ? (
-                                            <>
-                                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                                Creating...
-                                            </>
-                                        ) : (
-                                            'Submit Project'
-                                        )}
-                                    </button>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+      <div className="flex min-h-screen items-center justify-center bg-[var(--pt-bg)]">
+        <div className="text-center">
+          <CheckCircle className="mx-auto mb-4 h-16 w-16 text-green-600 dark:text-green-400" />
+          <h2 className="text-2xl font-bold text-[var(--pt-text)]">
+            Project Created!
+          </h2>
+          <p className="mt-2 font-medium text-[var(--pt-muted)]">
+            Redirecting to your new project...
+          </p>
         </div>
+      </div>
     );
+  }
+
+  return (
+    <Formik
+      initialValues={initialFormData}
+      validationSchema={getValidationSchemaForStep(currentStep)}
+      onSubmit={async (values) => {
+        if (currentStep < 4) {
+          setCurrentStep(currentStep + 1);
+        } else {
+          await handleSubmit(values);
+        }
+      }}
+      validateOnChange={true}
+      validateOnBlur={true}
+    >
+      {({ values, setFieldValue, errors }) => (
+        <Form
+          className="min-h-screen bg-[var(--pt-bg)] text-[var(--pt-text)]"
+          noValidate
+        >
+          <Toaster position="top-right" />
+          <div className="flex h-full min-h-screen flex-col lg:flex-row">
+            {/* Stepper Sidebar */}
+            <div className="bg-[var(--pt-bg)] p-12 lg:w-1/4">
+              <nav>
+                <ol className="space-y-0">
+                  {steps.map((step) => (
+                    <li
+                      key={step.id}
+                      className="relative pb-16 last:pb-0"
+                    >
+                      {step.id < steps.length && (
+                        <div
+                          className={`absolute top-11 left-[21px] h-12 w-0.5 ${
+                            step.id < currentStep
+                              ? "bg-[var(--pt-accent)]"
+                              : "bg-[var(--pt-border)]"
+                          }`}
+                        />
+                      )}
+                      <div className="flex items-center">
+                        <span
+                          className={`flex h-11 w-11 items-center justify-center rounded-full font-bold ${
+                            step.id <= currentStep
+                              ? "bg-[var(--pt-accent)] text-white"
+                              : "bg-[var(--pt-surface-hover)] text-[var(--pt-muted)]"
+                          }`}
+                        >
+                          {step.id < currentStep ? (
+                            <Check className="h-6 w-6" />
+                          ) : (
+                            step.id
+                          )}
+                        </span>
+                        <span
+                          className={`ml-5 text-sm font-bold ${
+                            step.id === currentStep
+                              ? "text-[var(--pt-accent)]"
+                              : "text-[var(--pt-muted)]"
+                          }`}
+                        >
+                          {step.title}
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </nav>
+            </div>
+
+            {/* Content Area */}
+            <div className="flex-1 overflow-y-auto p-12">
+              <div className="mx-auto max-w-3xl space-y-8">
+                {/* Centralized Error Display */}
+                {Object.keys(errors).length > 0 && (
+                  <div className="rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-900/60 dark:bg-red-950/30">
+                    <div className="flex items-start gap-3">
+                      <AlertCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-red-600 dark:text-red-400" />
+                      <div>
+                        <p className="text-sm font-semibold text-red-800 dark:text-red-200">
+                          Please fix the following errors:
+                        </p>
+                        <ul className="mt-2 space-y-1">
+                          {Object.entries(errors).map(
+                            ([field, error]: any) =>
+                              error && (
+                                <li
+                                  key={field}
+                                  className="text-sm text-red-700 dark:text-red-300"
+                                >
+                                  • {error}
+                                </li>
+                              ),
+                          )}
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="rounded-3xl bg-[var(--pt-surface)]">
+                  {currentStep === 1 && (
+                    <ProjectDetailsStep
+                      formData={values}
+                      handleInputChange={(e) => {
+                        const { name, value } = e.target;
+                        setFieldValue(name, value);
+                      }}
+                    />
+                  )}
+                  {currentStep === 2 && (
+                    <AddMembersStep
+                      formData={values}
+                      users={allUsers}
+                      departments={allDepartments}
+                      isLoading={usersLoading}
+                      searchQuery={searchQuery}
+                      setSearchQuery={setSearchQuery}
+                      handleToggleTeamLead={(id: string) => {
+                        setFieldValue(
+                          "teamLeads",
+                          values.teamLeads.includes(id)
+                            ? values.teamLeads.filter((l) => l !== id)
+                            : [...values.teamLeads, id],
+                        );
+                      }}
+                      handleRemoveTeamLead={(id: string) => {
+                        setFieldValue(
+                          "teamLeads",
+                          values.teamLeads.filter(
+                            (itemId) => itemId !== id,
+                          ),
+                        );
+                      }}
+                    />
+                  )}
+                  {currentStep === 3 && (
+                    <AddApprovalLevel
+                      formData={values}
+                      searchQuery={approvalLevelSearchQuery}
+                      setSearchQuery={setApprovalLevelSearchQuery}
+                      handleSelectApprovalLevel={(
+                        id: string,
+                        level?: {
+                          approvalLevelType: string;
+                          groupNames: string[];
+                        },
+                      ) => {
+                        const isDeselecting =
+                          values.approvalLevelId === id;
+                        setFieldValue(
+                          "approvalLevelId",
+                          isDeselecting ? "" : id,
+                        );
+                        setFieldValue(
+                          "approvalLevelType",
+                          isDeselecting
+                            ? ""
+                            : level?.approvalLevelType || "",
+                        );
+                        setFieldValue(
+                          "approvalLevelGroupNames",
+                          isDeselecting ? [] : level?.groupNames || [],
+                        );
+                      }}
+                    />
+                  )}
+                  {currentStep === 4 && (
+                    <ReviewStep
+                      formData={{
+                        ...values,
+                        teamLeads: Array.from(
+                          new Set([
+                            ...values.teamLeads,
+                            realUser?.userId || "",
+                          ]),
+                        ),
+                      }}
+                      users={allUsers}
+                    />
+                  )}
+                </div>
+
+                {/* Actions */}
+                <div className="flex justify-between border-t border-[var(--pt-border)] pt-10">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      currentStep > 1 && setCurrentStep((c) => c - 1)
+                    }
+                    disabled={currentStep === 1 || isSubmitting}
+                    className={`text-sm font-bold transition-colors ${
+                      currentStep === 1
+                        ? "cursor-not-allowed text-[var(--pt-muted)] opacity-40"
+                        : "text-[var(--pt-muted)] hover:text-[var(--pt-text)]"
+                    }`}
+                  >
+                    Previous Step
+                  </button>
+                  <div className="flex gap-4">
+                    <button
+                      type="button"
+                      onClick={() => router.back()}
+                      disabled={isSubmitting}
+                      className="rounded-2xl border border-[var(--pt-border)] px-6 py-3 font-bold text-[var(--pt-muted)] transition-colors hover:bg-[var(--pt-surface-hover)] hover:text-[var(--pt-text)] disabled:opacity-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="flex items-center gap-2 rounded-2xl bg-[var(--pt-btn-primary)] px-8 py-3 font-bold text-[var(--pt-btn-primary-text)] transition-all hover:bg-[var(--pt-btn-primary-hover)] active:scale-95 disabled:opacity-50"
+                    >
+                      {isSubmitting ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <span>Launching...</span>
+                        </>
+                      ) : (
+                        <span className="flex items-center gap-2">
+                          {currentStep < 4 ? (
+                            <>
+                              Proceed{" "}
+                              <ArrowRight
+                                size={16}
+                                strokeWidth={3}
+                                className="mt-0.5"
+                              />
+                            </>
+                          ) : (
+                            "Create Project"
+                          )}
+                        </span>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </Form>
+      )}
+    </Formik>
+  );
 }

@@ -1,298 +1,290 @@
-// app/projects/disbursement-solution/components/SidebarSections/CommentsSection.tsx
-'use client';
+"use client";
 
-import { useState, useRef, useEffect } from 'react';
-import { Send, Paperclip, Smile, ChevronRight, MoreVertical, Edit2, Trash2, X, Check, Flag } from 'lucide-react';
+import { useState, useEffect, useCallback } from "react";
+import {
+  MoreVertical,
+  Loader2,
+  Trash2,
+  Edit2,
+  X,
+  Check,
+  Plus,
+} from "lucide-react";
+import HydrationSafeButton from "@/components/ui/HydrationSafeButton";
+import CommentInput from "@/components/project/disbursement-solution/SidebarSections/CommentInput";
+import { createComment } from "@/actions/comments/postComments";
+import { getComments } from "@/actions/comments/getComments";
+import { deleteComment } from "@/actions/comments/deleteComments";
+import { editComment } from "@/actions/comments/editComments";
+import { getUsersAction, User } from "@/actions/users/getAllUsers";
+import { useUser } from "@/context/UserContext";
+import toast from "react-hot-toast";
 
-interface Comment {
-  id: number;
-  user: string;
-  time: string;
-  text: string;
-  avatar: string;
-  isOwnedByCurrentUser?: boolean;
+interface CommentsSectionProps {
+  projectId: string;
+  currentUserId: string;
+  onViewAll?: () => void;
+  hideHeader?: boolean;
 }
 
-export default function CommentsSection() {
-  const [comments, setComments] = useState<Comment[]>([
-    { 
-      id: 1,
-      user: 'Chinedum Odii', 
-      time: 'Just now', 
-      text: 'The API integration for task tracking is done. We just need to test it on staging.',
-      avatar: 'https://i.pravatar.cc/100?u=chinedu'
-    },
-    { 
-      id: 2,
-      user: 'Bukola Alawiye', 
-      time: '2 days ago', 
-      text: 'Please review it before our sync tomorrow.',
-      avatar: 'https://i.pravatar.cc/100?u=bukola'
-    },
-    { 
-      id: 3,
-      user: 'You', 
-      time: '3 days ago', 
-      text: 'I have completed the initial design mockups for the dashboard.',
-      avatar: 'https://i.pravatar.cc/100?u=currentuser',
-      isOwnedByCurrentUser: true
-    },
-  ]);
+export default function CommentsSection({
+  projectId,
+  currentUserId,
+  onViewAll,
+  hideHeader = false,
+}: CommentsSectionProps) {
+  const { realUser } = useUser();
+  const [comments, setComments] = useState<any[]>([]);
+  const [orgUsers, setOrgUsers] = useState<User[]>([]);
+  const [isFetching, setIsFetching] = useState(true);
+  const [isPosting, setIsPosting] = useState(false);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editText, setEditText] = useState("");
+  const [showInput, setShowInput] = useState(false);
 
-  const [newComment, setNewComment] = useState('');
-  const [showAllComments, setShowAllComments] = useState(false);
-  const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
-  const [editText, setEditText] = useState('');
-  const [showOptionsId, setShowOptionsId] = useState<number | null>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const optionsRef = useRef<HTMLDivElement>(null);
-
-  // Close options menu when clicking outside - Moved to useEffect
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (optionsRef.current && !optionsRef.current.contains(event.target as Node)) {
-        setShowOptionsId(null);
+    const handleClickOutside = () => setOpenMenuId(null);
+    if (openMenuId) window.addEventListener("click", handleClickOutside);
+    return () => window.removeEventListener("click", handleClickOutside);
+  }, [openMenuId]);
+
+  const loadData = useCallback(async () => {
+    if (!projectId) return;
+    setIsFetching(true);
+    try {
+      const [usersRes, commentsRes] = await Promise.all([
+        getUsersAction({ pageSize: 100 }),
+        getComments(projectId),
+      ]);
+      const userList = usersRes.success ? usersRes.data : [];
+      setOrgUsers(userList);
+      if (commentsRes.success) {
+        const serverData = Array.isArray(commentsRes.data)
+          ? commentsRes.data
+          : commentsRes.data?.comments || [];
+        const hydratedData = serverData.map((c: any) => {
+          const matchedUser = userList.find((u: User) => u.id === c.userId);
+          return {
+            ...c,
+            user: {
+              ...c.user,
+              firstName: matchedUser?.firstName || c.user?.firstName,
+              lastName: matchedUser?.lastName || c.user?.lastName,
+            },
+          };
+        });
+        const combined = hydratedData.sort(
+          (a: any, b: any) =>
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+        );
+        setComments(combined);
       }
-    };
+    } finally {
+      setIsFetching(false);
+    }
+  }, [projectId, currentUserId, realUser]);
 
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []); // Empty dependency array means this runs once on mount
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
-  const handleAddComment = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newComment.trim()) return;
-
-    const newCommentObj: Comment = {
-      id: comments.length + 1,
-      user: 'You',
-      time: 'Just now',
-      text: newComment,
-      avatar: 'https://i.pravatar.cc/100?u=currentuser',
-      isOwnedByCurrentUser: true
-    };
-
-    setComments([newCommentObj, ...comments]);
-    setNewComment('');
+  const handleAddComment = async (text: string) => {
+    if (!text.trim() || isPosting) return;
+    setIsPosting(true);
+    try {
+      const res = await createComment({
+        projectId,
+        userId: currentUserId,
+        comment: text,
+      });
+      if (res.success) {
+        toast.success("Comment added");
+        setShowInput(false);
+        loadData();
+      }
+    } finally {
+      setIsPosting(false);
+    }
   };
 
-  const startEditing = (comment: Comment) => {
-    setEditingCommentId(comment.id);
-    setEditText(comment.text);
-    setShowOptionsId(null);
-    // Focus the textarea after a small delay
-    setTimeout(() => {
-      const textarea = document.querySelector(`#edit-textarea-${comment.id}`) as HTMLTextAreaElement;
-      if (textarea) {
-        textarea.focus();
-        textarea.setSelectionRange(textarea.value.length, textarea.value.length);
-      }
-    }, 10);
-  };
-
-  const saveEdit = (commentId: number) => {
+  const handleSaveEdit = async (id: string) => {
     if (!editText.trim()) return;
-
-    setComments(comments.map(comment => 
-      comment.id === commentId 
-        ? { ...comment, text: editText, time: 'Just now (edited)' }
-        : comment
-    ));
-    
-    setEditingCommentId(null);
-    setEditText('');
-  };
-
-  const cancelEdit = () => {
-    setEditingCommentId(null);
-    setEditText('');
-  };
-
-  const deleteComment = (commentId: number) => {
-    if (window.confirm('Are you sure you want to delete this comment?')) {
-      setComments(comments.filter(comment => comment.id !== commentId));
-      setShowOptionsId(null);
+    setEditingId(null);
+    const res = await editComment({
+      id,
+      comment: editText,
+      projectId,
+      userId: currentUserId,
+    });
+    if (res.success) {
+      toast.success("Comment updated");
+      loadData();
     }
   };
 
-  const toggleOptions = (commentId: number, e?: React.MouseEvent) => {
-    if (e) {
-      e.stopPropagation(); // Prevent event from bubbling to document
-    }
-    setShowOptionsId(showOptionsId === commentId ? null : commentId);
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent, commentId: number) => {
-    if (e.key === 'Enter' && e.ctrlKey) {
-      saveEdit(commentId);
-    } else if (e.key === 'Escape') {
-      cancelEdit();
+  const handleDelete = async (id: string) => {
+    const res = await deleteComment(id);
+    if (res.success) {
+      toast.success("Comment deleted");
+      loadData();
     }
   };
-
-  const displayedComments = showAllComments ? comments : comments.slice(0, 2);
 
   return (
-    <div className="py-8 border-t border-gray-100">
-      <h3 className="text-xl font-semibold text-gray-900 mb-6">Comments</h3>
-
-      {/* Comment Input */}
-      <form onSubmit={handleAddComment} className="mb-6">
-        <div className="relative rounded-lg border border-gray-200 focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500">
-          <textarea
-            value={newComment}
-            onChange={(e) => setNewComment(e.target.value)}
-            placeholder="Type a message..."
-            className="w-full px-4 py-3 text-sm text-gray-900 placeholder-gray-500 bg-transparent rounded-lg focus:outline-none resize-none"
-            rows={3}
-          />
-          <div className="flex items-center justify-between px-4 py-2 border-t border-gray-100 bg-gray-50 rounded-b-lg">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-200 rounded"
-              >
-                <Paperclip size={16} />
-              </button>
-              <button
-                type="button"
-                className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-200 rounded"
-              >
-                <Smile size={16} />
-              </button>
-            </div>
-            <button
-              type="submit"
-              disabled={!newComment.trim()}
-              className={`p-2 rounded-lg transition-colors ${newComment.trim() ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
-            >
-              <Send size={16} />
-            </button>
-          </div>
-        </div>
-      </form>
-
-      {/* Comments List */}
-      <div className="space-y-6">
-        {displayedComments.map((comment) => (
-          <div key={comment.id} className="relative group">
-            {/* Comment Header with Options */}
-            <div className="flex items-start gap-4">
-              <img 
-                src={comment.avatar} 
-                alt={comment.user} 
-                className="h-8 w-8 rounded-full flex-shrink-0 mt-1" 
+    <div
+      className={`flex h-full flex-col text-[var(--pt-text)] ${
+        hideHeader ? "py-0" : "py-4"
+      }`}
+    >
+      {!hideHeader && (
+        <div className="mb-6 flex shrink-0 items-center justify-between">
+          <div className="flex items-center gap-2">
+            <h3 className="text-xl font-bold text-[var(--pt-text)]">
+              Comments
+            </h3>
+            {isFetching && (
+              <Loader2
+                size={16}
+                className="animate-spin text-[var(--pt-muted)]"
               />
-              <div className="flex-1">
-                <div className="flex items-center justify-between mb-1">
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm font-medium text-gray-900">{comment.user}</p>
-                    <span className="text-xs text-gray-400">• {comment.time}</span>
-                    {comment.isOwnedByCurrentUser && (
-                      <span className="text-xs px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full">You</span>
-                    )}
-                  </div>
-                  
-                  {/* Options Button */}
-                  <div className="relative" ref={optionsRef}>
-                    <button
-                      onClick={(e) => toggleOptions(comment.id, e)}
-                      className="p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded opacity-0 group-hover:opacity-100 transition-opacity"
-                    >
-                      <MoreVertical size={16} />
-                    </button>
-                    
-                    {/* Options Dropdown */}
-                    {showOptionsId === comment.id && (
-                      <div className="absolute right-0 mt-1 w-32 bg-white border border-gray-200 rounded-lg shadow-lg z-10">
-                        {comment.isOwnedByCurrentUser ? (
-                          <>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowInput(!showInput)}
+            className={`rounded-sm p-1.5 shadow-sm transition-all duration-300 ${
+              showInput ? "rotate-45" : ""
+            } bg-[var(--pt-surface-hover)] text-[var(--pt-text)] hover:opacity-90`}
+          >
+            <Plus size={18} />
+          </button>
+        </div>
+      )}
+
+      {showInput && (
+        <div className="duration-300 animate-in fade-in slide-in-from-top-2">
+          <CommentInput onAddComment={handleAddComment} />
+        </div>
+      )}
+
+      <div className="custom-scrollbar mb-4 min-h-0 flex-1 space-y-6 overflow-y-auto pt-2">
+        {comments.length > 0 ? (
+          comments.map((comment) => {
+            const firstName = comment.user?.firstName || "";
+            const lastName = comment.user?.lastName || "";
+            const displayName = `${firstName} ${lastName}`.trim() || "User";
+            return (
+              <div key={comment.id} className="relative flex items-start gap-4">
+                <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--pt-accent-soft)] text-[10px] font-bold text-[var(--pt-accent)]">
+                  {displayName !== "User" ? displayName[0].toUpperCase() : "U"}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <p className="truncate text-sm font-semibold text-[var(--pt-text)]">
+                        {displayName}
+                      </p>
+                      <span className="text-[10px] text-[var(--pt-muted)]">
+                        • {new Date(comment.createdAt).toLocaleDateString()}
+                      </span>
+                    </div>
+                    {comment.userId === currentUserId && (
+                      <div
+                        className="relative shrink-0"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <HydrationSafeButton
+                          onClick={() =>
+                            setOpenMenuId(
+                              openMenuId === comment.id ? null : comment.id,
+                            )
+                          }
+                          className="rounded p-1 text-[var(--pt-muted)] transition-colors hover:bg-[var(--pt-surface-hover)] hover:text-[var(--pt-text)]"
+                        >
+                          <MoreVertical size={14} />
+                        </HydrationSafeButton>
+                        {openMenuId === comment.id && (
+                          <div className="absolute right-0 z-50 mt-1 w-32 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] py-1 shadow-lg">
                             <button
-                              onClick={() => startEditing(comment)}
-                              className="flex items-center gap-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-t-lg"
+                              type="button"
+                              onClick={() => {
+                                setEditingId(comment.id);
+                                setEditText(comment.comment);
+                                setOpenMenuId(null);
+                              }}
+                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-[var(--pt-text)] hover:bg-[var(--pt-surface-hover)]"
                             >
-                              <Edit2 size={14} />
-                              Edit
+                              <Edit2 size={12} /> Edit
                             </button>
                             <button
-                              onClick={() => deleteComment(comment.id)}
-                              className="flex items-center gap-2 w-full px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-b-lg"
+                              type="button"
+                              onClick={() => handleDelete(comment.id)}
+                              className="flex w-full items-center gap-2 border-t border-[var(--pt-border)] px-3 py-2 text-left text-xs text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
                             >
-                              <Trash2 size={14} />
-                              Delete
+                              <Trash2 size={12} /> Delete
                             </button>
-                          </>
-                        ) : (
-                          <button className="flex items-center gap-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg">
-                            <Flag size={14} />
-                            Report
-                          </button>
+                          </div>
                         )}
                       </div>
                     )}
                   </div>
-                </div>
-
-                {/* Comment Text or Edit Area */}
-                {editingCommentId === comment.id ? (
-                  <div className="space-y-2">
-                    <textarea
-                      id={`edit-textarea-${comment.id}`}
-                      value={editText}
-                      onChange={(e) => setEditText(e.target.value)}
-                      onKeyDown={(e) => handleKeyDown(e, comment.id)}
-                      className="w-full px-3 py-2 text-sm text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-                      rows={3}
-                    />
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => saveEdit(comment.id)}
-                        className="px-3 py-1.5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 flex items-center gap-1"
-                      >
-                        <Check size={14} />
-                        Save
-                      </button>
-                      <button
-                        onClick={cancelEdit}
-                        className="px-3 py-1.5 bg-gray-200 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-300 flex items-center gap-1"
-                      >
-                        <X size={14} />
-                        Cancel
-                      </button>
-                      <span className="text-xs text-gray-500 ml-2">
-                        Press Ctrl+Enter to save
-                      </span>
+                  {editingId === comment.id ? (
+                    <div className="mt-2 flex flex-col gap-2">
+                      <textarea
+                        value={editText}
+                        onChange={(e) => setEditText(e.target.value)}
+                        className="w-full rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface)] p-2 text-sm text-[var(--pt-text)] focus:ring-1 focus:ring-[var(--pt-accent)] focus:outline-none"
+                        rows={2}
+                        autoFocus
+                      />
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditingId(null)}
+                          className="p-1 text-[var(--pt-muted)] transition-colors hover:text-[var(--pt-text)]"
+                        >
+                          <X size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleSaveEdit(comment.id)}
+                          className="p-1 text-[var(--pt-accent)] transition-colors hover:opacity-80"
+                        >
+                          <Check size={16} />
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ) : (
-                  <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-wrap">
-                    {comment.text}
-                  </p>
-                )}
+                  ) : (
+                    <p className="mt-0.5 text-sm leading-relaxed break-words whitespace-pre-wrap text-[var(--pt-text)]/90">
+                      {comment.comment}
+                    </p>
+                  )}
+                </div>
               </div>
-            </div>
+            );
+          })
+        ) : (
+          <div className="py-10 text-center">
+            <p className="text-[10px] font-bold tracking-widest text-[var(--pt-muted)] uppercase">
+              No comments yet
+            </p>
           </div>
-        ))}
+        )}
       </div>
 
-      {/* View All Comments Button */}
-      {comments.length > 2 && (
-        <button
-          onClick={() => setShowAllComments(!showAllComments)}
-          className="w-full mt-6 py-3 px-4 border border-gray-200 rounded-lg text-gray-700 font-medium text-sm hover:bg-gray-50 flex items-center justify-center gap-2 transition-colors"
-        >
-          {showAllComments ? 'Show Less' : `View All Comments (${comments.length})`}
-          <ChevronRight size={16} className={`transition-transform ${showAllComments ? 'rotate-90' : ''}`} />
-        </button>
-      )}
-
-      {comments.length === 0 && (
-        <div className="text-center py-8">
-          <div className="h-12 w-12 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-3">
-            <Send className="h-6 w-6 text-gray-400" />
-          </div>
-          <p className="text-sm text-gray-500">No comments yet</p>
-          <p className="text-xs text-gray-400 mt-1">Be the first to comment</p>
+      {onViewAll && (
+        <div className="mt-auto shrink-0 bg-[var(--pt-surface)] pt-2">
+          <button
+            type="button"
+            onClick={onViewAll}
+            className="group flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--pt-border)] py-3 font-medium text-[var(--pt-text)] transition-colors hover:bg-[var(--pt-surface-hover)]"
+          >
+            View All Comments
+            <span className="text-lg transition-transform group-hover:translate-x-1">
+              →
+            </span>
+          </button>
         </div>
       )}
     </div>

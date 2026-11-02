@@ -1,4 +1,5 @@
 "use client";
+
 import {
   LineChart,
   Line,
@@ -9,128 +10,204 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { useEffect, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Loader2 } from "lucide-react";
+import { getCompletionRates } from "@/actions/analytics/getCompletionRates";
+import { format, parseISO } from "date-fns";
 
-const weeklyData = [
-  { name: "Week 1", tasks: 13 }, { name: "Week 2", tasks: 6 }, { name: "Week 3", tasks: 8 },
-  { name: "Week 4", tasks: 14 }, { name: "Week 5", tasks: 12 }, { name: "Week 6", tasks: 6 },
-  { name: "Week 7", tasks: 8 }, { name: "Week 8", tasks: 0 }, { name: "Week 9", tasks: 16 },
-  { name: "Week 10", tasks: 3 }, { name: "Week 11", tasks: 1 }, { name: "Week 12", tasks: 1 },
-  { name: "Week 13", tasks: 1 }, { name: "Week 14", tasks: 1 },
-];
+type TaskFilter = "COMPLETED" | "TO_DO" | "IN_PROGRESS" | "OVERDUE";
 
-const monthlyData = [
-  { name: "Jan", tasks: 40 }, { name: "Feb", tasks: 55 },
-  { name: "Mar", tasks: 48 }, { name: "Apr", tasks: 70 },
-];
+interface TaskTrendsChartProps {
+  userId?: string;
+  organizationId?: string;
+  projectId?: string;
+  /** When true (default), do not scope by user */
+  orgWide?: boolean;
+}
 
-const CustomTooltip = ({ active, payload, label }: any) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="bg-[#1e293b] text-white p-2 rounded-lg shadow-xl text-[10px]">
-        <p className="font-bold border-b border-slate-600 pb-1 mb-1 uppercase tracking-wider">
-          {label}
-        </p>
-        <p className="text-slate-300">
-          <span className="text-white font-bold">{payload[0].value}</span> tasks
-        </p>
-      </div>
-    );
-  }
-  return null;
-};
+interface ChartPoint {
+  name: string;
+  tasks: number;
+}
 
-const generateYAxisTicks = (data: { tasks: number }[]) => {
-  const maxTasks = Math.max(...data.map((d) => d.tasks), 10);
-  const upperLimit = Math.ceil(maxTasks / 2) * 2;
-  const ticks = [];
-  for (let i = 0; i <= upperLimit; i += (upperLimit > 20 ? 10 : 2)) {
-    ticks.push(i);
-  }
-  return ticks;
-};
-
-export const TaskTrendsChart = () => {
+export const TaskTrendsChart = ({
+  userId,
+  organizationId,
+  projectId,
+  orgWide = true,
+}: TaskTrendsChartProps) => {
   const [view, setView] = useState<"weekly" | "monthly">("weekly");
-  const data = view === "weekly" ? weeklyData : monthlyData;
-  const yTicks = generateYAxisTicks(data);
-  const yDomain = [0, Math.max(...yTicks)];
+  const [filter, setFilter] = useState<TaskFilter>("COMPLETED");
   const [mounted, setMounted] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [chartData, setChartData] = useState<ChartPoint[]>([]);
 
-  useEffect(() => { setMounted(true); }, []);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const load = async () => {
+      setLoading(true);
+
+      const assigneeId = orgWide ? undefined : userId;
+
+      const taskStatus =
+        filter === "COMPLETED"
+          ? "COMPLETED"
+          : filter === "TO_DO"
+            ? "TO_DO"
+            : filter === "IN_PROGRESS"
+              ? "IN_PROGRESS"
+              : undefined;
+
+      const res = await getCompletionRates({
+        organizationId,
+        assigneeId,
+        projectId,
+        taskStatus,
+        groupBy: view === "weekly" ? "week" : "month",
+        topLimit: 10,
+      });
+
+      if (cancelled) return;
+
+      if (res.success && res.data?.trend) {
+        const points = res.data.trend.map((t) => {
+          const d = t.period ? parseISO(t.period) : new Date();
+          const label =
+            view === "weekly" ? `W${format(d, "w")}` : format(d, "MMM");
+          return { name: label, tasks: t.completed };
+        });
+        setChartData(points);
+      } else {
+        setChartData([]);
+      }
+
+      setLoading(false);
+    };
+
+    load();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, filter, organizationId, userId, projectId, orgWide]);
+
+  const generateYAxisTicks = (dataArray: ChartPoint[]) => {
+    const maxTasks = Math.max(...dataArray.map((d) => d.tasks), 10);
+    const upperLimit = Math.ceil(maxTasks / 2) * 2;
+    return Array.from({ length: upperLimit / 2 + 1 }, (_, i) => i * 2);
+  };
 
   return (
-    <div className="bg-white p-4 md:p-6 rounded-3xl border border-slate-100 shadow-sm w-full overflow-hidden">
-      {/* Header Stays Responsive */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
-        <div className="w-full sm:w-auto">
-          <h3 className="text-[20px] md:text-[22px] font-bold text-[#1E1E1E]">
+    <div className="rounded-3xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 shadow-sm sm:p-6">
+      <div className="mb-8 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h3 className="text-xl font-medium text-[var(--pt-text)] sm:text-[22px]">
             Tasks Trends
           </h3>
-          <div className="flex items-center gap-1 text-[14px] md:text-[16px] text-[#888888] mt-1 lowercase font-medium">
-            showing:
-            <button className="flex items-center gap-1 font-bold text-[10px] text-blue-600 bg-blue-50 px-2 py-1 rounded ml-1 whitespace-nowrap">
-              TASKS COMPLETED <ChevronDown size={10} />
-            </button>
+          <div className="mt-1 flex items-center gap-1 text-sm font-medium text-[var(--pt-muted)] lowercase sm:text-[18px]">
+            SHOWING:
+            <div className="relative inline-block">
+              <select
+                value={filter}
+                onChange={(e) => setFilter(e.target.value as TaskFilter)}
+                className="cursor-pointer appearance-none rounded border-none bg-[var(--pt-accent-soft)] px-3 py-1 pr-8 text-[10px] font-bold text-[var(--pt-accent)] uppercase outline-none sm:text-[12px]"
+              >
+                <option value="COMPLETED">Tasks Completed</option>
+                <option value="TO_DO">Tasks To-Do</option>
+                <option value="IN_PROGRESS">In Progress</option>
+                <option value="OVERDUE">Overdue</option>
+              </select>
+              <ChevronDown
+                size={12}
+                className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-[var(--pt-accent)]"
+              />
+            </div>
           </div>
         </div>
 
-        <div className="flex bg-slate-100 p-1 rounded-xl w-full sm:w-auto">
-          <button
-            onClick={() => setView("weekly")}
-            className={`flex-1 sm:px-5 py-2 rounded-lg text-[12px] md:text-[14px] font-bold transition-all ${
-              view === "weekly" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"
-            }`}
-          >
-            Weekly
-          </button>
-          <button
-            onClick={() => setView("monthly")}
-            className={`flex-1 sm:px-5 py-2 rounded-lg text-[12px] md:text-[14px] font-bold transition-all ${
-              view === "monthly" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"
-            }`}
-          >
-            Monthly
-          </button>
+        <div className="flex rounded-xl bg-[var(--pt-surface-hover)] p-1">
+          {(["weekly", "monthly"] as const).map((v) => (
+            <button
+              key={v}
+              onClick={() => setView(v)}
+              className={`rounded-lg px-5 py-2 text-[14px] font-bold transition-all ${
+                view === v
+                  ? "bg-[var(--pt-surface)] text-[var(--pt-text)] shadow-sm"
+                  : "text-[var(--pt-muted)]"
+              }`}
+            >
+              {v.charAt(0).toUpperCase() + v.slice(1)}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Chart Area with Angle Fix for Labels */}
-      <div className="relative w-full h-[320px] md:h-80 min-w-0">
-        {mounted && (
+      <div className="relative h-64 w-full sm:h-80">
+        {loading ? (
+          <div className="flex h-full items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin text-[var(--pt-muted)]" />
+          </div>
+        ) : mounted ? (
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={data} margin={{ top: 5, right: 10, left: -25, bottom: 40 }}>
-              <CartesianGrid vertical={false} stroke="#E5E6E8" strokeDasharray="3 3" />
+            <LineChart
+              data={chartData}
+              margin={{ top: 5, right: 20, left: -20, bottom: 20 }}
+            >
+              <CartesianGrid vertical={false} stroke="var(--pt-border)" />
               <XAxis
                 dataKey="name"
                 axisLine={false}
                 tickLine={false}
-                tick={{ fontSize: 9, fill: "#94a3b8", fontWeight: 500 }}
-                interval={view === "weekly" ? 1 : 0} 
-                angle={-45} // Prevents "Week X" from overlapping
-                textAnchor="end"
+                tick={{ fontSize: 10, fill: "var(--pt-muted)" }}
                 dy={10}
               />
               <YAxis
                 axisLine={false}
                 tickLine={false}
-                tick={{ fontSize: 9, fill: "#94a3b8", fontWeight: 500 }}
-                ticks={yTicks}
-                domain={yDomain}
+                tick={{ fontSize: 10, fill: "var(--pt-muted)" }}
+                ticks={generateYAxisTicks(chartData)}
               />
               <Tooltip content={<CustomTooltip />} />
               <Line
-                type="monotone"
+                type="linear"
                 dataKey="tasks"
                 stroke="#77D2A9"
                 strokeWidth={3}
-                dot={{ r: 3, fill: "#77D2A9", strokeWidth: 2, stroke: "#fff" }}
-                activeDot={{ r: 5, fill: "#3b82f6", strokeWidth: 2, stroke: "#fff" }}
+                dot={{
+                  r: 4,
+                  fill: "#5eead4",
+                  strokeWidth: 2,
+                  stroke: "#fff",
+                }}
+                activeDot={{ r: 6, fill: "#f97316", stroke: "#fff" }}
               />
             </LineChart>
           </ResponsiveContainer>
-        )}
+        ) : null}
       </div>
     </div>
   );
+};
+
+const CustomTooltip = ({ active, payload, label }: any) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="rounded-lg bg-[var(--pt-text)] p-3 text-[10px] text-[var(--pt-surface)] shadow-xl">
+        <p className="mb-1 border-b border-[var(--pt-border)] pb-1 font-bold uppercase">
+          {label}
+        </p>
+        <p className="opacity-80">
+          <span className="font-bold text-[var(--pt-surface)]">
+            {payload[0].value}
+          </span>{" "}
+          tasks
+        </p>
+      </div>
+    );
+  }
+  return null;
 };

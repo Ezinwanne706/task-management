@@ -8,7 +8,6 @@ import { SidebarProvider, useSidebar } from '@/providers/sidebar-provider';
 import Sidebar from '@/components/sidebar/Sidebar';
 import Header from '@/components/dashboard/header/Header';
 import Dashboard from '@/components/dashboard/Dashboard';
-import LeadsStatus from '@/components/teamleads/LeadsStatus';
 
 /* ---------------- Dashboard Content ---------------- */
 
@@ -37,7 +36,6 @@ function DashboardContent() {
 			>
 				<Header />
 				<div className='min-h-[calc(100vh-72px)]'>
-					<LeadsStatus />
 
 					<Dashboard />
 				</div>
@@ -48,13 +46,13 @@ function DashboardContent() {
 
 export default function HomePage() {
 	useEffect(() => {
-		redirect('/dashboard');
+		redirect('/login');
 	}, []);
 
 	return (
 		<SidebarProvider>
 			<div className='min-h-screen flex items-center justify-center'>
-				<p>Redirecting to dashboard...</p>
+				<p>Redirecting to login...</p>
 			</div>
 		</SidebarProvider>
 	);

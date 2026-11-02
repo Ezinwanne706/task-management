@@ -1,16 +1,12 @@
-/* 1. Import DM Sans */
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
-
-/* 2. Tailwind v4 Import */
+/* 1. Tailwind v4 */
 @import "tailwindcss";
 
 @theme {
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  
-  /* FLUID TYPOGRAPHY: Scale based on screen size using clamp */
+
   --font-size-title: clamp(20px, 4vw, 24px);
   --font-size-subtitle: clamp(14px, 2.5vw, 16px);
-  
+
   --letter-spacing-title: -0.02em;
   --letter-spacing-subtitle: -0.03em;
 
@@ -21,16 +17,84 @@
   --color-warning: oklch(0.72 0.18 60);
   --color-alert: oklch(0.65 0.22 25);
   --color-info: oklch(0.7 0.15 240);
-  
-  --background: #ffffff;
-  --foreground: #171717;
+
+  /* Fallbacks — overridden by ProTrack themes below */
+  --background: #f9fafb;
+  --foreground: #101828;
 }
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-  /* Sidebar variables for responsive math */
+/* ========== ProTrack theme tokens (Light + Dark only) ========== */
+
+/* Light = original ProTrack look */
+:root,
+html[data-theme="light"] {
+  --background: #f9fafb;
+  --foreground: #101828;
+
+  --pt-bg: #f9fafb;
+  --pt-surface: #ffffff;
+  --pt-surface-hover: #f3f4f6;
+  --pt-border: #eaecf0;
+  --pt-text: #101828;
+  --pt-muted: #667085;
+  --pt-accent: #1d58d8;
+  --pt-accent-soft: #eff6ff;
+  --pt-shell-gradient: none;
+  --pt-card-gradient: none;
+
+  --pt-metric-amber-bg: #fffbeb;
+  --pt-metric-red-bg: #fef2f2;
+  --pt-metric-blue-bg: #eff6ff;
+  --pt-metric-green-bg: #f0fdf4;
+  --pt-metric-amber-border: #f8c117;
+  --pt-metric-red-border: #dc2626;
+  --pt-metric-blue-border: #1d58d8;
+  --pt-metric-green-border: #22c556;
+
+  --pt-scrollbar-track: #f1f1f1;
+  --pt-scrollbar-thumb: #c1c1c1;
+  --pt-scrollbar-thumb-hover: #a1a1a1;
+
+  --pt-btn-primary: #1e1e1e;
+  --pt-btn-primary-hover: #000000;
+  --pt-btn-primary-text: #ffffff;
+
   --sidebar-width: 272px;
+}
+
+/* Dark */
+html[data-theme="dark"],
+html.dark {
+  --background: #0b1220;
+  --foreground: #f9fafb;
+
+  --pt-bg: #0b1220;
+  --pt-surface: #111827;
+  --pt-surface-hover: #1f2937;
+  --pt-border: #1f2937;
+  --pt-text: #f9fafb;
+  --pt-muted: #9ca3af;
+  --pt-accent: #60a5fa;
+  --pt-accent-soft: #1e3a5f;
+  --pt-shell-gradient: none;
+  --pt-card-gradient: none;
+
+  --pt-metric-amber-bg: #3d2e0a;
+  --pt-metric-red-bg: #3f1212;
+  --pt-metric-blue-bg: #0f1f3d;
+  --pt-metric-green-bg: #0c2a18;
+  --pt-metric-amber-border: #eab308;
+  --pt-metric-red-border: #f87171;
+  --pt-metric-blue-border: #60a5fa;
+  --pt-metric-green-border: #4ade80;
+
+  --pt-btn-primary: #2a3142;
+  --pt-btn-primary-hover: #374151;
+  --pt-btn-primary-text: #f9fafb;
+
+  --pt-scrollbar-track: #0f172a;
+  --pt-scrollbar-thumb: #374151;
+  --pt-scrollbar-thumb-hover: #4b5563;
 }
 
 @media (max-width: 1024px) {
@@ -41,35 +105,43 @@
 
 @layer base {
   html {
-    /* Prevent horizontal scroll issues on mobile */
     overflow-x: hidden;
-    /* Responsive base font size */
     font-size: 14px;
   }
 
   @media (min-width: 768px) {
-    html { font-size: 16px; }
+    html {
+      font-size: 16px;
+    }
   }
 
   body {
-    background: var(--background);
-    color: var(--foreground);
+    background-color: var(--pt-bg);
+    background-image: var(--pt-shell-gradient);
+    background-attachment: fixed;
+    color: var(--pt-text);
     font-family: var(--font-sans);
-    @apply antialiased min-h-screen text-black overflow-x-hidden;
+    @apply antialiased min-h-screen overflow-x-hidden;
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
   }
-  
-  /* Ensure images don't break layouts on mobile */
-  img, svg, video {
+
+  img,
+  svg,
+  video {
     @apply max-w-full h-auto block;
   }
 
-  h1, h2, h3 {
+  h1,
+  h2,
+  h3 {
     @apply tracking-tight font-bold;
+    color: var(--pt-text);
   }
 }
 
 @layer utilities {
-  /* RESPONSIVE CONTAINER: Global rule for content width */
   .main-container {
     width: 100%;
     margin-inline: auto;
@@ -78,26 +150,138 @@
   }
 
   @media (min-width: 768px) {
-    .main-container { padding-inline: 2rem; }
+    .main-container {
+      padding-inline: 2rem;
+    }
   }
 
-  /* UTILITY FOR FLEX TO COLUMN: Standard dashboard pattern */
   .stack-on-mobile {
     @apply flex flex-col md:flex-row;
   }
 
-  /* UTILITY FOR HIDING ELEMENTS ON MOBILE */
   .hide-on-mobile {
     @apply hidden md:block;
   }
 
-  /* Animations */
+  /* Theme helpers */
+  .pt-surface {
+    background-color: var(--pt-surface);
+    background-image: var(--pt-card-gradient);
+    border-color: var(--pt-border);
+    color: var(--pt-text);
+  }
+
+  .pt-bg {
+    background-color: var(--pt-bg);
+    color: var(--pt-text);
+  }
+
+  .pt-border {
+    border-color: var(--pt-border);
+  }
+
+  .pt-muted {
+    color: var(--pt-muted);
+  }
+
+  .pt-text {
+    color: var(--pt-text);
+  }
+
+  .pt-accent {
+    color: var(--pt-accent);
+  }
+
+  /* Progress bar */
+  @keyframes stripedMove {
+    0% {
+      background-position: 0 0;
+    }
+    100% {
+      background-position: 20px 0;
+    }
+  }
+
+  @keyframes progress-fill {
+    0% {
+      width: 0%;
+    }
+    100% {
+      width: var(--progress-width, 100%);
+    }
+  }
+
+  .animate-striped-move {
+    animation: stripedMove 1s linear infinite;
+  }
+
+  .animate-progress-fill {
+    animation: progress-fill 1.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  }
+
+  .animate-progress-combined {
+    animation:
+      progress-fill 1.2s cubic-bezier(0.4, 0, 0.2, 1) forwards,
+      stripedMove 1s linear infinite;
+  }
+
+  .progress-bar-container {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 9999px;
+    transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
   @keyframes move-stripes {
-    from { background-position: 0 0; }
-    to { background-position: 32px 0; }
+    from {
+      background-position: 0 0;
+    }
+    to {
+      background-position: 32px 0;
+    }
   }
 
   .animate-stripes {
     animation: move-stripes 2s linear infinite;
   }
+}
+
+@media (max-width: 768px) {
+  @keyframes stripedMove {
+    0% {
+      background-position: 0 0;
+    }
+    100% {
+      background-position: 15px 0;
+    }
+  }
+}
+
+[fdprocessedid] {
+  animation-name: none !important;
+  transition: none !important;
+}
+
+/* Theme-aware scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--pt-scrollbar-track);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--pt-scrollbar-thumb);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--pt-scrollbar-thumb-hover);
 }

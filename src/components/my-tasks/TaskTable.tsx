@@ -1,231 +1,367 @@
-'use client';
-import React, { useState } from 'react';
-import { createPortal } from 'react-dom';
-import Image from 'next/image';
-import { ChevronDown, ChevronRight, Flag } from 'lucide-react';
+"use client";
 
-// This interface MUST match MyTasksPage.tsx exactly to pass the build
-interface Task {
-  id: string; 
-  title: string; 
-  description: string; // Added to match
-  status: 'To-Do' | 'In Progress' | 'Completed' | 'Overdue'; 
-  type: string; 
-  priority: string; 
-  dueDate: string;
-  completed: boolean; // Added to match
-}
+import React, { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
+import Image from "next/image";
+import {
+  ChevronDown,
+  ChevronRight,
+  Pencil,
+  Trash2,
+  MoreVertical,
+  Loader2,
+} from "lucide-react";
+import { Task } from "@/utils/types";
+import { isAfter, startOfDay } from "date-fns";
+import CustomTable, { Column } from "@/components/common/CustomTable2";
+import { StatusBadge, PriorityBadge } from "@/components/common/StatusBadge";
 
 interface TableProps {
-  title: string; 
-  tasks: Task[]; 
-  isExpanded: boolean; 
+  title: string;
+  tasks: Task[];
+  count?: number;
+  isExpanded: boolean;
   onToggleExpansion: () => void;
-  openMenuId: string | null; 
+  openMenuId: string | null;
   onToggleMenu: (id: string | null) => void;
-  onEditTask: (task: Task) => void; 
-  onDeleteTask: (id: string) => void; 
+  onEditTask: (task: Task) => void;
+  onDeleteTask: (id: string) => void;
   onToggleCompleted: (id: string) => void;
-  icon?: string; 
+  isProcessingId: string | null;
+  icon?: string;
   iconSize?: number;
+  accentColor?: string;
+}
+
+const formatEnum = (str: string) =>
+  str
+    ?.replace(/_/g, " ")
+    .toLowerCase()
+    .replace(/\b\w/g, (l) => l.toUpperCase());
+
+/** API often returns taskStatus: null — honor isCompleted too */
+function isTaskDone(task: {
+  taskStatus?: string | null;
+  isCompleted?: boolean;
+}): boolean {
+  if (task.isCompleted === true) return true;
+  return (
+    String(task.taskStatus || "")
+      .toUpperCase()
+      .trim() === "COMPLETED"
+  );
+}
+
+function resolveBaseStatus(task: {
+  taskStatus?: string | null;
+  isCompleted?: boolean;
+}): string {
+  if (isTaskDone(task)) return "COMPLETED";
+  const s = String(task.taskStatus || "")
+    .toUpperCase()
+    .trim();
+  if (s === "IN_PROGRESS" || s === "OVERDUE" || s === "TO_DO") return s;
+  return "TO_DO";
+}
+
+const mapStatusToDisplay = (status: string) => {
+  switch (status) {
+    case "TO_DO":
+      return "TO_DO";
+    case "IN_PROGRESS":
+      return "IN_PROGRESS";
+    case "COMPLETED":
+      return "COMPLETED";
+    case "OVERDUE":
+      return "OVERDUE";
+    default:
+      return "TO_DO";
+  }
+};
+
+const mapPriorityToDisplay = (priority: string) => {
+  switch (priority) {
+    case "HIGH":
+      return "HIGH";
+    case "MEDIUM":
+    case "MID":
+      return "MID";
+    case "LOW":
+      return "LOW";
+    default:
+      return "LOW";
+  }
+};
+
+interface ProcessedTask extends Task {
+  effectiveStatus: string;
+  isOverdue: boolean;
 }
 
 export default function Table({
-  title, tasks, isExpanded, onToggleExpansion, openMenuId, onToggleMenu,
-  onEditTask, onDeleteTask, onToggleCompleted, icon, iconSize = 16
-}: TableProps) {
+  title,
+  tasks,
+  count,
+  isExpanded,
+  onToggleExpansion,
+  openMenuId,
+  onToggleMenu,
+  onEditTask,
+  onDeleteTask,
+  onToggleCompleted,
+  isProcessingId,
+  icon,
+  iconSize = 6,
+}: Readonly<TableProps>) {
   const [dropPos, setDropPos] = useState({ top: 0, left: 0 });
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        openMenuId &&
+        menuRef.current &&
+        !menuRef.current.contains(event.target as Node)
+      ) {
+        onToggleMenu(null);
+      }
+    };
+
+    if (openMenuId) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [openMenuId, onToggleMenu]);
 
   if (tasks.length === 0) return null;
 
-  const getStatusClasses = (status: string) => {
-    switch (status) {
-      case 'To-Do': return 'bg-gray-100 text-gray-700 border-gray-300';
-      case 'In Progress': return 'bg-blue-50 text-blue-700 border-blue-200';
-      case 'Completed': return 'bg-green-50 text-green-700 border-green-200';
-      case 'Overdue': return 'bg-red-50 text-red-700 border-red-200';
-      default: return 'bg-gray-50 text-gray-600 border-gray-200';
-    }
-  };
+  const renderDueDate = (task: ProcessedTask, isOverdue: boolean) => {
+    if (!task.deadline)
+      return <span className="text-[var(--pt-muted)]">No date</span>;
 
-  const getPriorityStyles = (priority: string) => {
-    const p = priority.toLowerCase();
-    switch (p) {
-      case 'high': return { bg: 'bg-red-50 text-red-700 border-red-100', color: '#dc2626' };
-      case 'medium': case 'mid': return { bg: 'bg-orange-50 text-orange-700 border-orange-100', color: '#d97706' };
-      case 'low': return { bg: 'bg-green-50 text-green-700 border-green-100', color: '#16a34a' };
-      default: return { bg: 'bg-gray-50 text-gray-600 border-gray-100', color: '#6b7280' };
-    }
-  };
-
-  const renderDueDate = (task: Task) => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const due = new Date(task.dueDate);
+    const due = new Date(task.deadline);
     due.setHours(0, 0, 0, 0);
-
     const isToday = due.getTime() === today.getTime();
-    if (task.status !== 'Completed' && isToday) {
+
+    if (!isTaskDone(task) && isToday) {
       return (
         <div className="flex items-center gap-1">
-          <span className="text-red-500 font-bold">Today</span>
+          <span className="whitespace-nowrap font-bold text-red-500">
+            Today
+          </span>
           <Image src="/Clock Circle.svg" alt="clock" width={16} height={16} />
         </div>
       );
     }
-    return <span className="text-gray-500 font-medium">{new Date(task.dueDate).toLocaleDateString('en-GB')}</span>;
+
+    return (
+      <span
+        className={`${
+          isOverdue
+            ? "font-bold text-red-600"
+            : "font-medium text-[var(--pt-muted)]"
+        } whitespace-nowrap`}
+      >
+        {due.toLocaleDateString("en-GB")}
+      </span>
+    );
   };
 
-  return (
-    <div className="bg-white rounded-xl shadow-sm overflow-hidden mb-8 border border-gray-300">
-      <div className="px-6 py-3 bg-gray-100 border-b border-gray-300 flex items-center justify-between">
-        <button 
-          onClick={onToggleExpansion} 
-          className="flex items-center gap-2 text-sm font-bold text-gray-700 hover:text-black transition-colors"
+  const processedTasks: ProcessedTask[] = tasks.map((task) => {
+    let effectiveStatus = resolveBaseStatus(task);
+    let isOverdue = false;
+
+    if (!isTaskDone(task) && task.deadline) {
+      const today = startOfDay(new Date());
+      const deadlineDate = startOfDay(new Date(task.deadline));
+      if (isAfter(today, deadlineDate)) {
+        effectiveStatus = "OVERDUE";
+        isOverdue = true;
+      }
+    }
+
+    return { ...task, effectiveStatus, isOverdue };
+  });
+
+  const columns: Column<ProcessedTask>[] = [
+    {
+      key: "checkbox",
+      header: "",
+      cellClassName: "w-12",
+      render: (_value, row) => {
+        const isCompleted = isTaskDone(row);
+        const isProcessing = isProcessingId === row.id;
+        return (
+          <div className="flex min-h-5 items-center justify-center">
+            {isProcessing ? (
+              <Loader2 className="h-4 w-4 animate-spin text-[var(--pt-accent)]" />
+            ) : (
+              <input
+                type="checkbox"
+                checked={isCompleted}
+                onChange={() => row.id && onToggleCompleted(row.id)}
+                className="h-5 w-5 cursor-pointer rounded border-[var(--pt-border)] text-[var(--pt-accent)] disabled:opacity-50"
+              />
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      key: "title",
+      header: "Task Title",
+      render: (_value, row) => {
+        const isCompleted = isTaskDone(row);
+        return (
+          <span
+            className={`text-sm font-semibold ${
+              isCompleted
+                ? "text-[var(--pt-muted)] line-through"
+                : "text-[var(--pt-text)]"
+            }`}
+          >
+            {row.title}
+          </span>
+        );
+      },
+    },
+    {
+      key: "effectiveStatus",
+      header: "Status",
+      cellClassName: "w-40",
+      render: (_value, row) => (
+        <StatusBadge status={mapStatusToDisplay(row.effectiveStatus) as any} />
+      ),
+    },
+    {
+      key: "taskType",
+      header: "Type",
+      cellClassName: "hidden md:table-cell w-32",
+      render: (_value, row) => (
+        <span className="text-sm text-[var(--pt-muted)]">
+          {formatEnum(row.taskType)}
+        </span>
+      ),
+    },
+    {
+      key: "taskPriority",
+      header: "Priority",
+      cellClassName: "hidden md:table-cell w-36",
+      render: (_value, row) => (
+        <PriorityBadge
+          priority={mapPriorityToDisplay(row.taskPriority) as any}
+        />
+      ),
+    },
+    {
+      key: "deadline",
+      header: "Deadline",
+      cellClassName: "w-40",
+      render: (_value, row) => renderDueDate(row, row.isOverdue),
+    },
+    {
+      key: "options",
+      header: "Options",
+      cellClassName: "text-right w-20",
+      render: (_value, row) => (
+        <button
+          type="button"
+          disabled={isProcessingId === row.id}
+          onClick={(e) => {
+            e.stopPropagation();
+            const r = (
+              e.currentTarget as HTMLButtonElement
+            ).getBoundingClientRect();
+            setDropPos({
+              top: r.bottom + window.scrollY,
+              left: r.left - 100,
+            });
+            onToggleMenu(openMenuId === row.id ? null : (row.id ?? null));
+          }}
+          className="rounded-lg p-2 transition-colors hover:bg-[var(--pt-surface-hover)] disabled:opacity-50"
         >
-          {isExpanded ? <ChevronDown size={18}/> : <ChevronRight size={18}/>}
-          {icon && <Image src={icon} alt="section-icon" width={iconSize} height={iconSize} />}
+          <MoreVertical className="h-4 w-4 rounded-sm border border-[var(--pt-border)]" />
+        </button>
+      ),
+    },
+  ];
+
+  return (
+    <div className="mb-8 space-y-0 overflow-hidden rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] shadow-sm">
+      <div className="flex items-center justify-between border-b border-[var(--pt-border)] bg-[var(--pt-surface-hover)] px-6 py-3">
+        <button
+          type="button"
+          onClick={onToggleExpansion}
+          className="flex items-center gap-2 text-sm font-bold text-[var(--pt-text)]"
+        >
+          {isExpanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+          {icon && (
+            <Image
+              src={icon}
+              alt="section-icon"
+              width={iconSize}
+              height={iconSize}
+            />
+          )}
           <span className="flex items-center gap-2">
             {title}
-            <span className="bg-blue-50 text-blue-600 border border-blue-200 px-2 py-0.5 rounded-full text-xs font-bold">
-              {tasks.length}
+            <span className="rounded-full border border-[var(--pt-accent-soft)] bg-[var(--pt-accent-soft)] px-2 py-0.5 text-xs font-bold text-[var(--pt-accent)]">
+              {count ?? tasks.length}
             </span>
           </span>
         </button>
       </div>
 
       {isExpanded && (
-        <div>
-          {/* MOBILE VIEW */}
-          <div className="block sm:hidden divide-y divide-gray-300">
-            {tasks.map((task) => {
-              const pStyle = getPriorityStyles(task.priority);
-              return (
-                <div key={task.id} className="p-4 bg-white space-y-4">
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="checkbox"
-                        checked={task.status === 'Completed'}
-                        onChange={() => onToggleCompleted(task.id)}
-                        className="h-5 w-5 rounded border-gray-300 text-blue-600"
-                      />
-                      <h3 className={`text-sm font-semibold ${task.status === 'Completed' ? 'text-gray-400 line-through' : 'text-gray-900'}`}>
-                        {task.title}
-                      </h3>
-                    </div>
-                    <button onClick={(e) => {
-                      const r = e.currentTarget.getBoundingClientRect();
-                      setDropPos({ top: r.bottom + window.scrollY, left: r.left - 110 });
-                      onToggleMenu(openMenuId === task.id ? null : task.id);
-                    }}>
-                      <Image src="/Menu Dots Square 2.svg" alt="dots" width={20} height={20} />
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-2 gap-y-4 pl-8">
-                    <div>
-                      <p className="text-[10px] font-bold text-gray-400 mb-1">Status</p>
-                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${getStatusClasses(task.status)}`}>{task.status}</span>
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-bold text-gray-400 mb-1">Type</p>
-                      <p className="text-xs font-medium text-gray-700">{task.type}</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-bold text-gray-400 mb-1">Priority</p>
-                      <div className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10px] font-bold ${pStyle.bg}`}>
-                        <Flag size={10} fill={pStyle.color} stroke={pStyle.color} />
-                        {task.priority}
-                      </div>
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-bold text-gray-400 mb-1">Deadline</p>
-                      <div className="text-xs">{renderDueDate(task)}</div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* DESKTOP VIEW */}
-          <div className="hidden sm:block overflow-x-auto">
-            <table className="w-full text-left border-collapse border-spacing-0">
-              <thead>
-                <tr className="bg-gray-50 text-xs font-bold text-gray-500 border-b border-gray-300">
-                  <th className="px-4 py-4 w-10"></th>
-                  <th className="px-6 py-4">Task Title</th>
-                  <th className="px-6 py-4">Status</th>
-                  <th className="px-6 py-4 hidden md:table-cell">Type</th>
-                  <th className="px-6 py-4 hidden md:table-cell">Priority</th>
-                  <th className="px-6 py-4">Deadline</th>
-                  <th className="px-6 py-4 text-right">Options</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-300">
-                {tasks.map((task) => {
-                  const pStyle = getPriorityStyles(task.priority);
-                  return (
-                    <tr key={task.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-4 py-4 border-r border-gray-300 text-center">
-                        <input
-                          type="checkbox"
-                          checked={task.status === 'Completed'}
-                          onChange={() => onToggleCompleted(task.id)}
-                          className="h-5 w-5 rounded border-gray-300 text-blue-600 cursor-pointer"
-                        />
-                      </td>
-                      <td className={`px-6 py-4 text-sm font-semibold border-r border-gray-300 ${task.status === 'Completed' ? 'text-gray-400 line-through' : 'text-gray-900'}`}>
-                        {task.title}
-                      </td>
-                      <td className="px-6 py-4 border-r border-gray-300">
-                        <span className={`px-3 py-1 rounded-full text-[11px] font-bold border ${getStatusClasses(task.status)}`}>
-                          {task.status}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-sm text-gray-500 border-r border-gray-300 hidden md:table-cell">
-                        {task.type}
-                      </td>
-                      <td className="px-6 py-4 border-r border-gray-300 hidden md:table-cell">
-                        <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-bold ${pStyle.bg}`}>
-                          <Flag size={12} fill={pStyle.color} stroke={pStyle.color} />
-                          {task.priority}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 text-sm border-r border-gray-300">
-                        {renderDueDate(task)}
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <button 
-                          onClick={(e) => {
-                            const r = e.currentTarget.getBoundingClientRect();
-                            setDropPos({ top: r.bottom + window.scrollY, left: r.left - 100 });
-                            onToggleMenu(openMenuId === task.id ? null : task.id);
-                          }}
-                          className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-                        >
-                          <Image src="/Menu Dots Square 2.svg" alt="dots" width={20} height={20} />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <CustomTable
+          data={processedTasks}
+          columns={columns}
+          rowKey={(row) => row.id || ""}
+          emptyMessage="No tasks found"
+        />
       )}
 
-      {openMenuId && createPortal(
-        <div 
-          style={{ position: 'absolute', top: dropPos.top + 5, left: dropPos.left, zIndex: 1000 }}
-          className="w-32 bg-white border border-gray-200 rounded-xl shadow-xl py-2 flex flex-col"
-        >
-          <button onClick={() => { const t = tasks.find(x => x.id === openMenuId); if(t) onEditTask(t); onToggleMenu(null); }} className="px-4 py-2 text-sm text-left hover:bg-gray-50 font-medium">Edit</button>
-          <button onClick={() => { onDeleteTask(openMenuId); onToggleMenu(null); }} className="px-4 py-2 text-sm text-left hover:bg-red-50 text-red-600 font-medium">Delete</button>
-        </div>,
-        document.body
-      )}
+      {openMenuId &&
+        processedTasks.some((t) => t.id === openMenuId) &&
+        createPortal(
+          <div
+            ref={menuRef}
+            style={{
+              position: "absolute",
+              top: dropPos.top + 5,
+              left: dropPos.left,
+              zIndex: 1000,
+            }}
+            className="flex w-32 flex-col rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface)] py-2 shadow-xl"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                const t = processedTasks.find((x) => x.id === openMenuId);
+                if (t) onEditTask(t);
+                onToggleMenu(null);
+              }}
+              className="flex w-full items-center gap-2 border-b border-[var(--pt-border)] px-4 py-2.5 text-left text-sm text-[var(--pt-text)] transition-colors hover:bg-[var(--pt-surface-hover)]"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              Edit
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onDeleteTask(openMenuId);
+                onToggleMenu(null);
+              }}
+              className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Delete
+            </button>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

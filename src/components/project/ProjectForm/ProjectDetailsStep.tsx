@@ -1,83 +1,148 @@
-import { Calendar } from 'lucide-react';
-import { useRef } from 'react';
+"use client";
+
+import { Calendar, ChevronDown } from "lucide-react";
+import { useRef } from "react";
+import { Field } from "formik";
+import { PriorityBadge } from "@/components/common/StatusBadge";
 
 interface Props {
   formData: any;
-  handleInputChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => void;
+  handleInputChange: (
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >,
+  ) => void;
 }
 
-export default function ProjectDetailsStep({ formData, handleInputChange }: Props) {
+const mapPriorityToBadge = (priority: string): "LOW" | "MID" | "HIGH" => {
+  switch (priority?.toLowerCase()) {
+    case "high":
+      return "HIGH";
+    case "mid":
+      return "MID";
+    case "low":
+    default:
+      return "LOW";
+  }
+};
+
+export default function ProjectDetailsStep({
+  formData,
+  handleInputChange,
+}: Props) {
   const deadlineInputRef = useRef<HTMLInputElement>(null);
 
   const handleCalendarClick = () => {
-    deadlineInputRef.current?.showPicker?.() || deadlineInputRef.current?.click();
+    deadlineInputRef.current?.showPicker?.() ||
+      deadlineInputRef.current?.click();
   };
 
   return (
-    <div className='space-y-6'>
-      <div className='border border-gray-200 bg-gray-200 p-4'>
-        <div className='flex items-center mb-2'>
-          <img src='/Page Facing Up.svg' alt='Details' className='w-10 h-10 mr-4 flex-shrink-0' />
-          <h2 className='text-2xl font-bold text-gray-900'>Project Details</h2>
+    <div className="space-y-6">
+      <div className="rounded-b-sm border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-6">
+        <div className="mb-2 flex items-center">
+          <img
+            src="/Page Facing Up.svg"
+            alt="Details"
+            className="mr-4 h-12 w-12 flex-shrink-0"
+          />
+          <h2 className="text-2xl font-bold text-[var(--pt-text)]">
+            Project Information
+          </h2>
         </div>
-        <p className='text-sm text-gray-600'>Fill in the basic details. You can update later.</p>
+        <p className="text-sm text-[var(--pt-muted)]">
+          Fill in the basic details. You can update later.
+        </p>
       </div>
 
-      <div className='space-y-6'>
+      <div className="space-y-7">
+        {/* Project Name */}
         <div>
-          <label className='block text-sm font-medium text-gray-700'>Project Name</label>
-          <input
-            type='text'
-            name='projectName'
-            value={formData.projectName}
+          <label className="mb-2 ml-1 block text-sm font-bold text-[var(--pt-text)]">
+            Project Name
+          </label>
+          <Field
+            as="input"
+            type="text"
+            name="title"
+            placeholder="e.g. Website Redesign"
             onChange={handleInputChange}
-            className='mt-1 block w-full rounded-md border-2 border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm'
-            required
+            className="block w-full rounded-xl border-2 border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-base text-[var(--pt-text)] shadow-sm outline-none transition placeholder:text-[var(--pt-muted)] focus:border-[var(--pt-accent)] focus:ring-2 focus:ring-[var(--pt-accent-soft)]"
           />
         </div>
+
+        {/* Description */}
         <div>
-          <label className='block text-sm font-medium text-gray-700'>Description</label>
-          <textarea
-            name='description'
+          <label className="mb-2 ml-1 block text-sm font-bold text-[var(--pt-text)]">
+            Description
+          </label>
+          <Field
+            as="textarea"
+            name="description"
             rows={4}
-            value={formData.description}
+            placeholder="Enter project description..."
             onChange={handleInputChange}
-            className='mt-1 block w-full rounded-md border-2 border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm'
+            className="block w-full rounded-xl border-2 border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-base text-[var(--pt-text)] shadow-sm outline-none transition placeholder:text-[var(--pt-muted)] focus:border-[var(--pt-accent)] focus:ring-2 focus:ring-[var(--pt-accent-soft)]"
           />
         </div>
-        <div className='grid grid-cols-1 gap-6 sm:grid-cols-2'>
+
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
+          {/* Deadline */}
           <div>
-            <label className='block text-sm font-medium text-gray-700'>Deadline</label>
-            <div className='relative'>
-              <input
-                ref={deadlineInputRef}
-                type='date'
-                name='deadline'
-                value={formData.deadline}
+            <label className="mb-2 ml-1 block text-sm font-bold text-[var(--pt-text)]">
+              Deadline
+            </label>
+            <div className="relative">
+              <Field
+                innerRef={deadlineInputRef}
+                type="date"
+                name="deadline"
                 onChange={handleInputChange}
-                className='mt-1 block w-full rounded-md border-2 border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm pr-10'
-                required
+                className={`
+                  block w-full cursor-pointer rounded-xl border-2 border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 pr-12 text-base shadow-sm outline-none transition-all focus:border-[var(--pt-accent)] focus:ring-2 focus:ring-[var(--pt-accent-soft)]
+                  [&::-webkit-calendar-picker-indicator]:pointer-events-none
+                  [&::-webkit-calendar-picker-indicator]:opacity-0
+                  ${!formData.deadline ? "text-transparent" : "text-[var(--pt-text)]"}
+                `}
               />
+
+              {!formData.deadline && (
+                <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-base text-[var(--pt-muted)]">
+                  Select due date
+                </span>
+              )}
+
               <Calendar
                 onClick={handleCalendarClick}
-                className='absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400 hover:text-gray-600 cursor-pointer'
+                className="absolute top-1/2 right-4 h-5 w-5 -translate-y-1/2 cursor-pointer text-[var(--pt-muted)] transition-colors hover:text-[var(--pt-text)]"
               />
             </div>
           </div>
+
+          {/* Priority */}
           <div>
-            <label className='block text-sm font-medium text-gray-700'>Priority</label>
-            <select
-              name='priority'
-              value={formData.priority}
-              onChange={handleInputChange}
-              className='mt-1 block w-full rounded-md border-2 border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm'
-              required
-            >
-              <option value=''>Select Priority</option>
-              <option value='low'>Low</option>
-              <option value='mid'>Mid</option>
-              <option value='high'>High</option>
-            </select>
+            <label className="mb-2 ml-1 block text-sm font-bold text-[var(--pt-text)]">
+              Priority
+            </label>
+            <div className="relative">
+              <div className="pointer-events-none absolute top-1/2 left-3 flex -translate-y-1/2 items-center">
+                <PriorityBadge
+                  priority={mapPriorityToBadge(formData.priority)}
+                />
+              </div>
+
+              <Field
+                as="select"
+                name="priority"
+                onChange={handleInputChange}
+                className="block w-full cursor-pointer appearance-none rounded-xl border-2 border-[var(--pt-border)] bg-[var(--pt-surface)] p-4 text-base text-[var(--pt-text)] shadow-sm outline-none transition focus:border-[var(--pt-accent)] focus:ring-2 focus:ring-[var(--pt-accent-soft)]"
+              >
+                <option value="low">Low</option>
+                <option value="mid">Mid</option>
+                <option value="high">High</option>
+              </Field>
+              <ChevronDown className="pointer-events-none absolute top-1/2 right-4 h-5 w-5 -translate-y-1/2 text-[var(--pt-muted)]" />
+            </div>
           </div>
         </div>
       </div>
