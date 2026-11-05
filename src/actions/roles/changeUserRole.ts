@@ -1,48 +1,88 @@
 import Cookies from "js-cookie";
 
-export const changeUserRole = async (values: {
+export interface ChangeUserRolePayload {
   oldRoleId: string;
   newRoleId: string;
   userId: string;
   orgId: string;
-}) => {
-  const changeUserRoleData = {
-    ...values,
-  };
+}
 
-  const BASE_URL = process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL;
+export async function changeUserRole(values: ChangeUserRolePayload) {
+  const BASE_URL = (
+    process.env.NEXT_PUBLIC_AUTHENTICATION_API_BASE_URL || ""
+  ).replace(/\/+$/, "");
+
+  if (!BASE_URL) {
+    throw new Error("Authentication API base URL is not configured");
+  }
+
+  if (!values.userId?.trim()) {
+    throw new Error("User ID is required");
+  }
+  if (!values.oldRoleId?.trim()) {
+    throw new Error(
+      "Current role could not be determined. Refresh the profile and try again.",
+    );
+  }
+  if (!values.newRoleId?.trim()) {
+    throw new Error("New role is required");
+  }
+  if (!values.orgId?.trim()) {
+    throw new Error("Organization ID is required");
+  }
+  if (values.oldRoleId === values.newRoleId) {
+    throw new Error("User already has this role");
+  }
+
+  const token = Cookies.get("accessToken");
+  if (!token) {
+    throw new Error("Authentication required. Please login again.");
+  }
 
   const endpoint = `${BASE_URL}/api/v1/UserManagement/role/change-user-role`;
 
-  const token = Cookies.get("accessToken");
+  const body = {
+    userId: values.userId.trim(),
+    oldRoleId: values.oldRoleId.trim(),
+    newRoleId: values.newRoleId.trim(),
+    orgId: values.orgId.trim(),
+  };
 
   const response = await fetch(endpoint, {
     method: "PUT",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
+      accept: "application/json",
     },
-    body: JSON.stringify(changeUserRoleData),
+    body: JSON.stringify(body),
   });
 
-  const contentType = response.headers.get("content-type");
+  const text = await response.text();
+  let data: {
+    status?: boolean;
+    statusCode?: number;
+    message?: string;
+    data?: unknown;
+  } | null = null;
+
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      /* non-JSON */
+    }
+  }
+
   if (!response.ok) {
-    if (contentType && contentType.includes("application/json")) {
-      const text = await response.text();
-      if (text) {
-        const errorData = JSON.parse(text);
-        throw new Error(errorData.message || "Something went wrong");
-      }
-    }
-    throw new Error(`Error: ${response.statusText}`);
+    throw new Error(
+      data?.message || text || `Failed to change role (${response.status})`,
+    );
   }
 
-  if (contentType && contentType.includes("application/json")) {
-    const text = await response.text();
-    if (text) {
-      return JSON.parse(text);
-    }
+  if (data && data.status === false) {
+    throw new Error(data.message || "Failed to change role");
   }
 
-  return null;
-};
+  return data;
+}

@@ -1,22 +1,109 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
-  X, ChevronLeft, ChevronRight, Loader2, Trash2,
-  AlertTriangle, MoreVertical, UserCog, ShieldAlert, ShieldCheck
-} from 'lucide-react';
-import ProfileOverview from '@/components/team-leads/LeadsDetails/ProfileOverview';
-import Performance from '@/components/team-leads/LeadsDetails/Performance';
-import LeadsWorkspace from '@/components/team-leads/LeadsDetails/LeadsWorkspace/LeadsWorkspace';
-import Tasks from '@/components/team-leads/LeadsDetails/Tasks';
-import { useToast } from '@/components/ui/toast';
-import { getOneUserAction } from '@/actions/users/getOneUser';
-import { getDepartmentsAction } from '@/actions/departments/getDepartment';
-import { getTasksAction } from '@/actions/tasks/getAllTask';
-import { deleteUser } from '@/actions/users/deleteUser';
-import { changeUserRole } from '@/actions/roles/changeUserRole';
-import { suspendActivateUser } from '@/actions/users/suspendActivateUser';
-import { unsuspendUser } from '@/actions/users/unsuspendUser';
+  X,
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+  Trash2,
+  AlertTriangle,
+  MoreVertical,
+  UserCog,
+  ShieldAlert,
+  ShieldCheck,
+} from "lucide-react";
+import ProfileOverview from "@/components/team-leads/LeadsDetails/ProfileOverview";
+import Performance from "@/components/team-leads/LeadsDetails/Performance";
+import LeadsWorkspace from "@/components/team-leads/LeadsDetails/LeadsWorkspace/LeadsWorkspace";
+import Tasks from "@/components/team-leads/LeadsDetails/Tasks";
+import { useToast } from "@/components/ui/toast";
+import { getOneUserAction } from "@/actions/users/getOneUser";
+import { getDepartmentsAction } from "@/actions/departments/getDepartment";
+import { getTasksAction } from "@/actions/tasks/getAllTask";
+import { deleteUser } from "@/actions/users/deleteUser";
+import { changeUserRole } from "@/actions/roles/changeUserRole";
+import { suspendActivateUser } from "@/actions/users/suspendActivateUser";
+import { unsuspendUser } from "@/actions/users/unsuspendUser";
+
+/* ------------------------------------------------------------------ */
+/* Helpers                                                             */
+/* ------------------------------------------------------------------ */
+
+type RoleOption = { id: string; name: string };
+
+/** Resolve the role id the backend actually has for this user */
+function resolveUserRoleId(
+  userData: Record<string, unknown>,
+  roles: RoleOption[],
+): { roleId: string; roleName: string } {
+  const looksLikeRoleId = (v: unknown) =>
+    typeof v === "string" && /^R-/i.test(v.trim());
+
+  const candidates: string[] = [];
+
+  const push = (v: unknown) => {
+    if (looksLikeRoleId(v)) candidates.push(String(v).trim());
+  };
+
+  push(userData.roleId);
+  push(userData.RoleId);
+
+  if (Array.isArray(userData.roleIds)) {
+    userData.roleIds.forEach(push);
+  }
+
+  if (Array.isArray(userData.userRole)) {
+    userData.userRole.forEach(push);
+  } else {
+    push(userData.userRole);
+  }
+
+  if (Array.isArray(userData.roles)) {
+    userData.roles.forEach((r) => {
+      if (typeof r === "string") {
+        push(r);
+      } else if (r && typeof r === "object") {
+        const obj = r as Record<string, unknown>;
+        push(obj.id);
+        push(obj.roleId);
+      }
+    });
+  }
+
+  const nameHints = [
+    userData.roleName,
+    userData.role,
+    ...(Array.isArray(userData.userRole)
+      ? userData.userRole.filter(
+          (x) => typeof x === "string" && !looksLikeRoleId(x),
+        )
+      : []),
+  ]
+    .map((x) => String(x || "").trim().toUpperCase())
+    .filter(Boolean);
+
+  for (const name of nameHints) {
+    const match = roles.find(
+      (r) =>
+        r.name?.replace(/_/g, " ").toUpperCase() ===
+        name.replace(/_/g, " "),
+    );
+    if (match?.id) candidates.push(match.id);
+  }
+
+  const roleId = candidates[0] || "";
+  const roleData = roles.find((r) => r.id === roleId);
+  const roleName =
+    roleData?.name ||
+    String(userData.roleName || userData.role || "Staff Member");
+
+  return { roleId, roleName };
+}
+
+/* ------------------------------------------------------------------ */
+/* Modals                                                              */
+/* ------------------------------------------------------------------ */
 
 const SuspensionModal = ({
   isOpen,
@@ -24,12 +111,19 @@ const SuspensionModal = ({
   isSuspended,
   userName,
   onConfirm,
-  isProcessing
-}: any) => {
-  const [reason, setReason] = useState('');
+  isProcessing,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  isSuspended: boolean;
+  userName: string;
+  onConfirm: (reason: string) => void;
+  isProcessing: boolean;
+}) => {
+  const [reason, setReason] = useState("");
 
   useEffect(() => {
-    if (isOpen) setReason('');
+    if (isOpen) setReason("");
   }, [isOpen]);
 
   if (!isOpen) return null;
@@ -51,7 +145,7 @@ const SuspensionModal = ({
               <ShieldAlert className="h-5 w-5 text-amber-600" />
             )}
             <h3 className="text-lg font-bold text-[var(--pt-text)]">
-              {isSuspended ? 'Unsuspend User' : 'Suspend User'}
+              {isSuspended ? "Unsuspend User" : "Suspend User"}
             </h3>
           </div>
           <button
@@ -64,7 +158,8 @@ const SuspensionModal = ({
         </div>
 
         <p className="mb-4 text-sm text-[var(--pt-muted)]">
-          Please provide a valid administrative reason to {isSuspended ? 'unsuspend' : 'suspend'}{' '}
+          Please provide a valid administrative reason to{" "}
+          {isSuspended ? "unsuspend" : "suspend"}{" "}
           <span className="font-bold text-[var(--pt-text)]">{userName}</span>.
         </p>
 
@@ -78,7 +173,7 @@ const SuspensionModal = ({
               rows={3}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder={`Type reason for ${isSuspended ? 'unsuspension' : 'suspension'}...`}
+              placeholder={`Type reason for ${isSuspended ? "unsuspension" : "suspension"}...`}
               className="mt-1 w-full resize-none rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-3 text-sm font-medium text-[var(--pt-text)] outline-none transition-all focus:ring-2 focus:ring-[var(--pt-accent)]"
             />
           </div>
@@ -97,16 +192,16 @@ const SuspensionModal = ({
               disabled={isProcessing || !reason.trim()}
               className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-white shadow-md transition-colors ${
                 isSuspended
-                  ? 'bg-green-600 hover:bg-green-700'
-                  : 'bg-amber-600 hover:bg-amber-700'
+                  ? "bg-green-600 hover:bg-green-700"
+                  : "bg-amber-600 hover:bg-amber-700"
               }`}
             >
               {isProcessing ? (
                 <Loader2 size={16} className="animate-spin" />
               ) : isSuspended ? (
-                'Confirm Unsuspend'
+                "Confirm Unsuspend"
               ) : (
-                'Confirm Suspend'
+                "Confirm Suspend"
               )}
             </button>
           </div>
@@ -126,14 +221,25 @@ const RoleChangeModal = ({
   userId,
   orgId,
   showToast,
-  onSuccess
-}: any) => {
-  const [selectedRoleId, setSelectedRoleId] = useState('');
+  onSuccess,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  userName: string;
+  currentRoleId: string;
+  currentRoleName: string;
+  roles: RoleOption[];
+  userId: string;
+  orgId: string;
+  showToast: (msg: string, type: "success" | "error") => void;
+  onSuccess: () => void;
+}) => {
+  const [selectedRoleId, setSelectedRoleId] = useState("");
   const [isUpdating, setIsUpdating] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
-      setSelectedRoleId(currentRoleId || '');
+      setSelectedRoleId(currentRoleId || "");
     }
   }, [isOpen, currentRoleId]);
 
@@ -145,20 +251,40 @@ const RoleChangeModal = ({
       return;
     }
 
+    if (!currentRoleId) {
+      showToast(
+        "Current role is missing. Close the panel, reopen the user, and try again.",
+        "error",
+      );
+      return;
+    }
+
+    if (!orgId) {
+      showToast("Organization ID is missing for this user.", "error");
+      return;
+    }
+
+    if (!userId) {
+      showToast("User ID is missing.", "error");
+      return;
+    }
+
     setIsUpdating(true);
     try {
       await changeUserRole({
-        userId: userId,
+        userId,
         oldRoleId: currentRoleId,
         newRoleId: selectedRoleId,
-        orgId: orgId
+        orgId,
       });
-
-      showToast('User role updated successfully', 'success');
+      showToast("User role updated successfully", "success");
       onSuccess();
       onClose();
-    } catch (err: any) {
-      showToast(err.message || 'Failed to update role', 'error');
+    } catch (err: unknown) {
+      showToast(
+        err instanceof Error ? err.message : "Failed to update role",
+        "error",
+      );
     } finally {
       setIsUpdating(false);
     }
@@ -168,7 +294,9 @@ const RoleChangeModal = ({
     <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
       <div className="w-full max-w-md animate-in fade-in zoom-in rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-6 shadow-2xl duration-200">
         <div className="mb-6 flex items-center justify-between">
-          <h3 className="text-xl font-bold text-[var(--pt-text)]">Change User Role</h3>
+          <h3 className="text-xl font-bold text-[var(--pt-text)]">
+            Change User Role
+          </h3>
           <button
             type="button"
             onClick={onClose}
@@ -191,7 +319,12 @@ const RoleChangeModal = ({
               Current Role
             </label>
             <p className="mt-1 rounded-lg border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-2 text-sm font-semibold text-[var(--pt-text)]">
-              {currentRoleName?.replace(/_/g, ' ')}
+              {currentRoleName?.replace(/_/g, " ") || "Unknown"}
+              {!currentRoleId && (
+                <span className="mt-1 block text-xs font-normal text-amber-600">
+                  Role ID missing — reopen this user after refreshing the list
+                </span>
+              )}
             </p>
           </div>
 
@@ -204,9 +337,9 @@ const RoleChangeModal = ({
               onChange={(e) => setSelectedRoleId(e.target.value)}
               className="mt-1 w-full rounded-xl border border-[var(--pt-border)] bg-[var(--pt-surface-hover)] p-3 text-sm font-medium text-[var(--pt-text)] outline-none transition-all focus:ring-2 focus:ring-[var(--pt-accent)]"
             >
-              {roles.map((role: any) => (
+              {roles.map((role) => (
                 <option key={role.id} value={role.id}>
-                  {role.name.replace(/_/g, ' ')}
+                  {role.name.replace(/_/g, " ")}
                 </option>
               ))}
             </select>
@@ -224,10 +357,19 @@ const RoleChangeModal = ({
           <button
             type="button"
             onClick={handleSave}
-            disabled={isUpdating}
-            className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--pt-accent)] px-4 py-2.5 text-sm font-bold text-white shadow-md transition-opacity hover:opacity-90"
+            disabled={
+              isUpdating ||
+              !currentRoleId ||
+              !selectedRoleId ||
+              selectedRoleId === currentRoleId
+            }
+            className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--pt-accent)] px-4 py-2.5 text-sm font-bold text-white shadow-md transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isUpdating ? <Loader2 size={16} className="animate-spin" /> : 'Save Changes'}
+            {isUpdating ? (
+              <Loader2 size={16} className="animate-spin" />
+            ) : (
+              "Save Changes"
+            )}
           </button>
         </div>
       </div>
@@ -235,8 +377,21 @@ const RoleChangeModal = ({
   );
 };
 
-const DeleteConfirmationModal = ({ isOpen, onClose, onConfirm, isDeleting, userName }: any) => {
+const DeleteConfirmationModal = ({
+  isOpen,
+  onClose,
+  onConfirm,
+  isDeleting,
+  userName,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  isDeleting: boolean;
+  userName: string;
+}) => {
   if (!isOpen) return null;
+
   return (
     <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/50 p-4 text-center backdrop-blur-sm">
       <div className="w-full max-w-sm animate-in fade-in zoom-in rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface)] p-6 shadow-xl duration-200">
@@ -245,9 +400,9 @@ const DeleteConfirmationModal = ({ isOpen, onClose, onConfirm, isDeleting, userN
         </div>
         <h3 className="text-lg font-bold text-[var(--pt-text)]">Delete User?</h3>
         <p className="mt-2 text-sm text-[var(--pt-muted)]">
-          Are you sure you want to delete{' '}
-          <span className="font-bold text-[var(--pt-text)]">{userName}</span>? This action cannot be
-          undone.
+          Are you sure you want to delete{" "}
+          <span className="font-bold text-[var(--pt-text)]">{userName}</span>? This
+          action cannot be undone.
         </p>
         <div className="mt-6 flex gap-3">
           <button
@@ -264,7 +419,11 @@ const DeleteConfirmationModal = ({ isOpen, onClose, onConfirm, isDeleting, userN
             disabled={isDeleting}
             className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700"
           >
-            {isDeleting ? <Loader2 size={14} className="animate-spin" /> : 'Delete'}
+            {isDeleting ? (
+              <Loader2 size={14} className="animate-spin" />
+            ) : (
+              "Delete"
+            )}
           </button>
         </div>
       </div>
@@ -272,32 +431,44 @@ const DeleteConfirmationModal = ({ isOpen, onClose, onConfirm, isDeleting, userN
   );
 };
 
-type ViewType = 'details' | 'profile' | 'tasks' | 'workspaces' | 'team' | 'performance';
+/* ------------------------------------------------------------------ */
+/* Main                                                                */
+/* ------------------------------------------------------------------ */
+
+type ViewType =
+  | "details"
+  | "profile"
+  | "tasks"
+  | "workspaces"
+  | "team"
+  | "performance";
+
 type SetCurrentView = React.Dispatch<React.SetStateAction<ViewType>>;
 
 interface LeadsDetailsProps {
   leadId: string;
   onClose: () => void;
-  roles: any[];
+  roles: RoleOption[];
   setCurrentView?: (view: string) => void;
 }
 
-const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose, roles }) => {
-  const [lead, setLead] = useState<any | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+const LeadsDetails: React.FC<LeadsDetailsProps> = ({
+  leadId,
+  onClose,
+  roles,
+}) => {
+  const [lead, setLead] = useState<Record<string, unknown> | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [currentView, setCurrentView] = useState<ViewType>('profile');
-  const [history, setHistory] = useState<ViewType[]>(['profile']);
+  const [currentView, setCurrentView] = useState<ViewType>("profile");
+  const [history, setHistory] = useState<ViewType[]>(["profile"]);
   const [historyIndex, setHistoryIndex] = useState(0);
-
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isRoleModalOpen, setIsRoleModalOpen] = useState(false);
   const [isSuspensionModalOpen, setIsSuspensionModalOpen] = useState(false);
-
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSuspensionProcessing, setIsSuspensionProcessing] = useState(false);
-
   const { showToast } = useToast();
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -307,12 +478,13 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose, roles }) =
         setIsMenuOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   const fetchUserDetails = useCallback(async () => {
     if (!leadId) return;
+
     setLoading(true);
     setError(null);
 
@@ -320,51 +492,63 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose, roles }) =
       const [userRes, deptRes, tasksRes] = await Promise.all([
         getOneUserAction(leadId),
         getDepartmentsAction({ pageSize: 100 }),
-        getTasksAction({ assigneeId: leadId, pageSize: 100 })
+        getTasksAction({ assigneeId: leadId, pageSize: 100 }),
       ]);
 
       if (userRes.success && userRes.data) {
-        const userData = userRes.data;
-        const roleData = roles.find((r) => r.id === userData.roleId);
-        const roleName = roleData ? roleData.name : 'Staff Member';
+        const userData = userRes.data as Record<string, unknown>;
+
+        const { roleId, roleName } = resolveUserRoleId(userData, roles);
+
         const departments = deptRes.success ? deptRes.data : [];
-        const deptData = departments.find(
-          (d: any) =>
+        const deptData = (departments as Record<string, unknown>[]).find(
+          (d) =>
             String(d.id) === String(userData.departmentId) ||
-            String(d.departmentId) === String(userData.departmentId)
+            String(d.departmentId) === String(userData.departmentId),
         );
         const departmentName = deptData
-          ? deptData.name || deptData.departmentName
-          : 'General';
-        const tasks = tasksRes.success
-          ? tasksRes.data?.tasks || tasksRes.data || []
-          : [];
-        const completedCount = tasks.filter((t: any) =>
-          ['DONE', 'COMPLETED'].includes(t.taskStatus?.toUpperCase())
-        ).length;
+          ? String(deptData.name || deptData.departmentName || "General")
+          : "General";
 
-        const isUserSuspended =
-          userData.isSuspended || userData.status === 'SUSPENDED';
+        const tasks = tasksRes.success
+          ? (tasksRes.data as { tasks?: unknown[] })?.tasks ||
+            tasksRes.data ||
+            []
+          : [];
+        const taskList = Array.isArray(tasks) ? tasks : [];
+        const completedCount = taskList.filter((t) => {
+          const status = String(
+            (t as { taskStatus?: string })?.taskStatus || "",
+          ).toUpperCase();
+          return ["DONE", "COMPLETED"].includes(status);
+        }).length;
+
+        const isUserSuspended = Boolean(
+          userData.isSuspended || userData.status === "SUSPENDED",
+        );
+
+        const firstName = String(userData.firstName || "");
+        const lastName = String(userData.lastName || "");
 
         setLead({
           ...userData,
-          name: `${userData.firstName || ''} ${userData.lastName || ''}`,
-          roleName: roleName,
-          roleId: userData.roleId,
+          name: `${firstName} ${lastName}`.trim(),
+          roleName,
+          roleId,
           organizationId: userData.organizationId,
           department: departmentName,
           points: completedCount * 2,
           isSuspended: isUserSuspended,
           image:
             userData.profileImage ||
-            `https://ui-avatars.com/api/?name=${userData.firstName}+${userData.lastName}&background=random`
+            `https://ui-avatars.com/api/?name=${encodeURIComponent(firstName)}+${encodeURIComponent(lastName)}&background=random`,
         });
       } else {
-        setError(userRes.message || 'User profile not found');
-        showToast(userRes.message || 'Failed to load profile', 'error');
+        setError(userRes.message || "User profile not found");
+        showToast(userRes.message || "Failed to load profile", "error");
       }
     } catch {
-      setError('An unexpected error occurred');
+      setError("An unexpected error occurred");
     } finally {
       setLoading(false);
     }
@@ -378,12 +562,14 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose, roles }) =
     setIsDeleting(true);
     setIsDeleteModalOpen(false);
     onClose();
-
     try {
       await deleteUser(leadId);
-      showToast('User deleted successfully', 'success');
-    } catch (err: any) {
-      showToast(err.message || 'Failed to delete user.', 'error');
+      showToast("User deleted successfully", "success");
+    } catch (err: unknown) {
+      showToast(
+        err instanceof Error ? err.message : "Failed to delete user.",
+        "error",
+      );
     } finally {
       setIsDeleting(false);
     }
@@ -394,15 +580,20 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose, roles }) =
     try {
       if (lead?.isSuspended) {
         await unsuspendUser({ userId: leadId, reason });
-        showToast('User has been successfully unsuspended', 'success');
+        showToast("User has been successfully unsuspended", "success");
       } else {
         await suspendActivateUser({ userId: leadId, reason });
-        showToast('User has been successfully suspended', 'success');
+        showToast("User has been successfully suspended", "success");
       }
       setIsSuspensionModalOpen(false);
       fetchUserDetails();
-    } catch (err: any) {
-      showToast(err.message || 'Failed to update user status profile', 'error');
+    } catch (err: unknown) {
+      showToast(
+        err instanceof Error
+          ? err.message
+          : "Failed to update user status profile",
+        "error",
+      );
     } finally {
       setIsSuspensionProcessing(false);
     }
@@ -410,7 +601,7 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose, roles }) =
 
   const handleViewChange: SetCurrentView = (value) => {
     const nextView =
-      typeof value === 'function' ? (value as any)(currentView) : value;
+      typeof value === "function" ? value(currentView) : value;
     if (nextView === currentView) return;
     const newHistory = history.slice(0, historyIndex + 1);
     setHistory([...newHistory, nextView]);
@@ -436,7 +627,7 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose, roles }) =
     }
   };
 
-  if (loading)
+  if (loading) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 bg-[var(--pt-surface)] p-10">
         <Loader2 className="animate-spin text-[var(--pt-accent)]" size={32} />
@@ -445,8 +636,9 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose, roles }) =
         </p>
       </div>
     );
+  }
 
-  if (error)
+  if (error) {
     return (
       <div className="bg-[var(--pt-surface)] p-10 text-center">
         <p className="mb-4 font-bold text-red-500">{error}</p>
@@ -459,13 +651,25 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose, roles }) =
         </button>
       </div>
     );
+  }
 
   const orderedTabs: { key: ViewType; label: string }[] = [
-    { key: 'profile', label: 'Profile Overview' },
-    { key: 'tasks', label: 'Tasks' },
-    { key: 'workspaces', label: 'Workspaces' },
-    { key: 'performance', label: 'Performance' },
+    { key: "profile", label: "Profile Overview" },
+    { key: "tasks", label: "Tasks" },
+    { key: "workspaces", label: "Workspaces" },
+    { key: "performance", label: "Performance" },
   ];
+
+  const leadName = String(lead?.name || "");
+  const leadRoleId = String(lead?.roleId || "");
+  const leadRoleName = String(lead?.roleName || "");
+  const leadOrgId = String(lead?.organizationId || "");
+  const leadIsSuspended = Boolean(lead?.isSuspended);
+  const leadDepartment = String(lead?.department || "");
+  const leadPoints = Number(lead?.points || 0);
+  const leadFirstName = String(lead?.firstName || "");
+  const leadLastName = String(lead?.lastName || "");
+  const leadIdValue = String(lead?.id || leadId);
 
   return (
     <div className="relative h-full w-full overflow-y-auto bg-[var(--pt-surface)]">
@@ -474,18 +678,18 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose, roles }) =
         onClose={() => setIsDeleteModalOpen(false)}
         onConfirm={handleDeleteConfirm}
         isDeleting={isDeleting}
-        userName={lead?.name}
+        userName={leadName}
       />
 
       <RoleChangeModal
         isOpen={isRoleModalOpen}
         onClose={() => setIsRoleModalOpen(false)}
-        userName={lead?.name}
-        currentRoleId={lead?.roleId}
-        currentRoleName={lead?.roleName}
+        userName={leadName}
+        currentRoleId={leadRoleId}
+        currentRoleName={leadRoleName}
         roles={roles}
         userId={leadId}
-        orgId={lead?.organizationId}
+        orgId={leadOrgId}
         showToast={showToast}
         onSuccess={fetchUserDetails}
       />
@@ -493,8 +697,8 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose, roles }) =
       <SuspensionModal
         isOpen={isSuspensionModalOpen}
         onClose={() => setIsSuspensionModalOpen(false)}
-        isSuspended={lead?.isSuspended}
-        userName={lead?.name}
+        isSuspended={leadIsSuspended}
+        userName={leadName}
         onConfirm={handleSuspensionToggle}
         isProcessing={isSuspensionProcessing}
       />
@@ -516,8 +720,8 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose, roles }) =
                 disabled={historyIndex >= history.length - 1}
                 className={`rounded p-1 transition-colors ${
                   historyIndex < history.length - 1
-                    ? 'text-[var(--pt-muted)] hover:bg-[var(--pt-surface-hover)] hover:text-[var(--pt-text)]'
-                    : 'cursor-not-allowed text-[var(--pt-muted)] opacity-40'
+                    ? "text-[var(--pt-muted)] hover:bg-[var(--pt-surface-hover)] hover:text-[var(--pt-text)]"
+                    : "cursor-not-allowed text-[var(--pt-muted)] opacity-40"
                 }`}
               >
                 <ChevronRight className="h-5 w-5" />
@@ -532,7 +736,7 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose, roles }) =
               </span>
               <span className="text-[var(--pt-muted)]">/</span>
               <span className="font-medium capitalize text-[var(--pt-text)]">
-                {lead?.name}
+                {leadName}
               </span>
             </nav>
           </div>
@@ -548,10 +752,10 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose, roles }) =
         <div className="mb-4 flex w-full flex-col items-center gap-4 text-center md:flex-row md:items-center md:text-left">
           <div className="relative h-20 w-20 shrink-0 md:h-16 md:w-16">
             <div className="flex h-full w-full items-center justify-center rounded-full border-2 border-[var(--pt-accent-soft)] bg-[var(--pt-accent-soft)] text-2xl font-bold uppercase text-[var(--pt-accent)]">
-              {lead?.firstName?.[0]}
-              {lead?.lastName?.[0]}
+              {leadFirstName?.[0]}
+              {leadLastName?.[0]}
             </div>
-            {lead?.isSuspended && (
+            {leadIsSuspended && (
               <span
                 className="absolute -bottom-1 -right-1 rounded-full border-2 border-[var(--pt-surface)] bg-amber-500 p-1 text-white shadow-sm"
                 title="Suspended"
@@ -565,23 +769,25 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose, roles }) =
             <div className="flex flex-col items-center md:items-start">
               <div className="flex items-center gap-2">
                 <h3 className="text-xl font-bold capitalize leading-tight text-[var(--pt-text)]">
-                  {lead?.name}
+                  {leadName}
                 </h3>
-                {lead?.isSuspended && (
+                {leadIsSuspended && (
                   <span className="rounded-md border border-amber-200/60 bg-amber-50 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-400">
                     Suspended
                   </span>
                 )}
               </div>
               <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 text-xs text-[var(--pt-muted)] md:justify-start md:text-sm">
-                <span className="uppercase">{lead?.roleName?.replace(/_/g, ' ')}</span>
+                <span className="uppercase">
+                  {leadRoleName.replace(/_/g, " ")}
+                </span>
                 <span className="text-[var(--pt-muted)]">•</span>
-                <span className="uppercase">{lead?.department}</span>
+                <span className="uppercase">{leadDepartment}</span>
                 <span className="text-[var(--pt-muted)]">•</span>
                 <div className="flex items-center">
                   <img src="/Group 598.svg" alt="pts" className="mr-1 h-3 w-3" />
                   <span className="font-bold text-[var(--pt-text)]">
-                    {lead?.points} points
+                    {leadPoints} points
                   </span>
                 </div>
               </div>
@@ -609,7 +815,6 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose, roles }) =
                     <UserCog size={16} className="text-[var(--pt-accent)]" />
                     Change User Role
                   </button>
-
                   <button
                     type="button"
                     onClick={() => {
@@ -617,12 +822,12 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose, roles }) =
                       setIsMenuOpen(false);
                     }}
                     className={`flex w-full items-center gap-3 px-4 py-3 text-sm font-medium transition-colors ${
-                      lead?.isSuspended
-                        ? 'text-green-600 hover:bg-green-50 dark:hover:bg-green-950/30'
-                        : 'text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/30'
+                      leadIsSuspended
+                        ? "text-green-600 hover:bg-green-50 dark:hover:bg-green-950/30"
+                        : "text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/30"
                     }`}
                   >
-                    {lead?.isSuspended ? (
+                    {leadIsSuspended ? (
                       <>
                         <ShieldCheck size={16} className="text-green-500" />
                         Unsuspend User
@@ -634,9 +839,7 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose, roles }) =
                       </>
                     )}
                   </button>
-
                   <div className="mx-2 my-1 h-px bg-[var(--pt-border)]" />
-
                   <button
                     type="button"
                     onClick={() => {
@@ -663,8 +866,8 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose, roles }) =
                 onClick={() => handleViewChange(tab.key)}
                 className={`whitespace-nowrap border-b-2 px-3 py-2 text-xs font-semibold transition-colors md:text-sm ${
                   currentView === tab.key
-                    ? 'border-[var(--pt-accent)] text-[var(--pt-accent)]'
-                    : 'border-transparent text-[var(--pt-muted)] hover:text-[var(--pt-accent)]'
+                    ? "border-[var(--pt-accent)] text-[var(--pt-accent)]"
+                    : "border-transparent text-[var(--pt-muted)] hover:text-[var(--pt-accent)]"
                 }`}
               >
                 {tab.label}
@@ -675,22 +878,34 @@ const LeadsDetails: React.FC<LeadsDetailsProps> = ({ leadId, onClose, roles }) =
       </div>
 
       <div className="p-4 md:p-6">
-        {currentView === 'profile' && (
-          <ProfileOverview lead={lead} onClose={() => {}} setCurrentView={handleViewChange} />
-        )}
-        {currentView === 'tasks' && (
-          <Tasks
-            assigneeID={lead?.id}
-            userName={lead?.name}
+        {currentView === "profile" && (
+          <ProfileOverview
+            lead={lead as any}
             onClose={() => {}}
             setCurrentView={handleViewChange}
           />
         )}
-        {currentView === 'workspaces' && (
-          <LeadsWorkspace lead={lead} onClose={() => {}} setCurrentView={handleViewChange} />
+        {currentView === "tasks" && (
+          <Tasks
+            assigneeID={leadIdValue}
+            userName={leadName}
+            onClose={() => {}}
+            setCurrentView={handleViewChange}
+          />
         )}
-        {currentView === 'performance' && (
-          <Performance lead={lead} onClose={() => {}} setCurrentView={handleViewChange} />
+        {currentView === "workspaces" && (
+          <LeadsWorkspace
+            lead={lead}
+            onClose={() => {}}
+            setCurrentView={handleViewChange}
+          />
+        )}
+        {currentView === "performance" && (
+          <Performance
+            lead={lead as any}
+            onClose={() => {}}
+            setCurrentView={handleViewChange}
+          />
         )}
       </div>
     </div>
